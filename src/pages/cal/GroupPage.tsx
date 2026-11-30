@@ -7,7 +7,7 @@ import { LineHead, PhaseEditorHost, PhaseRow, TaskList, useOpenPhases } from '..
 import { TaskSheetHost } from '../../components/TaskSheet'
 import { LoadError, useBusy, useToast } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
-import { createPhase, dayLabel, firstName, phaseBars, taskOrder, sectionName, todayIso, updateGroup, type Phase, isClosed } from '../../lib/cal'
+import { canEditUpdate, createPhase, dayLabel, firstName, phaseBars, taskOrder, sectionName, todayIso, updateGroup, type Phase, isClosed } from '../../lib/cal'
 import { useLinked, useSuggestNotify, type Progress } from '../../lib/calLinked'
 import type { Profile } from '../../lib/mfg'
 import { putRows, useCal, type Cal } from '../../lib/useCal'
@@ -177,7 +177,7 @@ export default function GroupPage() {
                       {firstName(nameOf(u.author_id))}
                       {u.phase_id ? ` · ${cal.phases.find((p) => p.id === u.phase_id)?.name ?? ''}` : ''}
                     </span>
-                    {u.author_id === userId && (
+                    {canEditUpdate(u, group, userId) && (
                       <Link to={`/calendar/update?g=${group.id}&d=${u.day}`} className="q-btn q-btn--small cal-today__edit">
                         Edit
                       </Link>

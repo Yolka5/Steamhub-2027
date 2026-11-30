@@ -823,24 +823,36 @@ export async function updateGroup(id: string, patch: Partial<CalGroup>) {
   return { error: error?.message }
 }
 
-/** One update per group per day: sending again the same day replaces it. Photos ride along with the text. */
+/** Who can change a sent update: the account that sent it, and the group's lead. The database says the same. */
+export const canEditUpdate = (u: Pick<Update, 'author_id'>, group: Pick<CalGroup, 'lead_id'> | null | undefined, userId: string | null) =>
+  !!userId && (u.author_id === userId || group?.lead_id === userId)
+
+/**
+ * One update per group per day: sending again the same day replaces it. Photos ride along with the
+ * text. A change to a sent update (`existing`) keeps its author, so a lead fixing a cover update
+ * doesn't take it over.
+ */
 export async function saveUpdate(
   groupId: string,
   phaseId: string | null,
   day: string,
   text: string,
   who: Who,
-  photos?: { now: string[]; before: string[] },
+  photos: { now: string[]; before: string[] },
+  existing?: Pick<Update, 'id'>,
 ): Promise<Res<Update>> {
-  const row: Record<string, unknown> = { group_id: groupId, phase_id: phaseId, day, text, author_id: who.userId, updated_at: new Date().toISOString() }
-  // Only sent when there are photos or were some, so an update without photos still saves before the migration runs.
-  if (photos && (photos.now.length || photos.before.length)) row.photos = photos.now
-  const { data, error } = await supabase.from('cal_updates').upsert(row, { onConflict: 'group_id,day' }).select().single()
-  if (error) {
-    if (error.message.includes('row-level security')) return { error: 'Someone else sent that update, so only they can change it.' }
-    return { error: error.message.includes('photos') ? 'Photos on updates need a database update that has not run yet.' : error.message }
-  }
-  const gone = photos?.before.filter((p) => !photos.now.includes(p)) ?? []
+  const at = new Date().toISOString()
+  const { data, error } = existing
+    ? await supabase.from('cal_updates').update({ phase_id: phaseId, text, photos: photos.now, updated_at: at }).eq('id', existing.id).select().maybeSingle()
+    : await supabase
+        .from('cal_updates')
+        .upsert({ group_id: groupId, phase_id: phaseId, day, text, photos: photos.now, author_id: who.userId, updated_at: at }, { onConflict: 'group_id,day' })
+        .select()
+        .single()
+  if (error?.message.includes('row-level security') || (existing && !error && !data))
+    return { error: "Only the person who sent that update, or the group's lead, can change it." }
+  if (error) return { error: error.message }
+  const gone = photos.before.filter((p) => !photos.now.includes(p))
   if (gone.length) await removeUpdatePhotos(gone)
   return { data: data as Update }
 }

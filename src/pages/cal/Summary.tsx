@@ -4,7 +4,7 @@ import { CalTabs, useCalSeason } from '../../components/cal'
 import { CommentsHost, targetOf, useOpenComments } from '../../components/Comments'
 import { UpdatePhotos } from '../../components/UpdatePhotos'
 import { LoadError, useToast } from '../../components/ui'
-import { addDays, openDatePicker, firstName, groupOrder, isoDay, longDay, sectionList, sectionName, todayIso, type CalComment } from '../../lib/cal'
+import { addDays, canEditUpdate, openDatePicker, firstName, groupOrder, isoDay, longDay, sectionList, sectionName, todayIso, type CalComment } from '../../lib/cal'
 import { useCal } from '../../lib/useCal'
 import { useAuth } from '../../lib/auth'
 import { usePhone } from '../../lib/usePhone'
@@ -129,7 +129,7 @@ export default function Summary() {
                             {u.text}
                           </p>
                           <UpdatePhotos paths={u.photos} group={g.name} />
-                          {u.author_id === userId && (
+                          {canEditUpdate(u, g, userId) && (
                             <div className="cal-card__edit">
                               <Link to={day === today ? `/calendar/update?g=${g.id}` : `/calendar/update?g=${g.id}&d=${day}`} className="q-btn q-btn--small">
                                 Edit

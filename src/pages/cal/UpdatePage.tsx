@@ -6,7 +6,7 @@ import { AddPhotoButton, EditPhotos, UpdatePhotos, useUpdatePhotos } from '../..
 import { useCalSeason } from '../../components/cal'
 import { LoadError, useBusy, useToast } from '../../components/ui'
 import { useAuth, useWho } from '../../lib/auth'
-import { addDays, openDatePicker, firstName, isoDay, groupOrder, longDay, saveUpdate, sectionName, todayIso } from '../../lib/cal'
+import { addDays, canEditUpdate, openDatePicker, firstName, isoDay, groupOrder, longDay, saveUpdate, sectionName, todayIso } from '../../lib/cal'
 import { usePeople } from '../../lib/useMfg'
 import { putRows, useCal } from '../../lib/useCal'
 
@@ -14,8 +14,8 @@ import { putRows, useCal } from '../../lib/useCal'
 // update when the lead is away. It's filed under the group (not a phase: small phase updates are
 // phase notes). Sending again the same day replaces it. The day can be moved back, for an update
 // that was forgotten (?d=2026-11-25); never forward, since tomorrow hasn't happened. Photos are
-// optional and go with the text. An update can be changed on any day, but only by the account
-// that sent it; someone else's shows read-only.
+// optional and go with the text. An update can be changed on any day, by the account that sent
+// it or the group's lead; anyone else sees it read-only.
 
 export default function UpdatePage() {
   const season = useCalSeason()
@@ -56,8 +56,8 @@ export default function UpdatePage() {
   const [text, setText] = useState('')
   useEffect(() => setText(existing?.text ?? ''), [existing?.text, group?.id, day])
   const pics = useUpdatePhotos(group?.id, existing?.photos ?? [])
-  /** Sent by another account: read it, don't change it. */
-  const theirs = !!existing && existing.author_id !== userId
+  /** Sent by someone else, and not your group: read it, don't change it. */
+  const theirs = !!existing && !canEditUpdate(existing, group, userId)
   const authorName = firstName(people.find((p) => p.id === existing?.author_id)?.name) || 'someone else'
 
   if (cal.error && !cal.groups.length) return <LoadError onRetry={cal.reload} />
@@ -69,7 +69,7 @@ export default function UpdatePage() {
       const t = text.trim()
       if (!t) return toast(`Write what happened ${isToday ? 'today' : 'that day'} first`)
       if (pics.uploading) return toast('Wait for the photos to finish uploading')
-      const res = await saveUpdate(group.id, null, day, t, who, { now: pics.photos, before: existing?.photos ?? [] })
+      const res = await saveUpdate(group.id, existing?.phase_id ?? null, day, t, who, { now: pics.photos, before: existing?.photos ?? [] }, existing)
       if (res.error) return toast(res.error)
       putRows('cal_updates', [res.data!])
       toast(existing ? 'Update changed' : isToday ? `${group.name} update sent` : `${group.name} update for ${dayName} sent`)
@@ -139,7 +139,7 @@ export default function UpdatePage() {
             <p dir="auto">{existing.text}</p>
             <UpdatePhotos paths={existing.photos} group={group.name} />
           </div>
-          <p className="soft small">Only the account that sent an update can change it. Ask {authorName}, or add a comment on {group.name}.</p>
+          <p className="soft small">Only the person who sent an update, or the group's lead, can change it. Ask {authorName}, or add a comment on {group.name}.</p>
           <Link to={`/calendar/g/${group.id}`} className="q-btn">
             Open {group.name}
           </Link>

@@ -281,7 +281,7 @@ From a 13-round Q&A with Yoni. The Calendar works but takes effort to read: almo
 - Filed under the **group**, no longer under a phase.
 - **Photos** (`cal_updates.photos`, migration `20261206_update_photos_and_owners.sql`): up to 6 per update, shrunk to 1600px like comment photos, in the private `prototypes` bucket under `updates/<group id>/`. Text is still required. Thumbnails on the group's Updates and the Summary cards; mentor Home shows a count. Removing a photo from a sent update deletes the file when the change is saved; Cancel deletes ones added but not sent.
 - **Other days:** the Update page goes back to any past day (arrows, or tap the day for a calendar). The group page box has Earlier day, and the Summary's Write it works on past days too (it used to show only for today).
-- **Only the sender changes an update.** Any member can still send one for any group (covering an away lead), but changing or deleting a sent update is for the account that sent it, in the database (RLS on `cal_updates`) and in the app: Edit shows only on your own, someone else's opens read-only.
+- **The sender or the group's lead changes an update.** Any member can still send one for any group (covering an away lead). Changing or deleting a sent update is for the account that sent it and the group's lead (`20261207_update_lead_edits.sql`), in the database (RLS on `cal_updates`) and in the app (`canEditUpdate`): Edit shows only where you can, anything else opens read-only. A change keeps the original author, so a lead fixing a cover update doesn't take it over.
 - Summary's Write it is the bright button on groups you lead and the quiet one on the rest, so a screen of missing updates doesn't shout.
 
 ### Big view (meetings)

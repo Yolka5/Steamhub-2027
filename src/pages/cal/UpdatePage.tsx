@@ -1,18 +1,21 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Select } from '../../components/Select'
+import { AddPhotoButton, EditPhotos, UpdatePhotos, useUpdatePhotos } from '../../components/UpdatePhotos'
 import { useCalSeason } from '../../components/cal'
 import { LoadError, useBusy, useToast } from '../../components/ui'
 import { useAuth, useWho } from '../../lib/auth'
-import { addDays, firstName, isoDay, groupOrder, longDay, saveUpdate, sectionName, todayIso } from '../../lib/cal'
+import { addDays, openDatePicker, firstName, isoDay, groupOrder, longDay, saveUpdate, sectionName, todayIso } from '../../lib/cal'
 import { usePeople } from '../../lib/useMfg'
 import { putRows, useCal } from '../../lib/useCal'
 
 // The end of the day: one text box, one Send. Usually the lead's, but anyone can write a group's
 // update when the lead is away. It's filed under the group (not a phase: small phase updates are
 // phase notes). Sending again the same day replaces it. The day can be moved back, for an update
-// that was forgotten (?d=2026-11-25); never forward, since tomorrow hasn't happened.
+// that was forgotten (?d=2026-11-25); never forward, since tomorrow hasn't happened. Photos are
+// optional and go with the text. An update can be changed on any day, but only by the account
+// that sent it; someone else's shows read-only.
 
 export default function UpdatePage() {
   const season = useCalSeason()
@@ -21,6 +24,7 @@ export default function UpdatePage() {
   const who = useWho()
   const toast = useToast()
   const navigate = useNavigate()
+  const location = useLocation()
   const [params, setParams] = useSearchParams()
   const [busy, run] = useBusy()
   const today = todayIso()
@@ -51,6 +55,10 @@ export default function UpdatePage() {
   const leadName = firstName(people.find((p) => p.id === group?.lead_id)?.name)
   const [text, setText] = useState('')
   useEffect(() => setText(existing?.text ?? ''), [existing?.text, group?.id, day])
+  const pics = useUpdatePhotos(group?.id, existing?.photos ?? [])
+  /** Sent by another account: read it, don't change it. */
+  const theirs = !!existing && existing.author_id !== userId
+  const authorName = firstName(people.find((p) => p.id === existing?.author_id)?.name) || 'someone else'
 
   if (cal.error && !cal.groups.length) return <LoadError onRetry={cal.reload} />
   if (cal.loading) return <p className="soft page">Loading</p>
@@ -60,10 +68,13 @@ export default function UpdatePage() {
       if (!who || !group) return
       const t = text.trim()
       if (!t) return toast(`Write what happened ${isToday ? 'today' : 'that day'} first`)
-      const res = await saveUpdate(group.id, null, day, t, who)
+      if (pics.uploading) return toast('Wait for the photos to finish uploading')
+      const res = await saveUpdate(group.id, null, day, t, who, { now: pics.photos, before: existing?.photos ?? [] })
       if (res.error) return toast(res.error)
       putRows('cal_updates', [res.data!])
       toast(existing ? 'Update changed' : isToday ? `${group.name} update sent` : `${group.name} update for ${dayName} sent`)
+      // A change goes back where it was opened from; a new one moves on to the next group still to send.
+      if (existing) return location.key !== 'default' ? navigate(-1) : navigate(`/calendar/g/${group.id}`)
       const next = unsent.find((g) => g.id !== group.id)
       if (next) setGroup(next.id)
       else navigate(isToday ? '/calendar/summary' : `/calendar/summary?d=${day}`)
@@ -82,7 +93,7 @@ export default function UpdatePage() {
         </button>
         <label className="cal-summary__day">
           <span className="strong">{isToday ? 'Today' : day === addDays(today, -1) ? 'Yesterday' : longDay(day)}</span>
-          <input type="date" className="cal-summary__pick" aria-label="Pick the day this update is for" value={day} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} />
+          <input type="date" className="cal-summary__pick" onClick={openDatePicker} aria-label="Pick the day this update is for" value={day} max={today} onChange={(e) => e.target.value && setDay(e.target.value)} />
         </label>
         <button type="button" className="icon-btn cal-flip" aria-label="Day after" onClick={() => setDay(addDays(day, 1))} hidden={isToday}>
           <Icon name="back" />
@@ -119,7 +130,21 @@ export default function UpdatePage() {
         )}
       </div>
 
-      {group ? (
+      {group && theirs ? (
+        <div className="form">
+          <div className="cal-update__last">
+            <span className="soft small">
+              {authorName}'s update for {dayName}
+            </span>
+            <p dir="auto">{existing.text}</p>
+            <UpdatePhotos paths={existing.photos} group={group.name} />
+          </div>
+          <p className="soft small">Only the account that sent an update can change it. Ask {authorName}, or add a comment on {group.name}.</p>
+          <Link to={`/calendar/g/${group.id}`} className="q-btn">
+            Open {group.name}
+          </Link>
+        </div>
+      ) : group ? (
         <form
           className="form"
           onSubmit={(e) => {
@@ -137,6 +162,8 @@ export default function UpdatePage() {
             placeholder="Rollers slip at 60%, ordered softer wheels. Side plates start tomorrow."
             aria-label={`${group.name} update for ${dayName}`}
           />
+          <EditPhotos photos={pics.photos} uploading={pics.uploading} remove={pics.remove} />
+          <AddPhotoButton add={pics.add} label={pics.photos.length ? 'Add more photos' : 'Add photos'} />
           <p className="soft small">
             Goes under {group.name}
             {leadName && group.lead_id !== userId ? `, for ${leadName} while they're away` : ''}. Everyone can read it on Updates.

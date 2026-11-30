@@ -255,7 +255,11 @@ export function UpdatesBlock() {
                     <Link to={`/calendar/g/${g.id}`} className="row">
                       <span className="row__main">
                         <span className="strong">
-                          {g.name} <span className="soft small">{firstName(people.find((p) => p.id === u.author_id)?.name)}</span>
+                          {g.name}{' '}
+                          <span className="soft small">
+                            {firstName(people.find((p) => p.id === u.author_id)?.name)}
+                            {u.photos?.length ? ` · ${u.photos.length === 1 ? '1 photo' : `${u.photos.length} photos`}` : ''}
+                          </span>
                         </span>
                         <span className="small" dir="auto">
                           {u.text}

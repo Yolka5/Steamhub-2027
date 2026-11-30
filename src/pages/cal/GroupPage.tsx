@@ -13,6 +13,7 @@ import type { Profile } from '../../lib/mfg'
 import { putRows, useCal, type Cal } from '../../lib/useCal'
 import { usePeople } from '../../lib/useMfg'
 import { TodayUpdate } from './TodayUpdate'
+import { UpdatePhotos } from '../../components/UpdatePhotos'
 import { usePhone } from '../../lib/usePhone'
 import { PartsList } from '../../components/CalParts'
 import { CNC_MACHINES, openParts, WORKSHOP_MACHINES } from '../../lib/calParts'
@@ -176,10 +177,16 @@ export default function GroupPage() {
                       {firstName(nameOf(u.author_id))}
                       {u.phase_id ? ` · ${cal.phases.find((p) => p.id === u.phase_id)?.name ?? ''}` : ''}
                     </span>
+                    {u.author_id === userId && (
+                      <Link to={`/calendar/update?g=${group.id}&d=${u.day}`} className="q-btn q-btn--small cal-today__edit">
+                        Edit
+                      </Link>
+                    )}
                   </div>
                   <p className="cal-feed__text" dir="auto">
                     {u.text}
                   </p>
+                  <UpdatePhotos paths={u.photos} group={group.name} />
                 </li>
               ))}
             </ol>

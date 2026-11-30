@@ -2,9 +2,11 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { CalTabs, useCalSeason } from '../../components/cal'
 import { CommentsHost, targetOf, useOpenComments } from '../../components/Comments'
+import { UpdatePhotos } from '../../components/UpdatePhotos'
 import { LoadError, useToast } from '../../components/ui'
-import { addDays, firstName, groupOrder, isoDay, longDay, sectionList, sectionName, todayIso, type CalComment } from '../../lib/cal'
+import { addDays, openDatePicker, firstName, groupOrder, isoDay, longDay, sectionList, sectionName, todayIso, type CalComment } from '../../lib/cal'
 import { useCal } from '../../lib/useCal'
+import { useAuth } from '../../lib/auth'
 import { usePhone } from '../../lib/usePhone'
 import { usePeople } from '../../lib/useMfg'
 
@@ -17,6 +19,7 @@ export default function Summary() {
   const { people, nameOf } = usePeople()
   const openComments = useOpenComments()
   const toast = useToast()
+  const { userId } = useAuth()
   const phone = usePhone()
   const [params, setParams] = useSearchParams()
   const today = todayIso()
@@ -77,7 +80,7 @@ export default function Summary() {
         </button>
         <label className="cal-summary__day">
           <span className="strong">{day === today ? 'Today' : longDay(day)}</span>
-          <input type="date" className="cal-summary__pick" aria-label="Pick a day" value={day} max={today} onChange={(e) => e.target.value && go(e.target.value)} />
+          <input type="date" className="cal-summary__pick" onClick={openDatePicker} aria-label="Pick a day" value={day} max={today} onChange={(e) => e.target.value && go(e.target.value)} />
         </label>
         <button type="button" className="icon-btn cal-flip" aria-label="Day after" onClick={() => day < today && go(addDays(day, 1))} hidden={day >= today}>
           <Icon name="back" />
@@ -121,19 +124,32 @@ export default function Summary() {
                         </span>
                       </div>
                       {u ? (
-                        <p className="cal-card__text" dir="auto">
-                          {u.text}
-                        </p>
-                      ) : (
-                        <p className="soft small cal-card__missing">
-                          {day === today ? 'Not sent yet' : 'Not sent'}
-                          {day === today && (
-                            <>
-                              {' · '}
-                              <Link to={day === today ? `/calendar/update?g=${g.id}` : `/calendar/update?g=${g.id}&d=${day}`}>Write it</Link>
-                            </>
+                        <>
+                          <p className="cal-card__text" dir="auto">
+                            {u.text}
+                          </p>
+                          <UpdatePhotos paths={u.photos} group={g.name} />
+                          {u.author_id === userId && (
+                            <div className="cal-card__edit">
+                              <Link to={day === today ? `/calendar/update?g=${g.id}` : `/calendar/update?g=${g.id}&d=${day}`} className="q-btn q-btn--small">
+                                Edit
+                              </Link>
+                            </div>
                           )}
-                        </p>
+                        </>
+                      ) : (
+                        <div className="cal-card__missing">
+                          <span className="soft small">{day === today ? 'Not sent yet' : 'Not sent'}</span>
+                          {/* Bright on your own groups, quiet on the rest, so a full screen of missing cards doesn't shout. */}
+                          {day <= today && (
+                            <Link
+                              to={day === today ? `/calendar/update?g=${g.id}` : `/calendar/update?g=${g.id}&d=${day}`}
+                              className={`q-btn q-btn--small${g.lead_id === userId ? ' q-btn--main' : ''}`}
+                            >
+                              Write it
+                            </Link>
+                          )}
+                        </div>
                       )}
                       {notes.length > 0 && (
                         <ul className="cal-card__notes">

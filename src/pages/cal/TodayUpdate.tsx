@@ -1,11 +1,14 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { AddPhotoButton, EditPhotos, UpdatePhotos, useUpdatePhotos } from '../../components/UpdatePhotos'
 import { useBusy, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
-import { saveUpdate, todayIso, type CalGroup, type Phase } from '../../lib/cal'
+import { addDays, saveUpdate, todayIso, type CalGroup, type Phase } from '../../lib/cal'
 import { putRows, type Cal } from '../../lib/useCal'
 
 // Today's update, written right where the group's updates are read. Not sent yet: a box and
-// Send. Sent: the text, with Edit. Sending again the same day replaces it.
+// Send, and photos if there are any. Sent: the text and photos, with Edit. Sending again the same
+// day replaces it.
 
 export function TodayUpdate({ group, phase, cal }: { group: CalGroup; phase: Phase | null; cal: Cal }) {
   const who = useWho()
@@ -19,13 +22,15 @@ export function TodayUpdate({ group, phase, cal }: { group: CalGroup; phase: Pha
     if (!editing) setText(sent?.text ?? '')
   }, [sent?.text, editing])
   useEffect(() => setEditing(!sent), [sent?.id])
+  const pics = useUpdatePhotos(group.id, sent?.photos ?? [])
 
   const send = () =>
     run(async () => {
       if (!who) return
       const t = text.trim()
       if (!t) return toast('Write what happened today first')
-      const res = await saveUpdate(group.id, phase?.id ?? null, today, t, who)
+      if (pics.uploading) return toast('Wait for the photos to finish uploading')
+      const res = await saveUpdate(group.id, phase?.id ?? null, today, t, who, { now: pics.photos, before: sent?.photos ?? [] })
       if (res.error) return toast(res.error)
       putRows('cal_updates', [res.data!])
       setEditing(false)
@@ -38,13 +43,16 @@ export function TodayUpdate({ group, phase, cal }: { group: CalGroup; phase: Pha
         <div className="cal-feed__head">
           <span className="strong">Today</span>
           <span className="soft small">Sent{phase ? ` · ${phase.name}` : ''}</span>
-          <button type="button" className="q-btn q-btn--small cal-today__edit" onClick={() => setEditing(true)}>
-            Edit
-          </button>
+          {sent.author_id === who?.userId && (
+            <button type="button" className="q-btn q-btn--small cal-today__edit" onClick={() => setEditing(true)}>
+              Edit
+            </button>
+          )}
         </div>
         <p className="cal-feed__text" dir="auto">
           {sent.text}
         </p>
+        <UpdatePhotos paths={sent.photos} group={group.name} />
       </div>
     )
 
@@ -68,10 +76,25 @@ export function TodayUpdate({ group, phase, cal }: { group: CalGroup; phase: Pha
         onChange={(e) => setText(e.target.value)}
         placeholder="What happened today, what's next, what's stuck."
       />
+      {phase && <span className="soft small">Goes under {phase.name}.</span>}
+      <EditPhotos photos={pics.photos} uploading={pics.uploading} remove={pics.remove} />
       <div className="cal-today__foot">
-        <span className="soft small">{phase ? `Goes under ${phase.name}.` : 'Everyone can read it on Updates.'}</span>
+        <AddPhotoButton add={pics.add} label="Photos" />
+        {!sent && (
+          <Link to={`/calendar/update?g=${group.id}&d=${addDays(today, -1)}`} className="q-btn">
+            Earlier day
+          </Link>
+        )}
+        <span className="cal-today__gap" />
         {sent && (
-          <button type="button" className="q-btn" onClick={() => setEditing(false)}>
+          <button
+            type="button"
+            className="q-btn"
+            onClick={() => {
+              pics.reset()
+              setEditing(false)
+            }}
+          >
             Cancel
           </button>
         )}

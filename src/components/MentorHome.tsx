@@ -4,7 +4,7 @@ import { Icon } from './Icon'
 import { MfgBar } from './mfg'
 import { useToast } from './ui'
 import { useCalSeason } from './cal'
-import { firstName, groupOrder, todayIso } from '../lib/cal'
+import { firstName, groupOrder, updatesDay, todayIso } from '../lib/cal'
 import { empty, useCounts } from '../lib/counts'
 import { supabase } from '../lib/supabase'
 import { useCal } from '../lib/useCal'
@@ -215,21 +215,22 @@ export function HomeBlocks({
 
 // ---------- Blocks made for mentors ----------
 
-/** Each group with a lead: its update for today, or that it hasn't come yet. */
+/** Each group with a lead: its update for the day, or that it hasn't come yet. Yesterday's until 21:00. */
 export function UpdatesBlock() {
   const season = useCalSeason()
   const cal = useCal(season)
   const { people } = usePeople()
-  const today = todayIso()
+  const day = updatesDay()
+  const isToday = day === todayIso()
   const groups = useMemo(() => cal.groups.filter((g) => g.lead_id).sort(groupOrder), [cal.groups])
-  const sent = groups.filter((g) => cal.updates.some((u) => u.group_id === g.id && u.day === today))
+  const sent = groups.filter((g) => cal.updates.some((u) => u.group_id === g.id && u.day === day))
   const waiting = groups.filter((g) => !sent.includes(g))
   const nameOf = (id: string | null) => firstName(people.find((p) => p.id === id)?.name)
   return (
     <section className="section mblock">
       <div className="mfg-bar-head">
         <h2 className="section__title">
-          Today's updates{' '}
+          {isToday ? "Today's updates" : "Yesterday's updates"}{' '}
           {!cal.loading && (
             <span className="soft num">
               {sent.length} of {groups.length}
@@ -249,7 +250,7 @@ export function UpdatesBlock() {
           {sent.length > 0 && (
             <ul className="rows mblock__updates">
               {sent.map((g) => {
-                const u = cal.updates.find((x) => x.group_id === g.id && x.day === today)!
+                const u = cal.updates.find((x) => x.group_id === g.id && x.day === day)!
                 return (
                   <li key={g.id}>
                     <Link to={`/calendar/g/${g.id}`} className="row">
@@ -273,7 +274,7 @@ export function UpdatesBlock() {
           )}
           {waiting.length > 0 && (
             <p className="soft small mblock__waiting">
-              Not sent yet:{' '}
+              {isToday ? 'Not sent yet' : 'Not sent'}:{' '}
               {waiting.map((g, i) => (
                 <span key={g.id}>
                   {i > 0 && ', '}

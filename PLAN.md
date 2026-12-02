@@ -146,15 +146,16 @@ ReCalc (reca.lc, MIT) was cloned and its own arm, flywheel and linear code run o
 
 ## Still open
 
-- **Calendar go-live (built 2026-11-12):** apply `supabase/migrations/20261112180000_calendar.sql`, deploy `send-push` with `--no-verify-jwt`, merge. See [CALENDAR.md](CALENDAR.md#to-go-live).
-- **Run `supabase/migrations/20261111171514_members_only.sql`** (members-only stock, page counts) and **deploy `supabase/functions/sync-sheet`** (end mill and 0-plate fixes). Both were held for Yoni's go-ahead on 2026-11-11.
-- **After the 11 Nov code is deployed, run `20261111171658_emails_admin_only.sql`.** Before that, it would break the live site (older code reads profiles with select *).
-- **Upgrade the Supabase plan before kickoff** (calendar reminder on 3 Jan 2027). The free plan has 1 GB of file storage; one assembly upload is about 25–40 MB.
-- Press "Sync from sheet" on Plates once, so the merging sync runs and sync-on-open turns on. Deploy the sync fix above first.
-- Press "Copy from Drive" on Stock photos once. 80 pieces still point at Drive (the function is deployed).
+Checked against live on 2026-12-02. Done and removed from this list: the Calendar is live, both 11 Nov migrations are applied, `sync-sheet` is deployed, the test data is gone, and the plate sheet was disconnected on purpose.
+
+- **Import one real meeting doc** to test the Claude prompt for Changes ([CHANGES.md](CHANGES.md)).
+- **Google Drive for Import meeting** (optional): three Google keys, steps in [CHANGES.md](CHANGES.md#to-go-live).
+- **Upgrade the Supabase plan before kickoff.** The organization (Tomer Tamir Machinery) is on Free: 1 GB of files (150 MB used on 2 Dec), no daily backups. One assembly upload is about 25 to 40 MB.
+- Press **Copy from Drive** on Stock photos once: 80 pieces still point at Drive.
+- **Steamhub to Google Calendar** is off (the `google_calendar_push` setting isn't on): events made in Steamhub don't appear in the team's Google Calendar. Needs the service account key and the calendar shared with it ([CALENDAR.md](CALENDAR.md#google-calendar-both-ways-built-2026-11-18)).
+- The calculator's Scoring set draws about 104 A against the 100 A budget.
 - Test the bolt table and assembly guide with a real assembly STEP (so far only folders of part files were uploaded).
-- Clear the test data ("(delete me)" prototypes, test robots) before kickoff.
-- Supabase advisor warnings: RLS policies that re-check auth per row, functions callable over the API.
+- Supabase security advisor: trigger functions callable over the API, four functions without a fixed search path, leaked password protection off.
 - Writing Steamhub's plate changes straight into the sheet needs a Google service account; on hold.
 - Two weeks after kickoff: remove the prototype blocks nobody uses, and check People → Sections used for whole sections nobody opens.
 - Manufacturing phase 6 (Onshape integration) in [MANUFACTURING.md](MANUFACTURING.md).

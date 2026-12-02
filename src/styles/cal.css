@@ -4535,3 +4535,22 @@ button.chg__main {
   display: flex;
   margin-top: 1.25rem;
 }
+
+/* Changes done that day, under a daily update. */
+.chg-done {
+  display: grid;
+  gap: 0.2rem;
+}
+
+.chg-done__list {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  font-size: 0.9375rem;
+}
+
+.chg-done__list li::marker {
+  content: '✓  ';
+  color: var(--meaning-b);
+}

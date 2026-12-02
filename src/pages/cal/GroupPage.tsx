@@ -3,7 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Select } from '../../components/Select'
 import { CalTabs, useCalSeason } from '../../components/cal'
 import { CommentsHost } from '../../components/Comments'
-import { ChangesPanel } from '../../components/Changes'
+import { ChangesPanel, DoneChanges } from '../../components/Changes'
 import { changeStatus } from '../../lib/changes'
 import { LineHead, PhaseEditorHost, PhaseRow, TaskList, useOpenPhases } from '../../components/CalPhase'
 import { TaskSheetHost } from '../../components/TaskSheet'
@@ -199,6 +199,7 @@ export default function GroupPage() {
                     {u.text}
                   </p>
                   <UpdatePhotos paths={u.photos} group={group.name} />
+                  <DoneChanges cal={cal} groupId={group.id} day={u.day} />
                 </li>
               ))}
             </ol>

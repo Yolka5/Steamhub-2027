@@ -12,6 +12,7 @@ import {
   CHANGE_PHOTOS_MAX,
   changeOrder,
   changeStatus,
+  doneOn,
   openChangesOf,
   createReview,
   defaultReviewTitle,
@@ -808,6 +809,45 @@ export function ChangesBlock() {
           ))}
         </ul>
       )}
+    </section>
+  )
+}
+
+/** Under a daily update: the changes the group ticked done that day, so nobody types them again. */
+export function DoneChanges({ cal, groupId, day, label }: { cal: Cal; groupId: string; day: string; label?: string }) {
+  const list = doneOn(cal.changes, groupId, day, cal.tasks).sort(changeOrder)
+  if (!list.length) return null
+  return (
+    <div className="chg-done">
+      <span className="soft small">{label ?? `Changes done (${list.length})`}</span>
+      <ul className="chg-done__list">
+        {list.map((c) => (
+          <li key={c.id} dir="auto">
+            <ChangeText change={c} />
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** On a part's page: the open changes that name it, so whoever re-releases it sees them. */
+export function PartChanges({ partId }: { partId: string }) {
+  const season = useCalSeason()
+  const cal = useCal(season)
+  if (cal.loading) return null
+  const list = cal.changes.filter((c) => c.part_id === partId && changeStatus(c, cal.tasks) !== 'done').sort(changeOrder)
+  if (!list.length) return null
+  return (
+    <section className="section">
+      <h2 className="section__title">Changes</h2>
+      <ul className="chg-list chg-list--short">
+        {list.map((c) => {
+          const g = cal.groups.find((x) => x.id === c.group_id)
+          const r = cal.reviews.find((x) => x.id === c.review_id)
+          return <ChangeRow key={c.id} change={c} cal={cal} meta={[g?.name, r?.title].filter(Boolean).join(' · ') || undefined} />
+        })}
+      </ul>
     </section>
   )
 }

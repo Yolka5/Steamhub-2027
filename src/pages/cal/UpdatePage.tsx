@@ -9,6 +9,8 @@ import { useAuth, useWho } from '../../lib/auth'
 import { addDays, canEditUpdate, openDatePicker, firstName, isoDay, groupOrder, longDay, saveUpdate, sectionName, todayIso } from '../../lib/cal'
 import { usePeople } from '../../lib/useMfg'
 import { putRows, useCal } from '../../lib/useCal'
+import { DoneChanges } from '../../components/Changes'
+import { doneOn } from '../../lib/changes'
 
 // The end of the day: one text box, one Send. Usually the lead's, but anyone can write a group's
 // update when the lead is away. It's filed under the group (not a phase: small phase updates are
@@ -69,7 +71,8 @@ export default function UpdatePage() {
       const t = text.trim()
       if (!t) return toast(`Write what happened ${isToday ? 'today' : 'that day'} first`)
       if (pics.uploading) return toast('Wait for the photos to finish uploading')
-      const res = await saveUpdate(group.id, existing?.phase_id ?? null, day, t, who, { now: pics.photos, before: existing?.photos ?? [] }, existing)
+      const done = doneOn(cal.changes, group.id, day, cal.tasks).map((c) => c.id)
+      const res = await saveUpdate(group.id, existing?.phase_id ?? null, day, t, who, { now: pics.photos, before: existing?.photos ?? [] }, existing, done)
       if (res.error) return toast(res.error)
       putRows('cal_updates', [res.data!])
       toast(existing ? 'Update changed' : isToday ? `${group.name} update sent` : `${group.name} update for ${dayName} sent`)
@@ -138,6 +141,7 @@ export default function UpdatePage() {
             </span>
             <p dir="auto">{existing.text}</p>
             <UpdatePhotos paths={existing.photos} group={group.name} />
+            <DoneChanges cal={cal} groupId={group.id} day={day} />
           </div>
           <p className="soft small">Only the person who sent an update, or the group's lead, can change it. Ask {authorName}, or add a comment on {group.name}.</p>
           <Link to={`/calendar/g/${group.id}`} className="q-btn">
@@ -164,6 +168,7 @@ export default function UpdatePage() {
           />
           <EditPhotos photos={pics.photos} uploading={pics.uploading} remove={pics.remove} />
           <AddPhotoButton add={pics.add} label={pics.photos.length ? 'Add more photos' : 'Add photos'} />
+          <DoneChanges cal={cal} groupId={group.id} day={day} label={`Changes done ${isToday ? 'today' : 'that day'} go with it`} />
           <p className="soft small">
             Goes under {group.name}
             {leadName && group.lead_id !== userId ? `, for ${leadName} while they're away` : ''}. Everyone can read it on Updates.

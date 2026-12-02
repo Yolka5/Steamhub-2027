@@ -9,6 +9,7 @@ import { useCal } from '../../lib/useCal'
 import { useAuth } from '../../lib/auth'
 import { usePhone } from '../../lib/usePhone'
 import { usePeople } from '../../lib/useMfg'
+import { DoneChanges } from '../../components/Changes'
 
 // One day's updates from every group, by section, with the day's comments, on one screen. Leads who haven't sent theirs show
 // as "Not sent yet". Copy turns the whole day into text for the team chat.
@@ -129,6 +130,7 @@ export default function Summary() {
                             {u.text}
                           </p>
                           <UpdatePhotos paths={u.photos} group={g.name} />
+                          <DoneChanges cal={cal} groupId={g.id} day={day} />
                           {canEditUpdate(u, g, userId) && (
                             <div className="cal-card__edit">
                               <Link to={day === today ? `/calendar/update?g=${g.id}` : `/calendar/update?g=${g.id}&d=${day}`} className="q-btn q-btn--small">

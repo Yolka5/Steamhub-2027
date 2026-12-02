@@ -44,6 +44,7 @@ import {
 import { massText } from '../../lib/onshape'
 import { supabase } from '../../lib/supabase'
 import { Combo, Select } from '../../components/Select'
+import { PartChanges } from '../../components/Changes'
 
 // One part: its drawing, one main action for where it stands, the files, and its history.
 
@@ -585,6 +586,8 @@ export default function PartPage() {
           <NotesField value={part.notes} placeholder={bought ? 'Where it is, what to order' : 'Taps, pockets, anything the drawing misses'} onSave={(notes) => save({ notes })} />
         </div>
       </div>
+
+      <PartChanges partId={part.id} />
 
       {requests.some((r) => r.status !== 'open') && (
         <section className="section">

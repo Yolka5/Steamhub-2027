@@ -279,6 +279,8 @@ export interface Update {
   text: string
   /** Paths in the private 'prototypes' bucket, under updates/<group id>/. Missing before the photos migration. */
   photos?: string[]
+  /** Changes finished that day, as they were when the update was sent. */
+  change_ids?: string[]
   created_at: string
   updated_at: string
 }
@@ -840,13 +842,15 @@ export async function saveUpdate(
   who: Who,
   photos: { now: string[]; before: string[] },
   existing?: Pick<Update, 'id'>,
+  /** The changes the group finished that day (CHANGES.md), kept with the update. */
+  changeIds: string[] = [],
 ): Promise<Res<Update>> {
   const at = new Date().toISOString()
   const { data, error } = existing
-    ? await supabase.from('cal_updates').update({ phase_id: phaseId, text, photos: photos.now, updated_at: at }).eq('id', existing.id).select().maybeSingle()
+    ? await supabase.from('cal_updates').update({ phase_id: phaseId, text, photos: photos.now, change_ids: changeIds, updated_at: at }).eq('id', existing.id).select().maybeSingle()
     : await supabase
         .from('cal_updates')
-        .upsert({ group_id: groupId, phase_id: phaseId, day, text, photos: photos.now, author_id: who.userId, updated_at: at }, { onConflict: 'group_id,day' })
+        .upsert({ group_id: groupId, phase_id: phaseId, day, text, photos: photos.now, change_ids: changeIds, author_id: who.userId, updated_at: at }, { onConflict: 'group_id,day' })
         .select()
         .single()
   if (error?.message.includes('row-level security') || (existing && !error && !data))

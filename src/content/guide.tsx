@@ -825,6 +825,34 @@ export const CHAPTERS: Chapter[] = [
         ],
         shot: { name: 'cal-gantt', alt: 'The Gantt on a laptop: a phase bar marked 1 and the today line marked 2.' },
       },
+      {
+        title: 'Changes from a review',
+        body: 'Small fixes a mentor asks for, like a plate thickness or a hole to move. Too small for a task, so they get a checklist on the group.',
+        how: [
+          <>
+            Open your group, then <B>Changes</B> (a tab on a phone).
+          </>,
+          <>
+            Press <B>New review</B> and name it, like CDR with Omer. Type each change as the mentor goes over the CAD: <K>Enter</K> adds the next one. Pasting a list makes one change per line.
+          </>,
+          <>Tick a change when it’s done. A part number in it, like 3001, links to the part. Tap a change to fix its text, add a photo, or make it a Calendar task.</>,
+        ],
+        tip: 'Changes you finish today show under your daily update, so there’s no need to type them again.',
+      },
+      {
+        title: 'Import a meeting summary',
+        body: 'Claude reads the meeting doc and gives each group its changes. Nothing is saved until you check it.',
+        how: [
+          <>
+            On any Changes tab, press <B>Import meeting</B>.
+          </>,
+          <>Pick the doc from Google Drive, paste its link, choose a .docx file, or paste the text.</>,
+          <>
+            Check every line: fix it, move it to another group, delete it, or add one Claude missed. Lines under Not sure where need a group. Then <B>Save</B>.
+          </>,
+        ],
+        tip: 'Importing the same doc again only adds what’s new.',
+      },
     ],
   },
   {

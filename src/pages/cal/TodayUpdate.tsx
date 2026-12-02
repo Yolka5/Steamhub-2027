@@ -5,6 +5,8 @@ import { useBusy, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
 import { addDays, canEditUpdate, saveUpdate, todayIso, type CalGroup, type Phase } from '../../lib/cal'
 import { putRows, type Cal } from '../../lib/useCal'
+import { DoneChanges } from '../../components/Changes'
+import { doneOn } from '../../lib/changes'
 
 // Today's update, written right where the group's updates are read. Not sent yet: a box and
 // Send, and photos if there are any. Sent: the text and photos, with Edit. Sending again the same
@@ -30,7 +32,8 @@ export function TodayUpdate({ group, phase, cal }: { group: CalGroup; phase: Pha
       const t = text.trim()
       if (!t) return toast('Write what happened today first')
       if (pics.uploading) return toast('Wait for the photos to finish uploading')
-      const res = await saveUpdate(group.id, phase?.id ?? null, today, t, who, { now: pics.photos, before: sent?.photos ?? [] }, sent)
+      const done = doneOn(cal.changes, group.id, today, cal.tasks).map((c) => c.id)
+      const res = await saveUpdate(group.id, phase?.id ?? null, today, t, who, { now: pics.photos, before: sent?.photos ?? [] }, sent, done)
       if (res.error) return toast(res.error)
       putRows('cal_updates', [res.data!])
       setEditing(false)
@@ -53,6 +56,7 @@ export function TodayUpdate({ group, phase, cal }: { group: CalGroup; phase: Pha
           {sent.text}
         </p>
         <UpdatePhotos paths={sent.photos} group={group.name} />
+        <DoneChanges cal={cal} groupId={group.id} day={today} />
       </div>
     )
 
@@ -77,6 +81,7 @@ export function TodayUpdate({ group, phase, cal }: { group: CalGroup; phase: Pha
         placeholder="What happened today, what's next, what's stuck."
       />
       {phase && <span className="soft small">Goes under {phase.name}.</span>}
+      <DoneChanges cal={cal} groupId={group.id} day={today} label="Changes done today go with it" />
       <EditPhotos photos={pics.photos} uploading={pics.uploading} remove={pics.remove} />
       <div className="cal-today__foot">
         <AddPhotoButton add={pics.add} label="Photos" />

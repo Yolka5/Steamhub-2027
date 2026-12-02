@@ -141,6 +141,22 @@ async function collect(day: string) {
   type Note = { target_kind: string; target_id: string; parent_id: string | null; author_id: string | null; text: string; photos: string[]; created_at: string }
   const noteRows = (notes.data ?? []) as Note[]
   const idsOf = (k: string) => [...new Set(noteRows.filter((n) => n.target_kind === k).map((n) => n.target_id))]
+  // Changes (CHANGES.md): small fixes from reviews. What got ticked today, and what's still open.
+  type ChangeRow = { group_id: string; text: string; status: string; done_at: string | null; review: { title: string; held_on: string } | null }
+  const { data: changeData } = gs.length
+    ? await db.from('changes').select('group_id, text, status, done_at, review:change_reviews(title, held_on)').in('group_id', gs.map((g) => g.id)).limit(3000)
+    : { data: [] }
+  const changeRows = (changeData ?? []) as unknown as ChangeRow[]
+  const changesOf = (groupId: string) => {
+    const mine = changeRows.filter((c) => c.group_id === groupId)
+    const open = mine.filter((c) => c.status !== 'done')
+    const oldest = open.map((c) => c.review).filter((r): r is { title: string; held_on: string } => !!r).sort((a, b) => a.held_on.localeCompare(b.held_on))[0] ?? null
+    return {
+      changes_done_today: mine.filter((c) => c.status === 'done' && c.done_at && +new Date(c.done_at) >= from && +new Date(c.done_at) < to).map((c) => c.text),
+      changes_open: open.length,
+      oldest_open_review: oldest,
+    }
+  }
   const [taskRows, listRows, eventRows] = await Promise.all([
     idsOf('task').length ? db.from('tasks').select('id, title, group_id').in('id', idsOf('task')) : Promise.resolve({ data: [] }),
     idsOf('list').length ? db.from('cal_lists').select('id, name, group_id').in('id', idsOf('list')) : Promise.resolve({ data: [] }),
@@ -204,6 +220,7 @@ async function collect(day: string) {
       daily_update: g ? (updateOf.get(g.id) ?? null) : null,
       daily_update_expected: !!g,
       phase_notes_today: g ? noteList.filter((n) => n.group_id === g.id).map(({ group_id: _g, group: _n, ...n }) => n) : [],
+      ...(g ? changesOf(g.id) : { changes_done_today: [], changes_open: 0, oldest_open_review: null }),
     }
   })
 
@@ -237,7 +254,13 @@ async function collect(day: string) {
   const phasesDone = ps.filter((p) => p.done_at && +new Date(p.done_at) >= from && +new Date(p.done_at) < to).map((p) => ({ group: gs.find((g) => g.id === p.group_id)?.name ?? null, phase: p.name }))
   const expected = subsystems.filter((s) => s.daily_update_expected)
 
-  const events_count = runs.length + testList.length + chosen.length + updateOf.size + phasesDone.length + noteList.length
+  const subGroups = new Set([...groupOfSub.values()].map((g) => g.id))
+  const changesOther = gs
+    .filter((g) => !subGroups.has(g.id))
+    .map((g) => ({ group: g.name, ...changesOf(g.id) }))
+    .filter((x) => x.changes_done_today.length || x.changes_open)
+  const changesToday = changeRows.filter((c) => c.status === 'done' && c.done_at && +new Date(c.done_at) >= from && +new Date(c.done_at) < to).length
+  const events_count = runs.length + testList.length + chosen.length + updateOf.size + phasesDone.length + noteList.length + changesToday
   return {
     input: {
       day,
@@ -251,6 +274,8 @@ async function collect(day: string) {
       calendar_phases_done: phasesDone,
       // Notes on groups that aren't a subsystem (Electronics, Programming, CNC, Workshop...).
       phase_notes_other_groups: noteList.filter((n) => ![...groupOfSub.values()].some((g) => g.id === n.group_id)).map(({ group_id: _g, ...n }) => n),
+      // Changes on groups that aren't a subsystem (Electronics, Programming, CNC, Workshop...).
+      changes_other_groups: changesOther,
       daily_updates: { sent: expected.filter((s) => s.daily_update).length, expected: expected.length, missing: expected.filter((s) => !s.daily_update).map((s) => s.name) },
     },
     events: events_count,
@@ -297,6 +322,7 @@ Each recap has:
 How to write:
 - Lead with the schedule: who is behind or ahead of plan (days_behind_plan above 0.8 is behind, made_pct at least 5 points over plan_pct is ahead), and the likely reason the data shows, such as a machine left idle, few sessions, or a missing daily update. When plan_pct is null, say nothing about that subsystem's schedule.
 - Then what got done: parts finished, machine time, prototype tests and their results, prototypes chosen, phases finished. Use the daily_update text and the comments (phase_notes_today, phase_notes_other_groups: comments on phases, tasks, groups, lists and events) for context, in your own words. Daily updates are the lead's detailed end of day; comments are small updates during it.
+- Changes are small design fixes a mentor or review asked for (changes_done_today, changes_open, oldest_open_review, and changes_other_groups). Say how many got done and name one or two. When a review's changes have been open for more than a week, it can be a "look" item.
 - Plain English, short sentences, numbers with units ("2 h 10 min", "41%", "3 parts").
 - First names only, to credit work. Never blame anyone.
 - Only facts that are in the JSON. Never invent numbers, causes or plans.

@@ -1,6 +1,33 @@
 # Changes plan
 
-Small design changes a group has to make, kept as a checklist. A mentor goes over a subsystem and the lead types the changes live, or the meeting summary doc gets imported and Claude sorts its changes into each group's list. Written 2026-12-02 from Tomer's request in the team chat and three rounds of Q&A with Yoni. **Nothing is built yet.**
+Small design changes a group has to make, kept as a checklist. A mentor goes over a subsystem and the lead types the changes live, or the meeting summary doc gets imported and Claude sorts its changes into each group's list. Written 2026-12-02 from Tomer's request in the team chat and three rounds of Q&A with Yoni, and built the same day (all five phases). **Built, on the branch `claude/amazing-ptolemy-0kokwf`; the database and both functions are live. See [To go live](#to-go-live).**
+
+## To go live
+
+1. **Merge the branch** so Vercel deploys the app. The database (`20261208_changes.sql`, `20261209_changes_checklist.sql`) and the functions (`claude` v7, `steamlab-recap` v5) are already live and only add things, so nothing breaks before the merge.
+2. **Google Drive (optional).** Until it's set up, the Drive tab says it isn't connected, and links, .docx files and text all work. To turn it on, in the Google Cloud project that Google sign-in uses:
+   1. APIs and services, Library: turn on **Google Picker API** and **Google Drive API**.
+   2. Credentials, Create credentials, **API key**. Restrict it to websites `https://steamhub2027.vercel.app/*` and `http://localhost:5173/*`, and to the Google Picker API.
+   3. Credentials, the **OAuth client** Supabase's Google sign-in uses: add `https://steamhub2027.vercel.app` and `http://localhost:5173` to Authorized JavaScript origins. Copy its Client ID.
+   4. OAuth consent screen, Data access: add the scope `.../auth/drive.file`. It's a non-sensitive scope, so Google doesn't review it.
+   5. The **project number**: IAM and admin, Settings.
+   6. In Vercel (Settings, Environment Variables) and in `.env`: `VITE_GOOGLE_CLIENT_ID`, `VITE_GOOGLE_API_KEY`, `VITE_GOOGLE_APP_ID` (the project number). Then redeploy.
+3. **Check once on live:** import a real meeting doc (a public link or a .docx), and see that the lead gets the push.
+
+## Built (2026-12-02)
+
+- **Database:** `change_reviews`, `changes`, `change_imports`, and `cal_updates.change_ids`. A trigger keeps `done_at` and `done_by` with the status, and drops a change's review when it moves to another group. Tested on live inside a rolled-back transaction.
+- **Changes tab** (`src/components/Changes.tsx`, `src/lib/changes.ts`): reviews with "2 of 6", folded once all done (remembered per device), typing live with Enter, pasting a list, ticks with Undo, edit, photos, Make it a task, delete with a confirm step.
+- **Import meeting** (`/calendar/changes/import`, `src/pages/cal/ImportMeeting.tsx`, `src/lib/meeting.ts`): Drive picker, link, .docx (`mammoth`, its own file), text. The check screen can fix, move, delete and add lines, and survives a reload (kept in the tab's session). `meeting_changes` in the `claude` function, capped at 20 a day per person.
+- **Around Steamhub:** Home card for leads, a line on the subsystem page, open changes on the part page, Open changes on mentor Home (new default block), changes done that day under daily updates (group page, update page, Summary), the SteamLab recap, Ctrl K, the backup zip, and two guide steps (no screenshots yet).
+- **Checked** on demo data in Chromium, computer and phone, light and dark: typing live, pasting, ticking and Undo, editing, a photo, Make it a task, a Hebrew .docx through the whole import with a stand-in Claude answer, saving into three groups, and the lead's notification. No sideways scrolling on the phone. The real Claude call wasn't run from here (no signed-in user), so the first real import is the test of the prompt.
+
+### Different from the plan
+
+- **A checklist, to do or done** (Yoni, during the build): no In progress. The database allows only those two.
+- **One meeting name for the whole import**, not one per group: it's the same meeting.
+- **Make it a task** copies the text and the part link. Tasks have no photos, so the photos stay on the change.
+- **Mentors who already customised Home** don't get Open changes on its own: they add it from Customise.
 
 ## Why this shape
 
@@ -13,7 +40,7 @@ So Changes sit **next to** the Calendar: they belong to the same groups and use 
 - **Name:** Changes. "Intake · Changes", "+ Change", "Import meeting".
 - **Owner:** one list per Calendar group: each Mechanics subsystem, CNC, Workshop, Electronics, Programming, Strategy, and any custom group. Changes have no person on them. The group's lead is responsible for them.
 - **Reviews:** changes sit under the review they came from ("CDR with Omer · 2 Dec"), with a count ("8 of 12"). A review folds away once all of its changes are done. A change added on its own, with no review, goes in a plain list at the bottom of the group.
-- **Status:** Not started, In progress, Done, the same pills and colours as Calendar tasks. Tapping the pill moves it to the next one. No Delayed or Cancelled, since these are too small for that. A wrong change gets deleted.
+- **Status:** a checklist, to do or done (changed from three states during the build). A wrong change gets deleted.
 - **Everyone signed in** can add, tick, edit and delete, like the rest of the Calendar.
 - **Where it shows:**
   - A **Changes** tab on the Calendar group page (on phones, next to Tasks, Phases and Updates). The main place.
@@ -29,9 +56,9 @@ So Changes sit **next to** the Calendar: they belong to the same groups and use 
 Intake · Changes                         [ Import meeting ]
 
 ▾ CDR with Omer · 2 Dec                          8 of 12
-   ○ Plate 3001 from 5 mm to 3                   Not started
-   ◐ Move the bearing block 10 mm up             In progress
-   ○ Add a hole for the zip tie                  Not started
+   ☐ Plate 3001 from 5 mm to 3
+   ☐ Move the bearing block 10 mm up
+   ☐ Add a hole for the zip tie
    ✓ 4 done
 
 ▸ Review with Shai · 28 Nov                      Done
@@ -85,7 +112,7 @@ One meeting summary covers several groups. Claude reads the whole doc and gives 
 | Table | Columns |
 |---|---|
 | `change_reviews` | id, group_id, title, held_on (date), doc_key (Drive id or hash, nullable), doc_name, created_by, created_at |
-| `changes` | id, group_id, review_id (nullable: added on its own), text, status (todo / doing / done), part_id (nullable), photos text[], task_id (nullable: turned into a task), sort, done_at, done_by, created_by, timestamps |
+| `changes` | id, group_id, review_id (nullable: added on its own), text, status (todo / done), part_id (nullable), photos text[], task_id (nullable: turned into a task), sort, done_at, done_by, created_by, timestamps |
 | `change_imports` | id, doc_key, doc_name, imported_by, imported_at, lines (count) |
 
 - Members-only RLS like the rest. `changes` and `change_reviews` are in realtime.
@@ -107,4 +134,4 @@ Each phase goes live on its own. Check on demo data first (`scripts/guide-shots/
 
 - Import meeting is open to everyone, capped at **20 imports per person per 24 hours** (`CAP.meeting_changes = 20` in the `claude` function). It's a safety net against a retry loop or repeated presses, about $2 at most, and normal use never gets near it. The message at the limit: "That's today's limit of meeting imports. It resets tomorrow."
 
-Nothing is open. Ready to build from phase 1.
+Built 2026-12-02. What is left is under To go live at the top.

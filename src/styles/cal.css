@@ -1621,6 +1621,11 @@
   }
 }
 
+/* Room before the tiles under it: the lists ran into them on computers. */
+.home__cal:has(> *) {
+  margin-bottom: 1.5rem;
+}
+
 @media (max-width: 899px) {
   .home__cal:has(> *) {
     margin-bottom: 1.75rem;
@@ -4119,4 +4124,263 @@ button.cal-line__title {
   display: flex;
   justify-content: flex-end;
   margin-top: 0.35rem;
+}
+
+/* ===== Changes (CHANGES.md): small fixes from a review, as a checklist ===== */
+.chg-panel__n {
+  font-family: var(--font-work);
+  font-size: 1rem;
+}
+
+.chg-panel__empty {
+  max-width: 34rem;
+  margin: 0 0 0.75rem;
+}
+
+.chg-panel__foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.chg-review {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+}
+
+.chg-review__head {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+}
+
+.chg-review__fold {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.4rem;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.chg-review__fold:hover {
+  background: var(--surface-1);
+}
+
+.chg-review__title {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chg-review[data-done] .chg-review__title {
+  color: var(--ink-soft);
+}
+
+.chg-review__day,
+.chg-review__count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.chg-review__body {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.chg-review__body .cal-add-btn,
+.chg-review__body .cal-done-fold {
+  justify-self: start;
+}
+
+.chg-review__plain {
+  margin: 0;
+  padding: 0.25rem 0.4rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.chg-review__edit {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-panel);
+}
+
+.chg-review__edit .chg__actions {
+  grid-column: 1 / -1;
+}
+
+.chg-review__label {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.chg-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chg {
+  background: var(--surface-1);
+  border-radius: var(--radius-control);
+}
+
+.chg__line {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 3rem;
+  padding: 0.2rem 0.6rem 0.2rem 0.2rem;
+}
+
+.chg__main {
+  display: grid;
+  flex: 1;
+  gap: 0.05rem;
+  min-width: 0;
+  padding: 0.4rem 0.35rem;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+}
+
+button.chg__main {
+  cursor: pointer;
+}
+
+.chg__text {
+  overflow-wrap: anywhere;
+}
+
+.chg[data-status='done'] .chg__text {
+  color: var(--ink-soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--surface-3);
+}
+
+.chg__meta {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chg__end {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.chg__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.chg-part {
+  font-weight: 600;
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--surface-3);
+  text-underline-offset: 3px;
+}
+
+.chg-part:hover {
+  text-decoration-color: currentColor;
+}
+
+.chg__edit {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0 0.75rem 0.75rem 3.2rem;
+}
+
+.chg__field {
+  min-height: 4.5rem;
+  resize: vertical;
+}
+
+.chg__who {
+  margin: 0;
+}
+
+.chg__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chg__delete,
+.chg__confirm {
+  margin-inline-start: auto;
+}
+
+.chg__confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.chg-add {
+  margin-top: 0.15rem;
+}
+
+@media (max-width: 640px) {
+  .chg__edit {
+    padding: 0 0.6rem 0.75rem;
+  }
+}
+
+.chg-home__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+}
+
+.chg-line {
+  margin-top: 0.5rem;
+  flex-wrap: nowrap;
+}
+
+/* The tick: a real checkbox in a 44 px target, like the approval checklist. */
+.chg__tick {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.chg__tick input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--ink);
+  cursor: pointer;
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { ensureSeason, setSections, type CalComment, type CalEvent, type CalGroup, type CalList, type Follow, type Owner, type Phase, type Section, type Task, type Update, type Wait } from './cal'
+import type { Change, ChangeReview } from './changes'
 import { selectAll, supabase } from './supabase'
 import { useReloadOnReturn } from './useReturn'
 
@@ -21,6 +22,9 @@ export interface CalData {
   comments: CalComment[]
   /** What I follow or muted. */
   follows: Follow[]
+  /** Changes and the reviews they sit under (CHANGES.md). */
+  changes: Change[]
+  reviews: ChangeReview[]
 }
 
 interface State extends CalData {
@@ -29,7 +33,7 @@ interface State extends CalData {
   error: string | null
 }
 
-const empty: State = { season: null, sections: [], groups: [], lists: [], phases: [], tasks: [], owners: [], waits: [], updates: [], events: [], comments: [], follows: [], loading: true, error: null }
+const empty: State = { season: null, sections: [], groups: [], lists: [], phases: [], tasks: [], owners: [], waits: [], updates: [], events: [], comments: [], follows: [], changes: [], reviews: [], loading: true, error: null }
 
 let state: State = empty
 const listeners = new Set<() => void>()
@@ -55,7 +59,7 @@ async function load(season: number) {
   }
   const ids = (g.data as CalGroup[]).map((x) => x.id)
   const none = Promise.resolve({ data: [], error: null })
-  const [p, t, o, w, u, e, l, c, f] = await Promise.all([
+  const [p, t, o, w, u, e, l, c, f, ch, rv] = await Promise.all([
     ids.length ? supabase.from('cal_phases').select('*').in('group_id', ids) : none,
     ids.length ? selectAll<Task>(() => supabase.from('tasks').select('*').in('group_id', ids).order('id')) : none,
     // Owners and waits are small for the whole history, and filtering by hundreds of task ids
@@ -68,6 +72,8 @@ async function load(season: number) {
     // Comments are short text, a few hundred a season: all of them, so counts show at once.
     selectAll<CalComment>(() => supabase.from('comments').select('*').order('id')),
     supabase.from('comment_follows').select('*'),
+    ids.length ? selectAll<Change>(() => supabase.from('changes').select('*').in('group_id', ids).order('id')) : none,
+    ids.length ? selectAll<ChangeReview>(() => supabase.from('change_reviews').select('*').in('group_id', ids).order('id')) : none,
   ])
   if (loadingSeason !== season) return
   const err = p.error ?? t.error ?? o.error ?? w.error ?? u.error ?? e.error
@@ -85,6 +91,9 @@ async function load(season: number) {
     events: (e.data as CalEvent[]) ?? [],
     comments: (c.data as CalComment[] | null) ?? [],
     follows: (f.data as Follow[] | null) ?? [],
+    // Missing before the Changes migration: the rest of the Calendar still loads.
+    changes: (ch.data as Change[] | null) ?? [],
+    reviews: (rv.data as ChangeReview[] | null) ?? [],
     loading: false,
     error: null,
   })
@@ -102,6 +111,8 @@ const KEYS: Record<string, { key: Key; same: (a: never, b: never) => boolean }> 
   cal_updates: { key: 'updates', same: (a: Update, b: Update) => a.id === b.id },
   events: { key: 'events', same: (a: CalEvent, b: CalEvent) => a.id === b.id },
   comments: { key: 'comments', same: (a: CalComment, b: CalComment) => a.id === b.id },
+  changes: { key: 'changes', same: (a: Change, b: Change) => a.id === b.id },
+  change_reviews: { key: 'reviews', same: (a: ChangeReview, b: ChangeReview) => a.id === b.id },
   comment_follows: { key: 'follows', same: (a: Follow, b: Follow) => a.user_id === b.user_id && a.target_kind === b.target_kind && a.target_id === b.target_id },
 }
 

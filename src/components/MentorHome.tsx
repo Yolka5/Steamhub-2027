@@ -14,12 +14,13 @@ import { usePeople, useRobots } from '../lib/useMfg'
 // mentors, in the order each mentor picks. Saved per person in home_layouts, so it follows them
 // to any device. Edit mode works like a prototype's blocks: drag the handle, or the arrows on touch.
 
-export type HomeBlock = 'tasks' | 'steamlab' | 'updates' | 'robot' | 'season' | 'activity' | 'workshop' | 'links' | 'answers' | 'mine'
+export type HomeBlock = 'tasks' | 'steamlab' | 'updates' | 'changes' | 'robot' | 'season' | 'activity' | 'workshop' | 'links' | 'answers' | 'mine'
 
 export const HOME_BLOCKS: Record<HomeBlock, { name: string; what: string }> = {
   tasks: { name: 'Your tasks', what: "Your open tasks and today's update" },
   steamlab: { name: 'SteamLab', what: 'The whole SteamLab: schedule, the rooms live, the timeline, recap and feed' },
   updates: { name: "Today's updates", what: 'Which groups sent their daily update, and what they wrote' },
+  changes: { name: 'Open changes', what: "Each group's open changes from reviews and meetings" },
   robot: { name: 'Robot progress', what: 'Every subsystem: parts made, in progress, released' },
   season: { name: 'Season', what: 'The kickoff countdown, then the season robot' },
   activity: { name: 'Activity', what: 'What the team just did' },
@@ -30,7 +31,7 @@ export const HOME_BLOCKS: Record<HomeBlock, { name: string; what: string }> = {
 }
 
 /** Workshop now isn't in it: mentors look at SteamLab instead. */
-export const MENTOR_DEFAULT: HomeBlock[] = ['tasks', 'steamlab', 'updates', 'season', 'robot', 'answers', 'links']
+export const MENTOR_DEFAULT: HomeBlock[] = ['tasks', 'steamlab', 'updates', 'changes', 'season', 'robot', 'answers', 'links']
 
 const ALL = Object.keys(HOME_BLOCKS) as HomeBlock[]
 const clean = (list: unknown): HomeBlock[] | null =>

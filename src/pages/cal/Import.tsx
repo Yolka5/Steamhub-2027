@@ -15,7 +15,8 @@ import { readXlsx } from '../../lib/xlsx'
 import { count } from '../../lib/words'
 
 // Bringing other calendars and task lists in: Google Calendar on its own every hour, Programming's
-// GitHub issues as they change, and Monday boards from their Excel export.
+// GitHub issues as they change, Monday boards from their Excel export, and meeting summaries
+// (CHANGES.md), which become each group's changes.
 
 export default function ImportPage() {
   const season = useCalSeason()
@@ -30,6 +31,13 @@ export default function ImportPage() {
         <LoadError onRetry={cal.reload} />
       ) : (
         <>
+          <section className="section">
+            <h2 className="section__title">Meeting summary</h2>
+            <p className="soft">Claude reads a meeting's summary and gives each group its changes. You check every line before it's saved.</p>
+            <Link to="/calendar/changes/import" className="q-btn">
+              <Icon name="upload" size={18} /> Import meeting
+            </Link>
+          </section>
           <GoogleCalendar />
           <GitHub cal={cal} />
           <Monday groups={cal.groups} onDone={cal.reload} />

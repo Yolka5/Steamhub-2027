@@ -7,6 +7,8 @@
 //   POST { feature: 'drawing_notes' }                 admin: turn training feedback into rules
 //   POST { feature: 'ask', question }                 SteamLab: a question about the synced CAD data
 //   POST { feature: 'reject_reports' }                the 5-minute run: one report per subsystem
+//   POST { feature: 'meeting_changes', text | doc_id, doc_key?, doc_name? }
+//                                                     a meeting summary split into changes per group
 //
 // Deployed with verify_jwt off, because the reject run has no user token. A call needs a signed-in
 // member or the Vault key cron sends (x-claude-key). Every call is written to ai_calls with its
@@ -19,7 +21,7 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 const MODEL = 'claude-opus-5-5'
 // $ per million tokens, for the cost column. Opus 5.5.
 const PRICE = { input: 4, output: 20 }
-const CAP: Record<string, number> = { part_review: 600, ask: 40, drawing_notes: 20 }
+const CAP: Record<string, number> = { part_review: 600, ask: 40, drawing_notes: 20, meeting_changes: 20 }
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -59,7 +61,14 @@ async function underCap(who: Caller, feature: string) {
   if (!who.id || !CAP[feature]) return
   const since = new Date(Date.now() - 24 * 3600_000).toISOString()
   const { count } = await db.from('ai_calls').select('id', { count: 'exact', head: true }).eq('user_id', who.id).eq('feature', feature).gte('at', since)
-  if ((count ?? 0) >= CAP[feature]) throw new Say(feature === 'ask' ? "That's today's limit of questions. It resets tomorrow." : "That's today's limit of drawing checks. The rest can wait until tomorrow.")
+  if ((count ?? 0) >= CAP[feature])
+    throw new Say(
+      feature === 'ask'
+        ? "That's today's limit of questions. It resets tomorrow."
+        : feature === 'meeting_changes'
+          ? "That's today's limit of meeting imports. It resets tomorrow."
+          : "That's today's limit of drawing checks. The rest can wait until tomorrow.",
+    )
 }
 
 /** One request to Claude that must come back as JSON matching `schema`. */
@@ -453,6 +462,116 @@ async function rejectReports(who: Caller) {
   return { ok: true, reports: made }
 }
 
+// ---------- Meeting changes: a meeting summary split into each group's Changes (CHANGES.md) ----------
+
+const MEETING_SYSTEM = `You read the summary of a meeting of FRC team 1577 Steampunk, often in Hebrew, sometimes mixed with English. Mentors went over the robot and asked the groups for changes. You pull out the changes and put each under the group that has to make it, so they become checklists.
+
+You get the doc's text and the team's groups. Each group has a key (g1, g2...), a name, its section (Mechanics, Electronics, Programming, Strategy...), a subsystem number for robot subsystems, and its lead's first name.
+
+What counts as a change: something a group has to do, fix, check, add, move, order or decide after the meeting. "Plate 3001 from 5 mm to 3", "Add a hole for the zip tie", "Check the belt tension", "לבדוק מלאי פלטות 6.35". Skip what isn't work: who attended, general talk, things already done, praise, dates of the next meeting.
+
+Rules.
+- Keep the doc's own language and words. Never translate. Fix nothing but obvious typos.
+- One line per change, short, at most about 150 characters. Keep numbers, units and part numbers exactly. Drop list marks and the group's name when the group is already clear.
+- Don't merge two changes into one line, and don't split one change into two.
+- Never invent a change, a number or a detail that isn't in the doc.
+- Pick the group from what the doc says: a subsystem's name or number (Hebrew names too: אינטייק is Intake, שוטר is Shooter, שלדה or צ'אסי is Chassis or Drivetrain, מעלית is Elevator), a section, CNC, Workshop, or a lead's name. A heading in the doc applies to the lines under it.
+- A change for a whole section with no narrower group goes to that section's own group (kind "team").
+- When you can't tell which group, put the change in "unsure". Never guess.
+- "already" lists lines already brought in from this doc. Leave out any change that says the same thing.
+- "title": a short name for the meeting, from the doc, like "CDR" or "Mentor meeting 2 Dec". In the doc's language.
+- "held_on": the meeting's date as YYYY-MM-DD when the doc says it, otherwise an empty string.`
+
+const MEETING_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['title', 'held_on', 'groups', 'unsure'],
+  properties: {
+    title: { type: 'string' },
+    held_on: { type: 'string' },
+    groups: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: false, required: ['key', 'changes'], properties: { key: { type: 'string' }, changes: { type: 'array', items: { type: 'string' } } } },
+    },
+    unsure: { type: 'array', items: { type: 'string' } },
+  },
+}
+
+/** A Google Doc shared as "anyone with the link", read as plain text. Private docs come from the picker instead. */
+async function publicDoc(id: string) {
+  if (!/^[\w-]{20,80}$/.test(id)) throw new Say("That doesn't look like a Google Docs link.")
+  const res = await fetch(`https://docs.google.com/document/d/${id}/export?format=txt`, { redirect: 'follow' })
+  const type = res.headers.get('content-type') ?? ''
+  if (!res.ok || !type.startsWith('text/plain')) return null
+  return (await res.text()).replace(/^\uFEFF/, '')
+}
+
+async function meetingChanges(who: Caller, b: Any) {
+  if (who.cron) throw new Say('Meeting imports are for people.')
+  await underCap(who, 'meeting_changes')
+  let text = typeof b.text === 'string' ? b.text : ''
+  if (!text && b.doc_id) {
+    const got = await publicDoc(String(b.doc_id))
+    if (got == null) return { error: "That doc isn't open to anyone with the link, so Steamhub can't read it.", code: 'not_public' }
+    text = got
+  }
+  text = text.replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim()
+  if (text.length < 10) throw new Say('The doc is empty. Check you picked the right one.')
+  if (text.length > 80_000) throw new Say('That doc is too long to read at once. Paste only the part with the changes.')
+
+  const { data: seasonRow } = await db.from('cal_groups').select('season').order('season', { ascending: false }).limit(1).maybeSingle()
+  const season = Number(b.season) || seasonRow?.season
+  const [{ data: groups }, { data: sections }, { data: people }] = await Promise.all([
+    db.from('cal_groups').select('id, team, kind, name, subsystem_number, lead_id, sort').eq('season', season),
+    db.from('cal_sections').select('key, name'),
+    db.from('profiles').select('id, name'),
+  ])
+  const list = ((groups ?? []) as Any[]).sort((a, b2) => String(a.team).localeCompare(String(b2.team)) || a.sort - b2.sort)
+  if (!list.length) throw new Say("This season's Calendar has no groups yet.")
+  const secName = (k: string) => ((sections ?? []) as Any[]).find((x) => x.key === k)?.name ?? k
+  const nameOf = (id: string | null) => (id ? first(((people ?? []) as Any[]).find((p) => p.id === id)?.name) : null)
+  const keyed = list.map((g, i) => ({ key: `g${i + 1}`, id: g.id }))
+  const forClaude = list.map((g, i) => ({ key: `g${i + 1}`, name: g.name, section: secName(g.team), kind: g.kind, subsystem_number: g.subsystem_number, lead: nameOf(g.lead_id) }))
+
+  // What this doc already gave, so importing it again brings only what's new.
+  let already: string[] = []
+  const docKey = typeof b.doc_key === 'string' ? b.doc_key.slice(0, 200) : ''
+  if (docKey) {
+    const { data: revs } = await db.from('change_reviews').select('id').eq('doc_key', docKey)
+    const ids = ((revs ?? []) as Any[]).map((r) => r.id)
+    if (ids.length) {
+      const { data: ch } = await db.from('changes').select('text').in('review_id', ids).limit(500)
+      already = ((ch ?? []) as Any[]).map((c) => c.text)
+    }
+  }
+
+  const { out } = await claude<{ title: string; held_on: string; groups: { key: string; changes: string[] }[]; unsure: string[] }>(
+    who,
+    'meeting_changes',
+    'medium',
+    MEETING_SYSTEM,
+    `Groups:\n${JSON.stringify(forClaude)}\n\nAlready brought in from this doc:\n${JSON.stringify(already)}\n\nToday is ${new Date().toISOString().slice(0, 10)}.${b.doc_name ? ` The doc is called "${String(b.doc_name).slice(0, 120)}".` : ''}\n\nThe doc:\n${text}`,
+    MEETING_SCHEMA,
+  )
+  const clean = (xs: unknown) => (Array.isArray(xs) ? xs.map((x) => String(x).replace(/\s+/g, ' ').trim().slice(0, 500)).filter(Boolean) : [])
+  const unsure = clean(out.unsure)
+  const byGroup: { group_id: string; changes: string[] }[] = []
+  for (const g of out.groups ?? []) {
+    const id = keyed.find((k) => k.key === g.key)?.id
+    const lines = clean(g.changes)
+    if (!lines.length) continue
+    if (!id) {
+      unsure.push(...lines)
+      continue
+    }
+    const at = byGroup.find((x) => x.group_id === id)
+    if (at) at.changes.push(...lines)
+    else byGroup.push({ group_id: id, changes: lines })
+  }
+  const heldOn = /^\d{4}-\d{2}-\d{2}$/.test(out.held_on ?? '') ? out.held_on : ''
+  return { title: String(out.title ?? '').trim().slice(0, 120), held_on: heldOn, groups: byGroup, unsure, chars: text.length }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   const who = await caller(req)
@@ -468,6 +587,7 @@ Deno.serve(async (req) => {
     if (body.feature === 'ask') return json(await ask(who, body))
     if (body.feature === 'drawing_notes') return json(await drawingNotes(who))
     if (body.feature === 'reject_reports') return json(await rejectReports(who))
+    if (body.feature === 'meeting_changes') return json(await meetingChanges(who, body))
     return json({ error: "Steamhub doesn't know that Claude feature." })
   } catch (e) {
     if (e instanceof Say) return json({ error: e.message })

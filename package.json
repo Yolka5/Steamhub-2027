@@ -12,6 +12,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.49.4",
     "katex": "^0.16.22",
+    "mammoth": "^1.13.0",
     "mediabunny": "^1.62.1",
     "qrcode-generator": "^1.4.4",
     "react": "^19.1.0",

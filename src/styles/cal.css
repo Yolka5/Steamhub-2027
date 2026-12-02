@@ -4384,3 +4384,154 @@ button.chg__main {
   accent-color: var(--ink);
   cursor: pointer;
 }
+
+/* ----- Import meeting ----- */
+.imp-lead {
+  max-width: 40rem;
+  margin: 0 0 1rem;
+}
+
+.imp-src {
+  margin-bottom: 1rem;
+}
+
+.imp-box {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-panel);
+}
+
+.imp-box p {
+  margin: 0;
+}
+
+.imp-label {
+  display: grid;
+  gap: 0.3rem;
+  width: 100%;
+}
+
+.imp-text {
+  min-height: 12rem;
+  resize: vertical;
+}
+
+.imp-file {
+  cursor: pointer;
+}
+
+.imp-note {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--surface-2);
+  border-radius: var(--radius-control);
+}
+
+.imp-reading {
+  padding: 1.5rem 1.25rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-panel);
+}
+
+.imp-reading p {
+  margin: 0 0 0.25rem;
+}
+
+.imp-meta {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.imp-group {
+  margin-top: 1.25rem;
+}
+
+.imp-group__name {
+  margin: 0 0 0.4rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.imp-group__name .soft {
+  margin-inline-start: 0.35rem;
+  font-weight: 400;
+}
+
+.imp-group--unsure {
+  padding: 0.75rem;
+  background: var(--meaning-a-soft);
+  border-radius: var(--radius-panel);
+}
+
+.imp-lines {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.imp-line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 13rem auto;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.imp-foot {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.5rem;
+  padding: 0.75rem 0;
+  background: var(--surface-0);
+}
+
+.imp-foot__later {
+  margin-inline-start: auto;
+}
+
+@media (max-width: 640px) {
+  .imp-meta {
+    grid-template-columns: 1fr;
+  }
+
+  .imp-line {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .imp-line__text {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Above the phone tab bar. */
+@media (max-width: 899px) {
+  .imp-foot {
+    bottom: calc(4.25rem + env(safe-area-inset-bottom));
+  }
+}
+
+.imp-add {
+  justify-self: start;
+  width: fit-content;
+  margin-top: 0.4rem;
+}
+
+.imp-add--other {
+  display: flex;
+  margin-top: 1.25rem;
+}

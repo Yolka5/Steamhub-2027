@@ -157,7 +157,7 @@ export async function createReview(input: { group_id: string; title: string; hel
   if (!title) return { error: 'Name the review first, like CDR with Omer' }
   const { data, error } = await supabase
     .from('change_reviews')
-    .insert({ held_on: today(), sort: Date.now() / 1000, ...input, title: title.slice(0, 120) })
+    .insert({ held_on: today(), sort: Date.now() / 1000, doc_key: null, doc_name: null, ...input, title: title.slice(0, 120) })
     .select()
     .single()
   return error ? { error: error.message } : { data: data as ChangeReview }
@@ -195,7 +195,7 @@ export async function addChanges(
   const base = Date.now() / 1000
   const { data, error } = await supabase
     .from('changes')
-    .insert(clean.map((text, i) => ({ group_id: group.id, review_id: reviewId, text, part_id: parts[i], sort: base + i / 1000 })))
+    .insert(clean.map((text, i) => ({ group_id: group.id, review_id: reviewId, text, status: 'todo', photos: [], task_id: null, part_id: parts[i], sort: base + i / 1000 })))
     .select()
   if (error) return { error: error.message }
   if (!opts.quiet) await tellLead(group, clean.length, who, opts.reviewTitle)

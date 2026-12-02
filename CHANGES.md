@@ -4,7 +4,7 @@ Small design changes a group has to make, kept as a checklist. A mentor goes ove
 
 ## To go live
 
-1. **Merge the branch** so Vercel deploys the app. The database (`20261208_changes.sql`, `20261209_changes_checklist.sql`) and the functions (`claude` v7, `steamlab-recap` v5) are already live and only add things, so nothing breaks before the merge.
+1. **Merge the branch** so Vercel deploys the app. The database (`20261202095722_changes.sql`, `20261202100531_changes_checklist.sql`) and the functions (`claude` v7, `steamlab-recap` v5) are already live and only add things, so nothing breaks before the merge.
 2. **Google Drive (optional).** Until it's set up, the Drive tab says it isn't connected, and links, .docx files and text all work. To turn it on, in the Google Cloud project that Google sign-in uses:
    1. APIs and services, Library: turn on **Google Picker API** and **Google Drive API**.
    2. Credentials, Create credentials, **API key**. Restrict it to websites `https://steamhub2027.vercel.app/*` and `http://localhost:5173/*`, and to the Google Picker API.

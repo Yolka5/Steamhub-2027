@@ -1,6 +1,6 @@
 -- The whole team gets the Steamhub link at once, and most of them aren't on the list yet. They
 -- aren't joining the team, they're asking for access, so the admin's notification says that.
--- Same function as 20261117_join_requests.sql, with two changes:
+-- Same function as 20261114181624_join_requests.sql, with two changes:
 --   * the flood guard goes from 20 to 150 new requests an hour, so a whole-team rush gets through;
 --   * the note is no longer sent from the form (it stays an optional argument for older clients).
 

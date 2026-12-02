@@ -104,7 +104,7 @@ A full review of every section, on phone and desktop, judged on one question: is
 
 A second full review, then every finding built. Judged on the same question: faster, simpler or more trustworthy for a student in build season.
 
-- Trust: stock, the calculator robot and photos are members-only, for reading and writing (`20261111_members_only.sql`). A double tap on any Save, Start or Reserve does one thing once (`useBusy` in `src/components/ui.tsx`); before, Add stock saved two pieces and Start then Done finished a part. Start rests 1.2 s before it turns into Done. Done on a part cuts its stock only after the part saved. Two people can't both Start a part.
+- Trust: stock, the calculator robot and photos are members-only, for reading and writing (`20261111171514_members_only.sql`). A double tap on any Save, Start or Reserve does one thing once (`useBusy` in `src/components/ui.tsx`); before, Add stock saved two pieces and Start then Done finished a part. Start rests 1.2 s before it turns into Done. Done on a part cuts its stock only after the part saved. Two people can't both Start a part.
 - Numbers: "rod 12", "hex 12.7" and "ø20" are sizes, not lengths, and the cut list takes rod and hex. "700,350,120" is three lengths. Prototype values keep their zeros (1.05 stayed 15). End mills don't drop twice when the sheet catches up, and a sheet row with 0 plates means none. Partly used plates have to fit too. Hex spacers are named Hex. Times count lower-is-better in Compare and the summary.
 - Offline and slow: a phone opens with no signal however long since it was last used (the saved session is reported fresh while offline, `src/lib/supabase.ts`). A slow connection says it's showing saved data, and lists reload when it answers, when the connection returns, and after a minute away (`useReloadOnReturn`). The offline worker saves the video tools, the STEP reader and the KaTeX fonts too, skips signed links and keeps its saved data under 400 answers. Lists read past Supabase's 1000 rows (`selectAll`). A failed load says so with Try again instead of looking empty.
 - Fewer taps: the Home search searches everything (stock sizes go straight to Stock; 3004, M5 or a word open Ctrl K with it). The workshop filters fold into one line on phones. Undo on Done, plate Gone and Release. The cut list shows what it reserved instead of a new plan. Robots and subsystems can be renamed.
@@ -122,7 +122,7 @@ Asked for by Yoni on 2026-11-11, built on 2026-11-12.
   2. **Prototype week:** while V1 has no parts uploaded, the card shows prototypes and tests per subsystem. A subsystem with none links to New prototype (`/prototypes?sub=N&new=1`).
   3. **Production:** parts done per subsystem, how many were made today, and how many are in progress.
   4. **Start V2:** once **25% of V1's made parts are done**, the card offers V2. Its sheet copies V1's subsystems and leads; then the card follows V2, and V3 works the same way.
-- **Which robot counts:** robots have a `version` (`20261112_robot_versions.sql`), read from "V1" or "V2" in the name when a robot is made or renamed. Only one V1 is allowed per season. Test robots have no version and never count.
+- **Which robot counts:** robots have a `version` (`20261111225422_robot_versions.sql`), read from "V1" or "V2" in the name when a robot is made or renamed. Only one V1 is allowed per season. Test robots have no version and never count.
 - To see the card before kickoff, open `localhost:5173/?kickoff=past` on the dev server.
 
 ## How-to guide and wall poster (2026-11-12)
@@ -134,9 +134,9 @@ Asked for by Yoni on 2026-11-11, built on 2026-11-12.
 
 ## Still open
 
-- **Calendar go-live (built 2026-11-12):** apply `supabase/migrations/20261112_calendar.sql`, deploy `send-push` with `--no-verify-jwt`, merge. See [CALENDAR.md](CALENDAR.md#to-go-live).
-- **Run `supabase/migrations/20261111_members_only.sql`** (members-only stock, page counts) and **deploy `supabase/functions/sync-sheet`** (end mill and 0-plate fixes). Both were held for Yoni's go-ahead on 2026-11-11.
-- **After the 11 Nov code is deployed, run `20261111_emails_admin_only.sql`.** Before that, it would break the live site (older code reads profiles with select *).
+- **Calendar go-live (built 2026-11-12):** apply `supabase/migrations/20261112180000_calendar.sql`, deploy `send-push` with `--no-verify-jwt`, merge. See [CALENDAR.md](CALENDAR.md#to-go-live).
+- **Run `supabase/migrations/20261111171514_members_only.sql`** (members-only stock, page counts) and **deploy `supabase/functions/sync-sheet`** (end mill and 0-plate fixes). Both were held for Yoni's go-ahead on 2026-11-11.
+- **After the 11 Nov code is deployed, run `20261111171658_emails_admin_only.sql`.** Before that, it would break the live site (older code reads profiles with select *).
 - **Upgrade the Supabase plan before kickoff** (calendar reminder on 3 Jan 2027). The free plan has 1 GB of file storage; one assembly upload is about 25–40 MB.
 - Press "Sync from sheet" on Plates once, so the merging sync runs and sync-on-open turns on. Deploy the sync fix above first.
 - Press "Copy from Drive" on Stock photos once. 80 pieces still point at Drive (the function is deployed).

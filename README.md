@@ -16,3 +16,7 @@ Opens on http://localhost:5173. Data lives in the `steamhub-2027` Supabase proje
 - Vite, React, TypeScript, React Router
 - Supabase: Postgres, Google sign-in, photo storage, realtime
 - Design: ttm-design tokens in `src/styles`, with Night Machine for big titles, Newsreader for section titles and Instrument Sans for text
+
+## Database migrations
+
+Files in `supabase/migrations` are named by the exact version the live database records, like `20261202095722_changes.sql`, and the two lists must match one to one, or the Supabase Preview check on GitHub fails. Apply a new migration with Supabase's apply migration (MCP or `supabase db push`), never as plain SQL, then name the file after the version it got: `select version, name from supabase_migrations.schema_migrations order by version desc limit 1;`.

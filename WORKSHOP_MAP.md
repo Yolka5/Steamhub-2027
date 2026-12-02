@@ -126,7 +126,7 @@ Phases 1–5 were built in one go overnight. Phase 6 waits for Yoni's sketch of 
 
 How the build differs from the plan above:
 - **No `machine_runs()` SQL function.** History pairs start and finish events in the app (`pairRuns` in `src/lib/workshopMap.ts`), which handles Undo after Done and "I'll make it instead" more simply.
-- **A trigger keeps `started_at`** (`parts_started` in `20261112_workshop_map.sql`). Every way of changing status agrees: Start, the subsystem page's status menu, and Undo. So `claimPart` doesn't set it.
+- **A trigger keeps `started_at`** (`parts_started` in `20261111225655_workshop_map.sql`). Every way of changing status agrees: Start, the subsystem page's status menu, and Undo. So `claimPart` doesn't set it.
 - **History only counts what it should.** A start with no finish counts only while its part is still In progress. A forgotten run counts its first 3 h from when it started, and only the part inside this week.
 - **The clay and status tokens live in `src/styles/workshop-map.css`**, not `tokens.css`, so all map styling is in one file.
 - **The room is `src/lib/workshopRoom.ts`.** The map is `WorkshopMap.tsx`, the panel is `WorkshopPanel.tsx`, and the Home card is `WorkshopNow.tsx`. The panel and the edge tab render into `document.body` so the page's transforms can't trap them.

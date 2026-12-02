@@ -55,7 +55,7 @@ The rules are the same as everywhere in Steamhub:
 
 Everything is built and tested (see Built below). Three steps, in this order:
 
-1. **Apply `supabase/migrations/20261112_calendar.sql`** to the steamhub-2027 project. It only adds: the Calendar tables, a `pushed_at` column on notifications, the triggers that make groups and phases from V1 setup, the reminder job (pg_cron, every 5 minutes) and the push trigger (pg_net). It also switches on the `pg_cron` and `pg_net` extensions. Applying it from a Claude session asks for a confirmation in Supabase; on 2026-11-12 nobody was there to give it.
+1. **Apply `supabase/migrations/20261112180000_calendar.sql`** to the steamhub-2027 project. It only adds: the Calendar tables, a `pushed_at` column on notifications, the triggers that make groups and phases from V1 setup, the reminder job (pg_cron, every 5 minutes) and the push trigger (pg_net). It also switches on the `pg_cron` and `pg_net` extensions. Applying it from a Claude session asks for a confirmation in Supabase; on 2026-11-12 nobody was there to give it.
 2. **Deploy the edge function `supabase/functions/send-push` with JWT verification off** (`supabase functions deploy send-push --no-verify-jwt`). The trigger that calls it has no user token; the function only ever sends a notification once, to its own person.
 3. **Merge the branch** so Vercel deploys the app.
 
@@ -174,7 +174,7 @@ A suggestion notifies the group lead once. **Not yet** hides it until the data c
 | `push_subscriptions` | id, user_id, endpoint, p256dh, auth, user_agent, created_at |
 | `reminders_sent` | key (event + occurrence + user, or task + kind + day), sent_at. So nothing is sent twice |
 
-Members-only RLS on everything, as in `20261111_members_only.sql`. Tasks, phases and updates are in realtime.
+Members-only RLS on everything, as in `20261111171514_members_only.sql`. Tasks, phases and updates are in realtime.
 
 ## Phases
 
@@ -229,7 +229,7 @@ Members-only RLS on everything, as in `20261111_members_only.sql`. Tasks, phases
 
 From a 13-round Q&A with Yoni. The Calendar works but takes effort to read: almost all black and white, small text. This pass adds colour **only where it carries meaning** (status, time left, late). Don't make the rest big or colourful.
 
-**Built and live 2026-11-17.** Database: `supabase/migrations/20261119_calendar_readability.sql`, already applied to live (phase `status`, `phase_notes` and its notification trigger). App: `src/components/CalPhase.tsx` (status and date pills, phase and task rows, phase editor, notes panel), `src/components/DateRange.tsx` (Steamhub's own date picker, in the phase editor and task window). The task window's broken layout was a class clash: the Workshop part cards' `.task` (tasks.css) won over the Calendar's; the Calendar's are now `.tsheet`. `steamlab-recap` (version 2) reads phase notes.
+**Built and live 2026-11-17.** Database: `supabase/migrations/20261117185201_calendar_readability.sql`, already applied to live (phase `status`, `phase_notes` and its notification trigger). App: `src/components/CalPhase.tsx` (status and date pills, phase and task rows, phase editor, notes panel), `src/components/DateRange.tsx` (Steamhub's own date picker, in the phase editor and task window). The task window's broken layout was a class clash: the Workshop part cards' `.task` (tasks.css) won over the Calendar's; the Calendar's are now `.tsheet`. `steamlab-recap` (version 2) reads phase notes.
 
 ### Phase status (new, real column)
 - Each phase gets its own status: **Not started / In progress / Done** (same words as tasks). Replaces the derived Now / Next.
@@ -279,9 +279,9 @@ From a 13-round Q&A with Yoni. The Calendar works but takes effort to read: almo
 
 ### Daily updates
 - Filed under the **group**, no longer under a phase.
-- **Photos** (`cal_updates.photos`, migration `20261206_update_photos_and_owners.sql`): up to 6 per update, shrunk to 1600px like comment photos, in the private `prototypes` bucket under `updates/<group id>/`. Text is still required. Thumbnails on the group's Updates and the Summary cards; mentor Home shows a count. Removing a photo from a sent update deletes the file when the change is saved; Cancel deletes ones added but not sent.
+- **Photos** (`cal_updates.photos`, migration `20261130070000_update_photos_and_owners.sql`): up to 6 per update, shrunk to 1600px like comment photos, in the private `prototypes` bucket under `updates/<group id>/`. Text is still required. Thumbnails on the group's Updates and the Summary cards; mentor Home shows a count. Removing a photo from a sent update deletes the file when the change is saved; Cancel deletes ones added but not sent.
 - **Other days:** the Update page goes back to any past day (arrows, or tap the day for a calendar). The group page box has Earlier day, and the Summary's Write it works on past days too (it used to show only for today).
-- **The sender or the group's lead changes an update.** Any member can still send one for any group (covering an away lead). Changing or deleting a sent update is for the account that sent it and the group's lead (`20261207_update_lead_edits.sql`), in the database (RLS on `cal_updates`) and in the app (`canEditUpdate`): Edit shows only where you can, anything else opens read-only. A change keeps the original author, so a lead fixing a cover update doesn't take it over.
+- **The sender or the group's lead changes an update.** Any member can still send one for any group (covering an away lead). Changing or deleting a sent update is for the account that sent it and the group's lead (`20261130074552_update_lead_edits.sql`), in the database (RLS on `cal_updates`) and in the app (`canEditUpdate`): Edit shows only where you can, anything else opens read-only. A change keeps the original author, so a lead fixing a cover update doesn't take it over.
 - Summary's Write it is the bright button on groups you lead and the quiet one on the rest, so a screen of missing updates doesn't shout.
 
 ### Big view (meetings)
@@ -310,7 +310,7 @@ The first Monday import (board "Pre Season 2026-2027") put every group whose nam
 - **Woodbot** (was Monday's Dev Bot) is subsystem 6 of Before season Projects, lead tom moyal, with CAD → Manufacturing → Assembly → Testing. Dev Bot's CAD / Manufactoring / Assembly / Testing rows became those phases.
 - **strategy** (Practice Kickoff 1 and 2, Scouting training) were already Google events (קיקאוף מדומה 1 and 2, Scouting Training); the tasks were removed and the events took Not started. Monday has Kickoff 2 on 31 Dec, Google on 27 Dec.
 
-**Event status** (`events.status`, `events.task_id`, migration `20261129_monday_sections_event_status.sql`):
+**Event status** (`events.status`, `events.task_id`, migration `20261122202248_monday_sections_event_status.sql`):
 
 - Any event, Google ones included, can have a status (None / Not started / In progress / Done) or **follow a task** and show that task's status as it changes. Set in the event window; saved at once, apart from the form. ical-sync only writes its own columns and `events_gcal_mark` ignores these, so the hourly sync keeps them and nothing goes to Google.
 - The month grid and the phone agenda colour an event by its status like the pills (grey, yellow, red once its start passed, green). An event with no status is an outlined bar, so it never reads as Not started.

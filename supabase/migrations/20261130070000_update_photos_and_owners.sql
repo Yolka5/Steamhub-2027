@@ -1,7 +1,7 @@
 -- Daily updates: photos, and only the person who sent an update can change or delete it.
 
 -- 1. Photos. Paths in the private 'prototypes' bucket, under updates/<group id>/. The bucket's
---    member-only policies (20261107_prototypes.sql) already cover the folder, so this is only the column.
+--    member-only policies (20261107201432_prototypes.sql) already cover the folder, so this is only the column.
 alter table public.cal_updates add column if not exists photos text[] not null default '{}';
 
 -- 2. Owners. Every member still reads every update and can send one for any group (a lead who's

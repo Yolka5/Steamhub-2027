@@ -103,6 +103,8 @@ One meeting summary covers several groups. Claude reads the whole doc and gives 
 
 Each phase goes live on its own. Check on demo data first (`scripts/guide-shots/mock.mjs`), then on live data on phone and computer, light and dark.
 
-## Still open
+## Settled
 
-- Import meeting is open to everyone. The cap: 20 imports per person per 24 hours (a safety net against a retry loop or repeated presses, about $2 at most), or none. Recommended: 20.
+- Import meeting is open to everyone, capped at **20 imports per person per 24 hours** (`CAP.meeting_changes = 20` in the `claude` function). It's a safety net against a retry loop or repeated presses, about $2 at most, and normal use never gets near it. The message at the limit: "That's today's limit of meeting imports. It resets tomorrow."
+
+Nothing is open. Ready to build from phase 1.

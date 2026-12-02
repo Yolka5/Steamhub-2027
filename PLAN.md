@@ -132,6 +132,17 @@ Asked for by Yoni on 2026-11-11, built on 2026-11-12.
 - 2026-11-12, later: the guide went into detail: 11 chapters (new ones for subsystem leads and the Calendar), every step a numbered list whose numbers match blue rings and arrows drawn over its picture, 68 screens. The poster gained a Calendar step. The marks are measured from the real buttons when the shots are taken, so they stay right after a re-shoot. Words in `src/content/guide.tsx`.
 - The pictures come from `scripts/guide-shots` (real app, demo data, Supabase never called). Run it again when a screen changes: start `npx vite --port 5199`, then `node scripts/guide-shots/shoot.mjs`.
 
+## Calculator checked against ReCalc (2026-12-02)
+
+ReCalc (reca.lc, MIT) was cloned and its own arm, flywheel and linear code run on the team robot next to Steamhub's engine.
+
+- **The physics agrees.** Arm pivots reach their target speed in the same time to the millisecond (arm 0.040 s vs 0.039 s, end effector 0.015 s both, intake pivot 0.019 s both), and the elevator's stall load matches once the middle stage is counted the same way.
+- **Motors are CTRE's dyno data now**, as ReCalc uses them (X60 6065 RPM, 7.157 Nm, 374.4 A, 2.83 A free; X44 FOC added). The sheet had WCP's rounded numbers. The team robot's saved motor table was updated too.
+- **Kv leaves room for the free current**, as ReCalc does: free speed / (12 V - I_free R). The sheet's free speed / 12 V reached free speed only above 12 V. About 0.5%.
+- Best ratios moved (arm 90.7 to 80.8, elevator 12.9 to 12.0): the efficiency peak is flat and sits near the square root of free times stall current, so the higher free current slides it. Battery draw barely moves.
+- **Kept on purpose:** the elevator counts a cascade's middle stage at its own speed (ReCalc puts all the mass on the carriage, about 4% heavier); arms use the worst-case (level) load the whole move.
+- `scripts/verify-calc.ts` runs on the sheet's motor figures and allows 1% on what Kv feeds; all checks pass, the 4 stator-limited stall loads are listed as known differences.
+
 ## Still open
 
 - **Calendar go-live (built 2026-11-12):** apply `supabase/migrations/20261112180000_calendar.sql`, deploy `send-push` with `--no-verify-jwt`, merge. See [CALENDAR.md](CALENDAR.md#to-go-live).
@@ -144,7 +155,6 @@ Asked for by Yoni on 2026-11-11, built on 2026-11-12.
 - Clear the test data ("(delete me)" prototypes, test robots) before kickoff.
 - Supabase advisor warnings: RLS policies that re-check auth per row, functions callable over the API.
 - Writing Steamhub's plate changes straight into the sheet needs a Google service account; on hold.
-- `scripts/verify-calc.ts`: 4 stall-load checks differ from the sheet since the stator-limited hold change.
 - Two weeks after kickoff: remove the prototype blocks nobody uses, and check People → Sections used for whole sections nobody opens.
 - Manufacturing phase 6 (Onshape integration) in [MANUFACTURING.md](MANUFACTURING.md).
 - QR stickers, if the sharpie labels stop being enough.

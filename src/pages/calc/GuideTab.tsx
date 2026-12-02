@@ -76,7 +76,7 @@ const FORMULAS: Rows = [
   ['Load torque', 'Pivot: mass x 9.81 x distance. Linear, cascade: 9.81 x (stages x carriage mass + middle mass) x pulley radius, with 3 or more stages counting the middle mass at stages / 2. Linear, continuous: 9.81 x (carriage + middle mass) x pulley radius. Roller: inertia x acceleration + drag.'],
   ['Motor torque', 'Load torque / (gear ratio x motors x efficiency).'],
   ['Stator current', 'Free current + (stall current - free current) x motor torque / stall torque.'],
-  ['Duty cycle', '(Motor RPM / Kv + stator current x resistance) / battery voltage. Kv = free speed / 12 V. Resistance = 12 V / stall current. Both come from the 12 V datasheet, so they stay the same whatever the battery voltage.'],
+  ['Duty cycle', '(Motor RPM / Kv + stator current x resistance) / battery voltage. Resistance = 12 V / stall current. Kv = free speed / (12 V - free current x resistance), since the motor still draws its free current at free speed. Both come from the 12 V datasheet, so they stay the same whatever the battery voltage.'],
   ['Battery current', 'Duty cycle x stator current.'],
   ['Efficiency', 'Mechanical power out / (battery voltage x battery current).'],
   ['Move time', 'Pivots and elevators only. Steps through one move from standing still: full battery voltage, current held to the stator limit, worst-case load the whole way, then cruise at the target speed and slow down as fast as it sped up. Inertia: pivot mass x distance squared; elevator: each moving part times the square of its speed multiple, x pulley radius squared. Motor rotors are left out.'],

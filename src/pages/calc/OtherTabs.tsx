@@ -3,7 +3,7 @@ import { LineChart, type Series } from '../../components/LineChart'
 import { Help } from '../../components/Help'
 import { NumField } from '../../components/NumField'
 import { HELP } from '../../lib/calcHelp'
-import { computeMechanism, computeSwerve, findMotor, mechanismAtRpm, motorCurve, torqueAtSpeed, voltageMap, type Motor, type Robot, type Swerve } from '../../lib/calc'
+import { computeMechanism, computeSwerve, findMotor, freeSpeedAt, mechanismAtRpm, motorCurve, torqueAtSpeed, voltageMap, type Motor, type Robot, type Swerve } from '../../lib/calc'
 import { f, pct, Seg, StatusTag, type Update } from './shared'
 import { Select } from '../../components/Select'
 import { Working } from '../../components/Working'
@@ -391,7 +391,7 @@ export function VoltageTab({ robot }: { robot: Robot }) {
 
 /** One torque-speed line per voltage, on a shared RPM grid so the tooltip can read them together. */
 function torqueSpeedLines(m: Motor, sheetV: number, volts: number[]): Series[] {
-  const top = Math.max(...volts) * (m.freeRpm / sheetV)
+  const top = freeSpeedAt(m, Math.max(...volts), sheetV)
   const rpms = Array.from({ length: 81 }, (_, i) => (top * i) / 80)
   return volts.map((v, i) => ({
     name: `${v} V`,

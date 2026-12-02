@@ -2,10 +2,15 @@ import type { Mechanism, Motor, Robot } from './calc'
 
 // Starting robot, copied from robot_design_calculator.xlsx so the web version opens on the same numbers.
 
+/**
+ * CTRE's dyno data, as ReCalc (MIT) uses it. The spreadsheet had WCP's rounded figures (X60:
+ * 6000 RPM, 7.09 Nm, 366 A, 2 A free); scripts/verify-calc.ts keeps those to check the sheet.
+ */
 export const MOTORS: Motor[] = [
-  { name: 'Kraken X60 (non-FOC)', freeRpm: 6000, stallTorque: 7.09, stallCurrent: 366, freeCurrent: 2, source: 'WCP docs' },
-  { name: 'Kraken X60 FOC', freeRpm: 5800, stallTorque: 9.37, stallCurrent: 483, freeCurrent: 2, source: 'WCP docs' },
-  { name: 'Kraken X44', freeRpm: 7758, stallTorque: 4.11, stallCurrent: 279, freeCurrent: 3, source: 'WCP docs (listed performance)' },
+  { name: 'Kraken X60 (non-FOC)', freeRpm: 6065, stallTorque: 7.157, stallCurrent: 374.383, freeCurrent: 2.83, source: 'CTRE dyno data' },
+  { name: 'Kraken X60 FOC', freeRpm: 5784, stallTorque: 9.362, stallCurrent: 476.098, freeCurrent: 3.496, source: 'CTRE dyno data' },
+  { name: 'Kraken X44', freeRpm: 7757, stallTorque: 4.113, stallCurrent: 279.099, freeCurrent: 3.156, source: 'CTRE dyno data' },
+  { name: 'Kraken X44 FOC', freeRpm: 7367, stallTorque: 5.011, stallCurrent: 329.188, freeCurrent: 3.231, source: 'CTRE dyno data' },
 ]
 
 const BASE: Omit<Mechanism, 'id' | 'name' | 'type' | 'sets'> = {

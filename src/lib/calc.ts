@@ -93,13 +93,24 @@ export const findMotor = (motors: Motor[], name: string) => motors.find((m) => m
 export const DATASHEET_V = 12
 
 /**
- * Robot!C88:C89, with one fix. The sheet divided by the battery voltage, which made Kv and
+ * Robot!C88:C89, with two fixes. The sheet divided by the battery voltage, which made Kv and
  * resistance change with the battery, so a sagging battery still showed full free speed and
  * full stall current. Kv and resistance belong to the motor, so they come from the 12 V
  * datasheet; the battery voltage then sets how much of that the motor can use.
+ *
+ * Kv also leaves room for the free current, as ReCalc does: at free speed the motor still draws
+ * its free current, which takes free current x R of the 12 V, so free speed = (12 V - I_free R) Kv.
+ * The sheet's free speed / 12 V made the model reach free speed only above 12 V.
  */
-export function motorConsts(m: Motor) {
-  return { kv: m.freeRpm / DATASHEET_V, r: DATASHEET_V / m.stallCurrent, kt: m.stallTorque / (m.stallCurrent - m.freeCurrent) }
+export function motorConsts(m: Motor, datasheetV = DATASHEET_V) {
+  const r = datasheetV / m.stallCurrent
+  return { kv: m.freeRpm / (datasheetV - r * m.freeCurrent), r, kt: m.stallTorque / (m.stallCurrent - m.freeCurrent) }
+}
+
+/** No-load speed with `volts` at the motor: it still draws its free current. The datasheet free speed at 12 V. */
+export function freeSpeedAt(m: Motor, volts: number, datasheetV = DATASHEET_V) {
+  const { kv, r } = motorConsts(m, datasheetV)
+  return Math.max(0, volts - r * m.freeCurrent) * kv
 }
 
 /** Stall torque at a voltage. Equals the datasheet stall torque at 12 V. */
@@ -379,7 +390,7 @@ export function computeSwerve(s: Swerve, motors: Motor[], voltage: number): { ra
   const wheelR = s.wheelDiameter / 200 // m
   const rollForce = s.rolling * s.robotMass * 9.81
   const ratios = s.ratios.map((g): SwerveRatio => {
-    const freeSpeed = ((voltage * kv) / g) * Math.PI * (s.wheelDiameter / 100) / 60 // C37, at the battery voltage
+    const freeSpeed = (freeSpeedAt(m, voltage) / g) * Math.PI * (s.wheelDiameter / 100) / 60 // C37, at the battery voltage
     const cruiseTorque = (rollForce * wheelR) / (s.driveMotors * g * s.efficiency)
     const cruiseStator = statorFor(m, cruiseTorque)
     const topSpeed = ((((s.maxDuty * voltage - cruiseStator * r) * kv) / g) * Math.PI * (s.wheelDiameter / 100)) / 60
@@ -477,8 +488,9 @@ export function computeRobot(robot: Robot): RobotResult {
 /** Curves table A: the motor's dyno curve at a share of battery voltage, 21 points to free speed. */
 export function motorCurve(m: Motor, voltage: number, duty: number, points = 21) {
   const { kv, r, kt } = motorConsts(m)
+  const top = freeSpeedAt(m, duty * voltage)
   return Array.from({ length: points }, (_, i) => {
-    const rpm = duty * voltage * kv * (i / (points - 1))
+    const rpm = top * (i / (points - 1))
     const backEmf = rpm / kv
     const stator = Math.max(0, (duty * voltage - backEmf) / r)
     const battery = duty * stator
@@ -526,9 +538,7 @@ export function mechanismAtRpm(x: Mechanism, m: Motor, voltage: number, ratio: n
  * Negative past free speed. Lowering the voltage lowers torque at every speed by the same amount.
  */
 export function torqueAtSpeed(m: Motor, datasheetV: number, volts: number, rpm: number) {
-  const kv = m.freeRpm / datasheetV
-  const r = datasheetV / m.stallCurrent
-  const kt = m.stallTorque / (m.stallCurrent - m.freeCurrent)
+  const { kv, r, kt } = motorConsts(m, datasheetV)
   return kt * ((volts - rpm / kv) / r - m.freeCurrent)
 }
 
@@ -537,14 +547,12 @@ export function torqueAtSpeed(m: Motor, datasheetV: number, volts: number, rpm: 
  * battery x battery voltage / applied voltage, capped by what the motor can draw at that voltage.
  */
 export function voltageMap(m: Motor, datasheetV: number, batteryV: number, volts: number[], currents: number[]) {
-  const kv = m.freeRpm / datasheetV
-  const r = datasheetV / m.stallCurrent
-  const kt = m.stallTorque / (m.stallCurrent - m.freeCurrent)
+  const { kv, r, kt } = motorConsts(m, datasheetV)
   const perVoltage = volts.map((v) => ({
     volts: v,
     stallCurrent: v / r,
     stallTorque: Math.max(0, kt * (v / r - m.freeCurrent)),
-    freeRpm: v * kv,
+    freeRpm: freeSpeedAt(m, v, datasheetV),
     maxBattery: ((v / r) * v) / batteryV,
   }))
   const rows = currents.map((bat) => ({

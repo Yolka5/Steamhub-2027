@@ -54,7 +54,7 @@ One meeting summary covers several groups. Claude reads the whole doc and gives 
   - **Link:** paste a Docs link. Steamhub tries the Calendar's Google account first, which works if the doc or its folder is shared with it. If that fails, it opens the picker on that doc.
   - **.docx file** from the computer or phone: read in the browser (`mammoth`, loaded only when it's used), so the file never leaves the device.
   - **Text:** a plain paste box as a fallback for anything else.
-  - **Later, if a shared meeting folder turns out to exist:** share it with the Calendar's Google account once, and the screen lists the latest docs in it to pick with one tap. Yoni isn't sure such a folder exists, so this waits.
+  - There's no shared folder for meeting summaries (Yoni, 2026-12-02), so there's no list of latest docs. The picker and links cover it.
 - **Claude** (a new feature `meeting_changes` in the existing `claude` edge function, with a daily cap like the others):
   - It gets the doc text, today's date, and the season's groups with their names, sections, subsystem numbers and leads.
   - It returns, per group, a review title (the doc's title or the meeting's name plus the date) and the changes as short lines in the doc's own language, never translated. Part numbers it sees (3001) are kept. Anything it can't place goes under **Not sure where**.
@@ -105,5 +105,4 @@ Each phase goes live on its own. Check on demo data first (`scripts/guide-shots/
 
 ## Still open
 
-- Is there one shared Drive folder for meeting summaries? If so, add the one-tap list of latest docs.
-- Who gets to run Import meeting: everyone (the site's rule), or leads, mentors and the captain only, to keep Claude costs down? Plan: everyone, with a daily cap per person.
+- Import meeting is open to everyone. The cap: 20 imports per person per 24 hours (a safety net against a retry loop or repeated presses, about $2 at most), or none. Recommended: 20.

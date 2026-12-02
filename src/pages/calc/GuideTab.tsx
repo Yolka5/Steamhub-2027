@@ -66,7 +66,7 @@ const INPUTS: Rows = [
 ]
 
 const STATUSES: Rows = [
-  ...(['OK', 'HIGH LOAD', 'STALLED', 'OVER BATTERY', 'OVER STATOR', 'NO VOLTAGE', 'NO RATIO FITS'] as const).map(
+  ...(['OK', 'HIGH LOAD', 'STALLED', 'OVER BATTERY', 'OVER STATOR', 'NO VOLTAGE', 'SLOW SPIN-UP', 'NO RATIO FITS'] as const).map(
     (k) => [k === 'OK' ? 'OK' : k.charAt(0) + k.slice(1).toLowerCase(), STATUS_HELP[k]] as [string, string],
   ),
   ['A dash', 'An input is missing or the row does not apply.'],

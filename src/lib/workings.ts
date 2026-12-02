@@ -362,11 +362,18 @@ export function mechWorking(x: Mechanism, robot: Robot, r: MechResult): Line[] {
       why: 'Treats the spinning parts as a solid disc.',
     })
     lines.push({
-      what: 'Load torque',
-      formula: tex`T_\text{load} = \frac{J\,\omega}{t_\text{spin-up}} + T_\text{drag}`,
-      calc: tex`T_\text{load} = \frac{${w(J, 6)} \times ${w(omega, 1)}}{${x.spinUp}} + ${x.dragTorque} = ${w(load, 3)}${u('Nm')}`,
-      why: 'Torque to reach full speed in the spin-up time, plus what the game piece pushes back with.',
+      what: 'Load torque while it runs',
+      formula: tex`T_\text{load} = T_\text{drag}`,
+      calc: tex`T_\text{load} = ${w(load, 3)}${u('Nm')}`,
+      why: `Once it's at speed, only the game piece pushes back. Spinning up is checked on its own: at full voltage and your stator limit it has to reach ${x.wheelRpm} RPM (${w(omega, 1)} rad/s) within ${x.spinUp} s.`,
     })
+    if (r.spin)
+      lines.push({
+        what: 'Spin-up time',
+        formula: tex`t = \frac{J\,\omega_1}{T_\text{limit} - T_\text{drag}} + \frac{J}{B} \ln\frac{\omega_\text{top} - \omega_1}{\omega_\text{top} - \omega}`,
+        calc: tex`t = ${w(r.spin.time, 3)}${u('s')}`,
+        why: 'First the stator limit caps the current, so it speeds up evenly to ω₁. Past ω₁ back-EMF leaves less current, so torque falls as A - Bω and it closes in on its top speed. The same result as ReCalc’s flywheel simulation.',
+      })
   }
 
   lines.push(...motorLines(motor))

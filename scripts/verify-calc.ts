@@ -13,7 +13,16 @@ const SHEET_MOTORS: Motor[] = [
   { name: 'Kraken X60 FOC', freeRpm: 5800, stallTorque: 9.37, stallCurrent: 483, freeCurrent: 2 },
   { name: 'Kraken X44', freeRpm: 7758, stallTorque: 4.11, stallCurrent: 279, freeCurrent: 3 },
 ]
-const DEFAULT_ROBOT: Robot = { ...APP_ROBOT, motors: SHEET_MOTORS }
+// The sheet counted a roller's spin-up torque as a constant load (J omega / spin-up + drag); the app
+// runs rollers against drag and checks spin-up on its own. Feeding the sheet's load in as drag,
+// with no spin-up limit, reproduces the sheet through the app's engine, so the rest stays checked.
+const sheetRollerLoad = (x: Robot['mechanisms'][number]) =>
+  ((x.spinMass * (x.wheelDiameter / 200) ** 2) / 2) * ((x.wheelRpm * 2 * Math.PI) / 60 / x.spinUp) + x.dragTorque
+const DEFAULT_ROBOT: Robot = {
+  ...APP_ROBOT,
+  motors: SHEET_MOTORS,
+  mechanisms: APP_ROBOT.mechanisms.map((x) => (x.type === 'roller' ? { ...x, dragTorque: sheetRollerLoad(x), spinUp: 1e9 } : x)),
+}
 /** Labels whose value goes through Kv: checked to within 1%, or the absolute tolerance if that's looser. */
 const KV = /duty|rpm|battery|efficiency|free speed|top speed|volts|draw|biggest|everything|scale|ratio|curve|table B|vmap free/
 

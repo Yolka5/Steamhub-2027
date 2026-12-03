@@ -194,9 +194,12 @@ function readAssembly(S) {
     const q = V.add(A2.o, V.add(V.mul(A2.R[0], l[0]), V.add(V.mul(A2.R[1], l[1]), V.mul(A2.R[2], l[2])))); return parent(q); };
   const instances = [];
   const qty = new Map();
-  const walk = (pd, mult, T) => {
+  // `inside`: the assemblies above this one. A file that lists an assembly inside itself would
+  // otherwise walk round forever and overflow the call stack.
+  const walk = (pd, mult, T, inside = new Set()) => {
+    if (inside.has(pd)) return;
     const ch = nauoChild.get(pd);
-    if (ch && ch.length) { for (const c of ch) { const tt = nauoT.get(c.nauo); walk(c.child, mult, tt ? mkT(tt, T) : T); } }
+    if (ch && ch.length) { const next = new Set(inside).add(pd); for (const c of ch) { const tt = nauoT.get(c.nauo); walk(c.child, mult, tt ? mkT(tt, T) : T, next); } }
     else { qty.set(pd, (qty.get(pd) || 0) + mult); instances.push({ pd, T }); }
   };
   const roots = [...pdName.keys()].filter(p => !isChild.has(p));
@@ -371,9 +374,10 @@ function partFrame(g) {
   let X = axes[0].d, Y = axes[1].d, Z = V.cross(X, Y);
   // canonical sign: make largest-weight plane normal along Z point +Z if possible
   const R = [X, Y, Z];
-  const loc = P.map(p => R.map(r => V.dot(p, r)));
-  const mn = [0, 1, 2].map(k => Math.min(...loc.map(q => q[k])));
-  const mx = [0, 1, 2].map(k => Math.max(...loc.map(q => q[k])));
+  // A loop, not Math.min(...points): a detailed part (150,000+ points) overflowed the call stack
+  // and the whole upload failed with "Maximum call stack size exceeded".
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (const p of P) for (let k = 0; k < 3; k++) { const t = V.dot(p, R[k]); if (t < mn[k]) mn[k] = t; if (t > mx[k]) mx[k] = t; }
   return { R, mn, mx, size: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]] };
 }
 

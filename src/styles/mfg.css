@@ -819,6 +819,25 @@
 .plate-row__size {
   display: grid;
   min-width: 12rem;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.plate-sheet__delete {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--surface-2);
+}
+
+.plate-sheet__delete > .text-btn {
+  justify-self: start;
 }
 
 .plate-row[data-state='gone'] .plate-row__size {

@@ -9,6 +9,7 @@ import {
   addPlate,
   codeMatches,
   codeQuery,
+  deletePlate,
   localNextCode,
   MATERIALS,
   plateArea,
@@ -199,7 +200,7 @@ export default function Plates() {
                     <Icon name="camera" size={18} />
                   </label>
                 )}
-                <span className="plate-row__size num">
+                <button type="button" className="plate-row__size num" onClick={() => setViewing(p)}>
                   <strong>
                     {p.code && <span className="plate-row__code">{p.code}</span>}
                     {Number(p.length)} × {Number(p.width)}
@@ -209,7 +210,7 @@ export default function Plates() {
                     {p.state !== 'available' && p.updated_by_name ? ` · ${p.updated_by_name}, ${ago(p.updated_at)}` : ''}
                   </span>
                   {p.notes && <span className="soft small">{p.notes}</span>}
-                </span>
+                </button>
                 <span className="picks picks--seg row__end" role="radiogroup" aria-label="State">
                   {STATES.map((s) => (
                     <button key={s} type="button" role="radio" className="pick" aria-checked={p.state === s} onClick={() => change(p, s)}>
@@ -229,6 +230,7 @@ export default function Plates() {
             plates={plates}
             start={material && MATERIALS.includes(material as never) ? material : 'Aluminum'}
             onSaved={(p) => setPlates((cur) => [...cur.filter((x) => x.id !== p.id), p])}
+            onRemoved={(id) => setPlates((cur) => cur.filter((x) => x.id !== id))}
             onDone={() => setAdding(false)}
           />
         )}
@@ -238,25 +240,82 @@ export default function Plates() {
         onClose={() => setViewing(null)}
         title={viewing ? `${viewing.code ? `${viewing.code} · ` : ''}${Number(viewing.length)} × ${Number(viewing.width)} · ${tText(viewing.thickness)} mm ${viewing.material}` : ''}
       >
-        {viewing?.photo_url && (
-          <div className="form">
-            <img className="plate-photo" src={viewing.photo_url} alt="" />
-            <label className="photo-btn">
-              <input
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={async (e) => {
-                  await shoot(viewing, e.target.files?.[0])
-                  setViewing(null)
-                }}
-              />
-              <Icon name="camera" size={22} />
-              <span>New photo</span>
-            </label>
-          </div>
+        {viewing && (
+          <PlateSheet
+            key={viewing.id}
+            plate={viewing}
+            onPhoto={async (file) => {
+              await shoot(viewing, file)
+              setViewing(null)
+            }}
+            onDeleted={() => {
+              setPlates((cur) => cur.filter((x) => x.id !== viewing.id))
+              setViewing(null)
+            }}
+          />
         )}
       </Sheet>
+    </div>
+  )
+}
+
+/**
+ * One plate, opened from its row: photo, note, and Delete for a plate that shouldn't be in the list
+ * at all (a typo, a duplicate, a test). A used-up plate is Gone instead, which keeps its history.
+ */
+function PlateSheet({ plate, onPhoto, onDeleted }: { plate: Plate; onPhoto: (file: File | undefined) => void; onDeleted: () => void }) {
+  const toast = useToast()
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const name = plate.code ?? `${Number(plate.length)} × ${Number(plate.width)}`
+
+  const remove = async () => {
+    if (busy) return
+    setBusy(true)
+    const res = await deletePlate(plate.id)
+    setBusy(false)
+    if (res.error) return toast(res.error)
+    toast(`${name} deleted`)
+    onDeleted()
+  }
+
+  return (
+    <div className="form">
+      {plate.photo_url && <img className="plate-photo" src={plate.photo_url} alt="" />}
+      <label className="photo-btn">
+        <input type="file" accept="image/*" capture="environment" onChange={(e) => onPhoto(e.target.files?.[0])} />
+        <Icon name="camera" size={22} />
+        <span>{plate.photo_url ? 'New photo' : 'Add a photo'}</span>
+      </label>
+      <p className={plate.notes ? undefined : 'soft'}>{plate.notes || 'No notes.'}</p>
+      <p className="soft small">
+        {STATE_WORD[plate.state]}
+        {plate.updated_by_name ? ` · ${plate.updated_by_name}, ${ago(plate.updated_at)}` : ''}
+      </p>
+
+      <div className="plate-sheet__delete">
+        {confirm ? (
+          <>
+            <p className="small">
+              {plate.source === 'sheet'
+                ? `${name} came from the Google Sheet. Delete it there too, or the next sync brings it back.`
+                : `Only for a plate that shouldn't be listed at all. A used-up plate is Gone instead.`}
+            </p>
+            <div className="piece-edit__actions">
+              <button type="button" className="q-btn q-btn--danger" disabled={busy} onClick={remove}>
+                {busy ? 'Deleting' : `Delete ${name} for good`}
+              </button>
+              <button type="button" className="q-btn" onClick={() => setConfirm(false)}>
+                Cancel
+              </button>
+            </div>
+          </>
+        ) : (
+          <button type="button" className="text-btn" onClick={() => setConfirm(true)}>
+            Delete plate
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -266,7 +325,19 @@ export default function Plates() {
  * the number to write on the plate stays up. Material, thickness and new/used carry over to the next
  * plate; size and photo start empty.
  */
-function AddPlate({ plates, start, onSaved, onDone }: { plates: Plate[]; start: string; onSaved: (p: Plate) => void; onDone: () => void }) {
+function AddPlate({
+  plates,
+  start,
+  onSaved,
+  onRemoved,
+  onDone,
+}: {
+  plates: Plate[]
+  start: string
+  onSaved: (p: Plate) => void
+  onRemoved: (id: string) => void
+  onDone: () => void
+}) {
   const who = useWho()
   const toast = useToast()
   const [material, setMaterial] = useState(start)
@@ -318,10 +389,18 @@ function AddPlate({ plates, start, onSaved, onDone }: { plates: Plate[]; start: 
       setWidth('')
       setNotes('')
       setPhoto(null)
+      const made = res.plate
+      // Undo deletes the plate just saved: a slip is fixed on the spot, not hunted down later.
+      const undo = async () => {
+        const del = await deletePlate(made.id)
+        if (del.error) return toast(del.error)
+        onRemoved(made.id)
+        setSaved((cur) => cur.filter((x) => x.id !== made.id))
+        toast(`${made.code} deleted`)
+      }
       toast(
-        res.plate.code === code
-          ? `${res.plate.code} saved`
-          : `Someone took ${code} a moment ago. This plate is ${res.plate.code}: fix the number written on it`,
+        made.code === code ? `${made.code} saved` : `Someone took ${code} a moment ago. This plate is ${made.code}: fix the number written on it`,
+        { undo },
       )
     } finally {
       setBusy(false)
@@ -381,10 +460,7 @@ function AddPlate({ plates, start, onSaved, onDone }: { plates: Plate[]; start: 
       {/* One number on screen: the plate being added. Write it, then save, and both move on. */}
       <div className="written">
         <span className="written__do">Write it on the plate now</span>
-        <span className="written__id num">
-          {code}
-          {l > 0 && w > 0 ? ` · ${Math.max(l, w)} × ${Math.min(l, w)}` : ''}
-        </span>
+        <span className="written__id num">{code}</span>
       </div>
       <button type="submit" className="q-btn q-btn--main q-btn--wide q-btn--big" data-waiting={problem ? true : undefined} disabled={busy}>
         {busy ? 'Saving' : `Save as ${code}`}

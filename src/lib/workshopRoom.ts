@@ -146,7 +146,7 @@ function build(): Room {
   cylZ(4.85, 0.6, 0.3, 0.82, 0.06)
   tstrip(4.72, 4.98, 0.57, 0.63, 0.881, 'w2') // slot in the lid
 
-  // ================= Mitre saw on its cabinet, clear guard box, flag (opens the cut list) =================
+  // ================= The Gerong: mitre saw on its cabinet, clear guard box, flag =================
   begin('saw', [5.85, 0.45, 1.55])
   shadow(5.4, 0.1, 0.9, 0.62)
   cbox(5.42, 0.12, 0.86, 0.58, 0, 0.8, 0.02) // dark wooden cabinet
@@ -409,11 +409,10 @@ function build(): Room {
     machines: [
       { spot: 'lathe', machine: 'Lathe' },
       { spot: 'mill', machine: 'Mill' },
+      // The mitre saw right of the mill is the Gerong. Its tag keeps the way to the cut list.
+      { spot: 'saw', machine: 'Gerong' },
     ],
-    links: [
-      { spot: 'stock', label: 'Stock →', to: '/stock' },
-      { spot: 'saw', label: 'Cut list →', to: '/stock/cut' },
-    ],
+    links: [{ spot: 'stock', label: 'Stock →', to: '/stock' }],
   })
 }
 

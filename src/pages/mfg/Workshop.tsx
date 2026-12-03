@@ -209,7 +209,7 @@ export default function Workshop() {
 
   // The edge tab: a click opens the map, and so does pulling it left.
   const pull = useRef<{ x: number } | null>(null)
-  const dots = MADE.filter((m) => m === 'Lathe' || m === 'Mill' || m === 'CNC').map((m) => ({ m, state: machineView(m, mapParts, Date.now(), null).state }))
+  const dots = MADE.filter((m) => m === 'Lathe' || m === 'Mill' || m === 'Gerong' || m === 'CNC').map((m) => ({ m, state: machineView(m, mapParts, Date.now(), null).state }))
 
   const activeSubs = subs.filter((s) => robots.some((r) => r.id === s.robot_id && !r.archived))
   const multiRobot = new Set(activeSubs.map((s) => s.robot_id)).size > 1

@@ -28,7 +28,8 @@ When a machine is running and an urgent part is also waiting, running wins: the 
 ### What does something
 - **Lathe and Mill** are drawn on the map with states. Both always show a small black tag with the name and state word.
 - **Stock shelf** (three heights, tubes and profiles) links to `/stock`. On hover it lifts and warms to a soft orange, and its "Stock →" tag turns orange.
-- **Everything else is scenery:** saw, sander, grinder, bin, air reel, secondary table, big work table, workshop PC, drill bits and charging table, and the Beta cart. It's drawn for the look and does nothing.
+- **The saw is the Gerong** (2026-12-03): a machine with states like the Lathe and Mill. Its tag has a Cut list button, which used to be the saw's own link.
+- **Everything else is scenery:** sander, grinder, bin, air reel, secondary table, big work table, workshop PC, drill bits and charging table, and the Beta cart. It's drawn for the look and does nothing.
 - **CNC and 3D print** are in another room. For now they are two cards beside the map (name, part, who, time, a state pill). Later they become a cutout of their own room on the same screen (phase 6).
 
 ### The tag (bubble)
@@ -204,6 +205,6 @@ To check:
 
 ## Not in this plan
 - Sensors, cameras or anything that detects a machine running on its own.
-- States for the saw, sander or grinder (scenery only, by decision).
+- States for the sander or grinder (scenery only, by decision). The saw has them now, as the Gerong.
 - Busiest days and average time per part type (later, once there's data).
 - Mouse-follow tilt (tried and dropped: it makes tapping miss and phones can't use it).

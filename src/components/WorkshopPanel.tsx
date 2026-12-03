@@ -9,8 +9,8 @@ import { WorkshopMap } from './WorkshopMap'
 // The map slides in over the Workshop list (WORKSHOP_MAP.md, phase 3). It always opens closed.
 // Ways out: Close, Escape, a click on the dimmed list, or dragging the grabber or header right.
 
-// The 3D printers' room and the Gerong aren't drawn: each stays a card.
-const OTHER_ROOM: Machine[] = ['3D print', 'Gerong']
+// The 3D printers' room isn't drawn: it stays a card.
+const OTHER_ROOM: Machine[] = ['3D print']
 
 interface Props {
   open: boolean

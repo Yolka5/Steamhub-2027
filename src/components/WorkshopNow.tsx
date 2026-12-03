@@ -36,12 +36,15 @@ function MachineList({ machines, live, now }: { machines: Machine[]; live: Part[
   )
 }
 
-/** A room's machines. 3D print has no drawn room; it sits with the CNC, so it lists there. */
+/** Machines that aren't drawn in a room but stand in the workshop. The rest (3D print) sit with the CNC. */
+const UNDRAWN_IN_WORKSHOP: Machine[] = ['Gerong']
+
+/** A room's machines, then the ones not drawn that stand in it, so they still list. */
 function roomMachines(room: typeof ROOM): Machine[] {
   const own = room.machines.map((m) => m.machine)
-  if (room !== CNC_ROOM) return own
   const drawn = new Set([...ROOM.machines, ...CNC_ROOM.machines].map((m) => m.machine))
-  return [...own, ...MAP_MACHINES.filter((m) => !drawn.has(m))]
+  const undrawn = MAP_MACHINES.filter((m) => !drawn.has(m))
+  return [...own, ...undrawn.filter((m) => UNDRAWN_IN_WORKSHOP.includes(m) === (room !== CNC_ROOM))]
 }
 
 export function WorkshopNow() {

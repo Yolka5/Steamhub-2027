@@ -20,6 +20,8 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
   const toast = useToast()
   const [people, setPeople] = useState<Profile[]>([])
   const [armed, setArmed] = useState<string | null>(null)
+  // Bumped when a request is approved, so Who can join (lower down) shows the new email.
+  const [approved, setApproved] = useState(0)
 
   const load = async () => {
     // Emails come only through admin_people(). Before that migration runs, names are listed.
@@ -77,6 +79,8 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
       <div className="page__head">
         <h1 className="page__title">People</h1>
       </div>
+      {/* Waiting people come first, so nobody has to scroll past the whole team to approve them. */}
+      <JoinRequests edits={edits} onApproved={() => setApproved((n) => n + 1)} />
       <p className="soft">{people.length} accounts. Newest first.</p>
       <ul className="rows">
         {people.map((p) => (
@@ -135,7 +139,7 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
         ))}
       </ul>
 
-      <WhoCanJoin userId={userId} edits={edits} />
+      <WhoCanJoin userId={userId} edits={edits} approved={approved} />
       <SectionUse />
       <Backup />
     </div>
@@ -258,7 +262,7 @@ function OpenSignups({ edits }: { edits: boolean }) {
  * Emails that may make a new account. Accounts that already exist sign in as before; anyone else
  * gets "not on the list" (handle_new_user in the database refuses them).
  */
-function WhoCanJoin({ userId, edits }: { userId: string | null; edits: boolean }) {
+function WhoCanJoin({ userId, edits, approved }: { userId: string | null; edits: boolean; approved: number }) {
   const toast = useToast()
   const [rows, setRows] = useState<{ email: string; created_at: string }[] | null>(null)
   const [email, setEmail] = useState('')
@@ -268,9 +272,7 @@ function WhoCanJoin({ userId, edits }: { userId: string | null; edits: boolean }
   }
   useEffect(() => {
     load()
-  }, [])
-
-  const requests = <JoinRequests edits={edits} onApproved={load} />
+  }, [approved])
 
   const add = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -300,7 +302,6 @@ function WhoCanJoin({ userId, edits }: { userId: string | null; edits: boolean }
 
   return (
     <>
-    {requests}
     <section className="section">
       <h2 className="section__title">Who can join</h2>
       <p className="soft small">Only these emails can make a new account. Everyone above already has one and keeps it. Removing an email here doesn't remove an account; use Ban for that.</p>

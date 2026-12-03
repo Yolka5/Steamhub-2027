@@ -3,12 +3,12 @@ import { supabase } from './supabase'
 
 // Manufacturing model: robots, subsystems and parts. See MANUFACTURING.md.
 
-export type Machine = 'CNC' | 'Mill' | 'Lathe' | '3D print' | 'Bought'
+export type Machine = 'CNC' | 'Mill' | 'Lathe' | '3D print' | 'Gerong' | 'Bought'
 export type PartStatus = 'todo' | 'doing' | 'done' | 'cancelled' | 'missing'
 
 /** Also the order part numbers are handed out in on the first upload. */
-export const MACHINES: Machine[] = ['CNC', 'Mill', 'Lathe', '3D print', 'Bought']
-export const MADE: Machine[] = ['CNC', 'Mill', 'Lathe', '3D print']
+export const MACHINES: Machine[] = ['CNC', 'Mill', 'Lathe', '3D print', 'Gerong', 'Bought']
+export const MADE: Machine[] = ['CNC', 'Mill', 'Lathe', '3D print', 'Gerong']
 
 export const STATUS_WORD: Record<PartStatus, string> = {
   todo: 'To do',

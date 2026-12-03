@@ -208,6 +208,7 @@ export default function Plates() {
                     {tText(p.thickness)} mm {p.material} · {plateArea(p).toFixed(2)} m²
                     {p.state !== 'available' && p.updated_by_name ? ` · ${p.updated_by_name}, ${ago(p.updated_at)}` : ''}
                   </span>
+                  {p.notes && <span className="soft small">{p.notes}</span>}
                 </span>
                 <span className="picks picks--seg row__end" role="radiogroup" aria-label="State">
                   {STATES.map((s) => (
@@ -273,6 +274,7 @@ function AddPlate({ plates, start, onSaved, onDone }: { plates: Plate[]; start: 
   const [thickness, setThickness] = useState('')
   const [length, setLength] = useState('')
   const [width, setWidth] = useState('')
+  const [notes, setNotes] = useState('')
   const [photo, setPhoto] = useState<File | null>(null)
   const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo])
   useEffect(() => () => void (photoUrl && URL.revokeObjectURL(photoUrl)), [photoUrl])
@@ -303,6 +305,7 @@ function AddPlate({ plates, start, onSaved, onDone }: { plates: Plate[]; start: 
           state: used ? 'partly_used' : 'available',
           source: 'manual',
           photo_url,
+          notes: notes.trim() || null,
           updated_by: who.userId,
           updated_by_name: who.name,
         } as Partial<Plate>,
@@ -313,6 +316,7 @@ function AddPlate({ plates, start, onSaved, onDone }: { plates: Plate[]; start: 
       setSaved((cur) => [res.plate!, ...cur])
       setLength('')
       setWidth('')
+      setNotes('')
       setPhoto(null)
       toast(
         res.plate.code === code
@@ -366,6 +370,12 @@ function AddPlate({ plates, start, onSaved, onDone }: { plates: Plate[]; start: 
         <span>
           {photo ? 'Retake photo' : 'Add a photo'} <span className="soft">optional</span>
         </span>
+      </label>
+      <label className="ctl">
+        <span className="ctl__name">
+          Notes <span className="soft">optional</span>
+        </span>
+        <input className="field" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Scratched on one side, bent corner…" />
       </label>
 
       {/* One number on screen: the plate being added. Write it, then save, and both move on. */}

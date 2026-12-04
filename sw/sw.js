@@ -101,10 +101,14 @@ async function cacheFirst(req) {
 
 async function networkFirst(req) {
   const cache = await caches.open(DATA)
+  const started = Date.now()
   const network = fetch(req).then((res) => {
     const size = Number(res.headers.get('content-length') || 0)
     if (res.ok && size <= MAX_DATA_BYTES) cache.put(req, res.clone()).then(() => trim(cache))
-    if (res.ok) tell(false)
+    // Only a quick answer means the network is back. A slow request finishing late used to count,
+    // and the reload it set off made the next request slow too: on 4 Dec 2026 one PC looped like
+    // that for an hour and a half, about 25,000 reloads, and took the database down.
+    if (res.ok && Date.now() - started < DATA_TIMEOUT) tell(false)
     return res
   })
   network.catch(() => {}) // handled below; this only silences the background rejection

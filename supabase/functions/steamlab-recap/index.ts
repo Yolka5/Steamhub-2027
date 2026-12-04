@@ -225,7 +225,7 @@ async function collect(day: string) {
   })
 
   const machines = Object.fromEntries(
-    ['CNC', 'Mill', 'Lathe', '3D print'].map((m) => {
+    ['CNC', 'Mill', 'Lathe', 'Gerong', '3D print'].map((m) => {
       const rs = runs.filter((r) => r.machine === m)
       const lastEnd = Math.max(0, ...rs.map((r) => Math.min(r.end ?? to, to)))
       return [m, { sessions: rs.length, busy_minutes: Math.round(rs.reduce((a, r) => a + counted(r), 0) / MIN), first_start: rs.length ? hhmm(Math.max(from, Math.min(...rs.map((r) => r.start)))) : null, last_used_until: lastEnd ? hhmm(lastEnd) : null, still_running_at_midnight: rs.some((r) => !r.end || r.end >= to) }]

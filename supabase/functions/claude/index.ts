@@ -114,7 +114,7 @@ const REVIEW_SYSTEM = `You check one part of an FRC robot before it goes to the 
 
 Check two things.
 1. Can the part be made from this drawing? The views must show the part clearly. A part made on the Lathe or Mill needs the dimensions its features depend on: a diameter and a length for a turned step, a width and a depth for a slot, a size and a position for a hole. A dimension label must point at the feature it measures.
-2. Is the route right? "machine" is where the part is made: CNC (flat plates cut on a router), Mill, Lathe, 3D print, or Bought (not made at all). Flag a part that is clearly a bought item (motor, bearing, bolt, belt, sensor, gear from a vendor) but routed to a machine, a part routed to a machine that can't make its shape (a round shaft on the CNC, a flat plate on the lathe), or a material that doesn't fit the machine (a sheet thickness on a turned part).
+2. Is the route right? "machine" is where the part is made: CNC (flat plates cut on a router), Mill, Lathe, Gerong (the saw: cuts bar and tube to length), 3D print, or Bought (not made at all). Flag a part that is clearly a bought item (motor, bearing, bolt, belt, sensor, gear from a vendor) but routed to a machine, a part routed to a machine that can't make its shape (a round shaft on the CNC, a flat plate on the lathe), or a material that doesn't fit the machine (a sheet thickness on a turned part).
 
 Rules.
 - The title block (robot, subsystem, part number, material, version, drawn by) is printed by Steamhub, not drawn by the student. Never comment on it: not its layout, not overlapping or cut-off text, not whether it is readable.
@@ -210,7 +210,7 @@ async function partReview(who: Caller, b: Any) {
 
 // ---------- Drawing notes: training feedback turned into rules for the part review ----------
 
-const NOTES_SYSTEM = `You help improve an automatic drawing check for FRC team 1577 Steampunk. Steamhub turns each uploaded STEP part into a workshop drawing with its own engine, and guesses whether the part is made or bought, its machine route (CNC, Lathe, Mill, 3D print, Bend) and its material. Then Claude checks each drawing with a fixed prompt (below, under "The check's prompt").
+const NOTES_SYSTEM = `You help improve an automatic drawing check for FRC team 1577 Steampunk. Steamhub turns each uploaded STEP part into a workshop drawing with its own engine, and guesses whether the part is made or bought, its machine route (CNC, Lathe, Mill, Gerong saw, 3D print, Bend) and its material. Then Claude checks each drawing with a fixed prompt (below, under "The check's prompt").
 
 The team's mentor reviewed training drawings: they marked fix chips, put notes on the drawing, corrected the engine's guesses, and marked each of the check's findings right or wrong. You get those reviews as JSON, and the rules already in use.
 

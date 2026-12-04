@@ -146,6 +146,8 @@ ReCalc (reca.lc, MIT) was cloned and its own arm, flywheel and linear code run o
 
 ## Still open
 
+Yoni's own list, with the steps, is [TODO.md](TODO.md).
+
 Checked against live on 2026-12-02. Done and removed from this list: the Calendar is live, both 11 Nov migrations are applied, `sync-sheet` is deployed, the test data is gone, and the plate sheet was disconnected on purpose.
 
 - **Import one real meeting doc** to test the Claude prompt for Changes ([CHANGES.md](CHANGES.md)).

@@ -30,6 +30,7 @@ Status: V1 built on 2026-11-02 (Stock, Calculator, Handbook). Extras added 2026-
 | Manufacturing | Tool | Robots, subsystems, STEP upload → numbered part list and drawings, workshop list, plates, wishlist, bolt table, assembly guide ([MANUFACTURING.md](MANUFACTURING.md)) |
 | Prototypes | Tool | Prototypes per subsystem, tests as video + parameter values + result, modular blocks, compare, choose ([PROTOTYPES.md](PROTOTYPES.md)) |
 | Calendar | Tool (built 2026-11-12, not live yet) | Tasks per group (teams, CNC, Workshop, subsystems), phases, daily lead updates, Board, Calendar and Gantt views, reminders ([CALENDAR.md](CALENDAR.md)) |
+| Changes | Tool (built 2026-12-02) | Small fixes from a review per Calendar group, as a checklist, typed live or imported from a meeting summary by Claude ([CHANGES.md](CHANGES.md)) |
 | SteamLab | Tool (built 2026-11-13) | Mentors and leads: schedule per subsystem, both rooms live with replay, the day's feed, Claude's 02:00 recaps and pushes ([STEAMLAB.md](STEAMLAB.md)) |
 
 ## Stock
@@ -103,7 +104,7 @@ A full review of every section, on phone and desktop, judged on one question: is
 
 A second full review, then every finding built. Judged on the same question: faster, simpler or more trustworthy for a student in build season.
 
-- Trust: stock, the calculator robot and photos are members-only, for reading and writing (`20261111_members_only.sql`). A double tap on any Save, Start or Reserve does one thing once (`useBusy` in `src/components/ui.tsx`); before, Add stock saved two pieces and Start then Done finished a part. Start rests 1.2 s before it turns into Done. Done on a part cuts its stock only after the part saved. Two people can't both Start a part.
+- Trust: stock, the calculator robot and photos are members-only, for reading and writing (`20261111171514_members_only.sql`). A double tap on any Save, Start or Reserve does one thing once (`useBusy` in `src/components/ui.tsx`); before, Add stock saved two pieces and Start then Done finished a part. Start rests 1.2 s before it turns into Done. Done on a part cuts its stock only after the part saved. Two people can't both Start a part.
 - Numbers: "rod 12", "hex 12.7" and "ø20" are sizes, not lengths, and the cut list takes rod and hex. "700,350,120" is three lengths. Prototype values keep their zeros (1.05 stayed 15). End mills don't drop twice when the sheet catches up, and a sheet row with 0 plates means none. Partly used plates have to fit too. Hex spacers are named Hex. Times count lower-is-better in Compare and the summary.
 - Offline and slow: a phone opens with no signal however long since it was last used (the saved session is reported fresh while offline, `src/lib/supabase.ts`). A slow connection says it's showing saved data, and lists reload when it answers, when the connection returns, and after a minute away (`useReloadOnReturn`). The offline worker saves the video tools, the STEP reader and the KaTeX fonts too, skips signed links and keeps its saved data under 400 answers. Lists read past Supabase's 1000 rows (`selectAll`). A failed load says so with Try again instead of looking empty.
 - Fewer taps: the Home search searches everything (stock sizes go straight to Stock; 3004, M5 or a word open Ctrl K with it). The workshop filters fold into one line on phones. Undo on Done, plate Gone and Release. The cut list shows what it reserved instead of a new plan. Robots and subsystems can be renamed.
@@ -121,7 +122,7 @@ Asked for by Yoni on 2026-11-11, built on 2026-11-12.
   2. **Prototype week:** while V1 has no parts uploaded, the card shows prototypes and tests per subsystem. A subsystem with none links to New prototype (`/prototypes?sub=N&new=1`).
   3. **Production:** parts done per subsystem, how many were made today, and how many are in progress.
   4. **Start V2:** once **25% of V1's made parts are done**, the card offers V2. Its sheet copies V1's subsystems and leads; then the card follows V2, and V3 works the same way.
-- **Which robot counts:** robots have a `version` (`20261112_robot_versions.sql`), read from "V1" or "V2" in the name when a robot is made or renamed. Only one V1 is allowed per season. Test robots have no version and never count.
+- **Which robot counts:** robots have a `version` (`20261111225422_robot_versions.sql`), read from "V1" or "V2" in the name when a robot is made or renamed. Only one V1 is allowed per season. Test robots have no version and never count.
 - To see the card before kickoff, open `localhost:5173/?kickoff=past` on the dev server.
 
 ## How-to guide and wall poster (2026-11-12)
@@ -131,19 +132,33 @@ Asked for by Yoni on 2026-11-11, built on 2026-11-12.
 - 2026-11-12, later: the guide went into detail: 11 chapters (new ones for subsystem leads and the Calendar), every step a numbered list whose numbers match blue rings and arrows drawn over its picture, 68 screens. The poster gained a Calendar step. The marks are measured from the real buttons when the shots are taken, so they stay right after a re-shoot. Words in `src/content/guide.tsx`.
 - The pictures come from `scripts/guide-shots` (real app, demo data, Supabase never called). Run it again when a screen changes: start `npx vite --port 5199`, then `node scripts/guide-shots/shoot.mjs`.
 
+## Calculator checked against ReCalc (2026-12-02)
+
+ReCalc (reca.lc, MIT) was cloned and its own arm, flywheel and linear code run on the team robot next to Steamhub's engine.
+
+- **The physics agrees.** Arm pivots reach their target speed in the same time to the millisecond (arm 0.040 s vs 0.039 s, end effector 0.015 s both, intake pivot 0.019 s both), and the elevator's stall load matches once the middle stage is counted the same way.
+- **Motors are CTRE's dyno data now**, as ReCalc uses them (X60 6065 RPM, 7.157 Nm, 374.4 A, 2.83 A free; X44 FOC added). The sheet had WCP's rounded numbers. The team robot's saved motor table was updated too.
+- **Kv leaves room for the free current**, as ReCalc does: free speed / (12 V - I_free R). The sheet's free speed / 12 V reached free speed only above 12 V. About 0.5%.
+- Best ratios moved (arm 90.7 to 80.8, elevator 12.9 to 12.0): the efficiency peak is flat and sits near the square root of free times stall current, so the higher free current slides it. Battery draw barely moves.
+- **Rollers run against their drag** (chosen by Yoni): the sheet counted the spin-up torque as a load that never stops, which about doubled a roller's running current in the battery budget (intake roller 12.7 A, now 5.8 A). Spin-up is its own check, `spinUp` in calc.ts: full voltage, the stator limit, against the drag, solved exactly. It matches ReCalc's flywheel simulation to the millisecond. Find ratio only keeps ratios that spin up within the spin-up time; a ratio typed in that doesn't is SLOW SPIN-UP. With it, the Scoring set dropped from 107.3 A to about 104 A on the team robot.
+- **Kept on purpose:** the elevator counts a cascade's middle stage at its own speed (ReCalc puts all the mass on the carriage, about 4% heavier); arms use the worst-case (level) load the whole move.
+- `scripts/verify-calc.ts` runs on the sheet's motor figures and allows 1% on what Kv feeds; all checks pass, the 4 stator-limited stall loads are listed as known differences.
+
 ## Still open
 
-- **Calendar go-live (built 2026-11-12):** apply `supabase/migrations/20261112_calendar.sql`, deploy `send-push` with `--no-verify-jwt`, merge. See [CALENDAR.md](CALENDAR.md#to-go-live).
-- **Run `supabase/migrations/20261111_members_only.sql`** (members-only stock, page counts) and **deploy `supabase/functions/sync-sheet`** (end mill and 0-plate fixes). Both were held for Yoni's go-ahead on 2026-11-11.
-- **After the 11 Nov code is deployed, run `20261111_emails_admin_only.sql`.** Before that, it would break the live site (older code reads profiles with select *).
-- **Upgrade the Supabase plan before kickoff** (calendar reminder on 3 Jan 2027). The free plan has 1 GB of file storage; one assembly upload is about 25–40 MB.
-- Press "Sync from sheet" on Plates once, so the merging sync runs and sync-on-open turns on. Deploy the sync fix above first.
-- Press "Copy from Drive" on Stock photos once. 80 pieces still point at Drive (the function is deployed).
+Yoni's own list, with the steps, is [TODO.md](TODO.md).
+
+Checked against live on 2026-12-02. Done and removed from this list: the Calendar is live, both 11 Nov migrations are applied, `sync-sheet` is deployed, the test data is gone, and the plate sheet was disconnected on purpose.
+
+- **Import one real meeting doc** to test the Claude prompt for Changes ([CHANGES.md](CHANGES.md)).
+- **Google Drive for Import meeting** (optional): three Google keys, steps in [CHANGES.md](CHANGES.md#to-go-live).
+- **Upgrade the Supabase plan before kickoff.** The organization (Tomer Tamir Machinery) is on Free: 1 GB of files (150 MB used on 2 Dec), no daily backups. One assembly upload is about 25 to 40 MB.
+- Press **Copy from Drive** on Stock photos once: 80 pieces still point at Drive.
+- **Steamhub to Google Calendar** is off (the `google_calendar_push` setting isn't on): events made in Steamhub don't appear in the team's Google Calendar. Needs the service account key and the calendar shared with it ([CALENDAR.md](CALENDAR.md#google-calendar-both-ways-built-2026-11-18)).
+- The calculator's Scoring set draws about 104 A against the 100 A budget.
 - Test the bolt table and assembly guide with a real assembly STEP (so far only folders of part files were uploaded).
-- Clear the test data ("(delete me)" prototypes, test robots) before kickoff.
-- Supabase advisor warnings: RLS policies that re-check auth per row, functions callable over the API.
+- Supabase security advisor: trigger functions callable over the API, four functions without a fixed search path, leaked password protection off.
 - Writing Steamhub's plate changes straight into the sheet needs a Google service account; on hold.
-- `scripts/verify-calc.ts`: 4 stall-load checks differ from the sheet since the stator-limited hold change.
 - Two weeks after kickoff: remove the prototype blocks nobody uses, and check People → Sections used for whole sections nobody opens.
 - Manufacturing phase 6 (Onshape integration) in [MANUFACTURING.md](MANUFACTURING.md).
 - QR stickers, if the sharpie labels stop being enough.

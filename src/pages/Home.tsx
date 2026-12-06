@@ -5,6 +5,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { Season } from '../components/Season'
 import { WorkshopNow } from '../components/WorkshopNow'
 import { YourTasks } from '../components/YourTasks'
+import { ChangesBlock, YourChanges } from '../components/Changes'
 import { PushCard } from '../components/PushCard'
 import { HomeBlocks, RobotBlock, UpdatesBlock, useHomeLayout, type HomeBlock } from '../components/MentorHome'
 import { useAuth } from '../lib/auth'
@@ -142,6 +143,7 @@ function TeamHome() {
           <div className="home__cal">
             <PushCard home />
             <YourTasks />
+            <YourChanges />
           </div>
         )
       case 'activity':
@@ -154,6 +156,8 @@ function TeamHome() {
         return <SteamLabBlock />
       case 'updates':
         return <UpdatesBlock />
+      case 'changes':
+        return <ChangesBlock />
       case 'robot':
         return <RobotBlock />
       case 'links':

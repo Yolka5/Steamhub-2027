@@ -78,6 +78,7 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
   const [parts, setParts] = useState<FoundPart[]>([])
   const [tasks, setTasks] = useState<{ id: string; title: string; status: string; group: { id: string; name: string; season: number } | null }[]>([])
   const [calGroups, setCalGroups] = useState<{ id: string; name: string; season: number }[]>([])
+  const [changes, setChanges] = useState<{ id: string; text: string; status: string; group: { id: string; name: string; season: number } | null }[]>([])
   const [protos, setProtos] = useState<{ id: string; name: string; concept: string; season: number; subsystem_number: number | null }[]>([])
   // The vendors' catalog is too big to load: it's searched as you type, from 3 letters.
   const [cots, setCots] = useState<{ q: string; items: CotsItem[] }>({ q: '', items: [] })
@@ -102,6 +103,14 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
       .order('updated_at', { ascending: false })
       .limit(500)
       .then(({ data }) => setTasks((data as typeof tasks | null) ?? []))
+    // Changes from reviews (CHANGES.md): open ones first.
+    supabase
+      .from('changes')
+      .select('id, text, status, group:cal_groups(id, name, season)')
+      .order('status', { ascending: false })
+      .order('created_at', { ascending: false })
+      .limit(500)
+      .then(({ data }) => setChanges((data as typeof changes | null) ?? []))
     supabase
       .from('cal_groups')
       .select('id, name, season')
@@ -181,6 +190,11 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
         .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
         .slice(0, 6)
         .map((x) => ({ key: `tk-${x.id}`, label: x.title, hint: `Task${x.group ? `, ${x.group.name}` : ''}${x.status === 'done' ? ', done' : ''}`, to: `/calendar?task=${x.id}` })),
+      ...changes
+        .filter((x) => x.group?.season === season && x.text.toLowerCase().includes(t))
+        .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
+        .slice(0, 5)
+        .map((x) => ({ key: `ch-${x.id}`, label: x.text, hint: `Change${x.group ? `, ${x.group.name}` : ''}${x.status === 'done' ? ', done' : ''}`, to: `/calendar/g/${x.group!.id}?s=changes` })),
     ]
     // A part number matches from its start (30 finds 3001-3099); names match anywhere, from 3 letters.
     const isNo = /^\d{2,5}$/.test(t)
@@ -209,7 +223,7 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
     // A typed number is far more likely a part than a stock length, so parts go first then.
     if (isNo) return [...found, ...threads, ...stock, ...prototypes, ...calItems, ...pages, ...tools, ...chapters]
     return [...threads, ...stock, ...found, ...calItems, ...prototypes, ...catalog, ...pages, ...tools, ...chapters]
-  }, [text, pieces, protos, parts, tasks, calGroups, cots])
+  }, [text, pieces, protos, parts, tasks, calGroups, cots, changes])
 
   const go = (item?: Item) => {
     if (!item) return

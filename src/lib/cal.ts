@@ -277,6 +277,10 @@ export interface Update {
   day: string
   author_id: string | null
   text: string
+  /** Paths in the private 'prototypes' bucket, under updates/<group id>/. Missing before the photos migration. */
+  photos?: string[]
+  /** Changes finished that day, as they were when the update was sent. */
+  change_ids?: string[]
   created_at: string
   updated_at: string
 }
@@ -325,6 +329,14 @@ export const addDays = (day: string, n: number) => {
   const d = toDate(day)
   d.setDate(d.getDate() + n)
   return isoDay(d)
+}
+/** For a date input laid invisibly over a label: desktop Chrome only focuses it on a click, so open the calendar. */
+export function openDatePicker(e: { currentTarget: HTMLInputElement }) {
+  try {
+    e.currentTarget.showPicker()
+  } catch {
+    // Older browsers open it themselves.
+  }
 }
 /** Whole days from a to b (b later is positive). */
 export const daysBetween = (a: string, b: string) => Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86_400_000)
@@ -813,19 +825,58 @@ export async function updateGroup(id: string, patch: Partial<CalGroup>) {
   return { error: error?.message }
 }
 
-/** One update per group per day: sending again the same day replaces it. */
-export async function saveUpdate(groupId: string, phaseId: string | null, day: string, text: string, who: Who): Promise<Res<Update>> {
-  const { data, error } = await supabase
-    .from('cal_updates')
-    .upsert({ group_id: groupId, phase_id: phaseId, day, text, author_id: who.userId, updated_at: new Date().toISOString() }, { onConflict: 'group_id,day' })
-    .select()
-    .single()
-  return error ? { error: error.message } : { data: data as Update }
+/** Who can change a sent update: the account that sent it, and the group's lead. The database says the same. */
+export const canEditUpdate = (u: Pick<Update, 'author_id'>, group: Pick<CalGroup, 'lead_id'> | null | undefined, userId: string | null) =>
+  !!userId && (u.author_id === userId || group?.lead_id === userId)
+
+/**
+ * One update per group per day: sending again the same day replaces it. Photos ride along with the
+ * text. A change to a sent update (`existing`) keeps its author, so a lead fixing a cover update
+ * doesn't take it over.
+ */
+export async function saveUpdate(
+  groupId: string,
+  phaseId: string | null,
+  day: string,
+  text: string,
+  who: Who,
+  photos: { now: string[]; before: string[] },
+  existing?: Pick<Update, 'id'>,
+  /** The changes the group finished that day (CHANGES.md), kept with the update. */
+  changeIds: string[] = [],
+): Promise<Res<Update>> {
+  const at = new Date().toISOString()
+  const { data, error } = existing
+    ? await supabase.from('cal_updates').update({ phase_id: phaseId, text, photos: photos.now, change_ids: changeIds, updated_at: at }).eq('id', existing.id).select().maybeSingle()
+    : await supabase
+        .from('cal_updates')
+        .upsert({ group_id: groupId, phase_id: phaseId, day, text, photos: photos.now, change_ids: changeIds, author_id: who.userId, updated_at: at }, { onConflict: 'group_id,day' })
+        .select()
+        .single()
+  if (error?.message.includes('row-level security') || (existing && !error && !data))
+    return { error: "Only the person who sent that update, or the group's lead, can change it." }
+  if (error) return { error: error.message }
+  const gone = photos.before.filter((p) => !photos.now.includes(p))
+  if (gone.length) await removeUpdatePhotos(gone)
+  return { data: data as Update }
 }
 
-export async function deleteUpdate(id: string) {
-  const { error } = await supabase.from('cal_updates').delete().eq('id', id)
+export async function deleteUpdate(u: Update) {
+  const { error } = await supabase.from('cal_updates').delete().eq('id', u.id)
+  if (!error && u.photos?.length) await removeUpdatePhotos(u.photos)
   return { error: error?.message }
+}
+
+export const UPDATE_PHOTOS_MAX = 6
+
+export async function uploadUpdatePhoto(groupId: string, blob: Blob) {
+  const path = `updates/${groupId}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.jpg`
+  const { error } = await supabase.storage.from('prototypes').upload(path, blob, { contentType: 'image/jpeg' })
+  return error ? { error: error.message } : { path }
+}
+
+export async function removeUpdatePhotos(paths: string[]) {
+  if (paths.length) await supabase.storage.from('prototypes').remove(paths)
 }
 
 // ---------- Comments ----------

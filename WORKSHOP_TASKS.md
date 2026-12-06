@@ -86,7 +86,7 @@ This changes three rules in MANUFACTURING.md on purpose:
 
 ## Data
 
-Migration `supabase/migrations/20261113_workshop_tasks.sql` (applied 2026-11-12), safe to run before the code is deployed (it only adds):
+Migration `supabase/migrations/20261112170232_workshop_tasks.sql` (applied 2026-11-12), safe to run before the code is deployed (it only adds):
 
 - `profiles.workshop_lead boolean not null default false`, readable by members. Set Itamar Toledano's.
 - `public.can_assign()`: `is_admin()` or the caller's `workshop_lead`.
@@ -164,7 +164,7 @@ Three ways to push back on a part, each with a note to the people responsible fo
   - Nobody approves anything. The part keeps a **Made differently** tag with the note on the part page, the subsystem page, the board and the list, so assembly knows. The rest is sorted out in person.
 
 ### Data
-Migration `supabase/migrations/20261114_part_pushback.sql`:
+Migration `supabase/migrations/20261114150000_part_pushback.sql`:
 - `parts`:
   - `rejected_note`, `rejected_by`, `rejected_at`.
   - `asking` (bool): an open question, for the card tag.

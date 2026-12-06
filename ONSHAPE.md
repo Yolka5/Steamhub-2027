@@ -273,7 +273,7 @@ Webhooks were dropped as a phase: they fire on new versions, and the team mostly
 
 Phases 1 to 3 are built and were run on live against a copy of the 2026 intake. The database and the edge function are live. The app code is local and not committed, so the site doesn't show it yet.
 
-- **Database** (`supabase/migrations/20261116_onshape.sql`, applied on live): `onshape_accounts`, `onshape_calls`, `onshape_links`, `onshape_syncs`, `onshape_documents`, the `os_*` and `material_by` columns on `parts`, three weight settings, the Vault functions for keys, and `onshape_run()` for the nightly run.
+- **Database** (`supabase/migrations/20261114171938_onshape.sql`, applied on live): `onshape_accounts`, `onshape_calls`, `onshape_links`, `onshape_syncs`, `onshape_documents`, the `os_*` and `material_by` columns on `parts`, three weight settings, the Vault functions for keys, and `onshape_run()` for the nightly run.
 - **Function** `supabase/functions/onshape` (deployed, verify_jwt off). Actions: `connect`, `disconnect`, `link`, `unlink`, `target`, `dismiss`, `doc_kind`, `sync`, `step_start`, `step_status`, `step_get`, `nightly`.
 - **App:** `src/lib/onshape.ts`, `src/components/Onshape.tsx` (the subsystem panel, the robot's Weight section, the Connect sheet), styles at the end of `src/styles/mfg.css`, an Onshape item in the account menu, CAD weight and "Open in Onshape" on the part page.
 - **Test data on live:** robot "Onshape test (copy of 2026 intake)", its Intake linked to the 2026 intake assembly and the robot linked to the 2026 robot assembly. Delete the robot when done with it.
@@ -306,7 +306,7 @@ Not built or not checked yet:
 
 The Claude work, through one gateway. Database and function are live; the app code is local and not committed.
 
-- **Gateway:** `supabase/functions/claude` (deployed, verify_jwt off), with the key in the secret `ANTHROPIC_API_KEY`. The prompts live on the server. Every call lands in `ai_calls` with tokens and cost. Daily caps per person: 600 drawing checks, 40 questions. Model `claude-opus-5-5` with the server-side fallback. Migration `20261118_claude.sql`.
+- **Gateway:** `supabase/functions/claude` (deployed, verify_jwt off), with the key in the secret `ANTHROPIC_API_KEY`. The prompts live on the server. Every call lands in `ai_calls` with tokens and cost. Daily caps per person: 600 drawing checks, 40 questions. Model `claude-opus-5-5` with the server-side fallback. Migration `20261114181840_claude_gateway.sql`.
 - **Claude checks parts at upload:** after a STEP upload (dropped or from Onshape), every made part still in design that Claude hasn't seen in this shape gets its drawing and route checked. Findings show as "Worth a look" under the part's row, with Dismiss. A line above the lists offers to check older parts. About $0.015 a part: the 48 test parts cost $0.71.
 - **Reject reports:** the instant raw-note push is gone. Every 5 minutes `claude_rejects_run()` looks for rejects older than 10 minutes and writes one report per subsystem: a headline for the push, then why, what to try and a stock check per part, with the workshop lead's words quoted. It shows on the subsystem page as "Sent back by the workshop" until someone presses Done. If Claude doesn't answer, the report still goes out with the notes alone. About $0.04 a report.
 - **Ask Claude in SteamLab:** a card under the recap. The answer comes from a snapshot of robots, subsystems, parts and the last Onshape syncs, and lists the figures it used. About $0.08 a question.

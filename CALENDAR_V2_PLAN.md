@@ -8,7 +8,7 @@ Written 2026-11-22 from Yoni's feedback after the Monday import, then checked ag
 
 Built on the recommended answers (Yoni: "start building the whole thing"; meetings have no fixed days, planned a week ahead; no GitHub details yet).
 
-- **Database** (`20261130_calendar_v2.sql`, `20261201_calendar_v2_github.sql`, both applied):
+- **Database** (`20261124115500_calendar_v2.sql`, `20261124120935_calendar_v2_github.sql`, both applied):
   - `cal_sections` with colours. `cal_groups.team` now points at a section.
   - A `custom` group kind, plus a group's own colour and its GitHub label.
   - `cal_lists`: "To-Do December" moved over.

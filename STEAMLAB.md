@@ -58,7 +58,7 @@ Status: planned and approved on 2026-11-13, then built the same night: all five 
 
 ## Built (2026-11-13)
 
-- **Database** (`supabase/migrations/20261115_steamlab.sql`, applied on live): `profiles.mentor`, `can_steamlab()`, `steamlab_recaps`, the Vault key `steamlab_cron` with `steamlab_key_ok()` (service role only), `steamlab_run()`, and the cron job `steamlab-recap` at `0 0 * * *` UTC.
+- **Database** (`supabase/migrations/20261113212912_steamlab.sql`, applied on live): `profiles.mentor`, `can_steamlab()`, `steamlab_recaps`, the Vault key `steamlab_cron` with `steamlab_key_ok()` (service role only), `steamlab_run()`, and the cron job `steamlab-recap` at `0 0 * * *` UTC.
 - **Function** `supabase/functions/steamlab-recap` (deployed, verify_jwt off). It accepts the Vault key or an admin's sign-in. `{ day, dry, force }` runs any day by hand, and `dry` sends no pushes. A test run for 2026-11-12 (dry) wrote a team recap and the marathon intake's recap from 23 events.
 - **App:** `/steamlab` (`src/pages/SteamLab.tsx`, `src/lib/steamlab.ts`, `src/styles/steamlab.css`). There's a sidebar item and a Home tile for those who can open it, and a Mentor button in People.
 - **Rooms:** these reuse `WorkshopMap`. Live shows the real parts. A replay passes the parts that were running at that moment, so tags, colours and "Forgot Done?" all follow the playhead. Avatars and pops sit on the room anchors.

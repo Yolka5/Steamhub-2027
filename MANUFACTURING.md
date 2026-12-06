@@ -102,8 +102,8 @@ Storage (private buckets, signed-in read):
 Tick a phase here when it's done and checked in the browser.
 
 ### Phase 1: sign-in, robots, subsystems, upload → part list (built 2026-11-07)
-- [x] Migration `supabase/migrations/20261107_manufacturing_1.sql`: `profiles` (+ sign-up trigger that notifies admins), `is_member()`, `is_admin()`, `robots`, `subsystems`, `subsystem_members`, `step_uploads`, `parts`, `part_events`, `notifications`; buckets `step`, `parts`, `drawings`. Applied.
-- [ ] Stock, materials, locations and the calculator robot to members only: replaced on 2026-11-11 by `20261111_members_only.sql`, which also covers writing (see PLAN.md, Still open).
+- [x] Migration `supabase/migrations/20261107145539_manufacturing_1.sql`: `profiles` (+ sign-up trigger that notifies admins), `is_member()`, `is_admin()`, `robots`, `subsystems`, `subsystem_members`, `step_uploads`, `parts`, `part_events`, `notifications`; buckets `step`, `parts`, `drawings`. Applied.
+- [ ] Stock, materials, locations and the calculator robot to members only: replaced on 2026-11-11 by `20261111171514_members_only.sql`, which also covers writing (see PLAN.md, Still open).
 - [x] Sign-in screen in front of the whole app; banned accounts see "No access".
 - [x] Notifications: table, live bell with count on rail and top bar, `/notifications` list.
 - [x] Admin: People and bans (`/people`) from the account menu, admin only. Yoni's profile has `is_admin`.
@@ -129,7 +129,7 @@ Tick a phase here when it's done and checked in the browser.
 Test data: robot "Test robot (marathon intake)", subsystem 3 Intake. Archive it from the robot page when you're done with it.
 
 ### Phase 3: plates, end mills, stock matching (built 2026-11-07)
-- [x] Migration `20261107_manufacturing_3.sql`: `plates` (one row per physical plate, `source` sheet/manual), `end_mills`, `settings`, `pieces.subsystem_id`, `parts.plate_id`, `parts.piece_id`, `wishlist`. Applied.
+- [x] Migration `20261107152728_manufacturing_3.sql`: `plates` (one row per physical plate, `source` sheet/manual), `end_mills`, `settings`, `pieces.subsystem_id`, `parts.plate_id`, `parts.piece_id`, `wishlist`. Applied.
 - [x] `/stock/plates`: cards per thickness (count, m², low-stock tag under a setting, default 0.5 m²), filter by thickness and material, Available / Partly used / Gone per plate, add plates by hand (aluminum or polycarb). Linked from Stock.
 - [x] `/stock/end-mills`: by flutes and diameter, with − / + counts.
 - [x] Sheet sync: edge function `supabase/functions/sync-sheet` (deployed). Reads the sheet as CSV by link, so no Google key. Admin sets the link, end mills tab and low-stock level under "Sheet settings"; anyone can press Sync. First run: 110 plates and 12 end mill sizes, totals matching the old site.
@@ -146,7 +146,7 @@ Test data: robot "Test robot (marathon intake)", subsystem 3 Intake. Archive it 
 - [ ] Email notifications. They need an email-sending account (for example Resend) and its key in Supabase secrets. Phone push after that.
 
 ### Phase 5: bolt table and assembly guide (built 2026-11-07)
-- [x] Migration `20261107_manufacturing_4_guide.sql`: `step_uploads.analysis_path`, `hardware` (joint types and collected items per subsystem), `guide_progress`, and a settings policy so every member can edit `hardware_stock`. Applied.
+- [x] Migration `20261107161406_manufacturing_4_guide.sql`: `step_uploads.analysis_path`, `hardware` (joint types and collected items per subsystem), `guide_progress`, and a settings policy so every member can edit `hardware_stock`. Applied.
 - [x] The upload keeps the worker open after parsing. With Steamhub's part numbers and machines, it works out joints (`findJoints`), the build order (`buildSequence`) and every picture (`renderScene`, 640 × 400, as vector data). It saves `analysis.json.gz` plus `guide-N.json.gz` chunks of 12 step pictures in the `parts` bucket. Only single assembly files have positions; loose part files get no bolts or guide.
 - [x] Engine: #10-32 and 1/4-20 (tap drills, inch lengths named as fractions, nuts, washers, hex keys and wrenches). The tighten step lists the tools for the bolts actually found. Prep never taps bought parts. Only bought parts count as bearings.
 - [x] `/manufacturing/s/:id/bolts`: what to collect (+10%, "Got it" with your name), joints with a thumbnail, type (changeable), parts and stack, open holes folded away, CSV.

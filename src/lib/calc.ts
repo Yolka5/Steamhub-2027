@@ -93,13 +93,24 @@ export const findMotor = (motors: Motor[], name: string) => motors.find((m) => m
 export const DATASHEET_V = 12
 
 /**
- * Robot!C88:C89, with one fix. The sheet divided by the battery voltage, which made Kv and
+ * Robot!C88:C89, with two fixes. The sheet divided by the battery voltage, which made Kv and
  * resistance change with the battery, so a sagging battery still showed full free speed and
  * full stall current. Kv and resistance belong to the motor, so they come from the 12 V
  * datasheet; the battery voltage then sets how much of that the motor can use.
+ *
+ * Kv also leaves room for the free current, as ReCalc does: at free speed the motor still draws
+ * its free current, which takes free current x R of the 12 V, so free speed = (12 V - I_free R) Kv.
+ * The sheet's free speed / 12 V made the model reach free speed only above 12 V.
  */
-export function motorConsts(m: Motor) {
-  return { kv: m.freeRpm / DATASHEET_V, r: DATASHEET_V / m.stallCurrent, kt: m.stallTorque / (m.stallCurrent - m.freeCurrent) }
+export function motorConsts(m: Motor, datasheetV = DATASHEET_V) {
+  const r = datasheetV / m.stallCurrent
+  return { kv: m.freeRpm / (datasheetV - r * m.freeCurrent), r, kt: m.stallTorque / (m.stallCurrent - m.freeCurrent) }
+}
+
+/** No-load speed with `volts` at the motor: it still draws its free current. The datasheet free speed at 12 V. */
+export function freeSpeedAt(m: Motor, volts: number, datasheetV = DATASHEET_V) {
+  const { kv, r } = motorConsts(m, datasheetV)
+  return Math.max(0, volts - r * m.freeCurrent) * kv
 }
 
 /** Stall torque at a voltage. Equals the datasheet stall torque at 12 V. */
@@ -124,12 +135,52 @@ const statorFor = (m: Motor, torque: number) => m.freeCurrent + ((m.stallCurrent
 
 // ---------- Mechanisms ----------
 
-/** Robot!C63: torque at the output shaft. */
+/**
+ * Robot!C63: torque at the output shaft while it runs. One change for rollers: the sheet added the
+ * spin-up torque (J omega / spin-up time) as if it never stopped, which about doubled a roller's
+ * running current in the battery budget. A roller runs against its drag; spinning up is its own
+ * check (spinUp below), as ReCalc's flywheel simulation does it.
+ */
 export function loadTorque(x: Mechanism): number {
   if (x.type === 'pivot') return (x.pivotMass * 9.81 * x.pivotDist) / 100
   if (x.type === 'linear') return (9.81 * liftedMass(x) * x.pulleyRadius) / 100
-  const omega = (x.wheelRpm * 2 * Math.PI) / 60
-  return ((x.spinMass * (x.wheelDiameter / 200) ** 2) / 2) * (omega / x.spinUp) + x.dragTorque
+  return x.dragTorque
+}
+
+/** A roller's spinning parts as a solid disc, kg m^2. */
+export const rollerInertia = (x: Mechanism) => (x.spinMass * (x.wheelDiameter / 200) ** 2) / 2
+
+export interface SpinUp {
+  time: number // s from standing still to the target speed
+  peakBattery: number // A per motor while spinning up
+}
+
+/**
+ * A roller from standing still to its target speed at full battery voltage, held to the stator
+ * limit, against its drag. First the stator limit caps the current, so it speeds up evenly; once
+ * back-EMF leaves less than that, the current falls with speed and it closes in on top speed
+ * exponentially. Both parts have exact answers, so no stepping. Null if it never gets there.
+ */
+export function spinUp(x: Mechanism, motor: Motor, voltage: number, ratio: number): SpinUp | null {
+  const { kv, r, kt } = motorConsts(motor)
+  const kvRad = (kv * 2 * Math.PI) / 60 // rad/s per volt, at the motor
+  const J = rollerInertia(x)
+  const target = (x.wheelRpm * 2 * Math.PI) / 60 // rad/s at the output
+  const gain = kt * x.motors * ratio * x.efficiency // output torque per amp above free current
+  if (!(J > 0) || !(target > 0) || !(ratio > 0) || !(gain > 0)) return null
+  const limit = Math.min(x.maxStator, voltage / r)
+  // Output speed where back-EMF leaves exactly the stator limit.
+  const knee = Math.max(0, ((voltage - limit * r) * kvRad) / ratio)
+  const accel = (gain * (limit - motor.freeCurrent) - x.dragTorque) / J
+  if (accel <= 0) return null
+  if (target <= knee) return { time: target / accel, peakBattery: ((target * ratio) / kvRad / voltage + (limit * r) / voltage) * limit }
+  const t1 = knee / accel
+  // Past the knee: I = (V - w ratio / kvRad) / R, torque = A - B w.
+  const A = gain * (voltage / r - motor.freeCurrent) - x.dragTorque
+  const B = (gain * ratio) / (kvRad * r)
+  const top = A / B
+  if (target >= top) return null
+  return { time: t1 + (J / B) * Math.log((top - knee) / (top - target)), peakBattery: limit }
 }
 
 /** Robot!C64: output speed the mechanism needs, deg/s. */
@@ -184,7 +235,9 @@ export function sweep(x: Mechanism, motor: Motor, voltage: number): SweepPoint[]
       o.duty <= x.maxDuty &&
       o.stator <= x.maxStator &&
       o.torque < stallTorqueAt(motor, voltage) &&
-      ratio <= x.maxRatio
+      ratio <= x.maxRatio &&
+      // A roller also has to reach its speed within the spin-up time.
+      (x.type !== 'roller' || (spinUp(x, motor, voltage, ratio)?.time ?? Infinity) <= x.spinUp)
     return { ...o, feasible }
   })
 }
@@ -196,7 +249,7 @@ export function bestRatio(points: SweepPoint[]): number | null {
   return best ? best.ratio : null
 }
 
-export type Status = 'OK' | 'HIGH LOAD' | 'STALLED' | 'OVER BATTERY' | 'OVER STATOR' | 'NO VOLTAGE' | 'NO RATIO FITS' | 'OFF'
+export type Status = 'OK' | 'HIGH LOAD' | 'STALLED' | 'OVER BATTERY' | 'OVER STATOR' | 'NO VOLTAGE' | 'SLOW SPIN-UP' | 'NO RATIO FITS' | 'OFF'
 
 export interface MechResult {
   load: number
@@ -205,6 +258,7 @@ export interface MechResult {
   outSpeed: number | null // deg/s
   time90: number | null // pivot, s, at full speed with no speed-up
   move: Move | null // pivot and linear
+  spin: SpinUp | null // roller
   carriageSpeed: number | null // linear, m/s
   wheelRpm: number | null // roller
   surfaceSpeed: number | null // roller, m/s
@@ -242,6 +296,7 @@ export function computeMechanism(x: Mechanism, motors: Motor[], voltage: number)
     stallLoad = Math.max(0, (total - middleMult(x) * x.stageMass) / speedMult(x))
   }
 
+  const spin = op && x.type === 'roller' ? spinUp(x, motor, voltage, op.ratio) : undefined
   // Robot!C82. One change from the sheet: a speed the motor can't reach even at full
   // voltage is reported as that, before the battery check, since its battery number is not real.
   let status: Status = 'OK'
@@ -252,6 +307,7 @@ export function computeMechanism(x: Mechanism, motors: Motor[], voltage: number)
   else if (op.battery > x.maxBattery) status = 'OVER BATTERY'
   else if (op.stator > x.maxStator) status = 'OVER STATOR'
   else if (op.duty > x.maxDuty) status = 'NO VOLTAGE'
+  else if (spin === undefined ? false : (spin?.time ?? Infinity) > x.spinUp) status = 'SLOW SPIN-UP'
   else if (loadFrac! >= 0.8) status = 'HIGH LOAD'
 
   return {
@@ -261,6 +317,7 @@ export function computeMechanism(x: Mechanism, motors: Motor[], voltage: number)
     outSpeed: out,
     time90: x.type === 'pivot' && out ? 90 / out : null,
     move: op && x.type !== 'roller' ? simulateMove(x, motor, voltage, op.ratio) : null,
+    spin: spin ?? null,
     carriageSpeed: x.type === 'linear' && out != null ? ((out * Math.PI) / 180) * (x.pulleyRadius / 100) * speedMult(x) : null,
     wheelRpm: x.type === 'roller' && out != null ? out / 6 : null,
     surfaceSpeed: x.type === 'roller' && out != null ? ((out / 6) * Math.PI * x.wheelDiameter) / 100 / 60 : null,
@@ -379,7 +436,7 @@ export function computeSwerve(s: Swerve, motors: Motor[], voltage: number): { ra
   const wheelR = s.wheelDiameter / 200 // m
   const rollForce = s.rolling * s.robotMass * 9.81
   const ratios = s.ratios.map((g): SwerveRatio => {
-    const freeSpeed = ((voltage * kv) / g) * Math.PI * (s.wheelDiameter / 100) / 60 // C37, at the battery voltage
+    const freeSpeed = (freeSpeedAt(m, voltage) / g) * Math.PI * (s.wheelDiameter / 100) / 60 // C37, at the battery voltage
     const cruiseTorque = (rollForce * wheelR) / (s.driveMotors * g * s.efficiency)
     const cruiseStator = statorFor(m, cruiseTorque)
     const topSpeed = ((((s.maxDuty * voltage - cruiseStator * r) * kv) / g) * Math.PI * (s.wheelDiameter / 100)) / 60
@@ -477,8 +534,9 @@ export function computeRobot(robot: Robot): RobotResult {
 /** Curves table A: the motor's dyno curve at a share of battery voltage, 21 points to free speed. */
 export function motorCurve(m: Motor, voltage: number, duty: number, points = 21) {
   const { kv, r, kt } = motorConsts(m)
+  const top = freeSpeedAt(m, duty * voltage)
   return Array.from({ length: points }, (_, i) => {
-    const rpm = duty * voltage * kv * (i / (points - 1))
+    const rpm = top * (i / (points - 1))
     const backEmf = rpm / kv
     const stator = Math.max(0, (duty * voltage - backEmf) / r)
     const battery = duty * stator
@@ -526,9 +584,7 @@ export function mechanismAtRpm(x: Mechanism, m: Motor, voltage: number, ratio: n
  * Negative past free speed. Lowering the voltage lowers torque at every speed by the same amount.
  */
 export function torqueAtSpeed(m: Motor, datasheetV: number, volts: number, rpm: number) {
-  const kv = m.freeRpm / datasheetV
-  const r = datasheetV / m.stallCurrent
-  const kt = m.stallTorque / (m.stallCurrent - m.freeCurrent)
+  const { kv, r, kt } = motorConsts(m, datasheetV)
   return kt * ((volts - rpm / kv) / r - m.freeCurrent)
 }
 
@@ -537,14 +593,12 @@ export function torqueAtSpeed(m: Motor, datasheetV: number, volts: number, rpm: 
  * battery x battery voltage / applied voltage, capped by what the motor can draw at that voltage.
  */
 export function voltageMap(m: Motor, datasheetV: number, batteryV: number, volts: number[], currents: number[]) {
-  const kv = m.freeRpm / datasheetV
-  const r = datasheetV / m.stallCurrent
-  const kt = m.stallTorque / (m.stallCurrent - m.freeCurrent)
+  const { kv, r, kt } = motorConsts(m, datasheetV)
   const perVoltage = volts.map((v) => ({
     volts: v,
     stallCurrent: v / r,
     stallTorque: Math.max(0, kt * (v / r - m.freeCurrent)),
-    freeRpm: v * kv,
+    freeRpm: freeSpeedAt(m, v, datasheetV),
     maxBattery: ((v / r) * v) / batteryV,
   }))
   const rows = currents.map((bat) => ({

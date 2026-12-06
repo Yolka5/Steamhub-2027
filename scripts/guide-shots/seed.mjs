@@ -409,5 +409,29 @@ export function seed() {
   db.push_subscriptions = []
   db.reminders_sent = []
 
+  // Changes (CHANGES.md): a review typed live, one finished, and one change on its own.
+  const review = (g, title, d, extra = {}) => ({ id: uuid(), group_id: g.id, title, held_on: day(d), doc_key: null, doc_name: null, sort: 0, created_by: ME.id, created_at: ago(60 * 24 * -d + 60), ...extra })
+  const cdr = review(intake, 'CDR with Omer', 0)
+  const pass = review(intake, 'Review with Shai', -4)
+  const sh = review(G('Shooter'), 'Meeting 12 Nov', 0, { doc_key: 'demo-doc', doc_name: 'Meeting 12 Nov' })
+  db.change_reviews = [cdr, pass, sh]
+  db.changes = []
+  const change = (g, r, text, status = 'todo', extra = {}) => {
+    const n = db.changes.length
+    db.changes.push({ id: uuid(), group_id: g.id, review_id: r?.id ?? null, text, status, part_id: null, photos: [], task_id: null, sort: n, done_at: status === 'done' ? ago(60 + n) : null, done_by: status === 'done' ? ME.id : null, created_by: ME.id, created_at: ago(200 - n), updated_at: ago(100), ...extra })
+  }
+  change(intake, cdr, 'Plate 3001 from 5 mm to 3', 'todo', { part_id: P(3001).id })
+  change(intake, cdr, 'Move the bearing block 10 mm up so the belt clears the bumper')
+  change(intake, cdr, 'Add a hole for the zip tie on the side plate')
+  change(intake, cdr, 'להוסיף צלעות חיזוק לפלטה התחתונה')
+  change(intake, cdr, 'Check roller shaft 3005 length against the new plate', 'done', { part_id: P(3005).id })
+  change(intake, cdr, 'Rename the sketch layers', 'done')
+  change(intake, pass, 'Chamfer the front edge', 'done')
+  change(intake, pass, 'Bigger lightening holes in 3002', 'done')
+  change(intake, null, 'Ask Ariel about the 6.35 plate stock')
+  change(G('Shooter'), sh, 'Hood pivot 8 mm lower', 'todo')
+  change(G('Shooter'), sh, 'Flywheel guard from polycarb')
+  db.change_imports = []
+
   return { db, files, ids: { group: (name) => db.cal_groups.find((g) => g.name === name).id, part: (no) => P(no).id, sub: (num) => sub(num).id, robot: robot.id, proto: { dbl: dbl.id, sgl: sgl.id } } }
 }

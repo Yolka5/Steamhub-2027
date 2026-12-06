@@ -338,6 +338,8 @@ function MechEditor({
         )}
         {m.type !== 'roller' && <Stat help={HELP.speedUp} label="Speed-up time" value={f(r.move?.speedUp, 2)} unit="s" />}
         {m.type !== 'roller' && <Stat help={HELP.peakBattery} label="Peak battery while speeding up" value={r.move ? f(r.move.peakBattery * m.motors) : '—'} unit="A" />}
+        {m.type === 'roller' && <Stat help={HELP.spinTime} label="Spin-up time" value={f(r.spin?.time, 2)} unit="s" />}
+        {m.type === 'roller' && <Stat help={HELP.spinPeak} label="Peak battery while spinning up" value={r.spin ? f(r.spin.peakBattery * m.motors) : '—'} unit="A" />}
         {m.type === 'linear' && <Stat help={HELP.carriageSpeed} label="Carriage speed" value={f(r.carriageSpeed, 2)} unit="m/s" />}
         {m.type === 'roller' && <Stat help={HELP.surfaceSpeed} label="Wheel surface speed" value={f(r.surfaceSpeed, 2)} unit="m/s" />}
         <Stat help={HELP.load} label="Load torque" value={f(r.load, 2)} unit="Nm" />

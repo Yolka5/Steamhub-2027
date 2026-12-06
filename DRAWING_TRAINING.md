@@ -41,7 +41,7 @@ Steamhub's own tokens: the main button and selected chips are orange (`--main`).
 
 ## Data
 
-Migration `supabase/migrations/20261128_drawing_training.sql`. Every table is admin only (RLS
+Migration `supabase/migrations/20261122114356_drawing_training.sql`. Every table is admin only (RLS
 `is_admin()`); the `claude` function uses the service role.
 
 - `drawing_uploads`: one per dropped file set. Counts of parts, drawings, bought, repeats. `test`
@@ -118,7 +118,7 @@ The feedback is never in a file: it lives in the `drawing_*` tables on live. Rea
 All phases are built. The database and the `claude` function are live; the app code is local and
 not committed, so steamhub1577.com shows the page once it's committed and deployed.
 
-- **Database:** `20261128_drawing_training.sql`, applied on live.
+- **Database:** `20261122114356_drawing_training.sql`, applied on live.
 - **Function:** `claude` version 5 (example_id in `part_review`, `drawing_notes`).
 - **App:** `src/pages/mfg/Drawings.tsx` at `/manufacturing/drawings`, `src/lib/training.ts`,
   `ENGINE_VERSION` and `trainingDrawing()` in `src/lib/drawing.ts`, `checkExample` and

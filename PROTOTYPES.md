@@ -52,14 +52,14 @@ So the rules are:
 
 ## Data
 
-New Supabase tables (all in `supabase/migrations/20261107_prototypes.sql`, applied; RLS through `is_member()` like the rest):
+New Supabase tables (all in `supabase/migrations/20261107201432_prototypes.sql`, applied; RLS through `is_member()` like the rest):
 
 | Table | Holds |
 |---|---|
 | `prototypes` | id, season, subsystem_number (nullable), name, concept, status (idea/building/testing/chosen/dropped), status_note, owner_id, cover_path, created_by, timestamps. Block order lives on the blocks. |
 | `prototype_members` | prototype_id, user_id. No longer used since 2026-11-12 (People list removed). |
 | `param_defs` | id, season, subsystem_number (null = this prototype only), prototype_id (null = subsystem set), name, unit, kind (number/text/choice/bool), options (text[]), key (bool), position |
-| `prototype_tests` | id, prototype_id, n (1, 2, 3… per prototype), values (jsonb: param_def id → value), result (worked/partly/failed), score, measure_name, measure_value, note, video_path, poster_path, video_link, duration_s (the first video), more_videos (jsonb: every video after the first, `{path, poster, link, duration_s, size}`; added in `20261120_test_clips.sql`), by_id, by_name, at |
+| `prototype_tests` | id, prototype_id, n (1, 2, 3… per prototype), values (jsonb: param_def id → value), result (worked/partly/failed), score, measure_name, measure_value, note, video_path, poster_path, video_link, duration_s (the first video), more_videos (jsonb: every video after the first, `{path, poster, link, duration_s, size}`; added in `20261120120000_test_clips.sql`), by_id, by_name, at |
 | `prototype_blocks` | id, prototype_id, kind, title, data (jsonb), position, collapsed, updated_by, updated_at |
 | `subsystem_layouts` | season, subsystem_number, layout (jsonb), the default blocks for new prototypes |
 

@@ -12,6 +12,8 @@ let saved = false
 
 /** Fired when the network answers again after saved data was shown; lists reload on it (useReturn). */
 export const FRESH_EVENT = 'steamhub:fresh'
+const FRESH_GAP_MS = 120_000
+let lastFresh = 0
 const listeners = new Set<() => void>()
 const emit = () => listeners.forEach((l) => l())
 const subscribe = (l: () => void) => {
@@ -39,7 +41,12 @@ export function registerServiceWorker() {
     if (e.data === 'FRESH_DATA' && saved) {
       saved = false
       emit()
-      window.dispatchEvent(new Event(FRESH_EVENT))
+      // Every list reloads on this, so at most once every two minutes: a database that's slow
+      // keeps flipping between saved and fresh, and reloading on each flip only makes it slower.
+      if (Date.now() - lastFresh > FRESH_GAP_MS) {
+        lastFresh = Date.now()
+        window.dispatchEvent(new Event(FRESH_EVENT))
+      }
     }
   })
 

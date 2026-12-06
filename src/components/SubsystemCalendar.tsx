@@ -3,6 +3,7 @@ import { ProgressBar, TaskRow, useCalSeason } from './cal'
 import { TaskSheetHost } from './TaskSheet'
 import { currentPhase, isoDay, taskOrder, isClosed } from '../lib/cal'
 import { DatePill, StatusPill } from './CalPhase'
+import { ChangesLine } from './Changes'
 import { useLinked } from '../lib/calLinked'
 import { useCal } from '../lib/useCal'
 import { usePeople } from '../lib/useMfg'
@@ -52,6 +53,7 @@ export function SubsystemCalendar({ season, number, projectSub }: { season: numb
       ) : (
         <p className="soft small">No open tasks.</p>
       )}
+      <ChangesLine cal={cal} groupId={g.id} />
       <TaskSheetHost cal={cal} />
     </section>
   )

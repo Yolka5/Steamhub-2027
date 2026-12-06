@@ -11,6 +11,7 @@ import {
   findMotor,
   loadTorque,
   motorConsts,
+  freeSpeedAt,
   outputInertia,
   stallTorqueAt,
   targetSpeed,
@@ -265,9 +266,9 @@ function motorLines(m: Motor): Line[] {
   return [
     {
       what: 'Motor constants',
-      formula: tex`${Kv} = \frac{${Nf}}{12${u('V')}}, \quad R = \frac{12${u('V')}}{${Is}}, \quad ${Kt} = \frac{${Ts}}{${Is} - ${If}}`,
-      calc: tex`${Kv} = \frac{${m.freeRpm}}{${DATASHEET_V}} = ${w(kv, 1)}${u('RPM/V')}, \quad R = \frac{${DATASHEET_V}}{${m.stallCurrent}} = ${w(r, 4)}\,\Omega, \quad ${Kt} = \frac{${m.stallTorque}}{${m.stallCurrent} - ${m.freeCurrent}} = ${w(kt, 5)}${u('Nm/A')}`,
-      why: `From the ${m.name} 12 V datasheet. These belong to the motor, so they don't change with the battery.`,
+      formula: tex`R = \frac{12${u('V')}}{${Is}}, \quad ${Kv} = \frac{${Nf}}{12${u('V')} - ${If} R}, \quad ${Kt} = \frac{${Ts}}{${Is} - ${If}}`,
+      calc: tex`R = \frac{${DATASHEET_V}}{${m.stallCurrent}} = ${w(r, 4)}\,\Omega, \quad ${Kv} = \frac{${m.freeRpm}}{${DATASHEET_V} - ${m.freeCurrent} \times ${w(r, 4)}} = ${w(kv, 1)}${u('RPM/V')}, \quad ${Kt} = \frac{${m.stallTorque}}{${m.stallCurrent} - ${m.freeCurrent}} = ${w(kt, 5)}${u('Nm/A')}`,
+      why: `From the ${m.name} 12 V datasheet. These belong to the motor, so they don't change with the battery. At free speed the motor still draws its free current, which uses a little of the 12 V, so Kv divides by what's left.`,
     },
   ]
 }
@@ -361,11 +362,18 @@ export function mechWorking(x: Mechanism, robot: Robot, r: MechResult): Line[] {
       why: 'Treats the spinning parts as a solid disc.',
     })
     lines.push({
-      what: 'Load torque',
-      formula: tex`T_\text{load} = \frac{J\,\omega}{t_\text{spin-up}} + T_\text{drag}`,
-      calc: tex`T_\text{load} = \frac{${w(J, 6)} \times ${w(omega, 1)}}{${x.spinUp}} + ${x.dragTorque} = ${w(load, 3)}${u('Nm')}`,
-      why: 'Torque to reach full speed in the spin-up time, plus what the game piece pushes back with.',
+      what: 'Load torque while it runs',
+      formula: tex`T_\text{load} = T_\text{drag}`,
+      calc: tex`T_\text{load} = ${w(load, 3)}${u('Nm')}`,
+      why: `Once it's at speed, only the game piece pushes back. Spinning up is checked on its own: at full voltage and your stator limit it has to reach ${x.wheelRpm} RPM (${w(omega, 1)} rad/s) within ${x.spinUp} s.`,
     })
+    if (r.spin)
+      lines.push({
+        what: 'Spin-up time',
+        formula: tex`t = \frac{J\,\omega_1}{T_\text{limit} - T_\text{drag}} + \frac{J}{B} \ln\frac{\omega_\text{top} - \omega_1}{\omega_\text{top} - \omega}`,
+        calc: tex`t = ${w(r.spin.time, 3)}${u('s')}`,
+        why: 'First the stator limit caps the current, so it speeds up evenly to ω₁. Past ω₁ back-EMF leaves less current, so torque falls as A - Bω and it closes in on its top speed. The same result as ReCalc’s flywheel simulation.',
+      })
   }
 
   lines.push(...motorLines(motor))
@@ -492,8 +500,8 @@ export function swerveWorking(s: Swerve, motors: Motor[], V: number, row: Swerve
     ...motorLines(m),
     {
       what: 'Free speed',
-      formula: tex`v_\text{free} = \frac{V\,${Kv}}{i} \cdot \frac{\pi D}{60}`,
-      calc: tex`v_\text{free} = \frac{${V} \times ${w(kv, 1)}}{${w(g, 2)}} \times \frac{\pi \times ${w(D, 4)}}{60} = ${w(row.freeSpeed, 2)}${u('m/s')}`,
+      formula: tex`v_\text{free} = \frac{(V - ${If} R)\,${Kv}}{i} \cdot \frac{\pi D}{60}`,
+      calc: tex`v_\text{free} = \frac{(${V} - ${m.freeCurrent} \times ${w(r, 4)}) \times ${w(kv, 1)}}{${w(g, 2)}} \times \frac{\pi \times ${w(D, 4)}}{60} = ${w(row.freeSpeed, 2)}${u('m/s')}`,
     },
     { what: 'Rolling resistance', formula: tex`F_\text{roll} = c_\text{rr}\,m\,g`, calc: tex`F_\text{roll} = ${s.rolling} \times ${s.robotMass} \times ${G} = ${w(roll, 1)}${u('N')}` },
     {
@@ -558,7 +566,7 @@ export function curvesWorking(x: Mechanism, m: Motor, V: number, ratio: number, 
   const torque = load / (ratio * x.motors * x.efficiency)
   const stator = m.freeCurrent + torque / kt
   const volts = rpm / kv + stator * r
-  const top = duty * V * kv
+  const top = freeSpeedAt(m, duty * V)
   return [
     ...motorLines(m),
     `The table, worked for the ${rpm} RPM row:`,
@@ -578,7 +586,7 @@ export function curvesWorking(x: Mechanism, m: Motor, V: number, ratio: number, 
     { what: 'Battery current', formula: tex`I_\text{battery} = D\,I`, calc: tex`I_\text{battery} = ${w(volts / V, 3)} \times ${w(stator, 1)} = ${w((volts / V) * stator, 1)}${u('A')}` },
     { what: 'Output speed', formula: tex`\omega_\text{out} = \frac{6\,n}{i}`, calc: tex`\omega_\text{out} = \frac{6 \times ${rpm}}{${w(ratio, 2)}} = ${w((rpm / ratio) * 6, 1)}${u('deg/s')}` },
     `The motor curve below, at ${w(duty * 100, 0)}% duty:`,
-    { what: 'Top of the curve', formula: tex`n_\text{max} = D\,V\,${Kv}`, calc: tex`n_\text{max} = ${w(duty, 2)} \times ${V} \times ${w(kv, 1)} = ${w(top, 0)}${u('RPM')}` },
+    { what: 'Top of the curve', formula: tex`n_\text{max} = (D\,V - ${If} R)\,${Kv}`, calc: tex`n_\text{max} = (${w(duty, 2)} \times ${V} - ${m.freeCurrent} \times ${w(r, 4)}) \times ${w(kv, 1)} = ${w(top, 0)}${u('RPM')}` },
     {
       what: 'At each speed',
       formula: tex`I = \frac{D\,V - n / ${Kv}}{R}, \quad T = ${Kt}(I - ${If}), \quad P = \frac{2\pi\,T\,n}{60}, \quad I_\text{battery} = D\,I`,
@@ -589,15 +597,13 @@ export function curvesWorking(x: Mechanism, m: Motor, V: number, ratio: number, 
 // ---------- Voltage map ----------
 
 export function voltageWorking(m: Motor, sheetV: number, batV: number, v: number, minFor40: number): Line[] {
-  const kv = m.freeRpm / sheetV
-  const r = sheetV / m.stallCurrent
-  const kt = m.stallTorque / (m.stallCurrent - m.freeCurrent)
+  const { kv, r, kt } = motorConsts(m, sheetV)
   const stallA = v / r
   return [
     {
       what: 'Motor constants',
-      formula: tex`${Kv} = \frac{${Nf}}{${sheetV}${u('V')}}, \quad R = \frac{${sheetV}${u('V')}}{${Is}}, \quad ${Kt} = \frac{${Ts}}{${Is} - ${If}}`,
-      calc: tex`${Kv} = ${w(kv, 1)}${u('RPM/V')}, \quad R = ${w(r, 4)}\,\Omega, \quad ${Kt} = ${w(kt, 5)}${u('Nm/A')}`,
+      formula: tex`R = \frac{${sheetV}${u('V')}}{${Is}}, \quad ${Kv} = \frac{${Nf}}{${sheetV}${u('V')} - ${If} R}, \quad ${Kt} = \frac{${Ts}}{${Is} - ${If}}`,
+      calc: tex`R = ${w(r, 4)}\,\Omega, \quad ${Kv} = ${w(kv, 1)}${u('RPM/V')}, \quad ${Kt} = ${w(kt, 5)}${u('Nm/A')}`,
     },
     `The top table, worked for ${v} V at the motor:`,
     { what: 'Stall current', formula: tex`${Is}(V) = \frac{V}{R}`, calc: tex`\frac{${v}}{${w(r, 4)}} = ${w(stallA, 0)}${u('A')}` },
@@ -606,7 +612,7 @@ export function voltageWorking(m: Motor, sheetV: number, batV: number, v: number
       formula: tex`${Ts}(V) = ${Kt}\bigl(${Is}(V) - ${If}\bigr)`,
       calc: tex`${w(kt, 5)} \times (${w(stallA, 0)} - ${m.freeCurrent}) = ${w(Math.max(0, kt * (stallA - m.freeCurrent)), 2)}${u('Nm')}`,
     },
-    { what: 'No-load speed', formula: tex`${Nf}(V) = V\,${Kv}`, calc: tex`${v} \times ${w(kv, 1)} = ${w(v * kv, 0)}${u('RPM')}` },
+    { what: 'No-load speed', formula: tex`${Nf}(V) = (V - ${If} R)\,${Kv}`, calc: tex`(${v} - ${m.freeCurrent} \times ${w(r, 4)}) \times ${w(kv, 1)} = ${w(freeSpeedAt(m, v, sheetV), 0)}${u('RPM')}` },
     {
       what: 'Most battery current',
       formula: tex`I_\text{battery,max} = ${Is}(V) \cdot \frac{V}{V_\text{battery}}`,
@@ -761,20 +767,25 @@ export function motorsWorking(motors: Motor[], V: number): Line[] {
     // The reasons are the same for every motor, so only the first one says them.
     const why = (s: string) => (i === 0 ? s : undefined)
     const stall = stallTorqueAt(m, V)
-    const free = kv * V
+    const free = freeSpeedAt(m, V)
     const omega = (free * PI2) / 60
     const peak = (stall * omega) / 4
     out.push(
       { head: m.name },
-      { what: 'Speed per volt', formula: tex`${Kv} = \frac{${Nf}}{12${u('V')}}`, calc: tex`${Kv} = \frac{${m.freeRpm}}{${DATASHEET_V}} = ${w(kv, 1)}${u('RPM/V')}` },
       { what: 'Winding resistance', formula: tex`R = \frac{12${u('V')}}{${Is}}`, calc: tex`R = \frac{${DATASHEET_V}}{${m.stallCurrent}} = ${w(r, 4)}\,\Omega` },
+      {
+        what: 'Speed per volt',
+        formula: tex`${Kv} = \frac{${Nf}}{12${u('V')} - ${If} R}`,
+        calc: tex`${Kv} = \frac{${m.freeRpm}}{${DATASHEET_V} - ${m.freeCurrent} \times ${w(r, 4)}} = ${w(kv, 1)}${u('RPM/V')}`,
+        why: why('At free speed the motor still draws its free current, which uses a little of the 12 V.'),
+      },
       {
         what: 'Torque per amp',
         formula: tex`${Kt} = \frac{${Ts}}{${Is} - ${If}}`,
         calc: tex`${Kt} = \frac{${m.stallTorque}}{${m.stallCurrent} - ${m.freeCurrent}} = ${w(kt, 5)}${u('Nm/A')}`,
         why: why('Free current is spent on friction inside the motor, so it makes no torque.'),
       },
-      { what: `Free speed at ${V} V`, formula: tex`${Nf}(V) = ${Kv}\,V`, calc: tex`${w(kv, 1)} \times ${V} = ${w(free, 0)}${u('RPM')}` },
+      { what: `Free speed at ${V} V`, formula: tex`${Nf}(V) = ${Kv}\,(V - ${If} R)`, calc: tex`${w(kv, 1)} \times (${V} - ${m.freeCurrent} \times ${w(r, 4)}) = ${w(free, 0)}${u('RPM')}` },
       {
         what: `Stall torque at ${V} V`,
         formula: tex`${Ts}(V) = ${Kt}\left(\frac{V}{R} - ${If}\right)`,

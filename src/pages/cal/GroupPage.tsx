@@ -1,18 +1,21 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Select } from '../../components/Select'
 import { CalTabs, useCalSeason } from '../../components/cal'
 import { CommentsHost } from '../../components/Comments'
+import { ChangesPanel, DoneChanges } from '../../components/Changes'
+import { changeStatus } from '../../lib/changes'
 import { LineHead, PhaseEditorHost, PhaseRow, TaskList, useOpenPhases } from '../../components/CalPhase'
 import { TaskSheetHost } from '../../components/TaskSheet'
 import { LoadError, useBusy, useToast } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
-import { createPhase, dayLabel, firstName, phaseBars, taskOrder, sectionName, todayIso, updateGroup, type Phase, isClosed } from '../../lib/cal'
+import { canEditUpdate, createPhase, dayLabel, firstName, phaseBars, taskOrder, sectionName, todayIso, updateGroup, type Phase, isClosed } from '../../lib/cal'
 import { useLinked, useSuggestNotify, type Progress } from '../../lib/calLinked'
 import type { Profile } from '../../lib/mfg'
 import { putRows, useCal, type Cal } from '../../lib/useCal'
 import { usePeople } from '../../lib/useMfg'
 import { TodayUpdate } from './TodayUpdate'
+import { UpdatePhotos } from '../../components/UpdatePhotos'
 import { usePhone } from '../../lib/usePhone'
 import { PartsList } from '../../components/CalParts'
 import { CNC_MACHINES, openParts, WORKSHOP_MACHINES } from '../../lib/calParts'
@@ -45,6 +48,12 @@ export default function GroupPage() {
     next.set('s', k)
     setParams(next, { replace: true })
   }
+  // A link to the changes (the lead's notification) lands on them on computers too.
+  const ready = !cal.loading && !!group
+  useEffect(() => {
+    if (phone || part !== 'changes' || !ready) return
+    document.getElementById(`changes-${id}`)?.scrollIntoView({ block: 'start' })
+  }, [phone, part, ready, id])
 
   if (cal.error && !cal.groups.length) return <LoadError onRetry={cal.reload} />
   if (cal.loading) return <p className="soft page">Loading</p>
@@ -70,6 +79,7 @@ export default function GroupPage() {
     .filter((u) => u.group_id === group.id && u.day !== todayIso())
     .sort((a, b) => (a.day < b.day ? 1 : -1))
   const sentToday = cal.updates.some((u) => u.group_id === group.id && u.day === todayIso())
+  const openChanges = cal.changes.filter((c) => c.group_id === group.id && changeStatus(c, cal.tasks) !== 'done').length
 
   const setLead = async (lead: string) => {
     const before = group.lead_id
@@ -131,8 +141,9 @@ export default function GroupPage() {
             ...(machines
               ? [['tasks', `Tasks${open.length ? ` ${open.length}` : ''}`], ['parts', `Parts${waiting.length ? ` ${waiting.length}` : ''}`]]
               : phased
-                ? [['phases', 'Phases'], ['tasks', `Other tasks${open.length ? ` ${open.length}` : ''}`]]
+                ? [['phases', 'Phases'], ['tasks', `Tasks${open.length ? ` ${open.length}` : ''}`]]
                 : [['tasks', `Tasks${open.length ? ` ${open.length}` : ''}`], ['phases', 'Phases']]),
+            ['changes', `Changes${openChanges ? ` ${openChanges}` : ''}`],
             ['updates', 'Updates'],
           ].map(([k, label]) => (
             <button key={k} type="button" role="tab" className="pick" aria-selected={part === k} onClick={() => go(k)}>
@@ -150,6 +161,8 @@ export default function GroupPage() {
           {machines
             ? shows('parts') && <PartsList list={waiting} machines={machines} />
             : phone && shows('phases') && <Phases group={group.id} phases={phases} cal={cal} linked={linked} people={people} />}
+
+          {shows('changes') && <ChangesPanel group={group} cal={cal} />}
 
           {shows('tasks') && (
             <section className="section">
@@ -176,10 +189,17 @@ export default function GroupPage() {
                       {firstName(nameOf(u.author_id))}
                       {u.phase_id ? ` · ${cal.phases.find((p) => p.id === u.phase_id)?.name ?? ''}` : ''}
                     </span>
+                    {canEditUpdate(u, group, userId) && (
+                      <Link to={`/calendar/update?g=${group.id}&d=${u.day}`} className="q-btn q-btn--small cal-today__edit">
+                        Edit
+                      </Link>
+                    )}
                   </div>
                   <p className="cal-feed__text" dir="auto">
                     {u.text}
                   </p>
+                  <UpdatePhotos paths={u.photos} group={group.name} />
+                  <DoneChanges cal={cal} groupId={group.id} day={u.day} />
                 </li>
               ))}
             </ol>

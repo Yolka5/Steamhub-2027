@@ -76,10 +76,10 @@ export function Blocks({ proto, blocks, setBlocks, tests, params }: Ctx & { bloc
     reorder(next)
   }
 
-  const add = async (kind: BlockKind) => {
+  const add = async (kind: BlockKind, from?: Pick<Block, 'title' | 'data'>) => {
     if (!who) return
     setAdding(false)
-    const res = await addBlock(proto.id, kind, blocks, who)
+    const res = await addBlock(proto.id, kind, blocks, who, from)
     if (res.error) return toast(res.error)
     setBlocks((b) => (b.some((x) => x.id === res.data!.id) ? b : [...b, res.data!]))
     setTimeout(() => document.getElementById(`block-${res.data!.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50)
@@ -98,6 +98,7 @@ export function Blocks({ proto, blocks, setBlocks, tests, params }: Ctx & { bloc
           onDragStart={() => setDragId(b.id)}
           onDragEnd={() => setDragId(null)}
           onDrop={() => drop(b.id)}
+          onDuplicate={b.kind === 'photos' || b.kind === 'stock' ? undefined : () => add(b.kind, { title: `${b.title} copy`, data: b.data })}
           onDelete={async () => {
             setBlocks((list) => list.filter((x) => x.id !== b.id))
             const res = await deleteBlock(b)
@@ -144,6 +145,7 @@ function BlockFrame({
   onDragEnd,
   onDrop,
   onDelete,
+  onDuplicate,
   ctx,
 }: {
   block: Block
@@ -155,6 +157,7 @@ function BlockFrame({
   onDragEnd: () => void
   onDrop: () => void
   onDelete: () => void
+  onDuplicate?: () => void
   ctx: Ctx
 }) {
   const who = useWho()
@@ -234,6 +237,18 @@ function BlockFrame({
               <Icon name="down" size={18} /> Move down
             </button>
           )}
+          {onDuplicate && (
+            <button
+              type="button"
+              className="q-btn q-btn--small"
+              onClick={() => {
+                setMenu(false)
+                onDuplicate()
+              }}
+            >
+              <Icon name="plus" size={18} /> Duplicate
+            </button>
+          )}
           {confirm ? (
             <button type="button" className="q-btn q-btn--small q-btn--danger" onClick={onDelete}>
               Delete block
@@ -270,6 +285,8 @@ function body(b: Block, ctx: Ctx, save: Save): ReactNode {
       return <StockBlock proto={ctx.proto} />
     case 'chart':
       return <ChartBlock block={b} save={save} tests={ctx.tests} params={ctx.params} />
+    case 'table':
+      return <TableBlock block={b} save={save} />
   }
 }
 
@@ -719,3 +736,90 @@ function niceTicks(a: number, b: number, n = 5) {
   for (let v = Math.ceil(a / step) * step; v <= b + 1e-9; v += step) out.push(Math.round(v * 1e6) / 1e6)
   return out
 }
+
+interface Grid {
+  cols: string[]
+  rows: { id: string; cells: string[] }[]
+}
+
+/**
+ * Table (2026-12-06): your own columns and rows, for whatever the other blocks don't fit: a parts
+ * list, a try-by-try log, weights, a comparison. Rename a column by typing in its header.
+ */
+function TableBlock({ block, save }: { block: Block; save: Save }) {
+  const [grid, change, flush] = useData<Grid>(block, 'grid', { cols: ['What', 'Value', 'Note'], rows: [] }, save)
+  const cell = (r: number, c: number, v: string) => change({ ...grid, rows: grid.rows.map((row, i) => (i === r ? { ...row, cells: grid.cols.map((_, j) => (j === c ? v : (row.cells[j] ?? ''))) } : row)) }, true)
+  const addRow = () => change({ ...grid, rows: [...grid.rows, { id: uid(), cells: grid.cols.map(() => '') }] })
+  const addCol = () => change({ cols: [...grid.cols, `Column ${grid.cols.length + 1}`], rows: grid.rows.map((r) => ({ ...r, cells: [...r.cells, ''] })) })
+  const dropCol = (c: number) => change({ cols: grid.cols.filter((_, j) => j !== c), rows: grid.rows.map((r) => ({ ...r, cells: r.cells.filter((_, j) => j !== c) })) })
+  return (
+    <div className="pt-list">
+      <div className="pt-table-wrap">
+        <table className="pt-table">
+          <thead>
+            <tr>
+              {grid.cols.map((c, j) => (
+                <th key={j}>
+                  <span className="pt-table__head">
+                    <input
+                      className="pt-table__cell pt-table__cell--head"
+                      dir="auto"
+                      value={c}
+                      aria-label={`Column ${j + 1} name`}
+                      onChange={(e) => change({ ...grid, cols: grid.cols.map((x, k) => (k === j ? e.target.value : x)) }, true)}
+                      onBlur={flush}
+                    />
+                    {grid.cols.length > 1 && (
+                      <button type="button" className="icon-btn pt-x" aria-label={`Remove column ${c}`} onClick={() => dropCol(j)}>
+                        <Icon name="close" size={14} />
+                      </button>
+                    )}
+                  </span>
+                </th>
+              ))}
+              <th className="pt-table__end" />
+            </tr>
+          </thead>
+          <tbody>
+            {grid.rows.map((row, i) => (
+              <tr key={row.id}>
+                {grid.cols.map((_, j) => (
+                  <td key={j}>
+                    <input
+                      className="pt-table__cell"
+                      dir="auto"
+                      value={row.cells[j] ?? ''}
+                      aria-label={`${grid.cols[j]}, row ${i + 1}`}
+                      onChange={(e) => cell(i, j, e.target.value)}
+                      onBlur={flush}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && i === grid.rows.length - 1) {
+                          e.preventDefault()
+                          addRow()
+                        }
+                      }}
+                    />
+                  </td>
+                ))}
+                <td className="pt-table__end">
+                  <button type="button" className="icon-btn pt-x" aria-label={`Remove row ${i + 1}`} onClick={() => change({ ...grid, rows: grid.rows.filter((r) => r.id !== row.id) })}>
+                    <Icon name="close" size={16} />
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="pt-table__bar">
+        <button type="button" className="q-btn q-btn--small" onClick={addRow}>
+          <Icon name="plus" size={18} /> Row
+        </button>
+        <button type="button" className="q-btn q-btn--small" onClick={addCol}>
+          <Icon name="plus" size={18} /> Column
+        </button>
+      </div>
+    </div>
+  )
+}
+

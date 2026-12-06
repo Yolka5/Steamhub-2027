@@ -10,6 +10,7 @@ import {
   changedSince,
   clipsOf,
   deletePrototype,
+  duplicatePrototype,
   deleteTest,
   fmtValue,
   keyLines,
@@ -51,6 +52,7 @@ export default function PrototypePage() {
   const navigate = useNavigate()
   const [statusAsk, setStatusAsk] = useState<ProtoStatus | null>(null)
   const [editing, setEditing] = useState(false)
+  const [duping, setDuping] = useState(false)
   const siblings = usePrototypes(proto?.season ?? null)
 
   // Jump to a test from a notification link (#test-4) once the tests are in.
@@ -98,6 +100,10 @@ export default function PrototypePage() {
             {' · '}
             <button type="button" className="text-btn" onClick={() => setEditing(true)}>
               Edit
+            </button>
+            {' · '}
+            <button type="button" className="text-btn" onClick={() => setDuping(true)}>
+              Duplicate
             </button>
           </p>
           {proto.status_note && (proto.status === 'chosen' || proto.status === 'dropped') && (
@@ -191,6 +197,20 @@ export default function PrototypePage() {
         )}
       </Sheet>
 
+      <Sheet open={duping} onClose={() => setDuping(false)} title="Duplicate prototype">
+        {duping && who && (
+          <DuplicateForm
+            proto={proto}
+            onSave={async (name) => {
+              const res = await duplicatePrototype(proto, blocks, params, who, name)
+              if (res.error) return toast(res.error)
+              setDuping(false)
+              toast(`${name} made`)
+              navigate(`/prototypes/${res.data!.id}`)
+            }}
+          />
+        )}
+      </Sheet>
       <Sheet open={editing} onClose={() => setEditing(false)} title="Prototype details">
         {editing && (
           <EditDetails
@@ -208,6 +228,33 @@ export default function PrototypePage() {
         )}
       </Sheet>
     </div>
+  )
+}
+
+/** Duplicate: a new prototype to start the next idea from, with this one's blocks and parameters. */
+function DuplicateForm({ proto, onSave }: { proto: Prototype; onSave: (name: string) => Promise<unknown> }) {
+  const [name, setName] = useState(`${proto.name} 2`)
+  const [busy, setBusy] = useState(false)
+  return (
+    <form
+      className="form"
+      onSubmit={async (e) => {
+        e.preventDefault()
+        if (!name.trim() || busy) return
+        setBusy(true)
+        await onSave(name.trim())
+        setBusy(false)
+      }}
+    >
+      <label className="ctl">
+        <span className="ctl__name">Name</span>
+        <input className="field" dir="auto" data-autofocus value={name} onChange={(e) => setName(e.target.value)} />
+      </label>
+      <p className="soft small">Same subsystem, the same blocks with what's written in them, and its own parameters. Tests, videos and photos stay with {proto.name}.</p>
+      <button type="submit" className="q-btn q-btn--main q-btn--wide" disabled={busy || !name.trim()}>
+        {busy ? 'Making it' : 'Duplicate'}
+      </button>
+    </form>
   )
 }
 

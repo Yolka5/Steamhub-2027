@@ -1223,3 +1223,64 @@
   display: grid;
   gap: 0.2rem;
 }
+
+/* Parameters panel: Another set, Copy, Save as a library set (2026-12-06) */
+.pt-param-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+.pt-ticks {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 18rem;
+  overflow: auto;
+}
+
+/* Table block (2026-12-06) */
+.pt-table-wrap {
+  overflow-x: auto;
+}
+.pt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+.pt-table th,
+.pt-table td {
+  padding: 0;
+  border-bottom: 1px solid var(--line, rgba(0, 0, 0, 0.08));
+  min-width: 7rem;
+}
+.pt-table .pt-table__end {
+  min-width: 0;
+  width: 2rem;
+  border-bottom: 0;
+}
+.pt-table__head {
+  display: flex;
+  align-items: center;
+}
+.pt-table__cell {
+  width: 100%;
+  min-width: 0;
+  padding: 0.45rem 0.5rem;
+  font: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+}
+.pt-table__cell:focus {
+  outline: 2px solid var(--brand);
+  outline-offset: -2px;
+  background: var(--surface-0);
+}
+.pt-table__cell--head {
+  font-weight: 600;
+}
+.pt-table__bar {
+  display: flex;
+  gap: 0.4rem;
+}
+

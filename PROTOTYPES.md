@@ -127,3 +127,13 @@ Test data: "Test double roller (delete me)" and "Test single roller (delete me)"
 - Prototype templates for common mechanisms (roller intake, flywheel shooter, elevator, arm) with their usual parameters.
 - Frame-by-frame scrubbing and slow motion markers on the video.
 - Measuring from video (ball speed from two frames).
+
+## More ways to shape a prototype (2026-12-06)
+
+- **Motor count** is a field of the Motor library item (1–4 to tap); added to every prototype that had Motor.
+- **Another wheel / Another motor** chips, and **Another set of…** for any library item on the prototype: a second set under its own name ("Back wheels type", "Feeder motor count"). It goes where the first set is (shared or this prototype only); "only when" links follow the new names.
+- **Copy from a prototype**: pick one from the season, tick parameters; one that's "only when" brings the one it depends on.
+- **Save as a library set**: tick parameters, name it, optional starter words. It becomes a + chip everywhere.
+- **Duplicate** (next to Edit): same subsystem, blocks with their content (photos start empty), own parameters. Tests stay.
+- **Duplicate** in a block's ··· menu (not Photos or Stock).
+- **Table block**: own columns and rows; type in a header to rename it, Enter on the last row adds one. Migration 20261206152541_proto_table_block.

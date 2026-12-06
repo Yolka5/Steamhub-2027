@@ -14,7 +14,7 @@ export const MAX_SECONDS = 90
 export type ProtoStatus = 'idea' | 'building' | 'testing' | 'chosen' | 'dropped'
 export type Result = 'worked' | 'partly' | 'failed'
 export type ParamKind = 'number' | 'text' | 'choice' | 'bool'
-export type BlockKind = 'notes' | 'photos' | 'checklist' | 'proscons' | 'links' | 'calc' | 'stock' | 'chart'
+export type BlockKind = 'notes' | 'photos' | 'checklist' | 'proscons' | 'links' | 'calc' | 'stock' | 'chart' | 'table'
 export type Value = string | number | boolean | null
 
 export const STATUSES: ProtoStatus[] = ['idea', 'building', 'testing', 'chosen', 'dropped']
@@ -34,6 +34,7 @@ export const BLOCK_WORD: Record<BlockKind, { name: string; what: string }> = {
   calc: { name: 'Calculator mechanism', what: 'Ratio and current from the team robot' },
   stock: { name: 'Stock used', what: 'Pieces reserved for this prototype' },
   chart: { name: 'Parameter chart', what: 'One parameter against the results' },
+  table: { name: 'Table', what: 'Your own columns and rows' },
 }
 
 /** What a new prototype starts with when its subsystem has no saved layout. */
@@ -421,6 +422,37 @@ export function libSuggestions(items: LibItem[], params: Pick<ParamDef, 'name'>[
   return items.filter((i) => i.fields.length && !i.fields.some((f) => have.has(f.name.toLowerCase())))
 }
 
+/**
+ * Library items already on the prototype that make sense twice (2026-12-06): two kinds of wheels,
+ * a second motor. Any item with more than one field, plus Motor.
+ */
+export function libRepeats(items: LibItem[], params: Pick<ParamDef, 'name'>[]) {
+  const have = new Set(params.map((d) => d.name.toLowerCase()))
+  return items.filter((i) => (i.fields.length > 1 || /motor/i.test(i.name)) && i.fields.some((f) => have.has(f.name.toLowerCase())))
+}
+
+/**
+ * A field's name in a repeated set: "Wheel type" with "Top roller" is "Top roller type", and a
+ * field not named after the item takes the label in front: "Top roller compliant color".
+ */
+export function labelField(item: Pick<LibItem, 'name'>, field: string, label: string) {
+  const l = label.trim()
+  if (!l) return field
+  const base = item.name.trim().toLowerCase()
+  if (field.toLowerCase() === base) return l
+  if (field.toLowerCase().startsWith(base + ' ')) return `${l} ${field.slice(base.length + 1)}`
+  return `${l} ${field.charAt(0).toLowerCase()}${field.slice(1)}`
+}
+
+/** The next free name for another set of an item: Wheel 2, Wheel 3… */
+export function nextLabel(item: Pick<LibItem, 'name' | 'fields'>, params: Pick<ParamDef, 'name'>[]) {
+  const have = new Set(params.map((d) => d.name.toLowerCase()))
+  for (let n = 2; ; n++) {
+    const l = `${item.name} ${n}`
+    if (!item.fields.some((f) => have.has(labelField(item, f.name, l).toLowerCase()))) return l
+  }
+}
+
 /** Items a subsystem (or a prototype with none yet) starts with, by the words in its name. */
 export function startersFor(items: LibItem[], name: string) {
   const words = name.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean)
@@ -432,18 +464,67 @@ export function startersFor(items: LibItem[], name: string) {
  * when it has no subsystem. Fields already there (same name) are skipped; "only when" links are
  * turned from field names into the new parameter ids.
  */
-export function addLibItems(p: Pick<Prototype, 'id' | 'season' | 'subsystem_number' | 'project_sub'>, items: LibItem[], existing: ParamDef[]): Promise<{ error?: string }> {
+/**
+ * Parameters turned back into a library item: for "Save as a library set" and for copying
+ * parameters from another prototype. "Only when" links go from parameter ids to field names.
+ */
+export function defsToItem(defs: ParamDef[], name: string): LibItem {
+  const nameOf = new Map(defs.map((d) => [d.id, d.name]))
+  return {
+    id: '',
+    name,
+    starter_for: [],
+    position: 0,
+    updated_at: '',
+    fields: defs.map((d) => ({
+      name: d.name,
+      unit: d.unit,
+      kind: d.kind,
+      options: d.options ?? [],
+      only_if: d.only_if && nameOf.has(d.only_if.def) ? { field: nameOf.get(d.only_if.def)!, is: d.only_if.is } : null,
+    })),
+  }
+}
+
+/** Every library item with a field on the prototype: what "Another set of…" offers. */
+export function libPresent(items: LibItem[], params: Pick<ParamDef, 'name'>[]) {
+  const have = new Set(params.map((d) => d.name.toLowerCase()))
+  return items.filter((i) => i.fields.some((f) => have.has(f.name.toLowerCase())))
+}
+
+export function addLibItems(
+  p: Pick<Prototype, 'id' | 'season' | 'subsystem_number' | 'project_sub'>,
+  items: LibItem[],
+  existing: ParamDef[],
+  label?: string,
+  /** Force them onto this prototype alone, not its subsystem's shared set. */
+  forceOwn = false,
+): Promise<{ error?: string }> {
+  // A label adds another set of the item under its own names: "Top roller type", "Top roller diameter".
+  const named = label?.trim()
+    ? items.map((i) => ({
+        ...i,
+        fields: i.fields.map((f) => ({
+          ...f,
+          name: labelField(i, f.name, label),
+          only_if: f.only_if ? { ...f.only_if, field: labelField(i, f.only_if.field, label) } : f.only_if,
+        })),
+      }))
+    : items
+  // Another set goes where the first set is: on this prototype alone if the first one is.
+  const first = label?.trim() ? existing.find((d) => items.some((i) => i.fields.some((f) => f.name.toLowerCase() === d.name.toLowerCase()))) : undefined
+  const own = forceOwn || !!first?.prototype_id
   // One at a time, so a double tap waits for the first add and then skips what it added.
-  const run = addQueue.then(() => addLibItemsNow(p, items, existing))
+  const run = addQueue.then(() => addLibItemsNow(p, named, existing, own))
   addQueue = run.catch(() => undefined)
   return run
 }
 let addQueue: Promise<unknown> = Promise.resolve()
 
-async function addLibItemsNow(p: Pick<Prototype, 'id' | 'season' | 'subsystem_number' | 'project_sub'>, items: LibItem[], given: ParamDef[]): Promise<{ error?: string }> {
+async function addLibItemsNow(p: Pick<Prototype, 'id' | 'season' | 'subsystem_number' | 'project_sub'>, items: LibItem[], given: ParamDef[], own = false): Promise<{ error?: string }> {
   // What's on screen can be behind the database (still loading, or someone else just added it),
   // so read the current set before adding.
-  const shared = scopeOf(p) !== 'none'
+  const shared = scopeOf(p) !== 'none' && !own
   const { data: now, error: readError } = shared
     ? await supabase.from('param_defs').select('*').or(`prototype_id.eq.${p.id},and(prototype_id.is.null,${scopeFilter(p)})`)
     : await supabase.from('param_defs').select('*').eq('prototype_id', p.id)
@@ -617,6 +698,51 @@ export async function createPrototype(
   return { data: data as Prototype }
 }
 
+/**
+ * A copy of a prototype to start the next idea from (2026-12-06): same subsystem, the same blocks
+ * with what's written in them, and its own parameters. Tests, videos and photos stay with the
+ * original; shared parameters come along anyway, from the subsystem.
+ */
+export async function duplicatePrototype(src: Prototype, blocks: Block[], params: ParamDef[], who: Who, name: string): Promise<Res<Prototype>> {
+  const { data, error } = await supabase
+    .from('prototypes')
+    .insert({
+      season: src.season,
+      subsystem_number: src.subsystem_number,
+      project_sub: src.project_sub || undefined,
+      name,
+      concept: src.concept,
+      owner_id: null,
+      created_by: who.userId,
+      status: 'idea',
+    })
+    .select()
+    .single()
+  if (error) return { error: error.message }
+  const copy = data as Prototype
+  if (blocks.length) {
+    const { error: e } = await supabase.from('prototype_blocks').insert(
+      blocks.map((b) => ({
+        prototype_id: copy.id,
+        kind: b.kind,
+        title: b.title,
+        // Photos point at files that belong to the original: the copy starts with none.
+        data: b.kind === 'photos' ? {} : b.data,
+        position: b.position,
+        collapsed: b.collapsed,
+        updated_by: who.userId,
+      })),
+    )
+    if (e) return { error: e.message }
+  }
+  const own = params.filter((d) => d.prototype_id === src.id)
+  if (own.length) {
+    const res = await addLibItems(copy, [defsToItem(own, 'copy')], [], undefined, true)
+    if (res.error) return { error: res.error }
+  }
+  return { data: copy }
+}
+
 export async function updatePrototype(id: string, patch: Partial<Prototype>) {
   const { error } = await supabase.from('prototypes').update(patch).eq('id', id)
   return error ? { error: error.message } : {}
@@ -728,11 +854,11 @@ async function fixCover(protoId: string, gone: string[]) {
   await updatePrototype(protoId, { cover_path: next?.[0]?.poster_path ?? null })
 }
 
-export async function addBlock(protoId: string, kind: BlockKind, blocks: Block[], who: Who) {
+export async function addBlock(protoId: string, kind: BlockKind, blocks: Block[], who: Who, from?: Pick<Block, 'title' | 'data'>) {
   const position = Math.max(0, ...blocks.map((b) => b.position)) + 1
   const { data, error } = await supabase
     .from('prototype_blocks')
-    .insert({ prototype_id: protoId, kind, title: BLOCK_WORD[kind].name, position, updated_by: who.userId })
+    .insert({ prototype_id: protoId, kind, title: from?.title ?? BLOCK_WORD[kind].name, data: from?.data ?? {}, position, updated_by: who.userId })
     .select()
     .single()
   return error ? { error: error.message } : { data: data as Block }

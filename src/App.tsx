@@ -31,6 +31,7 @@ import RobotPage from './pages/mfg/Robot'
 import SubsystemPage from './pages/mfg/SubsystemPage'
 import PartPage from './pages/mfg/PartPage'
 import Wishlist from './pages/mfg/Wishlist'
+import Catalog from './pages/mfg/Catalog'
 import Screws from './pages/mfg/Screws'
 import Board, { MfgStart } from './pages/mfg/Board'
 import PersonList from './pages/mfg/PersonList'
@@ -77,6 +78,8 @@ const STOCK: NavItem = { to: '/stock', label: 'Stock', icon: 'stock' }
 const MFG: NavItem = { to: '/manufacturing', label: 'Manufacturing', icon: 'gear' }
 /** The CNC room's Home, for everyone else. The CNC PC has it as Home, so it doesn't get this too. */
 const CNC: NavItem = { to: '/cnc', label: 'CNC Dashboard', icon: 'cut' }
+/** Everything the FRC vendors sell (CATALOG.md); its own section since 2026-12-06. */
+const CATALOG: NavItem = { to: '/catalog', label: 'Catalog', icon: 'cart' }
 const PROTO: NavItem = { to: '/prototypes', label: 'Prototypes', icon: 'flask' }
 const CAL: NavItem = { to: '/calendar', label: 'Calendar', icon: 'calendar' }
 const TOOLS: NavItem = { to: '/tools', label: 'Tools', icon: 'wrench', also: ['/calculators'] }
@@ -84,7 +87,7 @@ const HANDBOOK: NavItem = { to: '/handbook', label: 'Handbook', icon: 'book' }
 /** Mentors, leads and admins only (STEAMLAB.md). */
 const STEAMLAB: NavItem = { to: '/steamlab', label: 'SteamLab', icon: 'chart' }
 
-const NAV: NavItem[] = [HOME, STOCK, MFG, CNC, PROTO, CAL, TOOLS, HANDBOOK]
+const NAV: NavItem[] = [HOME, STOCK, MFG, CNC, CATALOG, PROTO, CAL, TOOLS, HANDBOOK]
 /** Manufacturing opens where you'd want it: the board, your list or the workshop list (MfgStart). */
 const linkTo = (n: NavItem) => (n === MFG ? '/manufacturing/start' : n.to)
 /**
@@ -98,7 +101,7 @@ const TABS_RIGHT: { item: NavItem; label: string }[] = [
 ]
 const PEOPLE: NavItem = { to: '/people', label: 'People', icon: 'people' }
 /** Behind More on phones. SteamLab and People join for those who can open them. */
-const MORE: NavItem[] = [CNC, PROTO, TOOLS, HANDBOOK]
+const MORE: NavItem[] = [CNC, CATALOG, PROTO, TOOLS, HANDBOOK]
 /**
  * The portrait TV in the CAD room: every section in the bottom bar, Calculator on its own because
  * it's one of the three pages used there most. Add moves up to the top bar.
@@ -384,6 +387,8 @@ export default function App() {
             <Route path="/manufacturing/s/:id/bolts" element={<OldSubLink />} />
             <Route path="/manufacturing/s/:id/guide" element={<OldSubLink />} />
             <Route path="/manufacturing/wishlist" element={<Wishlist />} />
+            <Route path="/catalog" element={<Catalog />} />
+            <Route path="/manufacturing/catalog" element={<OldCatalogLink />} />
             <Route path="/manufacturing/label" element={<LabelPage />} />
             <Route path="/manufacturing/drawings" element={<DrawingsPage />} />
             <Route path="/prototypes" element={<Prototypes />} />
@@ -474,6 +479,12 @@ function PublicGuide() {
 function OldSubLink() {
   const { id } = useParams()
   return <Navigate to={`/manufacturing/s/${id}/screws`} replace />
+}
+
+/** The catalog moved out of Manufacturing: old links keep their search and item. */
+function OldCatalogLink() {
+  const { search } = useLocation()
+  return <Navigate to={`/catalog${search}`} replace />
 }
 
 /** A mistyped or old link: say so, and offer the way back, instead of a blank page. */

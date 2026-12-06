@@ -51,8 +51,40 @@ export function savedSession() {
   }
 }
 
+/**
+ * The sign-in lock, for this window only. supabase-js's own lock is shared by every Steamhub window
+ * on the device (navigator.locks) and waits for it forever, and every read, save and Sign out takes
+ * it first. When Chrome froze a background Steamhub tab while it held the lock, the installed PC app
+ * hung: lists stayed on Loading, saves on Saving, Sign out did nothing, while the website tab worked.
+ * Two windows refreshing at once is safe: Supabase accepts a just-used refresh token for a few seconds.
+ */
+const held: Record<string, Promise<void>> = {}
+function windowLock<R>(name: string, acquireTimeout: number, fn: () => Promise<R>): Promise<R> {
+  const before = (held[name] ?? Promise.resolve()).then(
+    () => undefined,
+    () => undefined,
+  )
+  // 0 means "only if free right now" (the refresh timer); negative means wait as long as it takes.
+  const turn =
+    acquireTimeout >= 0
+      ? Promise.race([
+          before,
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(Object.assign(new Error(`Sign-in lock ${name} is busy`), { isAcquireTimeout: true })), acquireTimeout),
+          ),
+        ])
+      : before
+  const run = turn.then(fn)
+  // A turn that gave up waiting never ran, so the next one still waits for the one before it.
+  held[name] = run.then(
+    () => undefined,
+    (e: { isAcquireTimeout?: boolean }) => (e?.isAcquireTimeout ? before : undefined),
+  )
+  return run
+}
+
 export const supabase = createClient(url, key, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage, lock: windowLock },
 })
 
 /** Supabase answers at most 1000 rows per request. */

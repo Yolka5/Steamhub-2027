@@ -7,6 +7,7 @@ import { findChapters } from '../pages/Handbook'
 import { OUR_TOOLS, OUTSIDE_TOOLS } from '../pages/Tools'
 import { selectAll, supabase } from '../lib/supabase'
 import { partName, type Part } from '../lib/mfg'
+import { cotsName, searchCots, type CotsItem } from '../lib/cots'
 
 /** A part as Ctrl K needs it: enough to find it by number or name and say where it belongs. */
 type FoundPart = Pick<Part, 'id' | 'part_no' | 'name' | 'cls' | 'size' | 'machine' | 'status'> & {
@@ -39,6 +40,7 @@ const PAGES: Item[] = [
   { key: 'p-plates', label: 'Plates: CNC plate stock', to: '/stock/plates', keywords: 'plate sheet aluminum polycarb cnc' },
   { key: 'p-mills', label: 'End mills', to: '/stock/end-mills', keywords: 'end mill cutter flute cnc' },
   { key: 'p-wish', label: 'Wishlist: parts to buy', to: '/manufacturing/wishlist', keywords: 'buy order missing uri' },
+  { key: 'p-catalog', label: 'Catalog: everything the FRC vendors sell', to: '/catalog', keywords: 'cots buy vendor wcp rev andymark ctre thrifty swyft price shop' },
   { key: 'p-proto', label: 'Prototypes', to: '/prototypes', keywords: 'prototype test video parameters אב טיפוס' },
   { key: 'p-record', label: 'Record a prototype test', to: '/prototypes/record', keywords: 'film video test camera' },
   { key: 'p-notes', label: 'Notifications', to: '/notifications', keywords: 'push phone notify bell' },
@@ -77,6 +79,14 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
   const [tasks, setTasks] = useState<{ id: string; title: string; status: string; group: { id: string; name: string; season: number } | null }[]>([])
   const [calGroups, setCalGroups] = useState<{ id: string; name: string; season: number }[]>([])
   const [protos, setProtos] = useState<{ id: string; name: string; concept: string; season: number; subsystem_number: number | null }[]>([])
+  // The vendors' catalog is too big to load: it's searched as you type, from 3 letters.
+  const [cots, setCots] = useState<{ q: string; items: CotsItem[] }>({ q: '', items: [] })
+  useEffect(() => {
+    const q = text.trim()
+    if (!open || q.length < 3 || /^\d{1,5}$/.test(q)) return
+    const t = setTimeout(() => searchCots(q, { lim: 5 }).then(({ items }) => setCots({ q, items })), 220)
+    return () => clearTimeout(t)
+  }, [text, open])
   useEffect(() => {
     if (!open) return
     supabase
@@ -184,10 +194,22 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
         hint: [p.sub ? `${p.sub.number} ${p.sub.name}` : '', robots.size > 1 ? p.sub?.robot?.name : '', p.machine].filter(Boolean).join(' · '),
         to: `/manufacturing/p/${p.id}`,
       }))
+    const catalog: Item[] =
+      cots.q === text.trim() && cots.items.length
+        ? [
+            ...cots.items.map((c) => ({
+              key: `c-${c.key}`,
+              label: `${c.sku ? `${c.sku}  ` : ''}${cotsName(c)}`,
+              hint: [c.vendor, c.price_usd != null ? `$${c.price_usd}` : ''].filter(Boolean).join(' · '),
+              to: `/catalog?q=${encodeURIComponent(text.trim())}&item=${encodeURIComponent(c.key)}`,
+            })),
+            { key: 'c-all', label: `Search the catalog: ${text.trim()}`, to: `/catalog?q=${encodeURIComponent(text.trim())}` },
+          ]
+        : []
     // A typed number is far more likely a part than a stock length, so parts go first then.
     if (isNo) return [...found, ...threads, ...stock, ...prototypes, ...calItems, ...pages, ...tools, ...chapters]
-    return [...threads, ...stock, ...found, ...calItems, ...prototypes, ...pages, ...tools, ...chapters]
-  }, [text, pieces, protos, parts, tasks, calGroups])
+    return [...threads, ...stock, ...found, ...calItems, ...prototypes, ...catalog, ...pages, ...tools, ...chapters]
+  }, [text, pieces, protos, parts, tasks, calGroups, cots])
 
   const go = (item?: Item) => {
     if (!item) return

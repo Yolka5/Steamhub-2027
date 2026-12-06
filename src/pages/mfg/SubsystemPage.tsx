@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { isPickClick, pickClick } from '../../lib/pick'
 import { PartThumb } from '../../components/PartThumb'
 import { createPortal } from 'react-dom'
@@ -6,15 +6,18 @@ import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { PartStatusTag, UrgentTag } from '../../components/mfg'
 import { PrintSheet } from '../../components/PrintSheet'
-import { LoadError, useBusy, useToast } from '../../components/ui'
-import { useWho } from '../../lib/auth'
+import { LoadError, Sheet, useBusy, useToast } from '../../components/ui'
+import { useAuth, useWho } from '../../lib/auth'
+import { MoveSubsystem } from '../../components/MoveSubsystem'
+import { BoughtMatch, CotsLine } from '../../components/BoughtMatch'
+import { needsConfirm } from '../../lib/cots'
+import { guessBought } from '../../lib/cotsMatch'
 import { countParts, subStatus } from '../../lib/counts'
 import {
   ago,
   guessMaterial,
   logPart,
   MACHINES,
-  MATERIALS,
   partName,
   partNo,
   releaseParts,
@@ -32,7 +35,8 @@ import { useStore } from '../../lib/store'
 import { supabase } from '../../lib/supabase'
 import { uploadStep } from '../../lib/upload'
 import { useParts, usePeople, useSubsystem } from '../../lib/useMfg'
-import { Combo, Select } from '../../components/Select'
+import { Select } from '../../components/Select'
+import { MaterialPicker } from '../../components/MaterialPicker'
 import { SubsystemPrototypes } from '../proto/SubsystemPrototypes'
 import { SubsystemCalendar } from '../../components/SubsystemCalendar'
 import { SubsystemChecklist } from '../../components/SubsystemChecklist'
@@ -54,11 +58,31 @@ export default function SubsystemPage() {
   const anchor = useRef<string | null>(null)
   const [printing, setPrinting] = useState(false)
   const [renaming, setRenaming] = useState(false)
+  const [moving, setMoving] = useState(false)
+  const { canDeleteRobots } = useAuth()
   const [busy, run] = useBusy()
   const { pieces, densities } = useStore()
   const { reviews, reload: reloadReviews, dismiss } = usePartReviews(id)
   const { reports, close: closeReport } = useRejectReports(id)
   const [checking, setChecking] = useState<string | null>(null)
+  // Bought parts matched to the catalog (CATALOG.md, phase D).
+  const [matching, setMatching] = useState<string | null>(null)
+  const [matchOpen, setMatchOpen] = useState(false)
+  const matchBought = async () => {
+    const res = await guessBought(id, (done, total) => setMatching(`Claude is matching bought parts ${done}/${total}`))
+    setMatching(null)
+    if (res.asked || res.error === undefined) reloadParts()
+    if (res.error) toast(res.error)
+  }
+  // Once per visit: new bought parts, or ones from before the catalog, get their guess.
+  const guessedFor = useRef<string | null>(null)
+  useEffect(() => {
+    if (guessedFor.current === id || !parts.length) return
+    if (!parts.some((p) => needsConfirm(p) && (!p.cots_guess || p.cots_guess.for !== p.name || p.cots_guess.by === 'name'))) return
+    guessedFor.current = id
+    matchBought()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id, parts])
   const [sort, setSort] = usePartSort()
   const sorter = sort === 'status' ? byStatus : byNumber
 
@@ -102,13 +126,15 @@ export default function SubsystemPage() {
     run(async () => {
       if (!who) return
       const todo = list.filter((p) => p.machine === 'Bought' && p.status !== 'done')
+      let fromShelf = 0
       for (const p of todo) {
         const res = await setStatus(p, 'done', who)
         if (res.error) return toast(res.error)
         put(res.data!)
+        if (res.shelf) fromShelf++
       }
       setPicked(new Set())
-      toast(`${todo.length} collected`)
+      toast(`${todo.length} collected${fromShelf ? `, ${fromShelf} taken from the COTS shelf` : ''}`)
     })
 
   const release = (list: Part[]) =>
@@ -210,6 +236,14 @@ export default function SubsystemPage() {
                 <button type="button" className="text-btn" onClick={() => setRenaming(true)}>
                   Rename
                 </button>
+                {canDeleteRobots && (
+                  <>
+                    {' · '}
+                    <button type="button" className="text-btn" onClick={() => setMoving(true)}>
+                      Move or renumber
+                    </button>
+                  </>
+                )}
               </>
             )}
             {(status === 'Ready for assembly' || sub.assembled) && (
@@ -235,6 +269,21 @@ export default function SubsystemPage() {
         </div>
       </div>
 
+      <Sheet open={moving} onClose={() => setMoving(false)} title={`Move ${sub.number} ${sub.name}`}>
+        {moving && (
+          <MoveSubsystem
+            sub={sub}
+            robot={robot}
+            parts={parts}
+            onDone={() => {
+              setMoving(false)
+              reload()
+              reloadParts()
+            }}
+          />
+        )}
+      </Sheet>
+
       {/* Prototypes belong to the season's subsystem numbers, which an off-season project doesn't share. */}
       <SubsystemPrototypes season={robot.season} number={sub.number} name={sub.name} projectSub={robot.offseason ? sub.id : undefined} />
       {robot.version != null && <SubsystemCalendar season={robot.season} number={sub.number} />}
@@ -249,6 +298,7 @@ export default function SubsystemPage() {
           if (!who) return toast('Sign in first')
           const res = await uploadStep([file], sub, parts, who, progress)
           await Promise.all([reload(), reloadParts()])
+          matchBought()
           if (res.error) return toast(res.error)
           checkDrawings()
           const u = res.summary
@@ -264,6 +314,7 @@ export default function SubsystemPage() {
           }
           const res = await uploadStep(files, sub, parts, who, progress)
           await Promise.all([reload(), reloadParts()])
+          matchBought()
           if (res.error) toast(res.error)
           else checkDrawings()
           return res.summary ?? null
@@ -388,7 +439,25 @@ export default function SubsystemPage() {
               )
             }
           />
-          <PartList title="Bought" hint="Collected from the shelves, never on the workshop list." parts={bought} picked={picked} toggle={toggle} put={put} />
+          <PartList
+            title="Bought"
+            hint="Collected from the shelves, never on the workshop list."
+            parts={bought}
+            picked={picked}
+            toggle={toggle}
+            put={put}
+            onCheckBought={() => setMatchOpen(true)}
+            action={
+              (bought.some(needsConfirm) || matching) && (
+                <button type="button" className="q-btn q-btn--small" onClick={() => setMatchOpen(true)}>
+                  {matching ? 'Matching to the catalog' : `Check ${bought.filter(needsConfirm).length} in the catalog`}
+                </button>
+              )
+            }
+          />
+          <Sheet open={matchOpen} onClose={() => setMatchOpen(false)} title="Bought parts in the catalog">
+            <BoughtMatch parts={bought} checking={matching} onChanged={reloadParts} />
+          </Sheet>
           {cancelled.length > 0 && (
             <details className="more mfg-archived">
               <summary>Cancelled ({cancelled.length})</summary>
@@ -426,7 +495,7 @@ export default function SubsystemPage() {
                 onChange={(v) => v && setMachine(v as Machine)}
               />
               {pickedParts.some((p) => p.machine !== 'Bought') && (
-                <Combo className="field--inline mfg-actionbar__pick" label="Material for the picked parts" value="" placeholder="Material" options={MATERIALS} onCommit={(v) => v.trim() && setMaterial(v.trim())} />
+                <MaterialPicker className="field--inline mfg-actionbar__pick" label="Material for the picked parts" value="" onPick={setMaterial} />
               )}
               {pickedParts.some((p) => p.machine === 'Bought' && p.status !== 'done') && (
                 <button type="button" className="q-btn" disabled={busy} onClick={() => collect(pickedParts)}>
@@ -614,6 +683,7 @@ function PartList({
   action,
   reviews,
   dismiss,
+  onCheckBought,
 }: {
   title: string
   hint: string
@@ -624,6 +694,7 @@ function PartList({
   action?: ReactNode
   reviews?: Map<string, PartReview>
   dismiss?: (r: PartReview, text: string) => void
+  onCheckBought?: () => void
 }) {
   if (!parts.length) return null
   return (
@@ -637,7 +708,7 @@ function PartList({
       <p className="soft small sp-hint">{hint}</p>
       <ul className="sp-list">
         {parts.map((p) => (
-          <SubPartRow key={p.id} part={p} picked={picked.has(p.id)} toggle={(shift) => toggle(p.id, shift)} put={put} review={reviews?.get(p.id)} dismiss={dismiss} />
+          <SubPartRow key={p.id} part={p} picked={picked.has(p.id)} toggle={(shift) => toggle(p.id, shift)} put={put} review={reviews?.get(p.id)} dismiss={dismiss} onCheckBought={onCheckBought} />
         ))}
       </ul>
     </section>
@@ -651,6 +722,7 @@ function SubPartRow({
   put,
   review,
   dismiss,
+  onCheckBought,
 }: {
   part: Part
   picked: boolean
@@ -658,6 +730,7 @@ function SubPartRow({
   put: (p: Part) => void
   review?: PartReview
   dismiss?: (r: PartReview, text: string) => void
+  onCheckBought?: () => void
 }) {
   const toast = useToast()
   const who = useWho()
@@ -671,7 +744,8 @@ function SubPartRow({
     const res = await setStatus(part, status, who)
     if (res.error) return toast(res.error)
     put(res.data!)
-    if (status === 'missing') toast('Added to the wishlist')
+    if (res.shelf) toast(res.shelf)
+    else if (status === 'missing') toast('Added to the wishlist')
   }
   // Pressing the lit button again puts the part back to Needed, so any state is one press away.
   const mark = (status: PartStatus) => collected(part.status === status ? 'todo' : status)
@@ -736,7 +810,7 @@ function SubPartRow({
           </button>
         </span>
       ) : (
-        <Combo className="field--inline sp-row__mat" label="Material" value={part.material} options={MATERIALS} onCommit={(v) => v !== part.material && save({ material: v, material_by: 'person' })} />
+        <MaterialPicker className="field--inline sp-row__mat" value={part.material} onPick={(v) => save({ material: v, material_by: 'person' })} />
       )}
       <span className="sp-row__tags">
         {part.bad && <span className="tag tag--bad">Unreadable</span>}
@@ -750,6 +824,11 @@ function SubPartRow({
         {/* Bought parts show their state on the Got it and Missing buttons. */}
         {part.released_at && part.machine !== 'Bought' && <PartStatusTag part={part} />}
       </span>
+      {part.machine === 'Bought' && onCheckBought && (
+        <span className="sp-row__os">
+          <CotsLine part={part} onCheck={onCheckBought} />
+        </span>
+      )}
       {/* What Claude noticed on the drawing or the route, before the part is released. */}
       {openFindings(part, review).map((f) => (
         <span key={f.text} className="small sp-row__why sp-row__why--os sp-row__os">

@@ -12,7 +12,8 @@ import { useClaimAs, usePickPerson } from '../../components/WhoPicker'
 import { usePlateAsk } from '../../components/PlateAsk'
 import { NOTE, useNames, useTaskRules } from '../../lib/useTasks'
 import { useNote } from '../../components/NoteSheet'
-import { canDraw, partDrawing, saveDxf, savePdf, saveStep, type Ctx } from '../../lib/drawing'
+import { aiFits, canDraw, claudeDraws, partDrawing, saveDxf, savePdf, saveStep, type AiDrawing, type Ctx } from '../../lib/drawing'
+import { drawPart } from '../../lib/claude'
 import {
   ago,
   answerAsk,
@@ -26,7 +27,6 @@ import {
   unassignParts,
   logPart,
   MACHINES,
-  MATERIALS,
   partName,
   partNo,
   releaseParts,
@@ -43,7 +43,8 @@ import {
 } from '../../lib/mfg'
 import { massText } from '../../lib/onshape'
 import { supabase } from '../../lib/supabase'
-import { Combo, Select } from '../../components/Select'
+import { Select } from '../../components/Select'
+import { MaterialPicker } from '../../components/MaterialPicker'
 
 // One part: its drawing, one main action for where it stands, the files, and its history.
 
@@ -147,6 +148,9 @@ export default function PartPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [svg, setSvg] = useState<string | null>(null)
   const [drawErr, setDrawErr] = useState<string | null>(null)
+  // Claude drawings (CATALOG.md phase G): Claude's layout of the engine's dimensions, or the engine's own.
+  const [engineView, setEngineView] = useState(false)
+  const [drawing, setDrawing] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const busyRef = useRef(false)
   const [cut, setCut] = useState<{ id: string; leftover: number } | null>(null)
@@ -200,12 +204,13 @@ export default function PartPage() {
   }, [id, part?.updated_at])
 
   // The drawing redraws when anything on its title block changes.
-  const drawKey = part && ctx ? [part.geometry_path, part.name, part.material, part.qty, part.maker_name, part.machine, part.drawn_by].join('|') : ''
+  const ai = part && aiFits(part.ai_drawing as AiDrawing, part.geometry_path) && claudeDraws(part.machine) ? (part.ai_drawing as AiDrawing) : null
+  const drawKey = part && ctx ? [part.geometry_path, part.name, part.material, part.qty, part.maker_name, part.machine, part.drawn_by, ai?.at, engineView].join('|') : ''
   useEffect(() => {
     if (!part || !ctx || !canDraw(part)) return
     let stop = false
     setDrawErr(null)
-    partDrawing(part, ctx)
+    partDrawing(part, ctx, { engine: engineView })
       .then((d) => !stop && setSvg(d.svg))
       .catch((e) => !stop && setDrawErr(e instanceof Error ? e.message : String(e)))
     return () => {
@@ -220,6 +225,16 @@ export default function PartPage() {
         {loadErr ? <LoadError /> : missing ? <p className="soft">This part doesn't exist anymore.</p> : <p className="soft">Loading</p>}
       </div>
     )
+
+  const askClaude = async () => {
+    if (drawing) return
+    setDrawing(true)
+    const res = await drawPart(part, ctx)
+    setDrawing(false)
+    if (res.error) return toast(res.error)
+    setEngineView(false)
+    setPart({ ...part, ai_drawing: res.data!.choice })
+  }
 
   const save = async (patch: Partial<Part>, action?: string, details?: Record<string, unknown>) => {
     const res = await updatePart(part.id, patch)
@@ -271,8 +286,14 @@ export default function PartPage() {
   const bought = part.machine === 'Bought'
   const status = async (s: PartStatus, msg: string) => {
     if (!who) return
-    const ok = await act(() => setStatus(part, s, who), msg)
+    let shelf: string | undefined
+    const ok = await act(async () => {
+      const r = await setStatus(part, s, who)
+      shelf = r.shelf
+      return r
+    }, msg)
     if (!ok) return
+    if (shelf) toast(shelf)
     if (typeof ok === 'object') plateAsk.after(ok, setPart)
     // Done with stock reserved for it: cut the piece, leftover goes back to stock under the same ID.
     // Only after the part really saved as done, so a failed or repeated tap never cuts the stock.
@@ -465,6 +486,28 @@ export default function PartPage() {
 
       <div className="part__grid">
         <div className="part__drawing">
+          {canDraw(part) && claudeDraws(part.machine) && (
+            <div className="part__claude">
+              {ai ? (
+                <>
+                  <div className="picks picks--seg" role="radiogroup" aria-label="Which drawing">
+                    <button type="button" role="radio" className="pick" aria-checked={!engineView} onClick={() => setEngineView(false)}>
+                      Claude's layout
+                    </button>
+                    <button type="button" role="radio" className="pick" aria-checked={engineView} onClick={() => setEngineView(true)}>
+                      Engine's
+                    </button>
+                  </div>
+                  {!engineView && ai.why && <span className="soft small">{ai.why}</span>}
+                </>
+              ) : (
+                <span className="soft small">Claude can lay out this drawing's dimensions: fewer, no repeats, nothing on top of each other.</span>
+              )}
+              <button type="button" className="q-btn q-btn--small" disabled={drawing} onClick={askClaude}>
+                {drawing ? 'Claude is laying it out' : ai ? 'Again' : 'Claude drawing'}
+              </button>
+            </div>
+          )}
           {canDraw(part) ? (
             svg ? (
               <div className="paper" dangerouslySetInnerHTML={{ __html: svg }} />
@@ -473,7 +516,7 @@ export default function PartPage() {
             )
           ) : (
             <div className="paper paper--empty soft">
-              {bought ? 'Bought part, no drawing.' : part.bad ? 'The geometry of this part could not be read from the STEP.' : 'No geometry saved for this part. Drop the STEP again on the subsystem page.'}
+              {bought ? 'Bought part, no drawing.' : part.machine === '3D print' ? '3D printed from the STEP file, no drawing.' : part.bad ? 'The geometry of this part could not be read from the STEP.' : 'No geometry saved for this part. Drop the STEP again on the subsystem page.'}
             </div>
           )}
           <div className="page__actions">
@@ -513,7 +556,7 @@ export default function PartPage() {
               <>
                 <dt>Material</dt>
                 <dd>
-                  <Combo className="field--inline" label="Material" value={part.material} options={MATERIALS} onCommit={(v) => v !== part.material && save({ material: v, material_by: 'person' }, 'edited', { material: v })} />
+                  <MaterialPicker className="field--inline" value={part.material} onPick={(v) => save({ material: v, material_by: 'person' }, 'edited', { material: v })} />
                   {part.material_by === 'onshape' && <span className="soft small"> from Onshape</span>}
                 </dd>
               </>

@@ -2,7 +2,7 @@
 // `claude` edge function, which holds the key and the prompts. The browser sends a feature name
 // with ids, a question, or a picture of a drawing.
 import { useCallback, useEffect, useState } from 'react'
-import { canDraw, partDrawing, type Ctx } from './drawing'
+import { aiFits, canDraw, claudeDraws, ENGINE_VERSION, partCandidates, partDrawing, trainingCandidates, type AiDrawing, type Candidate, type Ctx } from './drawing'
 import type { Part } from './mfg'
 import { supabase } from './supabase'
 
@@ -59,7 +59,7 @@ export function usePartReviews(subsystemId: string) {
 }
 
 /** The drawing as a picture Claude can read: white paper, 1400 px wide. */
-export async function svgToPng(svg: string): Promise<string> {
+export async function svgToPng(svg: string, width = 1400): Promise<string> {
   const withNs = /<svg[^>]*xmlns=/.test(svg) ? svg : svg.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"')
   const url = URL.createObjectURL(new Blob([withNs], { type: 'image/svg+xml' }))
   try {
@@ -72,8 +72,8 @@ export async function svgToPng(svg: string): Promise<string> {
     const box = /viewBox="[\d.\-e]+[ ,]+[\d.\-e]+[ ,]+([\d.e]+)[ ,]+([\d.e]+)"/.exec(withNs)
     const ratio = img.naturalWidth && img.naturalHeight ? img.naturalHeight / img.naturalWidth : box ? Number(box[2]) / Number(box[1]) : 0.707
     const canvas = document.createElement('canvas')
-    canvas.width = 1400
-    canvas.height = Math.round(1400 * ratio)
+    canvas.width = width
+    canvas.height = Math.round(width * ratio)
     const g = canvas.getContext('2d')!
     g.fillStyle = '#fff'
     g.fillRect(0, 0, canvas.width, canvas.height)
@@ -85,6 +85,12 @@ export async function svgToPng(svg: string): Promise<string> {
 }
 
 /** Made parts still in design whose current geometry Claude hasn't looked at. */
+/**
+ * Claude drawings at upload (CATALOG.md phase G). Off until Claude's layouts win on the drawing-training
+ * page; until then they're made by hand from the part page ("Claude drawing") and on the training page.
+ */
+export const CLAUDE_DRAWINGS_AT_UPLOAD = false
+
 export const needsReview = (parts: Part[], reviews: Map<string, PartReview>) =>
   parts.filter((p) => p.status !== 'cancelled' && !p.released_at && canDraw(p) && !p.bad && reviews.get(p.id)?.sig !== p.sig)
 
@@ -103,6 +109,11 @@ export async function reviewParts(parts: Part[], ctx: Ctx, onProgress: (done: nu
       const p = todo.shift()
       if (!p || stop) return
       try {
+        // Lathe and Mill parts get Claude's layout first, once it's switched on, so the check reads it.
+        if (CLAUDE_DRAWINGS_AT_UPLOAD && claudeDraws(p.machine) && !aiFits(p.ai_drawing as AiDrawing, p.geometry_path)) {
+          const r = await drawPart(p, ctx)
+          if (r.data) p.ai_drawing = r.data.choice
+        }
         const d = await partDrawing(p, ctx)
         const res = await ai<{ findings: Finding[] }>({ feature: 'part_review', part_id: p.id, image: await svgToPng(d.svg) })
         // A limit or a missing key ends the run; one odd part doesn't.
@@ -162,3 +173,37 @@ export const checkExample = (example_id: string, image: string) => ai<{ findings
 
 /** Claude reads the corrections since the last notes and proposes new rules. */
 export const writeDrawingNotes = () => ai<{ added: number }>({ feature: 'drawing_notes' })
+
+// ---------- COTS match (CATALOG.md, phase D) ----------
+
+/** Claude picks the catalog item for one bought part, from its name, size and a picture of its shape. */
+export const matchCotsPart = (partId: string, image?: string) => ai<{ guess: unknown }>({ feature: 'cots_match', part_id: partId, image })
+
+// ---------- Claude drawings (CATALOG.md phase G) ----------
+
+/**
+ * Claude lays out the engine's dimensions: the engine draws every dimension it could, numbered,
+ * Claude picks which stay and where, and the choice is stored on the part (or training example).
+ * The engine redraws from it, so every number still comes from the geometry.
+ */
+async function askDrawing(target: { part_id?: string; example_id?: string }, sheet: { svg: string; list: Candidate[]; views: string[] }, geometry: string) {
+  const image = await svgToPng(sheet.svg, 2000)
+  return ai<{ choice: AiDrawing }>({
+    feature: 'drawing',
+    ...target,
+    image,
+    geometry,
+    engine: ENGINE_VERSION,
+    views: sheet.views,
+    candidates: sheet.list.map((c) => ({ n: c.n, id: c.id, view: c.view, kind: c.kind, text: c.text, what: c.what, engine: (c as Candidate & { engine?: boolean }).engine ?? false })),
+  })
+}
+
+export async function drawPart(p: Part, ctx: Ctx) {
+  if (!p.geometry_path || !claudeDraws(p.machine)) return { error: 'Only Lathe and Mill parts get a Claude drawing.' }
+  return askDrawing({ part_id: p.id }, await partCandidates(p, ctx), p.geometry_path)
+}
+
+export async function drawExample(x: { id: string; geometry_path: string; machine: string; name: string; material: string; qty: number }) {
+  return askDrawing({ example_id: x.id }, await trainingCandidates(x), x.geometry_path)
+}

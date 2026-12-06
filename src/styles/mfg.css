@@ -819,6 +819,25 @@
 .plate-row__size {
   display: grid;
   min-width: 12rem;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.plate-sheet__delete {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--surface-2);
+}
+
+.plate-sheet__delete > .text-btn {
+  justify-self: start;
 }
 
 .plate-row[data-state='gone'] .plate-row__size {
@@ -950,7 +969,55 @@
 
 .wish-row__btns {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.35rem;
+}
+
+/* Wishlist v2 (CATALOG.md phase F): tabs, grouping and the total on one bar; groups with totals. */
+.wish-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+}
+.wish-bar__total {
+  margin-inline-start: auto;
+  font-weight: 600;
+}
+.wish-group + .wish-group {
+  margin-top: 1.25rem;
+}
+.wish-group__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 0.75rem;
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+}
+.wish-row__pic {
+  flex: none;
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 6px;
+  border: 1px solid var(--surface-2);
+}
+span.wish-row__pic {
+  background: var(--surface-1);
+}
+.wish-row .strong .tag {
+  margin-inline-start: 0.4em;
+}
+.wish-row[data-priority='low'] .strong {
+  font-weight: 500;
+}
+.wish-missing .row[data-skip] {
+  opacity: 0.55;
 }
 
 /* Phones: the name gets the full width, buttons drop below it. */
@@ -2361,4 +2428,351 @@
   grid-template-columns: 7rem 1fr auto;
   align-items: center;
   gap: 0.75rem;
+}
+
+/* Stock → Bearings: one row per kind, with its count. */
+.bearings__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 0.75rem;
+}
+
+.bearing-row__end {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.bearing-row__low {
+  margin-inline-start: 0.5em;
+  color: var(--meaning-a);
+  background: var(--meaning-a-soft);
+}
+
+.bearing-row[data-low] .mill-qty__n {
+  color: var(--meaning-a);
+}
+
+.bearing-more > summary {
+  cursor: pointer;
+  color: var(--ink-soft);
+  margin-block: 0.5rem;
+}
+
+/* A bearing drawn from its sizes, in each row and above the add form. */
+.bearing-row__render {
+  flex: none;
+  width: 3.5rem;
+  height: 2.75rem;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.bearing-preview .stock-render {
+  height: 7rem;
+}
+
+/* Move or renumber a subsystem (CATALOG.md phase B) */
+.move-warn {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--surface-3);
+  background: var(--surface-1);
+  border-radius: 0 6px 6px 0;
+}
+.move-pick {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.move-pick legend {
+  margin-bottom: 0.35rem;
+}
+
+/* ---------- Catalog (CATALOG.md, phase C) ---------- */
+.cots {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.cots__cats {
+  flex-wrap: wrap;
+}
+
+.cots__list[aria-busy='true'] {
+  opacity: 0.6;
+}
+
+.cots-row {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.cots-row .row__main {
+  min-width: 0;
+}
+
+.cots-row__name {
+  overflow-wrap: anywhere;
+}
+
+.cots-row .tag,
+.cots-item .tag {
+  margin-left: 0.4rem;
+}
+
+.cots-thumb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+
+.cots-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cots-item {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cots-item p {
+  margin: 0;
+}
+
+.cots-item__pic {
+  display: grid;
+  place-items: center;
+  height: 14rem;
+  padding: 0.5rem;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+
+.cots-item__pic {
+  overflow: hidden;
+}
+
+.cots-item__pic img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 13rem;
+  object-fit: contain;
+}
+
+.cots-item__price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+.cots-item__from,
+.cots-item__ils {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+.cots-item__from {
+  margin-right: -0.5rem;
+}
+.cots__more {
+  min-height: 3rem;
+  padding: 1rem 0;
+  text-align: center;
+}
+
+.cots-item__h {
+  margin: 0.75rem 0 0;
+  font-size: 1rem;
+}
+
+.cots-item .cots-item__admin {
+  margin-top: 0.5rem;
+}
+
+/* ---------- Bought parts in the catalog (CATALOG.md, phase D) ---------- */
+.bmatch {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.bmatch p {
+  margin: 0;
+}
+
+.bmatch__list {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bmatch__row {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.75rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-panel);
+}
+
+.bmatch__part {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.bmatch__name {
+  display: grid;
+  min-width: 0;
+}
+
+.bmatch__guess .cots-row {
+  padding-inline: 0;
+}
+
+.bmatch__guess .tag {
+  margin-left: 0.4rem;
+}
+
+.bmatch__pick {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cots-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.cots-line .cots-thumb {
+  border-radius: 4px;
+}
+
+/* Stock → COTS: the shelf (CATALOG.md phase E). Rows reuse the bearing rows. */
+.shelf__kinds,
+.shelf-add .picks {
+  flex-wrap: wrap;
+}
+.shelf__kinds {
+  margin-block: 0 0.75rem;
+}
+.shelf-row__name {
+  text-align: start;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  min-width: 0;
+}
+.shelf-row__name strong .tag {
+  margin-inline-start: 0.5em;
+}
+.bearing-row__render .shelf-render {
+  height: 2.75rem;
+}
+.shelf-big {
+  display: grid;
+  place-items: center;
+}
+.shelf-big .shelf-render {
+  width: 9rem;
+  height: 9rem;
+}
+.shelf-moves {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.15rem;
+}
+.shelf-add__chips {
+  flex-wrap: wrap;
+}
+.cots-item__shelf {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.cots-line .tag {
+  margin-inline-start: 0.4em;
+}
+
+/* Claude drawings (CATALOG.md phase G): the part page switch and the training tab. */
+.part__claude {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+.part__claude .soft {
+  flex: 1 1 14rem;
+}
+.dtrain-ai {
+  display: grid;
+  gap: 0.75rem;
+}
+.dtrain-ai__head,
+.dtrain-ai__bar,
+.dtrain-ai__note {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+.dtrain-ai__judge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.dtrain-ai__head p {
+  flex: 1 1 20rem;
+  margin: 0;
+}
+.dtrain-ai__btns {
+  margin-inline-start: auto;
+  display: flex;
+  gap: 0.35rem;
+}
+.dtrain-ai__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 0.75rem;
+}
+.dtrain-ai__pair figure {
+  margin: 0;
+  display: grid;
+  gap: 0.35rem;
+  align-content: start;
 }

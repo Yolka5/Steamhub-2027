@@ -1,0 +1,406 @@
+import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { Link } from 'react-router-dom'
+import { Icon } from './Icon'
+import { StockRender } from './StockRender'
+import type { Piece } from '../lib/stock'
+import { LoadError, Sheet, useToast } from './ui'
+import { uploadPhoto } from '../lib/actions'
+import { useWho } from '../lib/auth'
+import { ago } from '../lib/mfg'
+import {
+  addPlate,
+  deletePlate,
+  localNextCode,
+  MATERIALS,
+  plateArea,
+  setPlatePhoto,
+  setPlateState,
+  STATE_WORD,
+  tText,
+  usePlates,
+  type Plate,
+  type PlateState,
+} from '../lib/plates'
+
+// CNC plates, shared by the Plates page and Stock's Plates button: the same plates, the same rows,
+// the same Add plate form. A plate lives once, in the plates table, with the number written on it.
+
+const STATES: PlateState[] = ['available', 'partly_used', 'gone']
+
+/** A plate drawn the way Stock draws flat stock: its width and thickness, run out to its length. */
+const asPiece = (p: Plate) =>
+  ({ id: p.code ?? 'Plate', kind: 'flat', material: p.material, a: p.width, b: null, wall: p.thickness, inner_d: null, length: p.length }) as unknown as Piece
+
+/** Plate rows: photo, number and size, and Available / Partly used / Gone. A tap opens the plate. */
+export function PlateRows({ list, setPlates }: { list: Plate[]; setPlates: Dispatch<SetStateAction<Plate[]>> }) {
+  const who = useWho()
+  const toast = useToast()
+  const [viewing, setViewing] = useState<Plate | null>(null)
+
+  const shoot = async (p: Plate, file: File | undefined) => {
+    if (!file || !who) return
+    toast('Uploading photo')
+    const res = await setPlatePhoto(p.id, file, who)
+    if (res.error) return toast(`Photo failed: ${res.error}`)
+    setPlates((cur) => cur.map((x) => (x.id === p.id ? { ...x, photo_url: res.data!.photo_url } : x)))
+    toast('Photo saved')
+  }
+
+  const change = async (p: Plate, state: PlateState) => {
+    if (!who || p.state === state) return
+    const res = await setPlateState(p.id, state, who)
+    if (res.error) return toast(res.error)
+    setPlates((cur) => cur.map((x) => (x.id === p.id ? { ...res.data!, thickness: x.thickness, length: x.length, width: x.width } : x)))
+    // A plate marked Gone leaves the list, so a slip needs a way back.
+    toast(`${p.code ?? `${Number(p.length)} × ${Number(p.width)}`} marked ${STATE_WORD[state].toLowerCase()}`, { undo: () => change({ ...p, state }, p.state) })
+  }
+
+  return (
+    <>
+          <ul className="rows">
+            {list.map((p) => (
+              <li key={p.id} className="row plate-row" data-state={p.state}>
+                <button type="button" className="bearing-row__render" aria-label={`Open ${p.code ?? 'plate'}`} onClick={() => setViewing(p)}>
+                  <StockRender piece={asPiece(p)} />
+                </button>
+                {p.photo_url ? (
+                  <button type="button" className="plate-row__photo" aria-label="See photo" onClick={() => setViewing(p)}>
+                    <img src={p.photo_url} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+                  </button>
+                ) : (
+                  <label className="plate-row__photo plate-row__photo--add" aria-label="Take a photo">
+                    <input type="file" accept="image/*" capture="environment" onChange={(e) => shoot(p, e.target.files?.[0])} />
+                    <Icon name="camera" size={18} />
+                  </label>
+                )}
+                <button type="button" className="plate-row__size num" onClick={() => setViewing(p)}>
+                  <strong>
+                    {p.code && <span className="plate-row__code">{p.code}</span>}
+                    {Number(p.length)} × {Number(p.width)}
+                  </strong>
+                  <span className="soft small">
+                    {tText(p.thickness)} mm {p.material} · {plateArea(p).toFixed(2)} m²
+                    {p.state !== 'available' && p.updated_by_name ? ` · ${p.updated_by_name}, ${ago(p.updated_at)}` : ''}
+                  </span>
+                  {p.notes && <span className="soft small">{p.notes}</span>}
+                </button>
+                <span className="picks picks--seg row__end" role="radiogroup" aria-label="State">
+                  {STATES.map((s) => (
+                    <button key={s} type="button" role="radio" className="pick" aria-checked={p.state === s} onClick={() => change(p, s)}>
+                      {STATE_WORD[s]}
+                    </button>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+      <Sheet
+        open={!!viewing}
+        onClose={() => setViewing(null)}
+        title={viewing ? `${viewing.code ? `${viewing.code} · ` : ''}${Number(viewing.length)} × ${Number(viewing.width)} · ${tText(viewing.thickness)} mm ${viewing.material}` : ''}
+      >
+        {viewing && (
+          <PlateSheet
+            key={viewing.id}
+            plate={viewing}
+            onPhoto={async (file) => {
+              await shoot(viewing, file)
+              setViewing(null)
+            }}
+            onDeleted={() => {
+              setPlates((cur) => cur.filter((x) => x.id !== viewing.id))
+              setViewing(null)
+            }}
+          />
+        )}
+      </Sheet>
+    </>
+  )
+}
+
+/**
+ * Stock's Plates button: plates that fit what's typed in the Stock boxes (thickness within the
+ * tolerance, at least the length and width either way round), in the same rows as the Plates page.
+ */
+export function PlateStock({ thickness, length, width, tol }: { thickness?: number; length?: number; width?: number; tol: number }) {
+  const { plates, loading, error, setPlates, reload } = usePlates()
+  const [adding, setAdding] = useState(false)
+  // One size typed: the plate's long side must reach it. Both: long to long, short to short.
+  const sizes = [length, width].filter((v): v is number => v != null && v > 0)
+  const big = sizes.length ? Math.max(...sizes) : 0
+  const small = sizes.length === 2 ? Math.min(...sizes) : 0
+  const list = plates
+    .filter((p) => p.state !== 'gone')
+    .filter((p) => thickness == null || Math.abs(p.thickness - thickness) <= tol)
+    .filter((p) => p.length >= big && p.width >= small)
+    .sort((a, b) => a.thickness - b.thickness || plateArea(a) - plateArea(b) || (a.code ?? '').localeCompare(b.code ?? ''))
+  const asked = thickness != null || !!big
+  const m2 = list.reduce((s, p) => s + plateArea(p) * (p.state === 'partly_used' ? 0.5 : 1), 0)
+
+  return (
+    <section className="bearings">
+      <div className="bearings__head">
+        <p className="soft">
+          {loading
+            ? 'Loading plates'
+            : `${list.length} ${list.length === 1 ? 'plate' : 'plates'}${asked ? ' that fit' : ''}, ${m2.toFixed(2)} m². `}
+          {!loading && (
+            <Link to="/stock/plates" className="text-btn">
+              By thickness
+            </Link>
+          )}
+        </p>
+        <button type="button" className="q-btn q-btn--main" onClick={() => setAdding(true)}>
+          Add plate
+        </button>
+      </div>
+      {error && !plates.length && <LoadError onRetry={reload} />}
+      {!loading && !error && list.length === 0 && <p className="empty">{plates.length ? 'No plate that size.' : 'No plates yet.'}</p>}
+      <PlateRows list={list} setPlates={setPlates} />
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Add plates">
+        {adding && (
+          <AddPlate
+            plates={plates}
+            start="Aluminum"
+            onSaved={(p) => setPlates((cur) => [...cur.filter((x) => x.id !== p.id), p])}
+            onRemoved={(id) => setPlates((cur) => cur.filter((x) => x.id !== id))}
+            onDone={() => setAdding(false)}
+          />
+        )}
+      </Sheet>
+    </section>
+  )
+}
+
+/**
+ * One plate, opened from its row: photo, note, and Delete for a plate that shouldn't be in the list
+ * at all (a typo, a duplicate, a test). A used-up plate is Gone instead, which keeps its history.
+ */
+export function PlateSheet({ plate, onPhoto, onDeleted }: { plate: Plate; onPhoto: (file: File | undefined) => void; onDeleted: () => void }) {
+  const toast = useToast()
+  const [confirm, setConfirm] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const name = plate.code ?? `${Number(plate.length)} × ${Number(plate.width)}`
+
+  const remove = async () => {
+    if (busy) return
+    setBusy(true)
+    const res = await deletePlate(plate.id)
+    setBusy(false)
+    if (res.error) return toast(res.error)
+    toast(`${name} deleted`)
+    onDeleted()
+  }
+
+  return (
+    <div className="form">
+      {plate.photo_url && <img className="plate-photo" src={plate.photo_url} alt="" />}
+      <label className="photo-btn">
+        <input type="file" accept="image/*" capture="environment" onChange={(e) => onPhoto(e.target.files?.[0])} />
+        <Icon name="camera" size={22} />
+        <span>{plate.photo_url ? 'New photo' : 'Add a photo'}</span>
+      </label>
+      <p className={plate.notes ? undefined : 'soft'}>{plate.notes || 'No notes.'}</p>
+      <p className="soft small">
+        {STATE_WORD[plate.state]}
+        {plate.updated_by_name ? ` · ${plate.updated_by_name}, ${ago(plate.updated_at)}` : ''}
+      </p>
+
+      <div className="plate-sheet__delete">
+        {confirm ? (
+          <>
+            <p className="small">
+              {plate.source === 'sheet'
+                ? `${name} came from the Google Sheet. Delete it there too, or the next sync brings it back.`
+                : `Only for a plate that shouldn't be listed at all. A used-up plate is Gone instead.`}
+            </p>
+            <div className="piece-edit__actions">
+              <button type="button" className="q-btn q-btn--danger" disabled={busy} onClick={remove}>
+                {busy ? 'Deleting' : `Delete ${name} for good`}
+              </button>
+              <button type="button" className="q-btn" onClick={() => setConfirm(false)}>
+                Cancel
+              </button>
+            </div>
+          </>
+        ) : (
+          <button type="button" className="text-btn" onClick={() => setConfirm(true)}>
+            Delete plate
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * One plate at a time, like Add stock: the button shows the number it will get, and after saving
+ * the number to write on the plate stays up. Material, thickness and new/used carry over to the next
+ * plate; size and photo start empty.
+ */
+export function AddPlate({
+  plates,
+  start,
+  onSaved,
+  onRemoved,
+  onDone,
+}: {
+  plates: Plate[]
+  start: string
+  onSaved: (p: Plate) => void
+  onRemoved: (id: string) => void
+  onDone: () => void
+}) {
+  const who = useWho()
+  const toast = useToast()
+  const [material, setMaterial] = useState(start)
+  const [used, setUsed] = useState(false)
+  const [thickness, setThickness] = useState('')
+  const [length, setLength] = useState('')
+  const [width, setWidth] = useState('')
+  const [notes, setNotes] = useState('')
+  const [photo, setPhoto] = useState<File | null>(null)
+  const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo])
+  useEffect(() => () => void (photoUrl && URL.revokeObjectURL(photoUrl)), [photoUrl])
+  const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState<Plate[]>([])
+
+  const code = localNextCode(plates, material)
+  const [th, l, w] = [thickness, length, width].map((v) => Number(v.replace(',', '.')))
+  const problem = !(th > 0) ? 'Type the thickness' : !(l > 0) ? 'Type the length' : !(w > 0) ? 'Type the width' : null
+
+  const save = async () => {
+    if (problem) return toast(problem)
+    if (busy || !who) return
+    setBusy(true)
+    try {
+      let photo_url: string | null = null
+      if (photo) {
+        const up = await uploadPhoto(`plate-${code}`, photo).catch((e) => ({ url: undefined, error: e instanceof Error ? e.message : String(e) }))
+        if (up.url) photo_url = up.url
+        else toast(`The photo failed (${up.error}), saving without it`)
+      }
+      const res = await addPlate(
+        {
+          material,
+          thickness: th,
+          length: Math.max(l, w),
+          width: Math.min(l, w),
+          state: used ? 'partly_used' : 'available',
+          source: 'manual',
+          photo_url,
+          notes: notes.trim() || null,
+          updated_by: who.userId,
+          updated_by_name: who.name,
+        } as Partial<Plate>,
+        code,
+      )
+      if (res.error || !res.plate) return toast(res.error ?? 'Could not save')
+      onSaved(res.plate)
+      setSaved((cur) => [res.plate!, ...cur])
+      setLength('')
+      setWidth('')
+      setNotes('')
+      setPhoto(null)
+      const made = res.plate
+      // Undo deletes the plate just saved: a slip is fixed on the spot, not hunted down later.
+      const undo = async () => {
+        const del = await deletePlate(made.id)
+        if (del.error) return toast(del.error)
+        onRemoved(made.id)
+        setSaved((cur) => cur.filter((x) => x.id !== made.id))
+        toast(`${made.code} deleted`)
+      }
+      toast(
+        made.code === code ? `${made.code} saved` : `Someone took ${code} a moment ago. This plate is ${made.code}: fix the number written on it`,
+        { undo },
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form
+      className="form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <div className="picks picks--seg" role="radiogroup" aria-label="Material">
+        {MATERIALS.map((m) => (
+          <button key={m} type="button" role="radio" className="pick" aria-checked={material === m} onClick={() => setMaterial(m)}>
+            {m}
+          </button>
+        ))}
+      </div>
+      <div className="picks picks--seg" role="radiogroup" aria-label="New or used">
+        {[false, true].map((u) => (
+          <button key={String(u)} type="button" role="radio" className="pick" aria-checked={used === u} onClick={() => setUsed(u)}>
+            {u ? 'Already used' : 'New'}
+          </button>
+        ))}
+      </div>
+      <div className="dims">
+        <label className="ctl">
+          <span className="ctl__name">Thickness (mm)</span>
+          <input className="field num" inputMode="decimal" data-autofocus value={thickness} onChange={(e) => setThickness(e.target.value)} />
+        </label>
+        <label className="ctl">
+          <span className="ctl__name">Length</span>
+          <input className="field num" inputMode="decimal" value={length} onChange={(e) => setLength(e.target.value)} />
+        </label>
+        <label className="ctl">
+          <span className="ctl__name">Width</span>
+          <input className="field num" inputMode="decimal" value={width} onChange={(e) => setWidth(e.target.value)} />
+        </label>
+      </div>
+      <label className="photo-btn">
+        <input type="file" accept="image/*" capture="environment" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+        {photoUrl ? <img src={photoUrl} alt="New plate" className="photo-btn__preview" /> : <Icon name="camera" size={22} />}
+        <span>
+          {photo ? 'Retake photo' : 'Add a photo'} <span className="soft">optional</span>
+        </span>
+      </label>
+      <label className="ctl">
+        <span className="ctl__name">
+          Notes <span className="soft">optional</span>
+        </span>
+        <input className="field" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Scratched on one side, bent corner…" />
+      </label>
+
+      {/* One number on screen: the plate being added. Write it, then save, and both move on. */}
+      <div className="written">
+        <span className="written__do">Write it on the plate now</span>
+        <span className="written__id num">{code}</span>
+      </div>
+      <button type="submit" className="q-btn q-btn--main q-btn--wide q-btn--big" data-waiting={problem ? true : undefined} disabled={busy}>
+        {busy ? 'Saving' : `Save as ${code}`}
+      </button>
+      {saved.length > 0 && (
+        <button type="button" className="q-btn q-btn--wide" onClick={onDone}>
+          Done
+        </button>
+      )}
+      {saved.length > 0 && (
+        <section className="section">
+          <h2 className="section__title">Added just now</h2>
+          <ul className="rows">
+            {saved.map((p) => (
+              <li key={p.id} className="row">
+                <span className="num strong">{p.code}</span>
+                <span className="num soft">
+                  {tText(p.thickness)} mm {p.material}
+                </span>
+                <span className="num row__end">
+                  {Number(p.length)} × {Number(p.width)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </form>
+  )
+}

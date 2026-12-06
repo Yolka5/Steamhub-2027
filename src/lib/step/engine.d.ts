@@ -66,6 +66,24 @@ export interface TitleBlock {
   maker?: string
   qty?: number
   notes?: string[]
+  /** The SPECIAL note (Claude's note on a Claude drawing). */
+  special?: string
+}
+
+/** What Claude kept on a drawing (CATALOG.md phase G): candidate ids from `numberCandidates`. */
+export interface DrawChoice {
+  views: string[]
+  keep: string[]
+  sides?: Record<string, 'top' | 'bottom' | 'left' | 'right'>
+}
+export interface Candidate {
+  n: number
+  id: string
+  view: string
+  kind: 'horizontal' | 'vertical' | 'leader' | 'ordinate'
+  text: string
+  side: string | null
+  what: string | null
 }
 
 export interface DrawingOps {
@@ -102,7 +120,9 @@ export function toFrame(g: Raw, F: unknown): Framed
 export function classifyPart(G: Framed, name: string): Info
 /** Wall thickness of a rectangular tube in its frame, or null. */
 export function tubeWall(G: Framed): number | null
-export function computeViews(G: Framed, info: Info): unknown
+export function computeViews(G: Framed, info: Info, opts?: { candidates?: boolean; choice?: DrawChoice }): unknown
+/** Numbers every candidate dimension on the sheet and lists them. Changes `pre`. */
+export function numberCandidates(pre: unknown): Candidate[]
 export function makeDrawing(
   G: Framed,
   info: Info,

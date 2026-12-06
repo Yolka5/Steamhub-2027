@@ -3,7 +3,7 @@
 // upload, but stored in drawing_* tables and under training/ in the 'parts' bucket, so nothing
 // reaches the workshop.
 import { checkExample, svgToPng, type Finding } from './claude'
-import { ENGINE_VERSION, loadGeometry, trainingDrawing } from './drawing'
+import { ENGINE_VERSION, loadGeometry, trainingDrawing, type AiDrawing } from './drawing'
 import { bentThickness, download, fileSafe, fromMethod, guessMaterial, gunzip, gzip, type Who } from './mfg'
 import { isoView, projectView } from './step/engine'
 import type { WorkerMsg, WorkerPart } from './step/worker'
@@ -56,6 +56,11 @@ export interface Example {
   claude_at: string | null
   status: 'todo' | 'right' | 'corrected' | 'skipped'
   created_at: string
+  /** Claude's layout of the engine's dimensions, and which drawing won (CATALOG.md phase G). */
+  ai_drawing?: AiDrawing | null
+  ai_verdict?: 'claude' | 'engine' | 'same' | null
+  /** What the mentor wrote about Claude's layout: read when the layout prompt is improved. */
+  ai_note?: string | null
 }
 
 /** A pin (no w/h) or a box, in fractions of the drawing. */

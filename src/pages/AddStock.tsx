@@ -7,9 +7,12 @@ import { LocationsEditor } from '../components/LocationsEditor'
 import { useToast } from '../components/ui'
 import { addPiece, nextId, updatePiece, uploadPhoto } from '../lib/actions'
 import { useAuth } from '../lib/auth'
+import { AddPlate } from '../components/PlateStock'
+import { usePlates } from '../lib/plates'
 import { KINDS, KIND_ORDER, sizeLabel, type Kind, type Piece } from '../lib/stock'
 import { useStore } from '../lib/store'
 import { Select } from '../components/Select'
+import { SplinePick } from '../components/SplinePick'
 
 // Built for a phone in one hand and a caliper in the other: big fields, numeric keyboards,
 // the cross-section stays filled in between pieces so a batch is length, save. A photo is
@@ -39,7 +42,7 @@ function checkPiece(kind: Kind, dims: Dims, length: string): string | null {
     if (v == null) {
       if (f.key === 'inner_d') continue
       // OD and ID stay capitals; Width, Wall and the rest read as words.
-      return `Type the ${f.label === f.label.toUpperCase() ? f.label : f.label.toLowerCase()} first`
+      return kind === 'spline' ? 'Pick the type first' : `Type the ${f.label === f.label.toUpperCase() ? f.label : f.label.toLowerCase()} first`
     }
     if (!Number.isFinite(v) || v <= 0) return `${f.label} has to be a number above 0`
   }
@@ -66,6 +69,8 @@ export default function AddStock() {
   const lengthRef = useRef<HTMLInputElement>(null)
 
   const [kind, setKind] = useState<Kind>('round_tube')
+  const [plate, setPlate] = useState(false)
+  const { plates, setPlates } = usePlates()
   const [dims, setDims] = useState<Dims>(EMPTY)
   const [length, setLength] = useState('')
   const [material, setMaterial] = useState('Aluminum 6061-T6')
@@ -186,6 +191,50 @@ export default function AddStock() {
     lengthRef.current?.focus()
   }
 
+  // Shape picker, also on the plate form: Plate switches to the Plates page's own form, so a sheet
+  // always gets a plate number (AL07) instead of becoming a piece by mistake.
+  const shapes = (
+        <div className="picks picks--seg picks--wrap" role="radiogroup" aria-label="Shape">
+          <Indicator />
+          {KIND_ORDER.filter((k) => k !== 'round_rod').map((k) => (
+            <button
+              key={k}
+              type="button"
+              role="radio"
+              className="pick"
+              aria-checked={!plate && (kind === k || (k === 'round_tube' && kind === 'round_rod'))}
+              onClick={() => {
+                setPlate(false)
+                setKind(k)
+                setDims(EMPTY)
+              }}
+            >
+              {k === 'round_tube' ? 'Round' : KINDS[k].label}
+            </button>
+          ))}
+          <button type="button" role="radio" className="pick" aria-checked={plate} onClick={() => setPlate(true)}>
+            Plate
+          </button>
+        </div>
+  )
+
+  if (plate)
+    return (
+      <div className="page page--narrow">
+        <div className="page__head">
+          <h1 className="page__title">Add stock</h1>
+          <Link to="/stock" className="q-btn">
+            Done
+          </Link>
+        </div>
+        <div className="form">{shapes}</div>
+        <p className="soft small">
+          Plates are kept on the <Link to="/stock/plates">Plates</Link> page and show in Stock under Plates. Each gets a number to write on it.
+        </p>
+        <AddPlate plates={plates} start="Aluminum" onSaved={(p) => setPlates((cur) => [...cur.filter((x) => x.id !== p.id), p])} onRemoved={(id) => setPlates((cur) => cur.filter((x) => x.id !== id))} onDone={() => setPlate(false)} />
+      </div>
+    )
+
   return (
     <div className="page page--narrow">
       <div className="page__head">
@@ -216,27 +265,11 @@ export default function AddStock() {
           </div>
         )}
 
-        <div className="picks picks--seg picks--wrap" role="radiogroup" aria-label="Shape">
-          <Indicator />
-          {KIND_ORDER.filter((k) => k !== 'round_rod').map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              className="pick"
-              aria-checked={kind === k || (k === 'round_tube' && kind === 'round_rod')}
-              onClick={() => {
-                setKind(k)
-                setDims(EMPTY)
-              }}
-            >
-              {k === 'round_tube' ? 'Round' : KINDS[k].label}
-            </button>
-          ))}
-        </div>
+        {shapes}
 
+        {kind === 'spline' && <SplinePick value={dims.a} onPick={(od) => setDims((d) => ({ ...d, a: od }))} />}
         <div className="dims">
-          {fields.map((f) => (
+          {kind !== 'spline' && fields.map((f) => (
             <label key={f.key} className="ctl">
               <span className="ctl__name">
                 {f.label} (mm){f.key === 'inner_d' && kind !== 'hex' ? ', empty if solid' : ''}

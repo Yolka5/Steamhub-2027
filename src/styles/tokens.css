@@ -14,7 +14,7 @@
   /* Night Machine only for big page titles. Serif for section titles. Sans for work. */
   --font-display: 'Night Machine', 'Newsreader', Georgia, serif;
   --font-voice: 'Newsreader', Georgia, serif;
-  --font-work: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-work: 'Shekel', 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --surface-0: #fbfbf9;
   --surface-1: #f3f3ef;

@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Indicator } from '../components/Indicator'
+import { BearingStock } from '../components/BearingStock'
+import { ShelfStock } from '../components/ShelfStock'
+import { PlateStock } from '../components/PlateStock'
 import { PieceCard } from '../components/PieceCard'
 import { PieceTable } from '../components/PieceTable'
 import { Working } from '../components/Working'
@@ -10,14 +13,18 @@ import { KERF, KINDS, findMatches, nearMatches, parseQuery, type Kind, type Piec
 import { useStore } from '../lib/store'
 import { usePhone } from '../lib/usePhone'
 import { count } from '../lib/words'
+import { toMm } from '../lib/bearings'
 
 const KIND_PICKS: { value: string; label: string }[] = [
   { value: '', label: 'Any' },
   { value: 'round', label: 'Round' },
   { value: 'rect_tube', label: 'Profile' },
   { value: 'angle', label: 'Angle' },
-  { value: 'flat', label: 'Flat' },
+  { value: 'plate', label: 'Plates' },
   { value: 'hex', label: 'Hex' },
+  { value: 'spline', label: 'Spline' },
+  { value: 'bearing', label: 'Bearings' },
+  { value: 'shelf', label: 'COTS' },
 ]
 
 const TOLS = ['0.2', '0.5', '1']
@@ -33,7 +40,7 @@ function savedView(): 'cards' | 'table' {
 }
 
 type Dim = 'a' | 'b' | 'wall' | 'inner' | 'length'
-type Shape = '' | 'round' | 'rect_tube' | 'angle' | 'flat' | 'hex'
+type Shape = '' | 'round' | 'rect_tube' | 'angle' | 'plate' | 'hex' | 'spline' | 'bearing' | 'shelf'
 
 // One box per size. A blank box means any value. The words follow the shape picked.
 const FIELDS: Record<Shape, { key: Dim; label: string }[]> = {
@@ -52,7 +59,14 @@ const FIELDS: Record<Shape, { key: Dim; label: string }[]> = {
     { key: 'wall', label: 'Thickness' },
     { key: 'length', label: 'Length' },
   ],
-  flat: [{ key: 'a', label: 'Width' }, { key: 'wall', label: 'Thickness' }, { key: 'length', label: 'Length' }],
+  // Plates live in the plates table (the Plates page), shown here too. Length and width fit either way round.
+  plate: [{ key: 'wall', label: 'Thickness' }, { key: 'length', label: 'Length' }, { key: 'b', label: 'Width' }],
+  // Spline shaft: the type is in the result cards; only the length is searched.
+  spline: [{ key: 'length', label: 'Length' }],
+  // Bearings aren't pieces: the boxes filter the bearing list (mm or inches).
+  bearing: [{ key: 'inner', label: 'Bore' }, { key: 'a', label: 'OD' }],
+  // Wheels, belts, pulleys, motors: picked with chips on the shelf itself, no boxes.
+  shelf: [],
 }
 const DIMS: Dim[] = ['a', 'b', 'wall', 'inner', 'length']
 
@@ -65,6 +79,7 @@ const toNum = (v: string | null) => {
 /** What the search understood, in words, so a typo is obvious. */
 function describe(q: Query, shape: Shape): string[] {
   const out: string[] = []
+  if (shape === 'bearing' || shape === 'plate' || shape === 'shelf') return out
   if (shape) out.push(shape === 'round' ? 'Round' : KINDS[shape as Kind].label)
   for (const f of FIELDS[shape]) {
     const v = q[f.key]
@@ -77,7 +92,8 @@ function describe(q: Query, shape: Shape): string[] {
 /** Old one-line searches (from Home, Ctrl K or a saved link) turned into the boxes. */
 function shapeOf(q: Query): Shape {
   if (q.kind === 'round' || q.kind === 'round_tube' || q.kind === 'round_rod') return 'round'
-  if (q.kind === 'rect_tube' || q.kind === 'angle' || q.kind === 'flat' || q.kind === 'hex') return q.kind
+  if (q.kind === 'flat') return 'plate'
+  if (q.kind === 'rect_tube' || q.kind === 'angle' || q.kind === 'hex' || q.kind === 'spline') return q.kind
   if (q.b != null || q.wall != null) return 'rect_tube'
   return ''
 }
@@ -155,6 +171,7 @@ export default function Stock() {
       const v = toNum(values[f.key])
       if (v != null) out[f.key] = v
     }
+    if (shape === 'bearing' || shape === 'plate' || shape === 'shelf') return out
     if (shape) out.kind = shape
     // OD and ID with no shape picked: round tubes, rods and hex, never a profile.
     else if (out.a != null || out.inner != null) out.kind = 'od'
@@ -189,10 +206,12 @@ export default function Stock() {
       { replace: true },
     )
   }
-  const matches = useMemo(() => findMatches(pieces, q, tol, showAll), [pieces, q, tol, showAll])
+  // Bearings and plates aren't pieces: each has its own list under the boxes.
+  const bearing = shape === 'bearing' || shape === 'plate' || shape === 'shelf'
+  const matches = useMemo(() => (bearing ? [] : findMatches(pieces, q, tol, showAll)), [bearing, pieces, q, tol, showAll])
   const near = useMemo(
-    () => (matches.length < 3 ? nearMatches(pieces, q, tol, new Set(matches.map((m) => m.piece.id))) : []),
-    [pieces, q, tol, matches],
+    () => (!bearing && matches.length < 3 ? nearMatches(pieces, q, tol, new Set(matches.map((m) => m.piece.id))) : []),
+    [bearing, pieces, q, tol, matches],
   )
   // Tolerance, view and "show reserved" are rarely changed: one row on desktop, folded on phones.
   const options = (
@@ -212,6 +231,8 @@ export default function Stock() {
                 </button>
               ))}
             </div>
+            {!bearing && (
+            <>
             <div className="picks picks--seg" role="radiogroup" aria-label="View">
               <Indicator />
               {(['cards', 'table'] as const).map((v) => (
@@ -224,6 +245,8 @@ export default function Stock() {
               <input type="checkbox" checked={showAll} onChange={(e) => set('all', e.target.checked ? '1' : '')} />
               Show reserved and used
             </label>
+            </>
+            )}
     </>
   )
   const words = describe(q, shape)
@@ -269,10 +292,10 @@ export default function Stock() {
               </button>
             ))}
           </div>
-          {phone ? (
+          {shape === 'shelf' ? null : phone ? (
             <details className="finder__more">
               <summary>
-                Options <span className="soft num">±{tol} · {view === 'cards' ? 'Cards' : 'Table'}{showAll ? ' · all' : ''}</span>
+                Options <span className="soft num">±{tol}{bearing ? '' : ` · ${view === 'cards' ? 'Cards' : 'Table'}${showAll ? ' · all' : ''}`}</span>
               </summary>
               <div className="finder__row">{options}</div>
             </details>
@@ -280,6 +303,7 @@ export default function Stock() {
             options
           )}
         </div>
+        {FIELDS[shape].length > 0 && (
         <div className="finder__dims" style={{ '--n': FIELDS[shape].length } as CSSProperties}>
           {FIELDS[shape].map((f, i) => (
             <label key={f.key} className="ctl">
@@ -287,17 +311,19 @@ export default function Stock() {
               <input
                 className="field field--big num"
                 type="text"
-                inputMode="decimal"
+                inputMode={shape === 'bearing' ? 'text' : 'decimal'}
                 enterKeyHint="search"
                 autoComplete="off"
                 autoFocus={i === 0 && window.matchMedia('(pointer: fine)').matches}
-                placeholder="Any"
+                placeholder={shape === 'bearing' ? (f.key === 'inner' ? '12 or 1/2"' : '21 or 1-1/8"') : 'Any'}
                 value={values[f.key]}
                 onChange={(e) => setValue(f.key, e.target.value)}
               />
             </label>
           ))}
         </div>
+        )}
+        {!bearing && (
         <p className="finder__said soft">
           {words.length ? (
             <>
@@ -314,13 +340,18 @@ export default function Stock() {
             </button>
           )}
         </p>
-        {words.length > 0 && <Working id="stock-search" title="How the search works" lines={stockSearchWorking(q, tol, matches[0])} />}
+        )}
+        {!bearing && words.length > 0 && <Working id="stock-search" title="How the search works" lines={stockSearchWorking(q, tol, matches[0])} />}
       </div>
 
-      {error && <p className="error">Couldn't load stock: {error}</p>}
-      {loading && <p className="soft">Loading stock</p>}
+      {shape === 'shelf' && <ShelfStock />}
+      {shape === 'bearing' && <BearingStock bore={toMm(values.inner)} od={toMm(values.a)} tol={tol} />}
+      {shape === 'plate' && <PlateStock thickness={toNum(values.wall)} length={toNum(values.length)} width={toNum(values.b)} tol={tol} />}
 
-      {!loading && matches.length === 0 && words.length > 0 && (
+      {error && !bearing && <p className="error">Couldn't load stock: {error}</p>}
+      {loading && !bearing && <p className="soft">Loading stock</p>}
+
+      {!bearing && !loading && matches.length === 0 && words.length > 0 && (
         <p className="empty">Nothing in stock fits exactly.{near.length ? ' Close sizes below.' : ''}</p>
       )}
 

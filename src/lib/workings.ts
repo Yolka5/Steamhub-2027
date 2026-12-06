@@ -632,6 +632,7 @@ const AREA_FORMULA: Record<Kind, string> = {
   angle: tex`A = t\,(W + H - t)`,
   flat: tex`A = W\,t`,
   hex: tex`A = \frac{\sqrt{3}}{2}\,\text{AF}^2 \;\left(- \frac{\pi}{4}\,\text{ID}^2 \text{ if hollow}\right)`,
+  spline: tex`A \approx 0.9 \times \frac{\pi}{4}\,\text{OD}^2 \;\text{(the grooves take about a tenth)}`,
   other: tex`\text{no formula for this shape}`,
 }
 
@@ -650,6 +651,8 @@ function areaCalc(p: Piece): string {
       return tex`${a} \times ${th}`
     case 'hex':
       return i ? tex`\frac{\sqrt{3}}{2} \times ${a}^2 - \frac{\pi}{4} \times ${i}^2` : tex`\frac{\sqrt{3}}{2} \times ${a}^2`
+    case 'spline':
+      return tex`0.9 \times \frac{\pi}{4} \times ${a}^2`
     default:
       return ''
   }

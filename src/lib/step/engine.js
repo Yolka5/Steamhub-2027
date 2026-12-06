@@ -194,9 +194,12 @@ function readAssembly(S) {
     const q = V.add(A2.o, V.add(V.mul(A2.R[0], l[0]), V.add(V.mul(A2.R[1], l[1]), V.mul(A2.R[2], l[2])))); return parent(q); };
   const instances = [];
   const qty = new Map();
-  const walk = (pd, mult, T) => {
+  // `inside`: the assemblies above this one. A file that lists an assembly inside itself would
+  // otherwise walk round forever and overflow the call stack.
+  const walk = (pd, mult, T, inside = new Set()) => {
+    if (inside.has(pd)) return;
     const ch = nauoChild.get(pd);
-    if (ch && ch.length) { for (const c of ch) { const tt = nauoT.get(c.nauo); walk(c.child, mult, tt ? mkT(tt, T) : T); } }
+    if (ch && ch.length) { const next = new Set(inside).add(pd); for (const c of ch) { const tt = nauoT.get(c.nauo); walk(c.child, mult, tt ? mkT(tt, T) : T, next); } }
     else { qty.set(pd, (qty.get(pd) || 0) + mult); instances.push({ pd, T }); }
   };
   const roots = [...pdName.keys()].filter(p => !isChild.has(p));
@@ -371,9 +374,10 @@ function partFrame(g) {
   let X = axes[0].d, Y = axes[1].d, Z = V.cross(X, Y);
   // canonical sign: make largest-weight plane normal along Z point +Z if possible
   const R = [X, Y, Z];
-  const loc = P.map(p => R.map(r => V.dot(p, r)));
-  const mn = [0, 1, 2].map(k => Math.min(...loc.map(q => q[k])));
-  const mx = [0, 1, 2].map(k => Math.max(...loc.map(q => q[k])));
+  // A loop, not Math.min(...points): a detailed part (150,000+ points) overflowed the call stack
+  // and the whole upload failed with "Maximum call stack size exceeded".
+  const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity];
+  for (const p of P) for (let k = 0; k < 3; k++) { const t = V.dot(p, R[k]); if (t < mn[k]) mn[k] = t; if (t > mx[k]) mx[k] = t; }
   return { R, mn, mx, size: [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]] };
 }
 
@@ -1149,9 +1153,59 @@ function layoutGroup(items, s) {
   return { placed, bb: [X0, Y0, X1, Y1] };
 }
 
-function computeViews(G, info) {
+// Steamhub (CATALOG.md phase G): Claude drawings. With `opts.candidates` every view lists every
+// dimension the engine could put on it (its own pick plus the 'full' set, and the standard views it
+// left out), each with a stable id. With `opts.choice` ({ views, keep, sides }) only what Claude kept
+// is drawn, on the side it picked. Every number still comes from the geometry.
+const EXTRA_VIEWS = [{ key: 'front', pos: 'main', dims: 'full' }, { key: 'top', pos: 'above', dims: 'full' }, { key: 'right', pos: 'right', dims: 'full' }];
+function candidateViews(plan) {
+  const out = plan.views.map(v => Object.assign({}, v, { optional: false }));
+  for (const e of EXTRA_VIEWS) if (!out.some(v => v.key === e.key || v.pos === e.pos)) out.push(Object.assign({}, e, { extra: true }));
+  return out;
+}
+const sameSpan = (d, e) => d.t === e.t && Math.abs(Math.min(e.a, e.b) - Math.min(d.a, d.b)) < 0.05 && Math.abs(Math.max(e.a, e.b) - Math.max(d.a, d.b)) < 0.05;
+function mergeDims(D, F) {
+  for (const d of F.dims) if (!D.dims.some(e => sameSpan(d, e))) D.dims.push(d);
+  for (const l of F.leaders) if (!D.leaders.some(e => e.text === l.text)) D.leaders.push(l);
+  for (const k of ['ordX', 'ordY', 'ordXE']) for (const o of F[k] || []) if (!D[k].some(e => Math.abs(e.v - o.v) < 0.02)) D[k].push(o);
+}
+function tagDims(key, D) {
+  D.dims.forEach((d, i) => { d.id = key + '.d' + i; });
+  D.leaders.forEach((l, i) => { l.id = key + '.l' + i; });
+  D.ordX.forEach((o, i) => { o.id = key + '.x' + i; });
+  D.ordY.forEach((o, i) => { o.id = key + '.y' + i; });
+  (D.ordXE || []).forEach((o, i) => { o.id = key + '.e' + i; });
+}
+function applyChoice(D, choice) {
+  const keep = new Set(choice.keep || []), sides = choice.sides || {};
+  const okSide = (d, side) => (d.t === 'h' ? side === 'top' || side === 'bottom' : side === 'left' || side === 'right');
+  D.dims = D.dims.filter(d => keep.has(d.id)).map(d => (sides[d.id] && okSide(d, sides[d.id]) ? Object.assign({}, d, { side: sides[d.id] }) : d));
+  D.leaders = D.leaders.filter(l => keep.has(l.id));
+  D.ordX = D.ordX.filter(o => keep.has(o.id));
+  D.ordY = D.ordY.filter(o => keep.has(o.id));
+  D.ordXE = (D.ordXE || []).filter(o => keep.has(o.id));
+}
+/** Numbers every candidate on the sheet ("[3] 25.4") and lists them for Claude. Changes `pre`. */
+function numberCandidates(pre) {
+  const list = []; let n = 0;
+  const tag = (view, kind, o, what) => { n++; list.push({ n, id: o.id, view, kind, text: o.text, side: o.side || null, what }); o.text = '[' + n + '] ' + o.text; };
+  for (const it of pre.items) {
+    const D = it.D;
+    for (const d of D.dims) tag(it.key, d.t === 'h' ? 'horizontal' : 'vertical', d, null);
+    for (const l of D.leaders) tag(it.key, 'leader', l, null);
+    for (const o of D.ordX) tag(it.key, 'ordinate', o, 'x from the left edge');
+    for (const o of D.ordXE || []) tag(it.key, 'ordinate', o, 'x from the right edge');
+    for (const o of D.ordY) tag(it.key, 'ordinate', o, 'y from the bottom edge');
+    it.m = viewMargins(D);
+  }
+  return list;
+}
+
+function computeViews(G, info, opts) {
+  opts = opts || {};
+  const wide = !!(opts.candidates || opts.choice);
   const plan = planDrawing(G, info);
-  let items = plan.views.map(v => {
+  let items = (wide ? candidateViews(plan) : plan.views).map(v => {
     const pv = projectView(G, VIEWS[v.key]);
     if (v.dims === 'thick') {
       const [bx0, by0, bx1, by1] = pv.bb; const T = G.size[2];
@@ -1162,6 +1216,7 @@ function computeViews(G, info) {
       pv.hid = pv.hid.filter(L => L.every(p => Math.abs(p[0] - L[0][0]) < 1e-3) && Math.abs(L[L.length - 1][1] - L[0][1]) > 0.5);
     }
     const D = viewDims(G, info, pv, v.dims);
+    if (wide && v.dims !== 'full' && info.cls !== 'plate') mergeDims(D, viewDims(G, info, pv, 'full'));
     pv.holeMarks = holeFeatures(G, pv.vw).filter(g => g.segs.some(s => s.hole)).map(g => [g.c[0], g.c[1], g.segs.find(s => s.hole).dia / 2]);
     if (info.cls === 'round' && v.dims === 'roundEnd') { const od = Math.max(...G.faces.filter(f => f.kind === 'cyl' && f.outward).map(f => f.r)); pv.holeMarks = [[V.dot(G.size.map(x => x / 2), pv.vw.u), V.dot(G.size.map(x => x / 2), pv.vw.v), od]]; }
     // shafts: blind axial bores -> depth dim on side view
@@ -1179,10 +1234,20 @@ function computeViews(G, info) {
     // Steamhub: one length, one dimension. A bore as deep as the turned end it sits in used to be
     // measured twice (once as the end's length, once as the bore depth) on the same span.
     D.dims = D.dims.filter((d, i) => !D.dims.slice(0, i).some(e => e.t === d.t && Math.abs(Math.min(e.a, e.b) - Math.min(d.a, d.b)) < 0.05 && Math.abs(Math.max(e.a, e.b) - Math.max(d.a, d.b)) < 0.05));
+    if (wide) tagDims(v.key, D);
+    if (opts.choice) applyChoice(D, opts.choice);
     return { ...v, pv, D, m: viewMargins(D) };
   });
   // drop optional views that add nothing (no holes/dims beyond length)
   items = items.filter(it => !(it.optional && it.D.leaders.length === 0 && it.D.ordX.length === 0 && !it.D.ordXE.length && it.D.dims.length <= 1));
+  if (opts.choice && Array.isArray(opts.choice.views) && opts.choice.views.length) {
+    const kept = items.filter(it => opts.choice.views.includes(it.key));
+    if (kept.length) {
+      items = kept;
+      // the main view was dropped: the first one kept takes its place
+      if (!items.some(it => it.pos === 'main')) items[0] = Object.assign({}, items[0], { pos: 'main' });
+    }
+  }
   const isoPv = plan.iso ? projectView(G, isoView(info.cls === 'plate' ? false : true)) : null;
   return { items, isoPv, info };
 }
@@ -1202,7 +1267,7 @@ function makeDrawing(G, info, tb, pre) {
   if (!best) { const s = SCALES[SCALES.length - 1]; best = { s, L: layoutGroup(items, s), tn: 'T1', R: REGIONS.T1 }; }
   const { s, L, R } = best;
   const svg = new Svg();
-  const notes = tb.notes || ['MATERIAL - ' + (tb.material || ''), 'SPECIAL - ' + ({ plate: 'cut profile from DXF', tube: 'pockets per CAD', print: '3D print from STL', long: '', round: '', block: '' }[info.cls] || ''), 'USE STEP FOR UNSPECIFIED GEOMETRY'];
+  const notes = tb.notes || ['MATERIAL - ' + (tb.material || ''), 'SPECIAL - ' + (tb.special || { plate: 'cut profile from DXF', tube: 'pockets per CAD', print: '3D print from STL', long: '', round: '', block: '' }[info.cls] || ''), 'USE STEP FOR UNSPECIFIED GEOMETRY'];
   drawSheet(svg, Object.assign({}, tb, { scale: scaleText(s), notes }));
   // centre group in ortho region
   const gw = L.bb[2] - L.bb[0], gh = L.bb[3] - L.bb[1];
@@ -1915,7 +1980,7 @@ function clusterInstances(sc, diag) {
   for (let i = 0; i < sc.inst.length; i++) if (!longI.has(i)) for (let j = i + 1; j < sc.inst.length; j++) if (!longI.has(j) && near(sc.inst[i], sc.inst[j])) par[find(i)] = find(j);
   return sc.inst.map((_, i) => longI.has(i) ? -1 : find(i));
 }
-export { StepFile, readAssembly, partGeometry, partFrame, toFrame, tubeWall, VIEWS, isoView, projectView, holeFeatures, V, makeDrawing, computeViews, classifyPart,
+export { StepFile, readAssembly, partGeometry, partFrame, toFrame, tubeWall, VIEWS, isoView, projectView, holeFeatures, V, makeDrawing, computeViews, numberCandidates, classifyPart,
   buildPDF, buildPDFz, buildZip, buildProject, itemDrawing, itemDXF, bomCSV, bomRows, numberParts, prepareCustom, applyMethod, autoMethod, isCustomName,
   safeName, fmt, METHODS, CLS_METHOD, SCALES, scaleText, Svg, textW, buildScene, renderScene, sceneToSVG, findJoints, jointHardware, buildSequence,
   setHardwareStock, HW, TOOLS, wrapText };

@@ -475,3 +475,106 @@ select.field.select {
     transition: none;
   }
 }
+
+/* ---------- Material picker: chips in a menu panel ---------- */
+
+.matpick {
+  width: min(26rem, calc(100vw - 1rem));
+  max-width: none;
+  padding: 0.75rem;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.matpick__row {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.matpick__h {
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.matpick .chip {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.7rem;
+}
+
+.matpick .chip[aria-pressed='true'] {
+  color: var(--on-main);
+  background: var(--main);
+  border-color: var(--main);
+}
+
+.matpick__other {
+  display: inline-flex;
+  gap: 0.3rem;
+}
+
+.matpick__other .field {
+  width: 4.5rem;
+  min-height: 2.25rem;
+  padding-block: 0.2rem;
+}
+
+.matpick__foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* Typing: the box, and under it the tidy result to use or add. */
+.matpick__type {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.matpick__type .field {
+  width: 100%;
+}
+
+.matpick .matpick__use {
+  justify-self: start;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.matpick__note {
+  margin: -0.4rem 0 0;
+}
+
+/* People → Part materials */
+.mat-admin__row {
+  flex-wrap: wrap;
+}
+
+.mat-admin__edit {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding-top: 0.5rem;
+}
+
+.mat-admin__edit .field {
+  flex: 1 1 12rem;
+}
+
+.mat-admin__edit p {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.mat-admin__h {
+  font-size: 1rem;
+  margin: 1.25rem 0 0.25rem;
+}
+
+/* The browser's own blue clear X on search boxes doesn't match anything else: hidden everywhere. */
+input[type='search']::-webkit-search-cancel-button,
+input[type='search']::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}

@@ -1,14 +1,15 @@
 import { KERF } from './stock'
 import { supabase } from './supabase'
+import type { CotsGuess } from './cots'
 
 // Manufacturing model: robots, subsystems and parts. See MANUFACTURING.md.
 
-export type Machine = 'CNC' | 'Mill' | 'Lathe' | '3D print' | 'Bought'
+export type Machine = 'CNC' | 'Mill' | 'Lathe' | '3D print' | 'Gerong' | 'Bought'
 export type PartStatus = 'todo' | 'doing' | 'done' | 'cancelled' | 'missing'
 
 /** Also the order part numbers are handed out in on the first upload. */
-export const MACHINES: Machine[] = ['CNC', 'Mill', 'Lathe', '3D print', 'Bought']
-export const MADE: Machine[] = ['CNC', 'Mill', 'Lathe', '3D print']
+export const MACHINES: Machine[] = ['CNC', 'Mill', 'Lathe', '3D print', 'Gerong', 'Bought']
+export const MADE: Machine[] = ['CNC', 'Mill', 'Lathe', '3D print', 'Gerong']
 
 export const STATUS_WORD: Record<PartStatus, string> = {
   todo: 'To do',
@@ -47,12 +48,77 @@ export const MATERIALS = [
   'Steel',
   'Delrin',
   'HDPE',
+  'Wood · 16 mm',
   'Wood · 18 mm',
   'PLA',
   'PETG',
   'PA-CF',
   'TPU',
 ]
+
+/**
+ * The material picker's choices: pick a material, then its alloy, shape and thickness. Each choice
+ * makes the same text as before ("Aluminum 6061 · 5 mm", "Wood · 16 mm", "Aluminum tube"), so
+ * plates, drawings and the stock match keep working.
+ */
+export interface MaterialKind {
+  name: string
+  /** Aluminum only. A plate always gets one; the other shapes don't say it. */
+  alloys?: string[]
+  /** Plate is cut from sheet and needs a thickness; the others are just named ("Steel round"). */
+  shapes: string[]
+  thick: number[]
+  /** Added by the team (part_materials): a name with an optional thickness ("Foam", "Foam · 25 mm"). */
+  custom?: boolean
+}
+
+export const MATERIAL_KINDS: MaterialKind[] = [
+  { name: 'Aluminum', alloys: ALLOYS, shapes: ['Plate', 'Block', 'Tube', 'Profile', 'Round', 'Hex'], thick: ALU_MM },
+  { name: 'Polycarb', shapes: ['Plate'], thick: [1, 2, 3, 4, 5, 6] },
+  { name: 'Wood', shapes: ['Plate'], thick: [3, 4, 6, 9, 12, 15, 16, 18, 20] },
+  { name: 'Steel', shapes: ['Plate', 'Round', 'Hex', 'Tube'], thick: [1, 1.5, 2, 3, 4, 5, 6] },
+  { name: 'Delrin', shapes: ['Plate', 'Block', 'Round'], thick: [3, 5, 6, 8, 10, 12, 15, 20] },
+  { name: 'HDPE', shapes: ['Plate', 'Block', 'Round'], thick: [3, 5, 6, 8, 10, 12, 15, 20] },
+  { name: 'PLA', shapes: [], thick: [] },
+  { name: 'PETG', shapes: [], thick: [] },
+  { name: 'PA-CF', shapes: [], thick: [] },
+  { name: 'TPU', shapes: [], thick: [] },
+]
+
+export interface MaterialPick {
+  kind: string | null
+  alloy: string | null
+  shape: string | null
+  t: number | null
+}
+
+/** "Aluminum 6061 · 5 mm" → its parts. Text the picker can't read comes back empty. */
+export function readMaterial(text: string | null | undefined, kinds: MaterialKind[] = MATERIAL_KINDS): MaterialPick {
+  const none: MaterialPick = { kind: null, alloy: null, shape: null, t: null }
+  const s = (text ?? '').trim()
+  // Longest name first, so a team's "Wood veneer" isn't read as Wood.
+  const k = [...kinds].sort((a, b) => b.name.length - a.name.length).find((x) => s === x.name || s.startsWith(`${x.name} `))
+  if (!k) return none
+  const rest = s.slice(k.name.length).trim()
+  if (!rest) return { ...none, kind: k.name }
+  const plate = /^(?:(\d{4}) )?· ([\d.]+) mm$/.exec(rest)
+  if (plate) return { kind: k.name, alloy: plate[1] ?? null, shape: 'Plate', t: Number(plate[2]) }
+  const shape = k.shapes.find((x) => x.toLowerCase() === rest.toLowerCase())
+  return shape ? { kind: k.name, alloy: null, shape, t: null } : { ...none, kind: k.name }
+}
+
+/** The text for a choice, or null while it's not finished (a plate with no thickness yet). */
+export function materialText(p: MaterialPick, kinds: MaterialKind[] = MATERIAL_KINDS): string | null {
+  const k = kinds.find((x) => x.name === p.kind)
+  if (!k) return null
+  if (!k.shapes.length) return k.name
+  // A team material: the name, with its thickness when one was given.
+  if (k.custom) return p.t && p.t > 0 ? `${k.name} · ${+p.t.toFixed(2)} mm` : k.name
+  if (!p.shape) return k.name
+  if (p.shape !== 'Plate') return `${k.name} ${p.shape.toLowerCase()}`
+  if (!(p.t && p.t > 0)) return null
+  return `${k.name}${k.alloys ? ` ${p.alloy ?? k.alloys[0]}` : ''} · ${p.t} mm`
+}
 
 /** What everyone may read about an account. Emails are for the admin only (admin_people). */
 export const PROFILE_COLUMNS = 'id, name, avatar, is_admin, banned, shared, room, workshop_lead, mentor, captain, github, created_at'
@@ -149,6 +215,12 @@ export interface Part {
   assignee_id: string | null
   assigned_at: string | null
   assigned_by: string | null
+  /** The catalog item a bought part is (CATALOG.md, phase D), once a person confirmed it or team memory knew the name. */
+  cots_key?: string | null
+  /** The guess waiting for a person: by memory, the name, or Claude. */
+  cots_guess?: CotsGuess | null
+  /** Claude's layout of the engine's dimensions (CATALOG.md phase G); see AiDrawing in drawing.ts. */
+  ai_drawing?: unknown
   /** The lead's order inside the person's list; smaller is sooner. */
   queue_pos: number | null
   /** When it was finished, kept by the database. The board keeps done parts for 12 hours. */
@@ -261,7 +333,8 @@ export function partName(p: Pick<Part, 'name' | 'cls' | 'size'> & { part_no?: nu
   // "3035 - Wheels Shaft" numbered 3035 shows as "Wheels Shaft": the number is already beside it.
   if (p.part_no != null) {
     const m = /^\s*(\d{3,5})\s*[-–_. ]\s*(\S.*)$/.exec(p.name)
-    if (m && Number(m[1]) === p.part_no) return m[2].trim()
+    // After a subsystem's number changed (21001 → 7001) the CAD name still carries the old one.
+    if (m && (Number(m[1]) === p.part_no || (Number(m[1]) >= 1000 && Number(m[1]) % 1000 === p.part_no % 1000))) return m[2].trim()
   }
   if (!isDefaultName(p.name) || !p.size?.length) return p.name
   const s = p.size.map(Number).sort((a, b) => b - a)
@@ -420,7 +493,7 @@ export async function claimPart(p: Part, who: Who, maker?: Maker) {
   return res
 }
 
-export async function setStatus(p: Part, status: PartStatus, who: Who) {
+export async function setStatus(p: Part, status: PartStatus, who: Who): Promise<Res<Part> & { shelf?: string }> {
   const patch: Partial<Part> = { status }
   // Finishing a part nobody claimed still records who made it.
   if (status === 'done' && !p.maker_id && p.machine !== 'Bought') {
@@ -439,7 +512,18 @@ export async function setStatus(p: Part, status: PartStatus, who: Who) {
       await supabase.from('wishlist').insert({ item: partName(p), qty: p.qty, subsystem_id: p.subsystem_id, part_id: p.id, asked_by: who.userId, asked_by_name: who.name })
   }
   if (p.machine === 'Bought' && status === 'done') await supabase.from('wishlist').update({ status: 'bought' }).eq('part_id', p.id).eq('status', 'open')
-  return res
+  // Got it on a bought part with a catalog item takes it from the COTS shelf; undoing puts it back.
+  let shelf: string | undefined
+  if (p.machine === 'Bought' && p.cots_key && status === 'done' && p.status !== 'done') {
+    const { data } = await supabase.rpc('shelf_take_for_part', { p_part: p.id })
+    const t = data as { took: number; short: number; shelf: number | null } | null
+    if (t?.shelf != null) shelf = t.short > 0 ? `Took ${t.took} from the shelf, all it had. ${t.short} more on the wishlist.` : `Took ${t.took} from the shelf, ${t.shelf} left.`
+  }
+  if (p.machine === 'Bought' && p.status === 'done' && status !== 'done') {
+    const { data } = await supabase.rpc('shelf_return_for_part', { p_part: p.id })
+    if (Number(data) > 0) shelf = `Put ${data} back on the shelf.`
+  }
+  return { ...res, shelf }
 }
 
 /** "2027 V2" is version 2. Test robots ("Test robot (intake)") have none. */

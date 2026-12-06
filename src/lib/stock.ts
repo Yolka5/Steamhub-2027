@@ -1,6 +1,6 @@
 // Stock model, labels, search parsing and matching. All sizes in mm.
 
-export type Kind = 'round_tube' | 'round_rod' | 'rect_tube' | 'angle' | 'flat' | 'hex' | 'other'
+export type Kind = 'round_tube' | 'round_rod' | 'rect_tube' | 'angle' | 'flat' | 'hex' | 'spline' | 'other'
 export type Status = 'available' | 'reserved' | 'used'
 
 export interface Piece {
@@ -58,10 +58,20 @@ export const KINDS: Record<Kind, KindInfo> = {
   },
   flat: { label: 'Flat bar', prefix: 'FB', fields: [{ key: 'a', label: 'Width' }, { key: 'wall', label: 'Thickness' }] },
   hex: { label: 'Hex', prefix: 'HX', fields: [{ key: 'a', label: 'Across flats' }, { key: 'inner_d', label: 'Bore' }] },
+  // Picked by type (SPLINES), never typed: `a` holds the type's OD.
+  spline: { label: 'Spline shaft', prefix: 'SP', fields: [{ key: 'a', label: 'Type' }] },
   other: { label: 'Other', prefix: 'OT', fields: [{ key: 'a', label: 'Size' }] },
 }
 
-export const KIND_ORDER: Kind[] = ['round_tube', 'round_rod', 'rect_tube', 'angle', 'flat', 'hex', 'other']
+// No 'flat': sheets and flat bar are plates now, added and kept on the Plates page (old rows still read).
+export const KIND_ORDER: Kind[] = ['round_tube', 'round_rod', 'rect_tube', 'angle', 'hex', 'spline', 'other']
+
+/** The spline shaft stock the vendors sell, by OD in mm (what `a` holds for a spline piece). */
+export const SPLINES: { name: string; od: number; teeth: number; by: string }[] = [
+  { name: 'SplineXS', od: 8, teeth: 15, by: 'WCP, ThriftyBot' },
+  { name: 'MAXSpline', od: 12.7, teeth: 12, by: 'REV' },
+]
+export const splineOf = (od: number | null) => SPLINES.find((s) => od != null && Math.abs(s.od - od) < 0.3)
 
 export const KERF = 3
 
@@ -81,6 +91,8 @@ export function sizeLabel(p: Pick<Piece, 'kind' | 'a' | 'b' | 'wall' | 'inner_d'
       return `${fmt(p.a)} × ${fmt(p.wall)}`
     case 'hex':
       return p.inner_d ? `Hex ${fmt(p.a)}, bore ${fmt(p.inner_d)}` : `Hex ${fmt(p.a)}`
+    case 'spline':
+      return splineOf(p.a)?.name ?? `Spline ${fmt(p.a)}`
     default:
       return p.a ? fmt(p.a) : 'Other'
   }
@@ -103,6 +115,9 @@ export function area(p: Pick<Piece, 'kind' | 'a' | 'b' | 'wall' | 'inner_d'>): n
       return w == null ? null : a * w
     case 'hex':
       return (Math.sqrt(3) / 2) * a * a - (i ? (Math.PI / 4) * i * i : 0)
+    case 'spline':
+      // About a solid round bar of its OD, less the grooves.
+      return 0.9 * (Math.PI / 4) * a * a
     default:
       return null
   }
@@ -149,6 +164,7 @@ const KIND_WORDS: [RegExp, Kind | 'round'][] = [
   [/^(angle|angles|l)$/, 'angle'],
   [/^(flat|bar|plate|strip)$/, 'flat'],
   [/^(hex)$/, 'hex'],
+  [/^(spline|splinexs|maxspline|splines)$/, 'spline'],
 ]
 
 /**

@@ -89,6 +89,15 @@ export async function addPlate(row: Partial<Plate>, code: string): Promise<{ pla
 }
 
 /**
+ * Removes a plate for good: a typo, a duplicate, a test. A plate that was used up is Gone instead.
+ * Parts cut from it keep the part and lose the link (plate_id is set null).
+ */
+export async function deletePlate(id: string): Promise<{ error?: string }> {
+  const { error } = await supabase.from('plates').delete().eq('id', id)
+  return error ? { error: error.message } : {}
+}
+
+/**
  * The plate material a part needs, from its material text ("Polycarb · 3 mm", "Aluminum 6061 · 5 mm",
  * "Plywood 6 mm"). Null when the text doesn't say, so any plate of the right size fits.
  */

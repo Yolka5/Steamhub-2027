@@ -1,4 +1,4 @@
-import type { Piece } from './stock'
+import { splineOf, type Piece } from './stock'
 
 // A drawn picture of a whole stock piece: its real profile pushed out along its length, seen
 // from an isometric corner so the end shows the shape (hollow, L, hex) and the bar shows end to
@@ -60,6 +60,15 @@ function section(p: Piece): { outer: P2[]; holes: P2[][]; round: boolean } {
       const r = a / Math.sqrt(3)
       const hex = Array.from({ length: 6 }, (_, i): P2 => [r * Math.cos((i * Math.PI) / 3), r * Math.sin((i * Math.PI) / 3)])
       return { outer: hex, holes: p.inner_d ? [cw(circle(p.inner_d / 2))] : [], round: false }
+    }
+    case 'spline': {
+      const n = splineOf(p.a)?.teeth ?? 15
+      const pts = Array.from({ length: n * 4 }, (_, i): P2 => {
+        const t = (i / (n * 4)) * 2 * Math.PI
+        const r = (a / 2) * (i % 4 < 2 ? 1 : 0.86)
+        return [r * Math.cos(t), r * Math.sin(t)]
+      })
+      return { outer: pts, holes: [], round: false }
     }
     default:
       return { outer: rect(a, b), holes: [], round: false }

@@ -7,6 +7,7 @@ import { KINDS, KIND_ORDER, type Kind, type Piece } from '../lib/stock'
 import { useStore } from '../lib/store'
 import { useBusy, useToast } from './ui'
 import { Select } from './Select'
+import { SplinePick } from './SplinePick'
 
 const num = (s: string) => (s.trim() === '' ? null : (numIn(s, 'mm') ?? NaN))
 const str = (n: number | null) => (n == null ? '' : String(n))
@@ -80,8 +81,9 @@ export function PieceEditor({ piece, who, onDone }: { piece: Piece; who: { userI
           </button>
         ))}
       </div>
+      {kind === 'spline' && <SplinePick value={dims.a} onPick={(od) => setDims((d) => ({ ...d, a: od }))} />}
       <div className="dims">
-        {fields.map((f) => (
+        {kind !== 'spline' && fields.map((f) => (
           <label key={f.key} className="ctl">
             <span className="ctl__name">
               {f.label} (mm){f.key === 'inner_d' && kind !== 'hex' ? ', empty if solid' : ''}

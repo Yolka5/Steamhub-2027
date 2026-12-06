@@ -71,7 +71,10 @@ The `claude` function:
 
 ## Look for engine updates (the procedure)
 
-When Yoni says **"look for engine updates"**:
+When Yoni says **"look for engine updates"** (or "I finished the feedback, read it and implement"):
+
+The feedback is never in a file: it lives in the `drawing_*` tables on live. Read it with SQL
+(service role / Supabase MCP), not from the page.
 
 1. Read the open feedback: every `drawing_reviews` row on the current `ENGINE_VERSION` with verdict
    `corrected`, plus re-checks that came back `not_fixed`, `partly`, `worse` or `broke`. Group by fix
@@ -90,6 +93,15 @@ When Yoni says **"look for engine updates"**:
    example gets Still right / Broke. Those answers are the score, and the next "look for engine
    updates" starts from what's still open.
 6. If a rule in Claude's notes was an engine gap that is now fixed, drop it.
+7. **Claude drawings** (CATALOG.md phase G, added 2026-12-06). The **Claude drawings** tab holds
+   Claude's layout next to the engine's for each Lathe/Mill example. Yoni's verdict is
+   `drawing_examples.ai_verdict` (`claude` / `engine` / `same`, with `ai_verdict_at`) and his note on
+   the layout is `drawing_examples.ai_note`. Read every judged example with SQL, group the notes, and
+   propose changes to the layout prompt (`DRAW_SYSTEM` in `supabase/functions/claude/index.ts`) or to
+   the candidates the engine offers (`candidateViews` / `mergeDims` in `src/lib/step/engine.js`).
+   The 25 newest notes already go to Claude with every layout request (`drawingLessons`), so a note
+   helps straight away; the prompt change makes it stick. When Claude wins most verdicts, propose
+   turning on `CLAUDE_DRAWINGS_AT_UPLOAD` in `src/lib/claude.ts`.
 
 ## Phases
 

@@ -1,102 +1,197 @@
-# Running Steamhub on a workshop PC, with files on the WD My Cloud
+# Steamhub with a workshop PC, the WD My Cloud, and full offline
 
-Written 2026-11-25. Nothing here is built yet. This explains how it would work, what works and what doesn't, so you can decide.
+A living plan for three linked things: **space** for big files on the team's WD My Cloud, a **workshop PC** that serves them (and does other jobs), and **everything in Steamhub working with no internet**.
 
-## Where Steamhub runs today
+**Every session that works on this:** read this whole file first. Before ending, update **Status**, add to **Decisions** (date, what, Yoni's own words where they matter) and move answered questions into the answers log. Mark anything you propose as a proposal until Yoni agrees. **Remind Yoni of the things he said he'd check** (listed under Status).
 
-Steamhub has two halves:
+---
 
-| Half | What it is | Where it runs now |
-| --- | --- | --- |
-| The site | The pages, the buttons, the code you see | Vercel, from GitHub, at steamhub1577.com |
-| The data | Database, sign-in, files (photos, STEP files, videos), the nightly Claude recap, GitHub and Google Calendar syncs, pushes | Supabase, free plan |
+## Status
 
-Today's sizes: the database is 24 MB, files are about 145 MB (73 MB of STEP files, 69 MB of part pictures, 2.5 MB of prototype photos and clips). The free plan allows 500 MB of database and **1 GB of files**. Every test video is shrunk to about 5 MB before upload for this reason, and it's the limit you'll hit first: about 150 more test videos.
+- **Phase:** planning. Direction chosen (B, the workshop hub). Rounds 1 and 2 answered. No code written.
+- **Last updated:** 2026-12-03.
+- **Yoni said he'd check, so remind him each session:**
+  1. The **WD My Cloud's exact model and OS version** (label on the box, or its settings page).
+  2. The **team router**: does it get its internet from the school network, and can anyone log in to its settings?
+  3. **Which PC** will be the server (its memory, disk, what else it's used for).
+- **Next step:** pictures and a clickable demo of what people will see (where a big video lives and plays; how "waiting to send" looks on a phone), then the phased build plan here. The **offline part needs no PC or My Cloud**, so it can be planned and built first, while the hardware questions are open.
 
-## What "the workshop PC as the server" means
+---
 
-You would run your own copy of Supabase on one workshop PC. Supabase is open source and ships as a set of Docker containers: the database (Postgres), sign-in, the file store, live updates, the edge functions, and the admin page. On Windows that means Docker Desktop with WSL 2. The site itself (the pages) can be served by the same PC.
+## What Yoni wants (2026-12-03)
 
-Phones and laptops in the workshop then talk to the PC over the workshop Wi-Fi instead of the internet.
+- **Space:** "whatever can go there, it's our storage" (the My Cloud). Full-quality test videos, STEP files, match footage, anything big.
+- **Working offline:** "all of it", not a first few actions.
+- **Everywhere:** "it all must be accessible no matter where you are". Files on the My Cloud open from home too.
+- **Not wanted:** connecting to the workshop machines ("I don't think we can connect to the workshop machines").
+- He first asked why a workshop server is better, what its limits are, and whether you need the Wi-Fi. The plain answers are below, so the next session can explain them the same way.
 
-### What works offline, in the workshop
+---
 
-- Everything people do by hand: stock, Manufacturing, parts, the Calendar, prototypes, tests and videos, SteamLab, the checklists.
-- Live updates between screens (the workshop map, the board), since they go through the PC.
-- The nightly SteamLab step that collects the day (pg_cron runs on the PC too).
+## Decisions
 
-### What still needs the internet, wherever the server is
-
-| Feature | Why |
+| Date | Decision |
 | --- | --- |
-| Signing in with Google | Google has to say who you are. People who are already signed in stay signed in; a new sign-in needs internet. A local fallback (email and password, or a PIN per person) can be added. |
-| Claude: the nightly recap, drawing review, part review, Ask Claude | Claude runs at Anthropic. Offline, the recap would be written when the internet is back. |
-| GitHub sync, Google Calendar sync, Google Sheets plates sync, Onshape | They read other services. They catch up when the internet is back. |
-| Push notifications to phones | Pushes go through Google's and Apple's push servers. |
-| Using Steamhub from home | Needs a way in from outside, see below. |
+| 2026-11-25 | Workshop PCs stay on all the time ("we basically don't turn off these PCs"). |
+| 2026-11-25 | The school's IT runs the school network ("IT I think"). |
+| 2026-12-03 | This is the next big project, worked through slowly in this file so new sessions can continue. |
+| 2026-12-03 | Wants space and working offline. Not connecting to workshop machines. |
+| 2026-12-03 | Workshop internet is down "very rarely". |
+| 2026-12-03 | There is a **team router** in the workshop. So the server PC can sit on it with a fixed address without asking school IT, and phones on it reach the PC directly (no school Wi-Fi blocks). |
+| 2026-12-03 | **Direction B, the workshop hub:** the cloud (Supabase) stays the main copy of the data; the workshop PC adds My Cloud storage and jobs. Not A (everything moved to the PC), because the internet is rarely down and A would make everyone, mentors at home included, depend on one PC. |
+| 2026-12-03 | Everything must be reachable from anywhere: My Cloud files through a Cloudflare Tunnel. |
+| 2026-12-03 | The My Cloud is the team's storage: whatever can go there goes there. |
+| 2026-12-03 | **All of Steamhub must work offline**: changes saved on the phone or PC and sent when the connection is back. This doesn't need the PC, so it can be built first. |
+| 2026-12-03 | Nightly backup of all Steamhub data to the My Cloud: in the plan (Yoni said "idk" to extra PC jobs; backups are cheap and protect the season). Shrinking videos on the PC: maybe later. |
+| 2026-12-03 | Still open: which PC, the My Cloud model and OS, the router's internet source and login. |
 
-So offline you get the whole team app, and lose the parts that talk to other services. Those wait, they don't break.
+---
 
-### The things that make or break it
+## The plain explanation (as given to Yoni)
 
-1. **HTTPS on the local network.** Phones only allow the installed app, the camera for videos, and pushes on HTTPS. A bare address like `http://192.168.1.20` breaks all three. The fix is a real name, for example `local.steamhub1577.com`, pointed at the PC's address in Cloudflare DNS, with a free certificate from Let's Encrypt (Cloudflare can prove the domain is yours without the PC being reachable from outside). Doable, and needs the PC to have a fixed address on the workshop network.
-2. **The PC has to stay on.** No sleep, no surprise Windows Update restarts at 15:00, ideally a small UPS. If it's off, Steamhub is off for everyone, at home too.
-3. **Backups are now your job.** Supabase does them for you today. On a PC, a dead disk is the whole season's data. A nightly copy of the database and files to the My Cloud, and a weekly one off-site (Google Drive, or the cloud Supabase), is the minimum.
-4. **Someone owns it.** Updates to Supabase's containers, the certificate renewing, disk space. Maybe an hour a month, more when something breaks during build season.
-5. **The PC.** 16 GB of memory is comfortable, 8 GB works. An SSD. It can still be used as a normal PC, but not one that gets turned off at night.
+**Steamhub is already an app.** It's an installable web app: "Add to Home Screen" on a phone gives an icon; it opens full screen; it opens even with no signal and shows what it showed last time. That part needs no workshop PC.
 
-### Using it from home
+**The question is where the data lives.** The pages come from Vercel (steamhub1577.com, built from GitHub). The data (database, sign-in, files, syncs, Claude recaps, pushes) lives in Supabase in the cloud. Every phone reaches the cloud over the internet, from anywhere.
 
-Two ways:
+**Why a workshop PC helps:**
 
-- **Cloudflare Tunnel** (free): the PC keeps a connection out to Cloudflare, and steamhub1577.com goes through it to the PC. Nothing is opened on the school's router. Works whenever the workshop has internet and the PC is on. Mentors away see the real, live data.
-- **Keep the cloud as the main copy** and the PC as the offline one: see the options below.
+| Gain | Today | With the PC and My Cloud |
+| --- | --- | --- |
+| File space | 1 GB on Supabase's free plan. Test videos are shrunk to about 5 MB each, so roughly 150 more tests before it's full. | Terabytes. Full-quality videos, match footage, full STEP files. |
+| Cost | Free. More space means Supabase Pro, $25 a month. A free project also pauses after a week of no use (summer). | Free: the PC and the My Cloud already exist. |
+| Speed in the workshop | Big uploads go out over the school's internet. | Over the local network, much faster. |
+| Slow jobs | Run in the browser or in small cloud functions. | The PC can do them (shrinking videos, reading big STEP files), maybe later. |
 
-## Three ways to set it up
+**Do you need the Wi-Fi?** With B: Steamhub works everywhere, like today. My Cloud files open on the workshop network directly, and from anywhere else through the Cloudflare Tunnel, as long as the PC is on and the workshop has internet. If the PC is off, only the big files wait; everything else works.
 
-| | A. PC is the only server | B. Cloud stays main, the app works offline better | C. Both, kept in sync |
-| --- | --- | --- | --- |
-| Offline in the workshop | Everything but the internet features | Reading works, and changes wait in the phone until it's back online | Everything |
-| From home | Through Cloudflare Tunnel, only when the PC and the workshop internet are up | Always | Always |
-| File space | The PC's disk and the My Cloud: terabytes | 1 GB free, or 100 GB on Supabase Pro ($25 a month) | Both |
-| Risk | PC or disk dies, everything stops | Low, same as today | High: two copies that both change will conflict, and fixing that is hard |
-| Work to build | A few days, then upkeep | A few days, no upkeep | Weeks, and fragile |
+**The two kinds of "offline":**
+1. **A device with no internet** (no signal, Wi-Fi down). Today Steamhub opens and shows saved pages, but changes fail. The plan: every change is saved on the device straight away, shown as waiting to send, and sent by itself when the connection is back. Works anywhere, needs no PC. Yoni asked "why can't it be like that now too?". It can; it just hasn't been built, and it's a real project (below).
+2. **The workshop's internet is down but the router works.** Phones can still reach a PC in the room, but not the cloud, so only moving all the data to the PC (option A) keeps the workshop fully live. The internet is rarely down, so case 1's queue covers it instead.
 
-**My recommendation:** B for the app, plus the My Cloud for big files.
+---
 
-- How often is the workshop really offline? If it's rare, A trades a small problem for a bigger one: the season's data on one PC, and mentors at home cut off whenever it's down.
-- B means making the app keep working with no connection: it already opens offline and shows the saved stock and pages; it would also keep the Calendar, parts and prototypes, and queue changes (a part marked done, a test recorded) until the connection is back.
-- The real limit today is file space, not being offline. The My Cloud solves that on its own, without moving the database.
+## Today's facts (2026-12-03)
 
-If the workshop internet is often down for whole days, A is the one that fixes it, and it's worth doing carefully, with the backups above from day one.
+**Supabase:** project `pzsxenrkaiolqulgxlcr`, free plan (500 MB database, 1 GB files). Database about 26 MB. Files about 157 MB:
+- `parts` 747 files, 76.5 MB: part geometry (`.json.gz`), per-part STEP, thumbnails, labels. About 16 MB of this is orphaned files from a deleted test robot (folder `da7443ec-33e2-4a1e-bb77-90a456f4a0c3/`), removable only through the Storage API.
+- `step` 5 files, 78.3 MB: whole STEP uploads (about 16 MB each).
+- `prototypes` 8 files, 2.6 MB: test clips and photos. Bucket limit 50 MB per file.
+- `photos` (public) and `drawings` buckets exist too.
+
+**Videos:** `src/lib/video.ts` re-encodes every test clip in the browser to 720p H.264 at about 1.4 Mbit/s before upload (a 30 s clip is about 5 MB), purely because of the 1 GB limit. With the My Cloud, full quality can be kept.
+
+**Uploads:** STEP uploads in `src/lib/upload.ts` (`uploadStep`), into buckets `step` and `parts`. Prototype media through `src/lib/proto.ts`.
+
+**Offline today:** `sw/sw.js` saves the app itself on install (opens with no signal). Supabase reads (`/rest/v1/` and stored files) are network-first: if the network is slow (over 4 s) or gone, the last saved answer is used and the page is told (`SAVED_DATA`, then `FRESH_DATA`). Writes, sign-in and realtime are never cached, so **every change needs a connection**. Saved data is capped (400 answers, 2 MB each). Signing out wipes it.
+
+**Network in the workshop:** a team router (internet source and login unknown) and the school's Wi-Fi run by IT.
+
+---
+
+## The plan (direction B), step by step (proposal)
+
+### Step 1: Offline: every change waits and sends later (no PC needed)
+
+What it means: on any device, every change (mark a part done, record a test with its video, reserve stock, edit a task, write an update) is saved locally at once, shown as "waiting to send", and sent when the connection returns. Reading works from the saved copy, which must hold everything a person needs, not only the pages they happened to open.
+
+Things to design:
+- **A local store** (IndexedDB) with the data people work with, filled in the background while online, not only what was viewed.
+- **A send queue:** each change saved with an id so it's sent exactly once, in order, retried until it goes.
+- **Conflicts:** two people change the same thing while one was offline. Proposed rules: status changes check the old status (Steamhub already does this for parts with `expect`), the later change wins for plain fields, and anything that can't be merged is shown to the person to decide.
+- **Things only the server can decide** (next part number on upload, stock still free to reserve): shown as "pending" until confirmed, and the person is told if it failed.
+- **Big files offline:** a recorded video stays on the device and uploads when there's a connection.
+- **Sign-in expiry:** a long offline stretch can outlast the session token. The queue must survive a re-sign-in.
+- **What can't work offline at all:** new Google sign-ins, Claude, GitHub and Google syncs, Onshape, pushes. They wait.
+
+### Step 2: The My Cloud as the team's storage, through the workshop PC
+
+- The PC runs a small file service. It stores files on a shared folder of the My Cloud (needs an OS 5 model, see below).
+- Phones on the workshop network reach it directly at a fixed address on the team router. Everywhere else goes through a **Cloudflare Tunnel**: the PC keeps a connection out to Cloudflare, so a name like `files.steamhub1577.com` reaches it with nothing opened on any router. The domain is already on Cloudflare (DNS there).
+- **HTTPS is required** (phones block installs, camera and pushes otherwise). The tunnel gives HTTPS outside; inside, a real name with a free Let's Encrypt certificate (proved through Cloudflare DNS).
+- **Security:** the file service only serves signed-in team members. It checks the person's Supabase sign-in token on every request, the same way the edge functions do.
+- What moves there: full-quality test videos, whole STEP uploads, match and practice footage (maybe a new section), anything big. Small things (part pictures, thumbnails) can stay in Supabase. Steamhub's database keeps a link to each file.
+- If the PC is off: those files wait; everything else works.
+
+### Step 3: Nightly backup to the My Cloud
+
+- Every night the PC copies the whole database and every file in Supabase Storage to the My Cloud, keeping several nights back.
+- Proposed: a weekly copy somewhere off-site as well (Google Drive, or another cloud), in case of fire, theft or a dead My Cloud.
+
+### Maybe later
+
+- The PC shrinks or converts videos and reads big STEP files instead of the browser.
+- Moving all data to the PC (option A), if internet outages ever become a real problem. B's pieces carry over.
+
+---
+
+## The options, for reference
+
+| | A. Everything on the PC | **B. Workshop hub (chosen)** |
+| --- | --- | --- |
+| What moves | The whole data side (own copy of Supabase in Docker on the PC) | Nothing moves. The PC adds file storage and jobs. |
+| No internet in the workshop | Keeps working on the workshop network | Works through the offline queue (step 1) |
+| From home | Only while the workshop internet and the PC are up | Always; big files while the PC is on |
+| File space | Terabytes | Terabytes for big files |
+| If the PC dies | Everything stops until restored | Only big files wait |
+| Upkeep | Docker updates, certificates, backups, about an hour a month | The file service, tunnel and backups, less |
+
+Option C (two full copies kept in sync) was rejected: two copies that both change conflict, and fixing that is weeks of fragile work.
+
+---
 
 ## The WD My Cloud
 
-What it's good for: lots of space (terabytes) for videos, full-size STEP files, photos, match footage, CAD exports, anything big and not secret.
+- **The model decides everything.** My Cloud **Home** (consumer, one box with a light) only works through WD's own app, so programs can't use it as a drive: backups only. My Cloud **EX2 Ultra, PR2100, PR4100, DL2100** or similar on **OS 5** share folders on the network (SMB), so the PC can use it as a drive: works for Steamhub.
+- **On OS 3:** WD stopped updating it in 2022. Update to OS 5 or keep it off the internet.
+- **Never** turn on its own remote access or open router ports to it; reach it only through the PC. (2021: WD's older My Book Live drives were wiped remotely through an unfixed flaw. 2023: a break-in at WD took the My Cloud remote service down for over a week.)
+- **Never** put a database on it (databases on network drives get corrupted). Nothing private on it.
 
-What decides how it can be used is **which My Cloud it is**, so please check the model on its label:
+## Limits and risks to remember
 
-- **My Cloud Home** (the consumer one, one box with a light): it only works through WD's app and website. Other programs can't reach it reliably, so Steamhub can't store files on it directly. Fine for backups copied by a PC.
-- **My Cloud EX2 Ultra, PR2100, PR4100, DL2100** or similar with **My Cloud OS 5**: it shares folders on the network (SMB), so a PC can treat it as a drive. This is the one that works with Steamhub.
-- If it still runs **OS 3**, WD stopped updating it in 2022. Update it to OS 5, or keep it off the internet entirely. (In 2021 WD's older My Book Live drives were wiped remotely through an unfixed flaw, and in 2023 a break-in at WD took the My Cloud remote service down for over a week.)
+- The server PC must stay on, without surprise Windows Update restarts mid-day; a small UPS helps.
+- Backups become the team's job for anything only on the PC or My Cloud.
+- Someone owns the upkeep: certificate, tunnel, disk space, updates.
+- If phones use the **school** Wi-Fi rather than the team router, the school may block devices from reaching each other ("client isolation"); then they go through the tunnel instead.
+- Internet-only features stay internet-only: new Google sign-ins, Claude, GitHub, Google Calendar and Sheets, Onshape, phone pushes.
 
-### How Steamhub would use it
+---
 
-- **With A (PC server):** the PC's file store points at a folder on the My Cloud, so every video and STEP file lands there. The database stays on the PC's own disk (databases on network drives get corrupted).
-- **With B (cloud main):** the cloud keeps the small files (part pictures, photos). Big files (long test videos, full match recordings) go to the My Cloud through a small upload service on a workshop PC, and Steamhub keeps only the link. Those files open only on the workshop network, unless the same Cloudflare Tunnel is added.
-- **Either way:** the nightly backup of Steamhub goes to the My Cloud.
+## Answers log
 
-### Don't
+**Round 1 (2026-12-03):**
+1. What do you want most? "I want space, working offline (I don't understand how it works, explain to me), and I don't think we can connect to the workshop machines."
+2. How often is the internet down? "Very rarely."
+3. Team router? "We have a router in the workshop."
+4. My Cloud model? "Remember it, I'll check."
+5. Which PC? "Haven't decided yet."
+6. Extra PC jobs (printer status, labels, video and STEP processing, backups)? "idk."
 
-- Turn on the My Cloud's own "remote access" or open ports to it on the router. Drives reachable from the internet are how the 2021 wipe happened.
-- Put the database itself on the My Cloud.
-- Keep anything private there (passwords, personal details): treat it as a shared shelf.
+**Round 2 (2026-12-03):**
+1. My Cloud files from home? "Yes, it all must be accessible no matter where you are."
+2. What goes to the My Cloud? "Whatever can go there, it's our storage."
+3. What must work offline first? "All of it."
+4. Does the router get internet from the school, and can you log in? "I'm not sure, remember it, I'll check."
+5. Asked: why can't changes wait on the phone now? Answer: they can; not built yet, no PC needed, so it's step 1.
 
-## What I need from you to go on
+## Open questions
 
-1. How often is the workshop offline, and for how long? (Rarely for a few minutes, or whole days?)
-2. The My Cloud's exact model and OS version (Settings, or the label).
-3. Which PC would be the server, and can it stay on all season?
-4. Is the school network yours to configure (a fixed address for the PC), or does the school's IT run it?
+- The three checks above (My Cloud model and OS, router, which PC).
+- Offline conflicts: is "the later change wins, and the person decides when it can't be merged" right for the team?
+- Should match and practice footage get its own section in Steamhub?
+- How many nights of backups to keep, and where the off-site weekly copy goes.
 
-With those, I'll write the build plan for A or B and the My Cloud.
+---
+
+## Links to the other plan
+
+CLAUDE_IN_STEAMHUB.md (Claude as a team member, the Steamhub connector). Two overlaps:
+- Work logs and detail notes from Claude live in the same database, so they're covered by the nightly backup and must work with the offline queue.
+- Claude-made drawings and big CAD exports are big files and can live on the My Cloud.
+
+## How Yoni works (for any session)
+
+- New ideas go: rounds of questions with suggested answers, then pictures, then a clickable demo (in the gitignored `Creations/` folder), then the plan in an .md, then building phase by phase. Don't jump to code.
+- Explain things plainly; Yoni asks "how does it work" and wants the why.
+- UI words in English; Hebrew only in the Handbook. Design follows the ttm-design skill.
+- Commit and push only when Yoni asks. Pushing main deploys live.
+- Live data is real: test records must be removed after; never touch real stock.

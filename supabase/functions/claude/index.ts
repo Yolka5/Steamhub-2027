@@ -6,6 +6,9 @@
 //   POST { feature: 'part_review', example_id, image } the same, on a drawing-training example
 //   POST { feature: 'drawing_notes' }                 admin: turn training feedback into rules
 //   POST { feature: 'ask', question }                 SteamLab: a question about the synced CAD data
+//   POST { feature: 'cots_match', part_id, image? }   which catalog item a bought part is
+//   POST { feature: 'drawing', part_id | example_id, image, candidates, geometry, engine }
+//                                                     which of the engine's dimensions to draw, where
 //   POST { feature: 'reject_reports' }                the 5-minute run: one report per subsystem
 //
 // Deployed with verify_jwt off, because the reject run has no user token. A call needs a signed-in
@@ -19,7 +22,7 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 const MODEL = 'claude-opus-5-5'
 // $ per million tokens, for the cost column. Opus 5.5.
 const PRICE = { input: 4, output: 20 }
-const CAP: Record<string, number> = { part_review: 600, ask: 40, drawing_notes: 20 }
+const CAP: Record<string, number> = { part_review: 600, ask: 40, drawing_notes: 20, cots_match: 400, drawing: 400 }
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -197,6 +200,194 @@ async function partReview(who: Caller, b: Any) {
   const findings = (out.findings ?? []).slice(0, 2).filter((f) => f.text?.trim())
   await db.from('part_reviews').upsert({ part_id: p.id, sig: p.sig, findings, dismissed: [], model, reviewed_at: new Date().toISOString() }, { onConflict: 'part_id' })
   return { findings }
+}
+
+// ---------- COTS match: which catalog item is this bought part? (CATALOG.md, phase D) ----------
+
+const MATCH_SYSTEM = `You match one bought part from an FRC robot's CAD to the item a vendor sells, so the team knows what to order and what to take from the shelf. You get the part's name from CAD, its bounding box in mm, sometimes a picture of its shape, and a numbered list of catalog candidates (vendor, SKU, title).
+
+Rules.
+- Pick the candidate that is the same item: same kind of thing, same size numbers (teeth, width, bore, outer diameter, durometer, length). 25.4 mm is 1 inch; check the bounding box against the sizes in the title (a 4" wheel is about 101.6 mm across).
+- CAD names often copy the vendor's title with the words in another order. "-Mirrored" and "Legacy" in a CAD name mean nothing.
+- When two vendors sell the same item, prefer the one whose title matches the CAD name's wording, since that is where the CAD came from.
+- A name like "Part 3" says nothing: judge from the picture and the size only, and say "low".
+- sure: "high" when the numbers all agree, "medium" when the kind is right but a number is unclear, "low" when it's a guess.
+- "pick" is the candidate's number. If no candidate is the same item, pick 0 and write "search": a few words to search the catalog with (kind and sizes, like "4 in omni wheel 1.125 bearing bore"). Otherwise "search" is an empty string.
+- "why": one short sentence a student can check, like "36 teeth, 9 mm wide, 1/2 in hex bore, as in the name."`
+
+const MATCH_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['pick', 'sure', 'why', 'search'],
+  properties: {
+    pick: { type: 'integer' },
+    sure: { type: 'string', enum: ['high', 'medium', 'low'] },
+    why: { type: 'string' },
+    search: { type: 'string' },
+  },
+}
+const SURE: Record<string, number> = { high: 0.95, medium: 0.7, low: 0.4 }
+
+async function cotsMatch(who: Caller, b: Any) {
+  await underCap(who, 'cots_match')
+  const { data: p } = await db.from('parts').select('id, name, qty, size, machine, cots_key, subsystem_id').eq('id', String(b.part_id)).maybeSingle()
+  if (!p) throw new Say("That part isn't there anymore.")
+  if (p.machine !== 'Bought') throw new Say('Only bought parts are matched to the catalog.')
+  const image = String(b.image ?? '')
+  const m = image.match(/^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/)
+  if (m && m[2].length > 3_000_000) throw new Say('The picture is too big.')
+  const generic = /^\s*part\s*\d+\s*$/i.test(p.name)
+
+  const ask = async (cands: Any[]) => {
+    const list = cands.map((c, i) => `${i + 1}. ${c.vendor} ${c.sku ?? ''} | ${c.title}${c.variant ? ` / ${c.variant}` : ''}`).join('\n')
+    const content: Any[] = []
+    if (m) content.push({ type: 'image', source: { type: 'base64', media_type: `image/${m[1]}`, data: m[2] } })
+    content.push({ type: 'text', text: `CAD name: ${p.name}\nBounding box: ${(p.size ?? []).map((v: number) => Math.round(v * 10) / 10).join(' x ')} mm\nQuantity in the robot: ${p.qty}\n\nCandidates:\n${list || '(none found from the name)'}` })
+    return (await claude<{ pick: number; sure: string; why: string; search: string }>(who, 'cots_match', 'low', MATCH_SYSTEM, content, MATCH_SCHEMA)).out
+  }
+
+  const fromName = generic ? [] : (((await db.rpc('cots_rank', { p_name: p.name, lim: 8 })).data ?? []) as Any[])
+  let cands = fromName
+  let out = await ask(cands)
+  // Nothing fit: one more look with Claude's own search words.
+  if (!cands[out.pick - 1] && out.search?.trim()) {
+    const seen = new Set(cands.map((c) => c.key))
+    const more = (((await db.rpc('cots_rank', { p_name: out.search, lim: 10 })).data ?? []) as Any[]).filter((c) => !seen.has(c.key)).slice(0, 8)
+    if (more.length) {
+      cands = more
+      out = await ask(cands)
+    }
+  }
+  const pick = cands[out.pick - 1] ?? null
+  const guess = {
+    key: pick?.key ?? null,
+    by: 'claude',
+    sure: pick ? SURE[out.sure] ?? 0.4 : 0,
+    why: (out.why ?? '').slice(0, 300),
+    for: p.name,
+    alts: cands.filter((c) => c.key !== pick?.key).slice(0, 3).map((c) => c.key),
+  }
+  // A person may have confirmed it meanwhile: never overwrite that.
+  await db.from('parts').update({ cots_guess: guess }).eq('id', p.id).is('cots_key', null)
+  return { guess }
+}
+
+// ---------- Claude drawings: which of the engine's dimensions to keep, and where (CATALOG.md, phase G) ----------
+
+const DRAW_SYSTEM = `You lay out the dimensions on one workshop drawing for FRC team 1577 Steampunk. High-school students make the part on a manual Lathe or Mill from this drawing alone. Steamhub's engine has already measured the part from its STEP file and drawn every dimension it could, each numbered like "[7] 25.4" in the image. Some views it added only as options. You choose which numbered dimensions stay, which side each goes on, and which views are drawn. You never invent, change or move a number: the engine redraws with your choice.
+
+How to choose.
+- The student needs every size the part's features depend on, once. A turned step: its diameter and its length. A hole: its size (the leader) and its position. A slot or pocket: width, length and position. The overall length, width and height.
+- Each length appears once on the whole sheet. Drop the copies: the same length in two views, the same span measured twice, and widths that differ only by a fillet or chamfer (keep the outer, overall one).
+- Hole positions are measured from one edge in each direction, the same edge for all of them (a baseline). Keep ordinates when there are many holes; keep plain dimensions when there are a few.
+- Holes that are the same size share one leader (it says "x3"). Keep one leader per size.
+- A diameter on a round part goes on the side view or the end view, not both.
+- Fewer is better, as long as nothing the student needs is missing. A drawing with 4 to 10 dimensions is normal. A 3D-printed or CNC part never reaches you.
+- Views: keep the main view. Keep another view only if a dimension you keep is on it, or it shows a shape the others hide (the hex or round end of a shaft, a slot seen from above). Drop optional views with nothing kept.
+- Sides: dimensions must not sit on top of each other or on the part. "horizontal" dimensions go "top" or "bottom", "vertical" ones "left" or "right". Spread them: at most 3 on one side of a view; a short one near the feature it measures. Give a side only when you move a dimension; otherwise leave it out.
+- note: a short line in capitals for the drawing's SPECIAL line, only when something can't be shown by the kept dimensions (like "BOTH ENDS THE SAME"). Usually an empty string.
+- why: one plain sentence on what you changed from a plain layout, like "Dropped the inner width around the fillet and moved the hole positions below."`
+
+const DRAW_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['views', 'keep', 'sides', 'note', 'why'],
+  properties: {
+    views: { type: 'array', items: { type: 'string' } },
+    keep: { type: 'array', items: { type: 'integer' } },
+    sides: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: false, required: ['n', 'side'], properties: { n: { type: 'integer' }, side: { type: 'string', enum: ['top', 'bottom', 'left', 'right'] } } },
+    },
+    note: { type: 'string' },
+    why: { type: 'string' },
+  },
+}
+
+/**
+ * What the mentor taught about drawings: approved lessons, and their notes on earlier Claude layouts
+ * (the Claude drawings tab of drawing training), newest first, so a correction counts the next time.
+ */
+async function drawingLessons(): Promise<string> {
+  const [{ data }, { data: notes }] = await Promise.all([
+    db.from('drawing_lessons').select('text, kind').eq('status', 'live').in('kind', ['drawing', 'engine_gap']).order('approved_at').limit(30),
+    db.from('drawing_examples').select('machine, ai_verdict, ai_note').not('ai_note', 'is', null).order('ai_verdict_at', { ascending: false, nullsFirst: false }).limit(25),
+  ])
+  const VERDICT: Record<string, string> = { claude: 'yours was better', engine: "the engine's was better", same: 'about the same' }
+  let out = ''
+  if (data?.length) out += `\n\nNotes from the team's mentor about their drawings. Follow them:\n${(data as Any[]).map((l) => `- ${l.text}`).join('\n')}`
+  if (notes?.length)
+    out += `\n\nThe mentor's comments on your earlier layouts of other parts (apply what fits this part):\n${(notes as Any[])
+      .map((n) => `- ${n.machine} part, ${VERDICT[n.ai_verdict] ?? 'not judged'}: ${String(n.ai_note).slice(0, 300)}`)
+      .join('\n')}`
+  return out
+}
+
+async function drawing(who: Caller, b: Any) {
+  await underCap(who, 'drawing')
+  const image = String(b.image ?? '')
+  const m = image.match(/^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/)
+  if (!m) throw new Say('The drawing picture is missing.')
+  if (m[2].length > 5_000_000) throw new Say('The drawing picture is too big.')
+  const cands = (Array.isArray(b.candidates) ? b.candidates : []).slice(0, 400) as { n: number; id: string; view: string; kind: string; text: string; what?: string | null; engine?: boolean }[]
+  if (!cands.length) throw new Say('The engine found nothing to dimension.')
+  const views = [...new Set(cands.map((c) => String(c.view)))]
+  const allViews = (Array.isArray(b.views) ? b.views : views).map(String)
+
+  let facts: Any
+  let save: (choice: Any) => Promise<unknown>
+  if (b.example_id) {
+    if (!who.admin) throw new Say('Drawing training is for the admin.')
+    const { data: e } = await db.from('drawing_examples').select('id, name, qty, machine, material, size, cls').eq('id', String(b.example_id)).maybeSingle()
+    if (!e) throw new Say("That example isn't there anymore.")
+    facts = { name: e.name, machine: e.machine, material: e.material, size_mm: e.size, shape_class: e.cls, quantity: e.qty }
+    save = (choice) => db.from('drawing_examples').update({ ai_drawing: choice, ai_verdict: null, ai_verdict_at: null }).eq('id', e.id)
+  } else {
+    const { data: p } = await db.from('parts').select('id, name, qty, machine, material, size, cls').eq('id', String(b.part_id)).maybeSingle()
+    if (!p) throw new Say("That part isn't there anymore.")
+    if (p.machine === 'CNC' || p.machine === '3D print' || p.machine === 'Bought') throw new Say('Only Lathe and Mill parts get a Claude drawing.')
+    facts = { name: p.name, machine: p.machine, material: p.material, size_mm: p.size, shape_class: p.cls, quantity: p.qty }
+    save = (choice) => db.from('parts').update({ ai_drawing: choice }).eq('id', p.id)
+  }
+
+  const list = cands
+    .map((c) => `[${c.n}] ${c.view} view, ${c.kind}${c.what ? ` (${c.what})` : ''}: ${String(c.text).replace(/^\[\d+\]\s*/, '')}${c.engine ? ' (in the plain layout)' : ''}`)
+    .join('\n')
+  const { out, model } = await claude<{ views: string[]; keep: number[]; sides: { n: number; side: string }[]; note: string; why: string }>(
+    who,
+    'drawing',
+    'medium',
+    DRAW_SYSTEM,
+    [
+      { type: 'image', source: { type: 'base64', media_type: `image/${m[1]}`, data: m[2] } },
+      { type: 'text', text: `The part:\n${JSON.stringify(facts)}\n\nViews on the sheet: ${allViews.join(', ')}\n\nThe numbered dimensions:\n${list}${await drawingLessons()}` },
+    ],
+    DRAW_SCHEMA,
+  )
+  const byN = new Map(cands.map((c) => [c.n, c]))
+  const keep = [...new Set((out.keep ?? []).map((n) => byN.get(n)?.id).filter(Boolean))] as string[]
+  if (!keep.length) throw new Say("Claude didn't keep any dimension. The engine's drawing stays.")
+  const sides: Record<string, string> = {}
+  for (const s of out.sides ?? []) {
+    const c = byN.get(s.n)
+    if (c && keep.includes(c.id)) sides[c.id] = s.side
+  }
+  const kViews = (out.views ?? []).filter((v) => allViews.includes(v))
+  // A view with a kept dimension always stays.
+  for (const c of cands) if (keep.includes(c.id) && !kViews.includes(c.view)) kViews.push(c.view)
+  const choice = {
+    geometry: String(b.geometry ?? ''),
+    engine: String(b.engine ?? ''),
+    views: kViews,
+    keep,
+    sides,
+    note: (out.note ?? '').trim().toUpperCase().slice(0, 60),
+    why: (out.why ?? '').trim().slice(0, 300),
+    model,
+    at: new Date().toISOString(),
+  }
+  await save(choice)
+  return { choice }
 }
 
 // ---------- Drawing notes: training feedback turned into rules for the part review ----------
@@ -466,6 +657,8 @@ Deno.serve(async (req) => {
   try {
     if (body.feature === 'part_review') return json(await partReview(who, body))
     if (body.feature === 'ask') return json(await ask(who, body))
+    if (body.feature === 'cots_match') return json(await cotsMatch(who, body))
+    if (body.feature === 'drawing') return json(await drawing(who, body))
     if (body.feature === 'drawing_notes') return json(await drawingNotes(who))
     if (body.feature === 'reject_reports') return json(await rejectReports(who))
     return json({ error: "Steamhub doesn't know that Claude feature." })

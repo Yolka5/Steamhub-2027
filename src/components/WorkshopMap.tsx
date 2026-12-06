@@ -255,6 +255,7 @@ function MachineTag(props: {
   onShow?: (p: Part) => void
 }) {
   const { spot, machine, view: v, open, now } = props
+  const navigate = useNavigate()
   const lines: ReactNode[] = []
   const acts: ReactNode[] = []
   if (v.cur) {
@@ -307,6 +308,13 @@ function MachineTag(props: {
         </button>,
       )
   }
+  // The saw used to open the cut list; as the Gerong it still does, from its tag.
+  if (machine === 'Gerong')
+    acts.push(
+      <button key="cut" type="button" className="q-btn q-btn--small" onClick={() => navigate('/stock/cut')}>
+        Cut list
+      </button>,
+    )
   return (
     <div className={`wmap-tag${open ? ' is-open' : ''}`} data-anchor={spot} onPointerEnter={props.onEnter} onPointerLeave={props.onLeave}>
       <button type="button" className="wmap-tag__head" aria-expanded={open} onClick={props.onToggle}>

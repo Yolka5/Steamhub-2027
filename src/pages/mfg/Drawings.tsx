@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { MaterialPicker } from '../../components/MaterialPicker'
 import { Link, useSearchParams } from 'react-router-dom'
 import { LoadError, useToast } from '../../components/ui'
 import { useAuth, useWho } from '../../lib/auth'
-import { writeDrawingNotes } from '../../lib/claude'
-import { ENGINE_VERSION, loadGeometry } from '../../lib/drawing'
+import { drawExample, writeDrawingNotes } from '../../lib/claude'
+import { aiFits, claudeDraws, ENGINE_VERSION, loadGeometry, trainingDrawing } from '../../lib/drawing'
 import { guessRoute } from '../../lib/step/classify.js'
 import { classifyPart } from '../../lib/step/engine'
 import { supabase } from '../../lib/supabase'
@@ -32,7 +33,7 @@ import {
 // workshop, correct each drawing, and teach Claude's upload check. Keys on Review: ← → move,
 // G looks right, Enter save, S skip.
 
-type Tab = 'upload' | 'review' | 'notes' | 'engine'
+type Tab = 'upload' | 'review' | 'notes' | 'engine' | 'claude'
 type Drawn = { svg: string; cls: string; template: string; scale: number }
 
 const fmtDate = (s: string) => new Date(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
@@ -89,6 +90,7 @@ export default function DrawingsPage() {
           ['review', `Review${todo ? ` · ${todo} left` : ''}`],
           ['notes', "Claude's notes"],
           ['engine', `Engine updates${recheck ? ` · ${recheck}` : ''}`],
+          ['claude', 'Claude drawings'],
         ] as [Tab, string][]).map(([t, label]) => (
           <button key={t} type="button" role="tab" className="pick" aria-selected={tab === t} aria-current={tab === t ? 'page' : undefined} onClick={() => setTab(t)}>
             {label}
@@ -102,6 +104,8 @@ export default function DrawingsPage() {
         <NotesTab lessons={lessons} reviews={reviews} reload={load} />
       ) : tab === 'engine' ? (
         <EngineTab examples={examples} reviews={reviews} reload={load} />
+      ) : tab === 'claude' ? (
+        <ClaudeTab examples={examples} reload={load} />
       ) : (
         <ReviewTab examples={examples} reviews={reviews} uploads={uploads} reload={load} />
       )}
@@ -511,7 +515,7 @@ function ReviewOne({ e, from, prev, who, go, saved, toast, canBack, canNext }: O
                 </div>
                 <span className="soft">Material</span>
                 <div>
-                  <input className="field" value={material} list="dtrain-materials" onChange={(ev) => setMaterial(ev.target.value)} />
+                  <MaterialPicker value={material} onPick={setMaterial} />
                   {material.trim() !== e.material && <p className="dtrain__was">engine: {e.material || 'none'}</p>}
                 </div>
                 <span className="soft">Shape</span>
@@ -527,9 +531,6 @@ function ReviewOne({ e, from, prev, who, go, saved, toast, canBack, canNext }: O
             )}
           </div>
           {e.why && <p className="dtrain__was">Engine said: {e.why}</p>}
-          <datalist id="dtrain-materials">
-            {['Aluminum 6061 · 3 mm', 'Aluminum 6061 · 5 mm', 'Aluminum 6061 · 6.35 mm', 'Aluminum block', 'Aluminum round', 'Aluminum hex 1/2"', 'Steel hex 1/2"', 'Aluminum box tube 1×2', 'Polycarb · 3 mm', 'PLA', 'PA-CF', 'TPU'].map((m) => <option key={m} value={m} />)}
-          </datalist>
         </section>
 
         {canDrawExample(e) && (
@@ -913,5 +914,192 @@ function EngineTab({ examples, reviews, reload }: { examples: Example[]; reviews
         </section>
       </div>
     </div>
+  )
+}
+
+// ======================= Claude drawings (CATALOG.md phase G) =======================
+// Lathe and Mill examples: the engine's drawing next to Claude's layout of the same dimensions.
+// Claude's replaces the engine at upload only once it wins here. Keys: ← → move, C Claude's better,
+// E engine's better, S same.
+
+type AiVerdict = 'claude' | 'engine' | 'same'
+const AI_FILTERS: [string, string][] = [
+  ['todo', 'Not judged'],
+  ['claude', "Claude's better"],
+  ['engine', "Engine's better"],
+  ['same', 'Same'],
+  ['all', 'All'],
+]
+
+function ClaudeTab({ examples, reload }: { examples: Example[]; reload: () => Promise<void> }) {
+  const toast = useToast()
+  const pool = useMemo(() => examples.filter((e) => canDrawExample(e) && claudeDraws(e.machine)), [examples])
+  const laid = pool.filter((e) => aiFits(e.ai_drawing, e.geometry_path))
+  const count = (v: AiVerdict) => laid.filter((e) => e.ai_verdict === v).length
+  const [filter, setFilter] = useState('todo')
+  const list = laid.filter((e) => (filter === 'all' ? true : filter === 'todo' ? !e.ai_verdict : e.ai_verdict === filter))
+  const [i, setI] = useState(0)
+  const e = list[Math.min(i, list.length - 1)]
+  const [run, setRun] = useState<{ done: number; total: number } | null>(null)
+  const [pair, setPair] = useState<{ id: string; engine: string; claude: string } | null>(null)
+  const [again, setAgain] = useState(false)
+  const [local, setLocal] = useState<Record<string, Partial<Example>>>({})
+  const cur = e ? { ...e, ...local[e.id] } : undefined
+  // The note box shows the saved note of the example on screen; typing changes only this copy.
+  const [note, setNote] = useState('')
+  useEffect(() => setNote(cur?.ai_note ?? ''), [cur?.id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const saveNote = async () => {
+    if (!cur || note.trim() === (cur.ai_note ?? '')) return
+    const text = note.trim() || null
+    setLocal((m) => ({ ...m, [cur.id]: { ...m[cur.id], ai_note: text } }))
+    const { error } = await supabase.from('drawing_examples').update({ ai_note: text }).eq('id', cur.id)
+    if (error) toast(error.message)
+  }
+
+  useEffect(() => {
+    if (!cur?.geometry_path) return setPair(null)
+    let stop = false
+    const x = { geometry_path: cur.geometry_path, machine: cur.machine, name: cur.name, material: cur.material, qty: cur.qty }
+    Promise.all([trainingDrawing(x), trainingDrawing(x, { ai: cur.ai_drawing })])
+      .then(([a, b]) => !stop && setPair({ id: cur.id, engine: a.svg, claude: b.svg }))
+      .catch(() => !stop && setPair(null))
+    return () => {
+      stop = true
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cur?.id, cur?.ai_drawing?.at])
+
+  const layOut = async () => {
+    if (run) return
+    const todo = pool.filter((x) => !aiFits(x.ai_drawing, x.geometry_path)).slice(0, 20)
+    if (!todo.length) return toast('Every Lathe and Mill example has a Claude layout.')
+    let done = 0
+    let stopMsg: string | undefined
+    setRun({ done, total: todo.length })
+    const next = async () => {
+      for (;;) {
+        const x = todo.shift()
+        if (!x || stopMsg) return
+        try {
+          const r = await drawExample({ id: x.id, geometry_path: x.geometry_path!, machine: x.machine, name: x.name, material: x.material, qty: x.qty })
+          if (r.error && /limit|Sign in|reach Claude|No connection/.test(r.error)) stopMsg = r.error
+        } catch {
+          // An example the engine can't draw: skip it.
+        }
+        done += 1
+        setRun({ done, total: done + todo.length })
+      }
+    }
+    await Promise.all([next(), next(), next()])
+    setRun(null)
+    if (stopMsg) toast(stopMsg)
+    await reload()
+  }
+
+  const judge = async (v: AiVerdict) => {
+    if (!cur) return
+    const text = note.trim() || null
+    setLocal((m) => ({ ...m, [cur.id]: { ...m[cur.id], ai_verdict: v, ai_note: text } }))
+    const { error } = await supabase.from('drawing_examples').update({ ai_verdict: v, ai_verdict_at: new Date().toISOString(), ai_note: text }).eq('id', cur.id)
+    if (error) return toast(error.message)
+    // In "Not judged" the judged one leaves the list, so the same index is the next one.
+    if (filter === 'all') setI((n) => Math.min(n + 1, list.length - 1))
+    reload()
+  }
+  const redo = async () => {
+    if (!cur || again) return
+    setAgain(true)
+    const r = await drawExample({ id: cur.id, geometry_path: cur.geometry_path!, machine: cur.machine, name: cur.name, material: cur.material, qty: cur.qty })
+    setAgain(false)
+    if (r.error) return toast(r.error)
+    setLocal((m) => ({ ...m, [cur.id]: { ...m[cur.id], ai_drawing: r.data!.choice, ai_verdict: null } }))
+  }
+
+  useEffect(() => {
+    const key = (ev: KeyboardEvent) => {
+      if (inField(ev) || ev.ctrlKey || ev.metaKey || ev.altKey) return
+      if (ev.key === 'ArrowRight') setI((n) => Math.min(n + 1, list.length - 1))
+      else if (ev.key === 'ArrowLeft') setI((n) => Math.max(n - 1, 0))
+      else if (ev.key.toLowerCase() === 'c') judge('claude')
+      else if (ev.key.toLowerCase() === 'e') judge('engine')
+      else if (ev.key.toLowerCase() === 's') judge('same')
+      else return
+      ev.preventDefault()
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  })
+
+  const judged = count('claude') + count('engine') + count('same')
+  return (
+    <section className="dtrain-ai">
+      <div className="dtrain-ai__head">
+        <p className="soft">
+          {pool.length} Lathe and Mill examples, {laid.length} laid out by Claude, {judged} judged
+          {judged > 0 && (
+            <>
+              : <strong>Claude's better {count('claude')}</strong>, engine's better {count('engine')}, same {count('same')}
+            </>
+          )}
+          . Claude's drawings go to real uploads once they win here.
+        </p>
+        {(run || pool.length > laid.length) && (
+          <button type="button" className="q-btn q-btn--main" disabled={!!run} onClick={layOut}>
+            {run ? `Claude is laying out ${run.done} of ${run.total}` : `Lay out the next ${Math.min(20, pool.length - laid.length)}`}
+          </button>
+        )}
+      </div>
+      <div className="picks picks--seg picks--wrap" role="radiogroup" aria-label="Show">
+        {AI_FILTERS.map(([k, label]) => (
+          <button key={k} type="button" role="radio" className="pick" aria-checked={filter === k} onClick={() => (setFilter(k), setI(0))}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {!cur ? (
+        <p className="soft">{laid.length ? 'Nothing here.' : 'No Claude layouts yet. Press Lay out to make some.'}</p>
+      ) : (
+        <>
+          <div className="dtrain-ai__bar">
+            <strong>{cur.name}</strong>
+            <span className="soft small num">
+              {cur.machine} · {i + 1} of {list.length}
+            </span>
+            <span className="dtrain-ai__btns">
+              <button type="button" className="q-btn q-btn--small" onClick={() => setI((n) => Math.max(n - 1, 0))} aria-label="Previous">
+                ←
+              </button>
+              <button type="button" className="q-btn q-btn--small" onClick={() => setI((n) => Math.min(n + 1, list.length - 1))} aria-label="Next">
+                →
+              </button>
+            </span>
+          </div>
+          <div className="dtrain-ai__pair">
+            <figure>
+              <figcaption className="soft small">The engine</figcaption>
+              {pair?.id === cur.id ? <div className="paper" dangerouslySetInnerHTML={{ __html: pair.engine }} /> : <div className="paper paper--empty soft">Drawing…</div>}
+            </figure>
+            <figure>
+              <figcaption className="soft small">Claude's layout{cur.ai_drawing?.why ? `: ${cur.ai_drawing.why}` : ''}</figcaption>
+              {pair?.id === cur.id ? <div className="paper" dangerouslySetInnerHTML={{ __html: pair.claude }} /> : <div className="paper paper--empty soft">Drawing…</div>}
+            </figure>
+          </div>
+          <label className="dtrain-ai__note">
+            <span className="soft small">What's wrong or missing in Claude's layout? Optional. Saved with your verdict, and Claude reads it next time.</span>
+            <textarea className="field" rows={2} placeholder="Like: the hole position is missing, or the 40 should go below" value={note} onChange={(ev) => setNote(ev.target.value)} onBlur={saveNote} />
+          </label>
+          <div className="dtrain-ai__judge">
+            {(['claude', 'engine', 'same'] as AiVerdict[]).map((v) => (
+              <button key={v} type="button" className={`q-btn${cur.ai_verdict === v ? ' q-btn--main' : ''}`} onClick={() => judge(v)}>
+                {v === 'claude' ? "Claude's is better (C)" : v === 'engine' ? "Engine's is better (E)" : 'Same (S)'}
+              </button>
+            ))}
+            <button type="button" className="text-btn" disabled={again} onClick={redo}>
+              {again ? 'Claude is laying it out' : 'Ask Claude again'}
+            </button>
+          </div>
+        </>
+      )}
+    </section>
   )
 }

@@ -9,6 +9,8 @@
 //   POST { feature: 'cots_match', part_id, image? }   which catalog item a bought part is
 //   POST { feature: 'drawing', part_id | example_id, image, candidates, geometry, engine }
 //                                                     which of the engine's dimensions to draw, where
+//   POST { feature: 'drawing_edit', part_id, request, image, current, candidates, views, now_views, note }
+//                                                     a change to a part's drawing, asked in plain words
 //   POST { feature: 'reject_reports' }                the 5-minute run: one report per subsystem
 //   POST { feature: 'meeting_changes', text | doc_id, doc_key?, doc_name? }
 //                                                     a meeting summary split into changes per group
@@ -24,7 +26,7 @@ const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SE
 const MODEL = 'claude-opus-5-5'
 // $ per million tokens, for the cost column. Opus 5.5.
 const PRICE = { input: 4, output: 20 }
-const CAP: Record<string, number> = { part_review: 600, ask: 40, drawing_notes: 20, meeting_changes: 20, cots_match: 400, drawing: 400 }
+const CAP: Record<string, number> = { part_review: 600, ask: 40, drawing_notes: 20, meeting_changes: 20, cots_match: 400, drawing: 400, drawing_edit: 300 }
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -70,7 +72,9 @@ async function underCap(who: Caller, feature: string) {
         ? "That's today's limit of questions. It resets tomorrow."
         : feature === 'meeting_changes'
           ? "That's today's limit of meeting imports. It resets tomorrow."
-          : "That's today's limit of drawing checks. The rest can wait until tomorrow.",
+          : feature === 'drawing_edit'
+            ? "That's today's limit of drawing changes. It resets tomorrow."
+            : "That's today's limit of drawing checks. The rest can wait until tomorrow.",
     )
 }
 
@@ -356,7 +360,7 @@ async function drawing(who: Caller, b: Any) {
     if (!p) throw new Say("That part isn't there anymore.")
     if (p.machine === 'CNC' || p.machine === '3D print' || p.machine === 'Bought') throw new Say('Only Lathe and Mill parts get a Claude drawing.')
     facts = { name: p.name, machine: p.machine, material: p.material, size_mm: p.size, shape_class: p.cls, quantity: p.qty }
-    save = (choice) => db.from('parts').update({ ai_drawing: choice }).eq('id', p.id)
+    save = (choice) => db.from('parts').update({ ai_drawing: { ...choice, machine: p.machine } }).eq('id', p.id)
   }
 
   const list = cands
@@ -397,6 +401,121 @@ async function drawing(who: Caller, b: Any) {
   }
   await save(choice)
   return { choice }
+}
+
+// ---------- Change the drawing: a request in plain words, done live on the part page ----------
+
+const EDIT_SYSTEM = `You change one workshop drawing for FRC team 1577 Steampunk, the way a student or mentor asks. High-school students make the part from this drawing. Steamhub's engine measured the part from its STEP file; you only choose what it shows.
+
+You get two pictures. The first is the drawing as it is now. The second shows every dimension the engine measured, each numbered like "[7] 25.4", on every view it can draw. The list says which numbers are on the drawing now ("on") and on which side, which views are drawn now, and the note.
+
+You return the whole new layout: the views to draw, every number to keep, sides for the ones whose side is set, and the note.
+
+What you can do:
+- Add a numbered dimension (it's measured but not on the drawing), remove one, or move one to another side: horizontal ones go "top" or "bottom", vertical ones "left" or "right".
+- Add or drop a view. A view with a kept dimension is always drawn.
+- Set the note: one short line in English capitals for the drawing's SPECIAL line, like "BREAK ALL SHARP EDGES". Empty for none.
+
+What you can't do: write a new number, change a value, add a dimension the engine didn't measure, move a view, change the scale, the title block, the material, the quantity or the tolerance. When the request needs one of those, do the part you can and say in the reply what you couldn't. Say where it goes instead: threads, taps and anything the drawing can't show go in the part's notes on the part page; material and quantity are changed on the part page too.
+
+Rules.
+- Do what was asked and nothing more. Everything the request doesn't mention stays exactly as it is now: the same numbers on, the same sides, the same views, the same note.
+- Find the dimension the request means by its value ("the 25.4", "the 38"), by what it measures ("the overall length", "the bore"), by its view, and from the pictures. If two numbers fit, use the one on the drawing now.
+- If you can't tell what is meant, change nothing and ask one short question in the reply.
+- The request may be in Hebrew. Reply in the request's language.
+- reply: one or two short sentences saying what you changed, like "Moved the 25.4 below the side view and dropped the top view." No praise.
+- done: "all" when everything asked is done, "some" when part of it, "none" when nothing changed.`
+
+const EDIT_SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['views', 'keep', 'sides', 'note', 'reply', 'done'],
+  properties: {
+    views: { type: 'array', items: { type: 'string' } },
+    keep: { type: 'array', items: { type: 'integer' } },
+    sides: {
+      type: 'array',
+      items: { type: 'object', additionalProperties: false, required: ['n', 'side'], properties: { n: { type: 'integer' }, side: { type: 'string', enum: ['top', 'bottom', 'left', 'right'] } } },
+    },
+    note: { type: 'string' },
+    reply: { type: 'string' },
+    done: { type: 'string', enum: ['all', 'some', 'none'] },
+  },
+}
+
+async function drawingEdit(who: Caller, b: Any) {
+  if (who.cron || !who.id) throw new Say('Drawing changes are for people.')
+  await underCap(who, 'drawing_edit')
+  const request = String(b.request ?? '').trim()
+  if (request.length < 2) throw new Say('Write what to change first.')
+  if (request.length > 600) throw new Say('Make it shorter, under 600 letters.')
+  const pic = (x: unknown) => String(x ?? '').match(/^data:image\/(png|jpeg);base64,([A-Za-z0-9+/=]+)$/)
+  const sheet = pic(b.image)
+  const now = pic(b.current)
+  if (!sheet || !now) throw new Say('The drawing picture is missing.')
+  if (sheet[2].length + now[2].length > 8_000_000) throw new Say('The drawing picture is too big.')
+  const cands = (Array.isArray(b.candidates) ? b.candidates : []).slice(0, 400) as { n: number; id: string; view: string; kind: string; text: string; what?: string | null; on?: boolean; side?: string | null }[]
+  if (!cands.length) throw new Say('The engine found nothing to dimension.')
+  const allViews = (Array.isArray(b.views) ? b.views : [...new Set(cands.map((c) => c.view))]).map(String)
+  const nowViews = (Array.isArray(b.now_views) ? b.now_views : allViews).map(String)
+
+  const { data: p } = await db.from('parts').select('id, name, qty, machine, material, size, cls, ai_drawing').eq('id', String(b.part_id)).maybeSingle()
+  if (!p) throw new Say("That part isn't there anymore.")
+  if (p.machine === '3D print' || p.machine === 'Bought') throw new Say('This part has no drawing to change.')
+  const prev = (p.ai_drawing ?? null) as Any
+  const history = (Array.isArray(prev?.edits) && prev.geometry === String(b.geometry ?? '') ? prev.edits : []) as Any[]
+
+  const list = cands
+    .map((c) => `[${c.n}] ${c.view} view, ${c.kind}${c.what ? ` (${c.what})` : ''}: ${String(c.text).replace(/^\[\d+\]\s*/, '')}${c.on ? ` (on now${c.side ? `, ${c.side}` : ''})` : ''}`)
+    .join('\n')
+  const earlier = history.slice(-6).map((h) => `- "${String(h.text).slice(0, 200)}" -> ${String(h.reply).slice(0, 200)}`).join('\n')
+  const { out, model } = await claude<{ views: string[]; keep: number[]; sides: { n: number; side: string }[]; note: string; reply: string; done: string }>(
+    who,
+    'drawing_edit',
+    'low',
+    EDIT_SYSTEM,
+    [
+      { type: 'image', source: { type: 'base64', media_type: `image/${now[1]}`, data: now[2] } },
+      { type: 'image', source: { type: 'base64', media_type: `image/${sheet[1]}`, data: sheet[2] } },
+      {
+        type: 'text',
+        text: `The part: ${JSON.stringify({ name: p.name, machine: p.machine, material: p.material, size_mm: p.size, quantity: p.qty })}\n\nAll views: ${allViews.join(', ')}\nDrawn now: ${nowViews.join(', ')}\nNote now: ${String(b.note ?? '') || '(none)'}\n\nThe numbered dimensions:\n${list}${earlier ? `\n\nEarlier changes to this drawing, oldest first:\n${earlier}` : ''}\n\nThe request from ${first(who.name)}: ${request}`,
+      },
+    ],
+    EDIT_SCHEMA,
+  )
+  const reply = String(out.reply ?? '').trim().slice(0, 400)
+  const done = ['all', 'some', 'none'].includes(out.done) ? out.done : 'some'
+  const edit = { text: request, reply, done, by: first(who.name), at: new Date().toISOString() }
+  const byN = new Map(cands.map((c) => [c.n, c]))
+  const keep = [...new Set((out.keep ?? []).map((n) => byN.get(n)?.id).filter(Boolean))] as string[]
+  if (done === 'none' || !keep.length) {
+    await db.from('drawing_edits').insert({ part_id: p.id, request, reply, done: 'none', by_id: who.id, by_name: who.name, model })
+    return { choice: null, reply: reply || "Claude didn't change anything.", done: 'none' }
+  }
+  const sides: Record<string, string> = {}
+  for (const x of out.sides ?? []) {
+    const c = byN.get(x.n)
+    if (c && keep.includes(c.id)) sides[c.id] = x.side
+  }
+  const kViews = (out.views ?? []).filter((v) => allViews.includes(v))
+  for (const c of cands) if (keep.includes(c.id) && !kViews.includes(c.view)) kViews.push(c.view)
+  const choice = {
+    geometry: String(b.geometry ?? ''),
+    engine: String(b.engine ?? ''),
+    machine: p.machine,
+    views: kViews,
+    keep,
+    sides,
+    note: (out.note ?? '').trim().toUpperCase().slice(0, 60),
+    why: reply,
+    model,
+    at: edit.at,
+    edits: [...history, edit].slice(-20),
+  }
+  await db.from('parts').update({ ai_drawing: choice }).eq('id', p.id)
+  await db.from('drawing_edits').insert({ part_id: p.id, request, reply, done, by_id: who.id, by_name: who.name, model, choice })
+  return { choice, reply, done }
 }
 
 // ---------- Drawing notes: training feedback turned into rules for the part review ----------
@@ -778,6 +897,7 @@ Deno.serve(async (req) => {
     if (body.feature === 'ask') return json(await ask(who, body))
     if (body.feature === 'cots_match') return json(await cotsMatch(who, body))
     if (body.feature === 'drawing') return json(await drawing(who, body))
+    if (body.feature === 'drawing_edit') return json(await drawingEdit(who, body))
     if (body.feature === 'drawing_notes') return json(await drawingNotes(who))
     if (body.feature === 'reject_reports') return json(await rejectReports(who))
     if (body.feature === 'meeting_changes') return json(await meetingChanges(who, body))

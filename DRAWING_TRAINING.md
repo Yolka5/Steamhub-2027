@@ -156,3 +156,23 @@ of the axis, the arc that runs on smoothly from the neighbouring face (plane, cy
 ends on the other circle. A fillet inside a bore is drawn hidden. Works on the stored geometry, no
 re-upload. `ENGINE_VERSION` is now `2026-12-06`, so reviewed examples show up under Engine updates
 for a re-check.
+
+## Change the drawing (2026-12-06, built and live)
+
+Yoni: "after the engine makes the drawings ... there needs to be a place to send changes to Claude
+to change the drawing live, so we can do changes fast."
+
+- Part page, under the drawing, for every part with a drawing (Lathe, Mill, CNC, Gerong, Bend): a
+  **Change the drawing** box. Enter sends. Claude gets the drawing as it is now and the sheet with
+  every dimension the engine measured, numbered, and returns the whole new layout (keep, sides,
+  views, note) plus a one-line reply. It can add, drop or move measured dimensions, add or drop
+  views and set the SPECIAL note; it says so when a request needs something it can't do (a new
+  number, threads, material).
+- Undo steps back through this visit's changes; "Start over from the engine's drawing" clears it.
+  Each change is logged on the part (history "Drawing changed") and in `drawing_edits` (request,
+  reply, done all/some/none, the layout), which is where to look for engine improvements.
+- Layouts now store `machine`; `aiFor()` in `src/lib/drawing.ts` uses a layout only for the machine it
+  was made for (older ones: Lathe and Mill).
+- `claude` function v13, feature `drawing_edit`, effort low, cap 300 a day per person.
+- Migration `20261206113619_drawing_edits.sql` (live).
+- Tested on a real Lathe part (then restored): "put the 17 below the side view and add the bore" moved the 17 and said the bore was already shown. About 15 seconds and $0.026 a change. Undo worked.

@@ -2776,3 +2776,30 @@ span.wish-row__pic {
   gap: 0.35rem;
   align-content: start;
 }
+
+/* Change the drawing (part page, 2026-12-06) */
+.draw-change {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+.draw-change__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.draw-change__reply {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--brand);
+  background: var(--surface-1);
+  border-radius: 0 6px 6px 0;
+}
+.draw-change__log ol {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.25rem;
+}
+

@@ -36,11 +36,31 @@ export interface AiDrawing extends DrawChoice {
   why: string
   model: string
   at: string
+  /** The machine it was made for: CNC draws a part differently, so a choice only fits its machine. */
+  machine?: string
+  /** Changes asked for on the part page, oldest first (Change the drawing). */
+  edits?: DrawEdit[]
+}
+export interface DrawEdit {
+  text: string
+  reply: string
+  done: 'all' | 'some' | 'none'
+  by: string
+  at: string
 }
 /** Lathe and Mill parts get Claude drawings; CNC stays minimal and prints get none. */
 export const claudeDraws = (machine: string) => machine === 'Lathe' || machine === 'Mill'
 /** A stored choice still fits: same geometry file, so the candidate ids mean the same dimensions. */
 export const aiFits = (a: AiDrawing | null | undefined, geometryPath: string | null | undefined): a is AiDrawing => !!a && !!geometryPath && a.geometry === geometryPath && a.keep?.length > 0
+/**
+ * The layout a part is drawn with, when it has one that still fits: same geometry, and made for the
+ * part's machine. Layouts from before `machine` was stored were all Lathe or Mill.
+ */
+export function aiFor(p: Pick<Part, 'ai_drawing' | 'geometry_path' | 'machine'>): AiDrawing | null {
+  const a = p.ai_drawing as AiDrawing | null | undefined
+  if (!aiFits(a, p.geometry_path)) return null
+  return (a.machine ? a.machine === p.machine : claudeDraws(p.machine)) ? a : null
+}
 
 function titleBlock(p: Part, ctx: Ctx): TitleBlock {
   return {
@@ -80,8 +100,8 @@ async function prepared(p: Pick<Part, 'geometry_path' | 'machine' | 'name'>) {
 /** The part's drawing: Claude's layout when it has one that fits (unless `engine`), else the engine's. */
 export async function partDrawing(p: Part, ctx: Ctx, opts: { engine?: boolean } = {}) {
   const { G, info, pre } = await prepared(p)
-  const ai = p.ai_drawing as AiDrawing | null | undefined
-  if (!opts.engine && claudeDraws(p.machine) && aiFits(ai, p.geometry_path)) return { ...chosen(G, info, titleBlock(p, ctx), ai), claude: true }
+  const ai = aiFor(p)
+  if (!opts.engine && ai) return { ...chosen(G, info, titleBlock(p, ctx), ai), claude: true }
   return { ...makeDrawing(G, info, titleBlock(p, ctx), pre), claude: false }
 }
 
@@ -117,7 +137,7 @@ async function candidates(G: Framed, info: Info, tb: TitleBlock, plain: unknown)
     return { ...c, engine }
   })
   const d = makeDrawing(G, info, tb, pre)
-  return { svg: d.svg, list: out, views: pre.items.map((it) => it.key) }
+  return { svg: d.svg, list: out, views: pre.items.map((it) => it.key), plainViews: ((plain as { items: { key: string }[] }).items ?? []).map((it) => it.key) }
 }
 type Dims = { dims: Record<string, unknown>[]; leaders: Record<string, unknown>[]; ordX: Record<string, unknown>[]; ordY: Record<string, unknown>[]; ordXE?: Record<string, unknown>[] }
 

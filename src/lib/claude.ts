@@ -2,7 +2,7 @@
 // `claude` edge function, which holds the key and the prompts. The browser sends a feature name
 // with ids, a question, or a picture of a drawing.
 import { useCallback, useEffect, useState } from 'react'
-import { aiFits, canDraw, claudeDraws, ENGINE_VERSION, partCandidates, partDrawing, trainingCandidates, type AiDrawing, type Candidate, type Ctx } from './drawing'
+import { aiFits, aiFor, canDraw, claudeDraws, ENGINE_VERSION, partCandidates, partDrawing, trainingCandidates, type AiDrawing, type Candidate, type Ctx } from './drawing'
 import type { Part } from './mfg'
 import { supabase } from './supabase'
 
@@ -202,6 +202,36 @@ async function askDrawing(target: { part_id?: string; example_id?: string }, she
 export async function drawPart(p: Part, ctx: Ctx) {
   if (!p.geometry_path || !claudeDraws(p.machine)) return { error: 'Only Lathe and Mill parts get a Claude drawing.' }
   return askDrawing({ part_id: p.id }, await partCandidates(p, ctx), p.geometry_path)
+}
+
+/**
+ * Change the drawing (part page): a request in plain words, like "move the 25.4 below" or "drop the
+ * top view". Claude gets the drawing as it is now and every dimension the engine measured, numbered,
+ * and sends back the whole new layout. Works on any part with a drawing, not only Lathe and Mill.
+ */
+export async function changeDrawing(p: Part, ctx: Ctx, request: string) {
+  if (!p.geometry_path || !canDraw(p)) return { error: 'This part has no drawing to change.' }
+  const sheet = await partCandidates(p, ctx)
+  const now = await partDrawing(p, ctx)
+  const cur = aiFor(p)
+  const on = cur ? new Set(cur.keep) : null
+  const [image, current] = await Promise.all([svgToPng(sheet.svg, 1600), svgToPng(now.svg, 1400)])
+  return ai<{ choice: AiDrawing; reply: string; done: 'all' | 'some' | 'none' }>({
+    feature: 'drawing_edit',
+    part_id: p.id,
+    request,
+    image,
+    current,
+    geometry: p.geometry_path,
+    engine: ENGINE_VERSION,
+    views: sheet.views,
+    now_views: cur?.views?.length ? cur.views : sheet.plainViews,
+    note: cur?.note ?? '',
+    candidates: sheet.list.map((c) => {
+      const engine = (c as Candidate & { engine?: boolean }).engine ?? false
+      return { n: c.n, id: c.id, view: c.view, kind: c.kind, text: c.text, what: c.what, on: on ? on.has(c.id) : engine, side: cur?.sides?.[c.id] ?? c.side ?? null }
+    }),
+  })
 }
 
 export async function drawExample(x: { id: string; geometry_path: string; machine: string; name: string; material: string; qty: number }) {

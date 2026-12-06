@@ -12,8 +12,8 @@ import { useClaimAs, usePickPerson } from '../../components/WhoPicker'
 import { usePlateAsk } from '../../components/PlateAsk'
 import { NOTE, useNames, useTaskRules } from '../../lib/useTasks'
 import { useNote } from '../../components/NoteSheet'
-import { aiFits, canDraw, claudeDraws, partDrawing, saveDxf, savePdf, saveStep, type AiDrawing, type Ctx } from '../../lib/drawing'
-import { drawPart } from '../../lib/claude'
+import { aiFor, canDraw, claudeDraws, partDrawing, saveDxf, savePdf, saveStep, type AiDrawing, type Ctx } from '../../lib/drawing'
+import { changeDrawing, drawPart } from '../../lib/claude'
 import {
   ago,
   answerAsk,
@@ -130,6 +130,7 @@ const WORDS: Record<string, string> = {
   ask_denied: 'Make it as drawn',
   keep: 'Kept after a CAD change',
   edited: 'Edited',
+  drawing_changed: 'Drawing changed',
   assigned: 'Handed out',
   unassigned: 'Unassigned',
   gave_back: 'Given back',
@@ -205,7 +206,7 @@ export default function PartPage() {
   }, [id, part?.updated_at])
 
   // The drawing redraws when anything on its title block changes.
-  const ai = part && aiFits(part.ai_drawing as AiDrawing, part.geometry_path) && claudeDraws(part.machine) ? (part.ai_drawing as AiDrawing) : null
+  const ai = part ? aiFor(part) : null
   const drawKey = part && ctx ? [part.geometry_path, part.name, part.material, part.qty, part.maker_name, part.machine, part.drawn_by, ai?.at, engineView].join('|') : ''
   useEffect(() => {
     if (!part || !ctx || !canDraw(part)) return
@@ -487,13 +488,13 @@ export default function PartPage() {
 
       <div className="part__grid">
         <div className="part__drawing">
-          {canDraw(part) && claudeDraws(part.machine) && (
+          {canDraw(part) && (claudeDraws(part.machine) || ai) && (
             <div className="part__claude">
               {ai ? (
                 <>
                   <div className="picks picks--seg" role="radiogroup" aria-label="Which drawing">
                     <button type="button" role="radio" className="pick" aria-checked={!engineView} onClick={() => setEngineView(false)}>
-                      Claude's layout
+                      {ai.edits?.length ? 'Changed' : "Claude's layout"}
                     </button>
                     <button type="button" role="radio" className="pick" aria-checked={engineView} onClick={() => setEngineView(true)}>
                       Engine's
@@ -504,14 +505,29 @@ export default function PartPage() {
               ) : (
                 <span className="soft small">Claude can lay out this drawing's dimensions: fewer, no repeats, nothing on top of each other.</span>
               )}
-              <button type="button" className="q-btn q-btn--small" disabled={drawing} onClick={askClaude}>
-                {drawing ? 'Claude is laying it out' : ai ? 'Again' : 'Claude drawing'}
-              </button>
+              {claudeDraws(part.machine) && (
+                <button type="button" className="q-btn q-btn--small" disabled={drawing} onClick={askClaude}>
+                  {drawing ? 'Claude is laying it out' : ai ? 'Again' : 'Claude drawing'}
+                </button>
+              )}
             </div>
           )}
           {canDraw(part) ? (
             svg ? (
-              <div className="paper" dangerouslySetInnerHTML={{ __html: svg }} />
+              <>
+                <div className="paper" dangerouslySetInnerHTML={{ __html: svg }} />
+                {part.status !== 'cancelled' && (
+                  <ChangeDrawing
+                    part={part}
+                    ctx={ctx}
+                    onChange={(choice, request) => {
+                      setEngineView(false)
+                      setPart((cur) => (cur && cur.id === part.id ? { ...cur, ai_drawing: choice } : cur))
+                      if (who && request) logPart(part.id, 'drawing_changed', who, { request })
+                    }}
+                  />
+                )}
+              </>
             ) : (
               <div className="paper paper--empty soft">{drawErr ? `Couldn't draw this part: ${drawErr}` : 'Drawing'}</div>
             )
@@ -680,5 +696,117 @@ export default function PartPage() {
       {personSheet}
       {noteSheet}
     </div>
+  )
+}
+
+/**
+ * Change the drawing (2026-12-06): say what to change, Claude redraws it from the engine's
+ * measurements in a few seconds. Undo steps back through this visit's changes; Start over goes back to
+ * the engine's own drawing.
+ */
+function ChangeDrawing({ part, ctx, onChange }: { part: Part; ctx: Ctx; onChange: (choice: AiDrawing | null, request?: string) => void }) {
+  const toast = useToast()
+  const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [reply, setReply] = useState<{ text: string; done: string } | null>(null)
+  const [undo, setUndo] = useState<(AiDrawing | null)[]>([])
+  const cur = aiFor(part)
+  const edits = cur?.edits ?? []
+
+  const put = async (choice: AiDrawing | null) => {
+    const res = await updatePart(part.id, { ai_drawing: choice } as Partial<Part>)
+    if (res.error) return toast(res.error)
+    onChange(choice)
+  }
+  const send = async () => {
+    const request = text.trim()
+    if (!request || busy) return
+    setBusy(true)
+    setReply(null)
+    const before = (part.ai_drawing as AiDrawing | null) ?? null
+    const res = await changeDrawing(part, ctx, request).catch((e) => ({ error: e instanceof Error ? e.message : String(e), data: undefined }))
+    setBusy(false)
+    if (res.error || !res.data) return toast(res.error ?? "Claude didn't answer")
+    setReply({ text: res.data.reply, done: res.data.done })
+    if (res.data.choice) {
+      setUndo((u) => [...u, before])
+      setText('')
+      onChange(res.data.choice, request)
+    }
+  }
+
+  return (
+    <form
+      className="draw-change"
+      onSubmit={(e) => {
+        e.preventDefault()
+        send()
+      }}
+    >
+      <label className="ctl">
+        <span className="ctl__name">Change the drawing</span>
+        <textarea
+          className="field"
+          rows={2}
+          value={text}
+          disabled={busy}
+          placeholder="Move the 25.4 below, drop the top view, show the hole position…"
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+              e.preventDefault()
+              send()
+            }
+          }}
+        />
+      </label>
+      <div className="draw-change__bar">
+        <button type="submit" className="q-btn q-btn--main q-btn--small" disabled={busy || !text.trim()}>
+          {busy ? 'Claude is changing it' : 'Change'}
+        </button>
+        {undo.length > 0 && !busy && (
+          <button
+            type="button"
+            className="q-btn q-btn--small"
+            onClick={async () => {
+              const prev = undo[undo.length - 1]
+              setUndo((u) => u.slice(0, -1))
+              setReply(null)
+              await put(prev)
+            }}
+          >
+            Undo
+          </button>
+        )}
+        {cur && !busy && (
+          <button
+            type="button"
+            className="text-btn"
+            onClick={async () => {
+              setUndo((u) => [...u, (part.ai_drawing as AiDrawing | null) ?? null])
+              setReply(null)
+              await put(null)
+            }}
+          >
+            Start over from the engine's drawing
+          </button>
+        )}
+      </div>
+      {reply && <p className={reply.done === 'none' ? 'draw-change__reply soft' : 'draw-change__reply'}>{reply.text}</p>}
+      {edits.length > 0 && (
+        <details className="draw-change__log">
+          <summary className="soft small">
+            {edits.length} {edits.length === 1 ? 'change' : 'changes'} so far
+          </summary>
+          <ol className="small">
+            {edits.map((x, i) => (
+              <li key={i}>
+                <strong>{x.by}:</strong> {x.text} <span className="soft">→ {x.reply}</span>
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </form>
   )
 }

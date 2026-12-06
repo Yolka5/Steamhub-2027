@@ -232,6 +232,8 @@ function ReviewTab({ examples, reviews, uploads, reload }: { examples: Example[]
   const toast = useToast()
   const [filter, setFilter] = useState<Filter>('todo')
   const [at, setAt] = useState<string | null>(null)
+  // Reviewed this visit: they stay in the list where they were, so Back can reach them.
+  const [seen, setSeen] = useState<Set<string>>(new Set())
   const upName = useMemo(() => new Map(uploads.map((u) => [u.id, u.filename])), [uploads])
   const mine = useMemo(() => new Map(reviews.filter((r) => r.engine_version === ENGINE_VERSION).map((r) => [r.example_id, r])), [reviews])
 
@@ -239,23 +241,24 @@ function ReviewTab({ examples, reviews, uploads, reload }: { examples: Example[]
     const all = [...examples].sort((a, b) => b.created_at.localeCompare(a.created_at) || Number(b.custom) - Number(a.custom) || a.name.localeCompare(b.name))
     if (filter === 'all') return all
     if (filter === 'bought') return all.filter((e) => !e.custom)
-    return all.filter((e) => e.status === filter || e.id === at)
-  }, [examples, filter, at])
+    return all.filter((e) => e.status === filter || e.id === at || seen.has(e.id))
+  }, [examples, filter, at, seen])
   const cur = list.find((e) => e.id === at) ?? list[0] ?? null
   const idx = cur ? list.indexOf(cur) : -1
   const go = useCallback((d: number) => { const n = list[idx + d]; if (n) setAt(n.id) }, [list, idx])
   const afterSave = useCallback(async () => {
     const next = list[idx + 1]
+    if (cur) setSeen((s) => new Set(s).add(cur.id))
     await reload()
     setAt(next?.id ?? null)
-  }, [list, idx, reload])
+  }, [list, idx, cur, reload])
 
   return (
     <>
       <div className="dtrain__bar">
         <div className="chips">
           {FILTERS.map(([f, label]) => (
-            <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => { setAt(null); setFilter(f) }}>
+            <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => { setAt(null); setSeen(new Set()); setFilter(f) }}>
               {label} <span className="num soft">{f === 'all' ? examples.length : f === 'bought' ? examples.filter((e) => !e.custom).length : examples.filter((e) => e.status === f).length}</span>
             </button>
           ))}

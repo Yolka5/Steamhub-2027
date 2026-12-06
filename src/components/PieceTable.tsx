@@ -38,6 +38,7 @@ export function PieceTable({ matches, showLeft, best, onReserve }: { matches: Ma
                 </td>
                 <td className={sel}>
                   <Copy value={p.length} />
+                  {(p.qty ?? 1) > 1 && <span className="soft"> × {p.qty}</span>}
                 </td>
                 {showLeft && <td className={sel}>{m.leftover == null ? '' : m.leftover < 1 ? 'Exact' : Math.round(m.leftover)}</td>}
                 <td className={sel}>{p.material ?? 'Unknown'}</td>

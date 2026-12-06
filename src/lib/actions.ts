@@ -12,8 +12,26 @@ async function log(pieceId: string, action: string, who: Who, details?: object) 
   await supabase.from('piece_events').insert({ piece_id: pieceId, action, by_id: who.userId, by_name: who.name, details })
 }
 
-/** Only succeeds if the piece is still available, so two people can't take the same one. */
-export async function reservePiece(id: string, who: Who, forWhat: string, plannedLength: number | null, subsystemId: string | null = null) {
+/**
+ * Takes one piece off a stack (qty above 1): it gets the next free ID, the stack keeps the rest.
+ * Returns the ID to use: the same one when the piece isn't a stack.
+ */
+export async function takeOne(id: string, who: Who): Promise<{ id?: string; error?: string }> {
+  const { data, error } = await supabase.rpc('split_piece', { src: id })
+  if (error) return { error: error.message }
+  const newId = (data as string) ?? id
+  if (newId !== id) await log(newId, 'split', who, { from: id })
+  return { id: newId }
+}
+
+/**
+ * Only succeeds if the piece is still available, so two people can't take the same one. A stack
+ * gives one piece, under its own ID: use the returned piece's ID, not the one passed in.
+ */
+export async function reservePiece(stackId: string, who: Who, forWhat: string, plannedLength: number | null, subsystemId: string | null = null) {
+  const one = await takeOne(stackId, who)
+  if (one.error || !one.id) return { error: one.error ?? 'Could not take one' }
+  const id = one.id
   const { data, error } = await supabase
     .from('pieces')
     .update({

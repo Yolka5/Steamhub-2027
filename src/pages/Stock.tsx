@@ -250,7 +250,7 @@ export default function Stock() {
     </>
   )
   const words = describe(q, shape)
-  const available = pieces.filter((p) => p.status === 'available').length
+  const available = pieces.filter((p) => p.status === 'available').reduce((n, p) => n + (p.qty ?? 1), 0)
 
   return (
     <div className="page">

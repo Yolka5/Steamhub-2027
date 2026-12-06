@@ -12,6 +12,8 @@ export interface Piece {
   wall: number | null
   inner_d: number | null
   length: number
+  /** How many identical pieces this row is (2026-12-06): a stack of 50 spacers is one row. */
+  qty: number
   location: string | null
   status: Status
   reserved_by: string | null
@@ -333,7 +335,8 @@ export interface CutResult {
  * Every cut costs KERF, except one that uses up a piece exactly.
  */
 export function planCuts(candidates: Piece[], lengths: number[]): CutResult {
-  const pool = [...candidates].sort((a, b) => a.length - b.length)
+  // A stack of 50 is 50 pieces to cut from; reserving each one splits it off under its own ID.
+  const pool = candidates.flatMap((p) => Array.from({ length: Math.min(Math.max(1, p.qty ?? 1), 100) }, () => p)).sort((a, b) => a.length - b.length)
   const open: { piece: Piece; cuts: number[]; left: number }[] = []
   const unplaced: number[] = []
   const fits = (left: number, len: number) => left >= len + KERF || Math.abs(left - len) < 0.5

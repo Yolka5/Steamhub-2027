@@ -2216,3 +2216,22 @@ dialog {
   margin: 0.5rem 0 0;
   line-height: 1.6;
 }
+
+/* Quantity: a stack of identical pieces (2026-12-06) */
+.card__qty {
+  font-weight: 600;
+  color: var(--ink);
+}
+.qty-step {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 0.5rem;
+  align-items: center;
+}
+.qty-step .q-btn {
+  min-width: 3rem;
+  font-size: 1.25rem;
+}
+.qty-step .field {
+  text-align: center;
+}

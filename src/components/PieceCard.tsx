@@ -78,6 +78,7 @@ export function PieceCard({
           <Copy value={piece.length}>
             <span className="card__mm">{piece.length}</span> mm
           </Copy>
+          {(piece.qty ?? 1) > 1 && <span className="card__qty num"> × {piece.qty}</span>}
           {leftover != null && (
             <span className="card__left num">{leftover < 1 ? 'Exact length' : `${Math.round(leftover)} mm left after cut`}</span>
           )}

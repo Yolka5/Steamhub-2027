@@ -31,6 +31,7 @@ const WORDS: Record<string, string> = {
   used: 'Marked used',
   edited: 'Edited',
   cut: 'Cut',
+  split: 'Taken off a stack',
   photo_copied: 'Photo copied from Drive',
 }
 
@@ -111,7 +112,11 @@ export default function PiecePage() {
             <Copy value={piece.length}>
               <span className="card__mm">{piece.length}</span> mm
             </Copy>
+            {(piece.qty ?? 1) > 1 && <span className="card__qty num"> × {piece.qty} pieces</span>}
           </p>
+          {(piece.qty ?? 1) > 1 && piece.status === 'available' && (
+            <p className="soft small">A stack of {piece.qty} the same. Reserving takes one off and gives it its own ID.</p>
+          )}
           <div className="piece__actions">
             {piece.status === 'available' && (
               <button type="button" className="q-btn q-btn--main" onClick={() => setReserving(true)}>
@@ -176,7 +181,10 @@ export default function PiecePage() {
               </>
             )}
             <dt>Weight</dt>
-            <dd>{grams ? `${Math.round(grams)} g (${Math.round(gPerM!)} g/m)` : 'Unknown material'}</dd>
+            <dd>
+              {grams ? `${Math.round(grams)} g (${Math.round(gPerM!)} g/m)` : 'Unknown material'}
+              {grams && (piece.qty ?? 1) > 1 ? `, ${(grams * piece.qty / 1000).toFixed(2)} kg for all ${piece.qty}` : ''}
+            </dd>
             <dt>Location</dt>
             <dd>
               <Select
@@ -236,6 +244,7 @@ export default function PiecePage() {
                 <span className="soft">
                   {e.by_name}
                   {e.action === 'reserved' && e.details?.for ? ` for ${e.details.for}` : ''}
+                  {e.action === 'split' && e.details?.from ? ` from ${e.details.from}` : ''}
                   {e.action === 'cut' && e.details ? ` ${e.details.final} mm${e.details.for ? ` for ${e.details.for}` : ''}, ${e.details.leftover} mm left` : ''}
                 </span>
                 <span className="soft num row__end">{new Date(e.at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>

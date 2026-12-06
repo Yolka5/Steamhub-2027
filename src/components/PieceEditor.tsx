@@ -20,6 +20,7 @@ export function PieceEditor({ piece, who, onDone }: { piece: Piece; who: { userI
   const [kind, setKind] = useState<Kind>(piece.kind)
   const [dims, setDims] = useState({ a: str(piece.a), b: str(piece.b), wall: str(piece.wall), inner_d: str(piece.inner_d) })
   const [length, setLength] = useState(String(piece.length))
+  const [qty, setQty] = useState(String(piece.qty ?? 1))
   const [material, setMaterial] = useState(piece.material ?? '')
   const [notes, setNotes] = useState(piece.notes ?? '')
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -31,6 +32,9 @@ export function PieceEditor({ piece, who, onDone }: { piece: Piece; who: { userI
   const saveNow = async () => {
     const len = num(length)
     if (!len || len <= 0) return toast('Length has to be a number')
+    const n = Number(qty)
+    if (!Number.isInteger(n) || n < 1) return toast('Quantity has to be a whole number, 1 or more')
+    if (n > 1 && piece.status !== 'available') return toast('Only an available piece can be a stack')
     const a = num(dims.a)
     const inner = fields.some((f) => f.key === 'inner_d') ? num(dims.inner_d) : null
     const patch: Partial<Piece> = {
@@ -40,6 +44,7 @@ export function PieceEditor({ piece, who, onDone }: { piece: Piece; who: { userI
       wall: kind === 'round_tube' && a != null && inner != null ? +((a - inner) / 2).toFixed(2) : fields.some((f) => f.key === 'wall') ? num(dims.wall) : null,
       inner_d: inner,
       length: len,
+      qty: n,
       material: material || null,
       notes: notes.trim() || null,
     }
@@ -94,6 +99,10 @@ export function PieceEditor({ piece, who, onDone }: { piece: Piece; who: { userI
         <label className="ctl">
           <span className="ctl__name">Length (mm)</span>
           <UnitInput unit="mm" value={length} onChange={setLength} />
+        </label>
+        <label className="ctl">
+          <span className="ctl__name">Quantity</span>
+          <input className="field num" inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^\d]/g, ''))} />
         </label>
       </div>
       <label className="ctl">

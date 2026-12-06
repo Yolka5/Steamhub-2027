@@ -125,8 +125,8 @@ export default function CutList() {
             )}
 
             <div className="cut-plan">
-              {result.plans.map((p) => (
-                <article key={p.piece.id} className="cut-card">
+              {result.plans.map((p, i) => (
+                <article key={`${p.piece.id}-${i}`} className="cut-card">
                   {p.piece.photo_url && (
                     <Link to={`/stock/${p.piece.id}`} className="cut-card__photo">
                       <Photo piece={p.piece} width={240} />

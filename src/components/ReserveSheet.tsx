@@ -64,7 +64,7 @@ export function ReserveSheet({
       /* ignore */
     }
     upsertLocal(res.piece!)
-    toast(`${piece.id} reserved`)
+    toast(res.piece!.id !== piece.id ? `${res.piece!.id} reserved: one off ${piece.id}, write ${res.piece!.id} on it` : `${piece.id} reserved`)
     onClose()
   }
 

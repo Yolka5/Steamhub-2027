@@ -73,6 +73,8 @@ export default function AddStock() {
   const { plates, setPlates } = usePlates()
   const [dims, setDims] = useState<Dims>(EMPTY)
   const [length, setLength] = useState('')
+  // Quantity (2026-12-06): 50 identical spacers are one stack, one ID, not 50 entries.
+  const [qty, setQty] = useState('1')
   const [material, setMaterial] = useState('Aluminum 6061-T6')
   const [location, setLocation] = useState('')
   const [notes, setNotes] = useState('')
@@ -130,6 +132,7 @@ export default function AddStock() {
       wall: kind === 'round_tube' && a != null && inner != null ? +((a - inner) / 2).toFixed(2) : num(dims.wall),
       inner_d: inner,
       length: num(length) ?? 0,
+      qty: Math.max(1, Math.floor(Number(qty)) || 1),
       location: location || null,
       notes: notes.trim() || null,
     }
@@ -185,9 +188,10 @@ export default function AddStock() {
     setSaved((s) => [piece, ...s].slice(0, 5))
     setBusy(false)
     setLength('')
+    setQty('1')
     setNotes('')
     setPhoto(null)
-    toast(`${newId} saved`)
+    toast(piece.qty > 1 ? `${newId} saved, ${piece.qty} pieces` : `${newId} saved`)
     lengthRef.current?.focus()
   }
 
@@ -297,12 +301,34 @@ export default function AddStock() {
           />
         </label>
 
+        <div className="ctl">
+          <span className="ctl__name">Quantity, all the same size</span>
+          <div className="qty-step">
+            <button type="button" className="q-btn" aria-label="One less" onClick={() => setQty((q) => String(Math.max(1, (Number(q) || 1) - 1)))}>
+              −
+            </button>
+            <input
+              className="field field--big num"
+              inputMode="numeric"
+              aria-label="Quantity"
+              value={qty}
+              onChange={(e) => setQty(e.target.value.replace(/[^\d]/g, ''))}
+              onBlur={() => setQty((q) => String(Math.max(1, Number(q) || 1)))}
+            />
+            <button type="button" className="q-btn" aria-label="One more" onClick={() => setQty((q) => String((Number(q) || 0) + 1))}>
+              +
+            </button>
+          </div>
+          {Number(qty) > 1 && <span className="soft small">One ID for the stack. Reserving one gives that piece its own ID.</span>}
+        </div>
+
         {preview && (
           <div className="add-preview" aria-live="polite">
             <StockRender piece={preview} />
             <span className="soft small num">
               {sizeLabel(preview)}
               {num(length) ? ` · ${num(length)} mm` : ' · type the length'}
+              {Number(qty) > 1 ? ` × ${qty}` : ''}
             </span>
           </div>
         )}
@@ -362,6 +388,7 @@ export default function AddStock() {
             <span className="soft">Write on the piece</span>
             <span className="written__id num">
               {saved[0].id} · {saved[0].length}
+              {saved[0].qty > 1 ? ` × ${saved[0].qty}` : ''}
             </span>
           </div>
         )}
@@ -382,7 +409,9 @@ export default function AddStock() {
                 <Link to={`/stock/${p.id}`} className="row">
                   <span className="num">{p.id}</span>
                   <span className="num soft">{sizeLabel(p)}</span>
-                  <span className="num row__end">{p.length} mm</span>
+                  <span className="num row__end">
+                    {p.length} mm{p.qty > 1 ? ` × ${p.qty}` : ''}
+                  </span>
                 </Link>
               </li>
             ))}

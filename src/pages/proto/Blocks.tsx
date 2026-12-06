@@ -591,9 +591,10 @@ function StockBlock({ proto }: { proto: Prototype }) {
     if (piece.status !== 'available') return toast(`${piece.id} is already ${piece.status}`)
     const res = await reservePiece(piece.id, who, `Prototype: ${proto.name}`, null, null)
     if (res.error) return toast(res.error)
-    const { data } = await supabase.from('pieces').update({ prototype_id: proto.id }).eq('id', piece.id).select().single()
+    const got = res.piece!.id
+    const { data } = await supabase.from('pieces').update({ prototype_id: proto.id }).eq('id', got).select().single()
     upsertLocal(data ?? { ...res.piece!, prototype_id: proto.id })
-    toast(`${piece.id} reserved for ${proto.name}`)
+    toast(got !== piece.id ? `${got} reserved for ${proto.name}: one off ${piece.id}` : `${got} reserved for ${proto.name}`)
   }
 
   return (

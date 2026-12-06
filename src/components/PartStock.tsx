@@ -161,10 +161,11 @@ function BarPick({ part, sub, onPart }: { part: Part; sub: Subsystem; onPart: (p
       const res = await reservePiece(id, who, `${sub.number} ${sub.name}`, need, sub.id)
       if (res.error) return toast(res.error)
       upsertLocal(res.piece!)
-      const r2 = await updatePart(part.id, { piece_id: id })
+      const got = res.piece!.id
+      const r2 = await updatePart(part.id, { piece_id: got })
       if (r2.error) return toast(r2.error)
       onPart(r2.data!)
-      toast(`${id} reserved. It gets cut when the part is done.`)
+      toast(`${got} reserved. It gets cut when the part is done.`)
     })
 
   return (

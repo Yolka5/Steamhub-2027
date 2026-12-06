@@ -144,3 +144,15 @@ the outer circle and the other way round). That's an engine bug, the same one ON
 Not done:
 - Real parts can't be copied into the training set yet (decision 12, later).
 - The page is desktop-first. It works on a phone, but tap-to-pin is fiddly on a small screen.
+
+## Engine 2026-12-06: fillets on turned parts
+
+Yoni, on the Claude drawings tab: "the render is broken, it doesn't make sense". Side views of turned
+parts had gaps: the spool's waist, the step between a bushing's flange and its hub. Cause: a rounded
+edge (a torus in the STEP) is stored as a face of kind `other`, and the engine drew no outline for
+it, so only the circles at its two ends showed. Fix in `src/lib/step/engine.js`
+(`filletSilhouettes`): a face bounded by two full circles on one axis gets an outline on both sides
+of the axis, the arc that runs on smoothly from the neighbouring face (plane, cylinder or cone) and
+ends on the other circle. A fillet inside a bore is drawn hidden. Works on the stored geometry, no
+re-upload. `ENGINE_VERSION` is now `2026-12-06`, so reviewed examples show up under Engine updates
+for a re-check.

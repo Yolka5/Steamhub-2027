@@ -488,6 +488,81 @@ function silhouettes(G, vw) {
       out.push({ kind: 'line', sil: true, inward: !f.outward, pts: [pa, pb] });
     }
   }
+  return out.concat(filletSilhouettes(G, vw));
+}
+
+// Steamhub (2026-12-06): fillets on turned parts. A rounded edge (a torus in the STEP) was skipped,
+// so a side view showed a gap between the flange and the cone, or between two steps. The stored
+// geometry has no torus data, but a fillet's face is bounded by two circles on one axis, and its
+// outline is the arc that leaves one neighbouring face's outline smoothly and ends on the other
+// circle. That arc is drawn as the fillet's silhouette, on both sides of the axis.
+const edgeIndex = new WeakMap();
+function edgeById(G, id) {
+  let m = edgeIndex.get(G);
+  if (!m) { m = new Map(G.edges.map(e => [e.id, e])); edgeIndex.set(G, m); }
+  return m.get(id);
+}
+function filletSilhouettes(G, vw) {
+  const out = [];
+  for (const f of G.faces) {
+    if (f.kind !== 'other' || !f.eids || f.eids.length < 2) continue;
+    const cs = f.eids.map(id => edgeById(G, id)).filter(e => e && e.kind === 'circle' && e.full && e.radius > 0);
+    if (cs.length !== 2) continue;
+    const ax = V.norm(cs[0].axis);
+    if (Math.abs(V.dot(ax, V.norm(cs[1].axis))) < 0.9999) continue;
+    // both circles on one axis
+    const off = V.sub(cs[1].center, cs[0].center);
+    if (V.len(V.sub(off, V.mul(ax, V.dot(off, ax)))) > 0.01) continue;
+    if (Math.abs(V.dot(ax, vw.d)) > 0.999) continue;
+    const ns = V.norm(V.cross(ax, vw.d));
+    // The neighbouring face across each circle: its outline's direction in the (axial, radial) plane.
+    const tangent = (c) => {
+      const g = G.faces.find(o => o !== f && o.eids && o.eids.includes(c.id));
+      if (!g) return null;
+      if (g.kind === 'plane') return Math.abs(V.dot(g.n, ax)) > 0.999 ? [0, 1] : null;
+      if (g.kind === 'cyl') return Math.abs(V.dot(g.axis, ax)) > 0.9999 ? [1, 0] : null;
+      if (g.kind === 'cone' && Math.abs(V.dot(g.axis, ax)) > 0.9999) {
+        const t = Math.tan(g.half * (Math.abs(g.half) > 6.3 ? Math.PI / 180 : 1));
+        return [V.dot(g.axis, ax), t];
+      }
+      return null;
+    };
+    // A fillet inside a bore sits between inner faces: drawn hidden, like the bore.
+    const inner = G.faces.some(o => o !== f && o.eids && (o.kind === 'cyl' || o.kind === 'cone') && !o.outward && cs.some(c => o.eids.includes(c.id)));
+    for (const s of [1, -1]) {
+      const n = V.mul(ns, s);
+      const base = cs[0].center;
+      const to2 = c => [V.dot(V.sub(c.center, base), ax), c.radius];
+      const from2 = q => V.add(V.add(base, V.mul(ax, q[0])), V.mul(n, q[1]));
+      let [c1, c2] = cs;
+      let t = tangent(c1);
+      if (!t) { [c1, c2] = [c2, c1]; t = tangent(c1); }
+      const p1 = to2(c1), p2 = to2(c2);
+      let pts2 = [p1, p2];
+      if (t) {
+        // Arc tangent to t at p1 through p2: centre p1 + k*m, with m perpendicular to t.
+        const tl = Math.hypot(t[0], t[1]), m = [-t[1] / tl, t[0] / tl];
+        const d = [p1[0] - p2[0], p1[1] - p2[1]];
+        const md = m[0] * d[0] + m[1] * d[1];
+        if (Math.abs(md) > 1e-6) {
+          const k = -(d[0] * d[0] + d[1] * d[1]) / (2 * md);
+          const C = [p1[0] + k * m[0], p1[1] + k * m[1]], R = Math.abs(k);
+          let a1 = Math.atan2(p1[1] - C[1], p1[0] - C[0]), a2 = Math.atan2(p2[1] - C[1], p2[0] - C[0]);
+          let da = a2 - a1;
+          while (da > Math.PI) da -= 2 * Math.PI;
+          while (da < -Math.PI) da += 2 * Math.PI;
+          // A fillet turns at most a half circle; anything else means the guess is off: keep the chord.
+          if (R < 4 * Math.hypot(d[0], d[1]) + 1) {
+            const N = Math.max(4, Math.ceil(Math.abs(da) / 0.1));
+            pts2 = [];
+            for (let i = 0; i <= N; i++) { const a = a1 + da * i / N; pts2.push([C[0] + R * Math.cos(a), C[1] + R * Math.sin(a)]); }
+          }
+        }
+      }
+      if (pts2.some(q => q[1] < -1e-6)) continue;
+      out.push({ kind: 'arc', sil: true, inward: inner, pts: pts2.map(from2) });
+    }
+  }
   return out;
 }
 

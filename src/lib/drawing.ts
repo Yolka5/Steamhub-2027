@@ -61,7 +61,7 @@ function titleBlock(p: Part, ctx: Ctx): TitleBlock {
  * Stamped on every drawing-training review (DRAWING_TRAINING.md). Bump it with every change to how
  * drawings or routes come out of the engine, so the training page can show before and after.
  */
-export const ENGINE_VERSION = '2026-11-22'
+export const ENGINE_VERSION = '2026-12-06'
 
 async function prepared(p: Pick<Part, 'geometry_path' | 'machine' | 'name'>) {
   const G = await loadGeometry(p.geometry_path!)

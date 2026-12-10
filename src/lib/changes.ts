@@ -202,12 +202,15 @@ export async function addChanges(
   return { data: data as Change[] }
 }
 
+/** Where a group's changes live: a subsystem's on its Robots page, others on the Calendar group (pages/cal/ChangesLink.tsx). */
+export const changesPath = (groupId: string) => `/changes/${groupId}`
+
 /** One notification to the group's lead per save, unless the lead added them. */
 export async function tellLead(group: Pick<CalGroup, 'id' | 'name' | 'lead_id'>, n: number, who: Who, from?: string) {
   if (!group.lead_id || group.lead_id === who.userId || n < 1) return
   const name = who.name.split(' ')[0] || 'Someone'
   const what = n === 1 ? 'a change' : `${n} changes`
-  await notify([group.lead_id], 'changes_added', `${name} added ${what} to ${group.name}${from ? ` from ${from}` : ''}`, `/calendar/g/${group.id}?s=changes`, who.userId)
+  await notify([group.lead_id], 'changes_added', `${name} added ${what} to ${group.name}${from ? ` from ${from}` : ''}`, changesPath(group.id), who.userId)
 }
 
 export async function updateChange(id: string, patch: Partial<Pick<Change, 'text' | 'status' | 'part_id' | 'photos' | 'task_id' | 'review_id' | 'group_id' | 'sort'>>): Promise<Res<Change>> {

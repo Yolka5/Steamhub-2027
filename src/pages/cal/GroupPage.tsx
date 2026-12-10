@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router-dom'
 import { Select } from '../../components/Select'
 import { CalTabs, useCalSeason } from '../../components/cal'
 import { CommentsHost } from '../../components/Comments'
 import { ChangesPanel, DoneChanges } from '../../components/Changes'
-import { changeStatus } from '../../lib/changes'
+import { changeStatus, changesPath } from '../../lib/changes'
 import { LineHead, PhaseEditorHost, PhaseRow, TaskList, useOpenPhases } from '../../components/CalPhase'
 import { TaskSheetHost } from '../../components/TaskSheet'
 import { LoadError, useBusy, useToast } from '../../components/ui'
@@ -79,6 +79,10 @@ export default function GroupPage() {
     .filter((u) => u.group_id === group.id && u.day !== todayIso())
     .sort((a, b) => (a.day < b.day ? 1 : -1))
   const sentToday = cal.updates.some((u) => u.group_id === group.id && u.day === todayIso())
+  // A subsystem's changes live on its Robots page, next to its parts.
+  const changesHere = group.kind !== 'subsystem' && group.kind !== 'project'
+  // Older links (notifications sent before the move) still say ?s=changes.
+  if (!changesHere && part === 'changes') return <Navigate replace to={changesPath(group.id)} />
   const openChanges = cal.changes.filter((c) => c.group_id === group.id && changeStatus(c, cal.tasks) !== 'done').length
 
   const setLead = async (lead: string) => {
@@ -143,7 +147,7 @@ export default function GroupPage() {
               : phased
                 ? [['phases', 'Phases'], ['tasks', `Tasks${open.length ? ` ${open.length}` : ''}`]]
                 : [['tasks', `Tasks${open.length ? ` ${open.length}` : ''}`], ['phases', 'Phases']]),
-            ['changes', `Changes${openChanges ? ` ${openChanges}` : ''}`],
+            ...(changesHere ? [['changes', `Changes${openChanges ? ` ${openChanges}` : ''}`]] : []),
             ['updates', 'Updates'],
           ].map(([k, label]) => (
             <button key={k} type="button" role="tab" className="pick" aria-selected={part === k} onClick={() => go(k)}>
@@ -162,7 +166,16 @@ export default function GroupPage() {
             ? shows('parts') && <PartsList list={waiting} machines={machines} />
             : phone && shows('phases') && <Phases group={group.id} phases={phases} cal={cal} linked={linked} people={people} />}
 
-          {shows('changes') && <ChangesPanel group={group} cal={cal} />}
+          {changesHere
+            ? shows('changes') && <ChangesPanel group={group} cal={cal} />
+            : shows('tasks') && (
+                <Link to={changesPath(group.id)} className="row chg-line">
+                  <span className="row__main">
+                    <span className="strong">Changes{openChanges > 0 ? ` · ${openChanges} open` : ''}</span>
+                    <span className="soft small">On the subsystem's page in Robots</span>
+                  </span>
+                </Link>
+              )}
 
           {shows('tasks') && (
             <section className="section">

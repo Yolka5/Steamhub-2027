@@ -6,7 +6,7 @@ import { Select } from '../../components/Select'
 import { LoadError, useBusy, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
 import { firstName, groupOrder, sectionName, todayIso, type CalGroup } from '../../lib/cal'
-import { addChanges, createReview, sameKey } from '../../lib/changes'
+import { addChanges, changesPath, createReview, sameKey } from '../../lib/changes'
 import { docIdFrom, driveKey, driveReady, fileKey, pickFromDrive, readDocx, splitMeeting, textKey, type MeetingSplit } from '../../lib/meeting'
 import { supabase } from '../../lib/supabase'
 import { putRows, useCal, type Cal } from '../../lib/useCal'
@@ -72,7 +72,7 @@ export default function ImportMeeting() {
     setDraftState(d)
     saveDraft(d)
   }
-  const back = from ? `/calendar/g/${from}?s=changes` : '/calendar'
+  const back = from ? changesPath(from) : '/calendar'
 
   return (
     <div className="page page--narrow cal-page imp">

@@ -29,6 +29,7 @@ import Workshop from './pages/mfg/Workshop'
 import Robots from './pages/mfg/Robots'
 import RobotPage from './pages/mfg/Robot'
 import SubsystemPage from './pages/mfg/SubsystemPage'
+import ChangesLink from './pages/cal/ChangesLink'
 import PartPage from './pages/mfg/PartPage'
 import Wishlist from './pages/mfg/Wishlist'
 import Catalog from './pages/mfg/Catalog'
@@ -413,6 +414,7 @@ export default function App() {
             <Route path="/calendar/import" element={<CalImport />} />
             <Route path="/calendar/sections" element={<CalSections />} />
             <Route path="/calendar/changes/import" element={<ImportMeeting />} />
+            <Route path="/changes/:id" element={<ChangesLink />} />
             <Route path="/steamlab" element={<SteamLab />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

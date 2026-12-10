@@ -1,14 +1,16 @@
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import { ProgressBar, TaskRow, useCalSeason } from './cal'
 import { TaskSheetHost } from './TaskSheet'
 import { currentPhase, isoDay, taskOrder, isClosed } from '../lib/cal'
 import { DatePill, StatusPill } from './CalPhase'
-import { ChangesLine } from './Changes'
+import { ChangesPanel } from './Changes'
 import { useLinked } from '../lib/calLinked'
 import { useCal } from '../lib/useCal'
 import { usePeople } from '../lib/useMfg'
 
-// On a subsystem's Manufacturing page: its Calendar phases and open tasks, short.
+// On a subsystem's Manufacturing page: its Changes (the main place for them), then its Calendar
+// phases and open tasks, short.
 
 /** A season subsystem by its number, or an off-season project's subsystem by its id. */
 export function SubsystemCalendar({ season, number, projectSub }: { season: number; number: number; projectSub?: string }) {
@@ -17,14 +19,21 @@ export function SubsystemCalendar({ season, number, projectSub }: { season: numb
   const cal = useCal(current === season ? season : null)
   const linked = useLinked(current === season ? season : null, cal)
   const { nameOf } = usePeople()
-  if (current !== season || cal.loading) return null
-  const g = cal.groups.find((x) => (projectSub ? x.kind === 'project' && x.subsystem_id === projectSub : x.kind === 'subsystem' && x.subsystem_number === number))
+  const g = current !== season || cal.loading ? null : cal.groups.find((x) => (projectSub ? x.kind === 'project' && x.subsystem_id === projectSub : x.kind === 'subsystem' && x.subsystem_number === number))
+  // A link to the changes (the lead's notification, Home, Ctrl K) lands on them.
+  const [params] = useSearchParams()
+  const toChanges = params.has('changes') && !!g
+  useEffect(() => {
+    if (toChanges && g) document.getElementById(`changes-${g.id}`)?.scrollIntoView({ block: 'start' })
+  }, [toChanges, g?.id]) // eslint-disable-line react-hooks/exhaustive-deps
   if (!g) return null
   const phases = cal.phases.filter((p) => p.group_id === g.id).sort((a, b) => a.sort - b.sort)
   const cur = currentPhase(cal.phases, g.id)
   const open = cal.tasks.filter((t) => t.group_id === g.id && !t.parent_id && !isClosed(t.status)).sort(taskOrder)
 
   return (
+    <>
+    <ChangesPanel group={g} cal={cal} />
     <section className="section sub-cal">
       <div className="your-tasks__head">
         <h2 className="section__title">Calendar</h2>
@@ -53,8 +62,8 @@ export function SubsystemCalendar({ season, number, projectSub }: { season: numb
       ) : (
         <p className="soft small">No open tasks.</p>
       )}
-      <ChangesLine cal={cal} groupId={g.id} />
       <TaskSheetHost cal={cal} />
     </section>
+    </>
   )
 }

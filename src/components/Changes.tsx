@@ -26,6 +26,7 @@ import {
   updateChange,
   updateReview,
   uploadChangePhoto,
+  changesPath,
   type Change,
   type ChangeReview,
   type ChangeStatus,
@@ -741,7 +742,7 @@ export function YourChanges() {
         <h2 className="section__title">Your changes</h2>
         <span className="chg-home__links">
           {per.map(({ g, n }) => (
-            <Link key={g.id} to={`/calendar/g/${g.id}?s=changes`} className="soft small">
+            <Link key={g.id} to={changesPath(g.id)} className="soft small">
               {per.length > 1 ? `${g.name} ${n}` : `All ${n} open`}
             </Link>
           ))}
@@ -759,7 +760,7 @@ export function ChangesLine({ cal, groupId }: { cal: Cal; groupId: string }) {
   if (!all.length) return null
   const reviews = [...new Set(list.map((c) => c.review_id).filter(Boolean))].map((id) => cal.reviews.find((r) => r.id === id)?.title).filter(Boolean)
   return (
-    <Link to={`/calendar/g/${groupId}?s=changes`} className="row chg-line">
+    <Link to={changesPath(groupId)} className="row chg-line">
       <span className="row__main">
         <span className="strong">{list.length ? `${count(list.length, 'change')} open` : 'Every change done'}</span>
         {reviews.length > 0 && <span className="soft small">From {reviews.slice(0, 3).join(', ')}</span>}
@@ -797,7 +798,7 @@ export function ChangesBlock() {
         <ul className="rows">
           {groups.map(({ g, n, oldest }) => (
             <li key={g.id}>
-              <Link to={`/calendar/g/${g.id}?s=changes`} className="row">
+              <Link to={changesPath(g.id)} className="row">
                 <span className="row__main">
                   <span className="strong">{g.name}</span>
                   <span className="soft small">

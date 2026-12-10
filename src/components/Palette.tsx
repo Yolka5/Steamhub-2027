@@ -7,6 +7,7 @@ import { findChapters } from '../pages/Handbook'
 import { OUR_TOOLS, OUTSIDE_TOOLS } from '../pages/Tools'
 import { selectAll, supabase } from '../lib/supabase'
 import { partName, type Part } from '../lib/mfg'
+import { changesPath } from '../lib/changes'
 import { cotsName, searchCots, type CotsItem } from '../lib/cots'
 
 /** A part as Ctrl K needs it: enough to find it by number or name and say where it belongs. */
@@ -194,7 +195,7 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
         .filter((x) => x.group?.season === season && x.text.toLowerCase().includes(t))
         .sort((a, b) => Number(a.status === 'done') - Number(b.status === 'done'))
         .slice(0, 5)
-        .map((x) => ({ key: `ch-${x.id}`, label: x.text, hint: `Change${x.group ? `, ${x.group.name}` : ''}${x.status === 'done' ? ', done' : ''}`, to: `/calendar/g/${x.group!.id}?s=changes` })),
+        .map((x) => ({ key: `ch-${x.id}`, label: x.text, hint: `Change${x.group ? `, ${x.group.name}` : ''}${x.status === 'done' ? ', done' : ''}`, to: changesPath(x.group!.id) })),
     ]
     // A part number matches from its start (30 finds 3001-3099); names match anywhere, from 3 letters.
     const isNo = /^\d{2,5}$/.test(t)

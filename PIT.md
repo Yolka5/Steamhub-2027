@@ -1,0 +1,53 @@
+# Pit
+
+The pit at competitions: when to queue, who we play with and against, the robot checklist, batteries, debriefs, standings, playoffs and pit visits. It started as Tom Moyal's steampunk-pit app and was ported into Steamhub as its own section, in TypeScript, with Steamhub's design.
+
+Status: built on 2026-12-16. It runs on demo data and on this device only until the migration is applied and the edge function is deployed (see **Not live yet**).
+
+## Where it lives
+
+| Path | What |
+|---|---|
+| `/pit`, `/pit/:view` | The section. Tabs: Matches, Robot (checklist, batteries, debriefs), Standings (rankings, playoffs), Pits. Settings is the gear. |
+| `/pit/tv` | Pit TV for a landscape screen in the pit. Always dark, keeps the screen awake, sits outside the app shell. Not built for the portrait CAD-room screen on purpose. |
+| `src/lib/pit/` | `types.ts`, `model.ts` (the event model: next match, queue time, projections, bracket, battery warnings), `demo.ts`, `data.ts` (fetching and device settings), `store.tsx` (shared team data in Supabase), `alerts.ts` (sounds and alert bar). |
+| `src/pages/pit/` | `Pit.tsx`, `PitTv.tsx`, `views.tsx`, `sheets.tsx`, `parts.tsx`. |
+| `src/styles/pit.css` | All Pit styles. |
+| `supabase/functions/pit-data/` | Edge function that talks to The Blue Alliance, Statbotics and Nexus. |
+| `supabase/pending/pit.sql` | The migration, not applied yet. |
+
+## Where the data comes from
+
+The browser never holds an API key. It calls the `pit-data` edge function, which calls:
+
+| Source | What we take | Key |
+|---|---|---|
+| The Blue Alliance | Event, teams, schedule, scores and score breakdowns, alliances, rankings, OPR/DPR/CCWM, webcasts, team history and awards | `TBA_KEY` secret, sent as `X-TBA-Auth-Key` |
+| Statbotics (v3) | EPA with auto, teleop and endgame, trend, match win chances | none |
+| Nexus | Live queue status and times for every step, announcements, pit locations | `NEXUS_KEY` secret, sent as `Nexus-Api-Key`. Skipped if missing. |
+
+The page asks every 45 seconds, and the function caches answers for a short time so phones in the pit don't each hit the APIs. Event key `demo` or no event uses the built-in demo event.
+
+Queue time is Nexus's estimate when there is one, otherwise match start minus the "queue lead" from Settings (20 minutes by default). The countdown shows it as MM:SS and turns orange inside the alert lead.
+
+## Shared team data
+
+`pit_config` (one row: event, team, checklist, battery charge time, queue lead), `pit_batteries`, `pit_checks`, `pit_debriefs`, `pit_notes`, `pit_pits`, `pit_maps` and `pit_calls`. Members only, through `is_member()`, and all of them are on realtime so every phone updates together.
+
+If the tables don't exist yet the section switches to local mode and says so: everything still works, but only on that device.
+
+## Call to pit
+
+Anyone can call one person or everyone to the pit with a reason. It inserts a `pit_calls` row and a `notifications` row (kind `pit-call`, link `/pit`), so the bell rings and the push goes out through the existing `notify_push` trigger. The person called also gets a ringing alert bar in the Pit with "On my way". Calls drop off after 20 minutes.
+
+## Sidebar
+
+Not Pit-only: on screens 900px and wider the main sidebar can now collapse to icons with "Collapse sidebar" at the bottom. The choice is saved per device in `steamhub.rail`.
+
+## Not live yet
+
+1. Apply `supabase/pending/pit.sql` with apply-migration, then move it into `supabase/migrations/` under the version the live database records.
+2. Add the `TBA_KEY` and `NEXUS_KEY` edge function secrets.
+3. Deploy `pit-data` with JWT checks on.
+
+Tested so far: demo data and local mode in a browser at desktop, phone and 1080p TV sizes. Not tested: real Supabase writes and realtime, and the edge function against the real APIs.

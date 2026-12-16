@@ -11,6 +11,7 @@ import { stockSearchWorking } from '../lib/workings'
 import { ReserveSheet } from '../components/ReserveSheet'
 import { KERF, KINDS, findMatches, nearMatches, parseQuery, type Kind, type Piece, type Query } from '../lib/stock'
 import { useStore } from '../lib/store'
+import { exportStock } from '../lib/stockExport'
 import { usePhone } from '../lib/usePhone'
 import { count } from '../lib/words'
 import { toMm } from '../lib/bearings'
@@ -103,6 +104,16 @@ export default function Stock() {
   const { pieces, loading, error } = useStore()
   const phone = usePhone()
   const [reserving, setReserving] = useState<Piece | null>(null)
+  const [exporting, setExporting] = useState(false)
+  const [exportError, setExportError] = useState<string | null>(null)
+  const onExport = async () => {
+    if (exporting) return
+    setExporting(true)
+    setExportError(null)
+    const { error } = await exportStock(pieces)
+    setExportError(error ?? null)
+    setExporting(false)
+  }
 
   const navigate = useNavigate()
   const legacy = params.get('q')
@@ -266,6 +277,9 @@ export default function Stock() {
           <Link to="/stock/mechanisms" className="q-btn">
             Mechanisms
           </Link>
+          <button type="button" className="q-btn" onClick={onExport} aria-busy={exporting} title="Download every piece and plate as an Excel file">
+            {exporting ? 'Exporting…' : 'Export'}
+          </button>
           {/* Phones have Add in the tab bar. */}
           {!phone && (
             <Link to="/stock/add" className="q-btn q-btn--main">
@@ -274,6 +288,12 @@ export default function Stock() {
           )}
         </div>
       </div>
+
+      {exportError && (
+        <p className="error" role="alert">
+          {exportError}
+        </p>
+      )}
 
       <div className="finder">
         <div className="finder__row">

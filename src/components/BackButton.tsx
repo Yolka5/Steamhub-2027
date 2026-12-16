@@ -21,7 +21,8 @@ function parentOf(path: string) {
 export function BackButton() {
   const location = useLocation()
   const navigate = useNavigate()
-  if (TOP.includes(location.pathname)) return null
+  // The Pit's tabs are all one section, so none of them gets a back button.
+  if (TOP.includes(location.pathname) || /^\/pit(\/|$)/.test(location.pathname)) return null
 
   // React Router gives the first page of a visit the key "default".
   const hasHistory = location.key !== 'default'

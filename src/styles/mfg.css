@@ -841,6 +841,27 @@
   cursor: pointer;
 }
 
+.plate-sheet__number {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.plate-sheet__number-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.plate-sheet__number-row .field {
+  flex: 1;
+  min-width: 0;
+  text-transform: uppercase;
+}
+
+.plate-sheet__taken {
+  display: grid;
+  gap: 0.5rem;
+}
+
 .plate-sheet__delete {
   display: grid;
   gap: 0.5rem;

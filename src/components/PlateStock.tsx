@@ -10,6 +10,9 @@ import { ago } from '../lib/mfg'
 import {
   addPlate,
   deletePlate,
+  normalCode,
+  renamePlate,
+  swapPlateCodes,
   localNextCode,
   MATERIALS,
   plateArea,
@@ -111,6 +114,11 @@ export function PlateRows({ list, setPlates }: { list: Plate[]; setPlates: Dispa
               setPlates((cur) => cur.filter((x) => x.id !== viewing.id))
               setViewing(null)
             }}
+            onChanged={(rows) => {
+              setPlates((cur) => cur.map((x) => rows.find((r) => r.id === x.id) ?? x))
+              const me = rows.find((r) => r.id === viewing.id)
+              if (me) setViewing(me)
+            }}
           />
         )}
       </Sheet>
@@ -176,8 +184,19 @@ export function PlateStock({ thickness, length, width, tol }: { thickness?: numb
  * One plate, opened from its row: photo, note, and Delete for a plate that shouldn't be in the list
  * at all (a typo, a duplicate, a test). A used-up plate is Gone instead, which keeps its history.
  */
-export function PlateSheet({ plate, onPhoto, onDeleted }: { plate: Plate; onPhoto: (file: File | undefined) => void; onDeleted: () => void }) {
+export function PlateSheet({
+  plate,
+  onPhoto,
+  onDeleted,
+  onChanged,
+}: {
+  plate: Plate
+  onPhoto: (file: File | undefined) => void
+  onDeleted: () => void
+  onChanged: (rows: Plate[]) => void
+}) {
   const toast = useToast()
+  const who = useWho()
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
   const name = plate.code ?? `${Number(plate.length)} × ${Number(plate.width)}`
@@ -206,6 +225,8 @@ export function PlateSheet({ plate, onPhoto, onDeleted }: { plate: Plate; onPhot
         {plate.updated_by_name ? ` · ${plate.updated_by_name}, ${ago(plate.updated_at)}` : ''}
       </p>
 
+      <PlateNumber plate={plate} onChanged={onChanged} who={who} toast={toast} />
+
       <div className="plate-sheet__delete">
         {confirm ? (
           <>
@@ -229,6 +250,89 @@ export function PlateSheet({ plate, onPhoto, onDeleted }: { plate: Plate; onPhot
           </button>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Change the number written on a plate (the team fixes the order); swaps when the new one is taken. */
+function PlateNumber({
+  plate,
+  onChanged,
+  who,
+  toast,
+}: {
+  plate: Plate
+  onChanged: (rows: Plate[]) => void
+  who: ReturnType<typeof useWho>
+  toast: ReturnType<typeof useToast>
+}) {
+  const [text, setText] = useState(plate.code ?? '')
+  const [taken, setTaken] = useState<Plate | null>(null)
+  const [busy, setBusy] = useState(false)
+  const code = normalCode(text, plate.code)
+
+  const save = async () => {
+    if (busy) return
+    if (!code) return toast('Write a plate number, like AL19.')
+    if (code === plate.code) return toast(`It's already ${code}.`)
+    if (!who) return toast('Sign in first.')
+    setBusy(true)
+    const res = await renamePlate(plate.id, code, who)
+    setBusy(false)
+    if (res.taken) return setTaken(res.taken)
+    if (res.error || !res.data) return toast(res.error ?? 'Not saved')
+    toast(`${plate.code ?? 'Plate'} is now ${code}. Write the new number on it.`)
+    onChanged([res.data])
+  }
+
+  const swap = async () => {
+    if (busy || !taken || !who) return
+    setBusy(true)
+    const res = await swapPlateCodes(plate, taken, who)
+    setBusy(false)
+    setTaken(null)
+    if (res.error || !res.data) return toast(res.error ?? 'Not swapped')
+    toast(`Swapped: this plate is ${taken.code}, the other one is ${plate.code}. Fix the numbers written on both.`)
+    onChanged(res.data)
+  }
+
+  return (
+    <div className="plate-sheet__number">
+      <label className="small" htmlFor={`plate-no-${plate.id}`}>
+        Plate number
+      </label>
+      <div className="plate-sheet__number-row">
+        <input
+          id={`plate-no-${plate.id}`}
+          className="field"
+          value={text}
+          autoCapitalize="characters"
+          spellCheck={false}
+          onChange={(e) => {
+            setText(e.target.value)
+            setTaken(null)
+          }}
+          onKeyDown={(e) => e.key === 'Enter' && save()}
+        />
+        <button type="button" className="q-btn" onClick={save}>
+          {busy ? 'Saving' : 'Change'}
+        </button>
+      </div>
+      {taken && (
+        <div className="plate-sheet__taken">
+          <p className="small">
+            {taken.code} is another plate ({Number(taken.length)} × {Number(taken.width)} · {tText(taken.thickness)} mm). Swap the two numbers?
+          </p>
+          <div className="piece-edit__actions">
+            <button type="button" className="q-btn" onClick={swap}>
+              {busy ? 'Swapping' : `Swap with ${taken.code}`}
+            </button>
+            <button type="button" className="q-btn" onClick={() => setTaken(null)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

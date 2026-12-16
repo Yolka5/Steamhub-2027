@@ -92,6 +92,41 @@ export async function addPlate(row: Partial<Plate>, code: string): Promise<{ pla
  * Removes a plate for good: a typo, a duplicate, a test. A plate that was used up is Gone instead.
  * Parts cut from it keep the part and lose the link (plate_id is set null).
  */
+/** "al19", "AL-19", "19" (keeps this plate's letters) → AL19. Null when it isn't a plate number. */
+export function normalCode(text: string, current: string | null): string | null {
+  const q = codeQuery(text)
+  if (!q) return null
+  const prefix = q.prefix ?? current?.match(/^[A-Z]+/)?.[0] ?? null
+  return prefix ? `${prefix}${String(q.n).padStart(2, '0')}` : null
+}
+
+const stamp = (who: { userId: string; name: string }) => ({ updated_by: who.userId, updated_by_name: who.name, updated_at: new Date().toISOString() })
+
+/** Gives a plate a new number. taken: another plate already has it (then swapPlateCodes). */
+export async function renamePlate(id: string, code: string, who: { userId: string; name: string }): Promise<{ data?: Plate; taken?: Plate; error?: string }> {
+  const { data: other } = await supabase.from('plates').select('*').eq('code', code).neq('id', id).maybeSingle()
+  if (other) return { taken: other as Plate }
+  const { data, error } = await supabase.from('plates').update({ code, ...stamp(who) }).eq('id', id).select().single()
+  if (error) return { error: error.code === '23505' ? `${code} was just taken by another plate.` : error.message }
+  return { data: data as Plate }
+}
+
+/** Swaps two plates' numbers, through a free placeholder because each number may be on one plate only. */
+export async function swapPlateCodes(a: Plate, b: Plate, who: { userId: string; name: string }): Promise<{ data?: Plate[]; error?: string }> {
+  const temp = `SWAP-${a.id.slice(0, 8)}`
+  const step = (id: string, code: string | null) => supabase.from('plates').update({ code, ...stamp(who) }).eq('id', id).select().single()
+  const r1 = await step(b.id, temp)
+  if (r1.error) return { error: r1.error.message }
+  const r2 = await step(a.id, b.code)
+  if (r2.error) {
+    await step(b.id, b.code)
+    return { error: r2.error.message }
+  }
+  const r3 = await step(b.id, a.code)
+  if (r3.error) return { error: `${b.code ? `${a.code} took ${b.code}, but the other plate is left as ${temp}` : r3.error.message}. Rename it by hand.` }
+  return { data: [r2.data as Plate, r3.data as Plate] }
+}
+
 export async function deletePlate(id: string): Promise<{ error?: string }> {
   const { error } = await supabase.from('plates').delete().eq('id', id)
   return error ? { error: error.message } : {}

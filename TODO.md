@@ -20,6 +20,11 @@ Everything left for Yoni, with the steps. Written 2026-12-04. Tick items off her
 - [ ] **Calculator drafts.** Anyone who sees "You're trying changes" at the top of the Calculator presses **Discard**. Their draft has the old motor numbers; Save to team robot would put them back.
 - [ ] **Calculator: the Scoring set is over budget**, about 104 A of 100 A. Move a mechanism out of Scoring if it doesn't really run at the same time, raise Max battery draw if 100 A was a guess, or accept it.
 
+- [ ] **Pit keys (2026-12-16).** The Pit is live on demo data; real events need two free keys. Add both in Supabase → **Edge Functions → Secrets**:
+  - `TBA_KEY`: thebluealliance.com → sign in → **Account** → **Read API Keys** → add one (description "Steamhub").
+  - `NEXUS_KEY` (queue times and pit map; the Pit works without it): frc.nexus → sign in → **API** → request a key.
+  Then tell Claude, to test on a real event.
+
 ## Before kickoff (9 Jan 2027)
 
 - [ ] **Upgrade Supabase to Pro** (about $25 a month). The free plan is what fell over on 4 Dec: small database, a disk budget that runs out under load, 1 GB of files, no daily backups, and it pauses after a week unused. supabase.com/dashboard → organization **Tomer Tamir Machinery** → **Billing** → **Change subscription plan** → **Pro**. The organization's owner may have to do it.

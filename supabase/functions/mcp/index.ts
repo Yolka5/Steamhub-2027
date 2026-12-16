@@ -200,6 +200,95 @@ const str = (description: string, extra: Record<string, unknown> = {}) => ({ typ
 const num = (description: string) => ({ type: 'number', description })
 const ROBOT = str('Robot name, like "Woodbot". Leave out to look on every active robot.')
 
+// ---------- Google Drive (prototype test folders, PROTO_DRIVE.md) ----------
+// Read-only, as the Google service account in the GOOGLE_SERVICE_ACCOUNT secret. It sees only the
+// folders the team account shared with it.
+
+let driveTok: { t: string; exp: number } | null = null
+
+const b64url = (b: ArrayBuffer | string) => {
+  const bytes = typeof b === 'string' ? new TextEncoder().encode(b) : new Uint8Array(b)
+  let s = ''
+  for (const x of bytes) s += String.fromCharCode(x)
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+async function driveToken() {
+  if (driveTok && driveTok.exp > Date.now() + 60_000) return driveTok.t
+  const raw = Deno.env.get('GOOGLE_SERVICE_ACCOUNT')
+  if (!raw) throw new Say("Steamhub can't reach Google Drive yet: the service account key isn't set up (see TODO.md).")
+  const key = JSON.parse(raw) as { client_email: string; private_key: string }
+  const pem = key.private_key.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '')
+  const der = Uint8Array.from(atob(pem), (c) => c.charCodeAt(0))
+  const k = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign'])
+  const now = Math.floor(Date.now() / 1000)
+  const head = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }))
+  const claim = b64url(JSON.stringify({ iss: key.client_email, scope: 'https://www.googleapis.com/auth/drive.readonly', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }))
+  const sig = b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', k, new TextEncoder().encode(`${head}.${claim}`)))
+  const res = await fetch('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: `${head}.${claim}.${sig}` }),
+  })
+  const out = await res.json()
+  if (!res.ok) throw new Error(`Google sign-in failed: ${out.error_description ?? out.error ?? res.status}`)
+  driveTok = { t: out.access_token, exp: Date.now() + 3500_000 }
+  return driveTok.t
+}
+
+const FOLDER = 'application/vnd.google-apps.folder'
+
+async function drive(path: string, params: Record<string, string> = {}) {
+  const u = new URL(`https://www.googleapis.com/drive/v3/${path}`)
+  for (const [k, v] of Object.entries({ supportsAllDrives: 'true', ...params })) u.searchParams.set(k, v)
+  const res = await fetch(u, { headers: { Authorization: `Bearer ${await driveToken()}` } })
+  if (res.status === 404) throw new Say("That Drive item doesn't exist or isn't shared with Steamhub's service account.")
+  if (!res.ok) throw new Error(`Drive ${res.status}: ${await res.text()}`)
+  return res
+}
+
+interface DFile { id: string; name: string; mimeType: string; size?: string; webViewLink?: string; modifiedTime?: string }
+
+async function driveList(q: string): Promise<DFile[]> {
+  const out: DFile[] = []
+  let page = ''
+  do {
+    const res = await drive('files', {
+      q, pageSize: '1000', includeItemsFromAllDrives: 'true', orderBy: 'name',
+      fields: 'nextPageToken, files(id, name, mimeType, size, webViewLink, modifiedTime)',
+      ...(page ? { pageToken: page } : {}),
+    })
+    const j = await res.json()
+    out.push(...j.files)
+    page = j.nextPageToken ?? ''
+  } while (page && out.length < 5000)
+  return out
+}
+
+/** A folder id from a Drive link, a bare id, or a folder name the service account can see. */
+async function driveFolder(s: string) {
+  const m = /folders\/([\w-]{10,})/.exec(s) ?? /^([\w-]{25,})$/.exec(s.trim())
+  if (m) return m[1]
+  const safe = s.replace(/['\\]/g, ' ').trim()
+  const hits = await driveList(`mimeType='${FOLDER}' and name contains '${safe}' and trashed=false`)
+  if (!hits.length) throw new Say(`No Drive folder called "${s}" is shared with Steamhub. Call drive_tests with no folder to see the ones that are.`)
+  return hits[0].id
+}
+
+/** What a test file is, from its name: Video44.mp4, Graph44.jpeg, spreadtest44.jpeg, spreadtest41-48.jpeg. */
+function shotOf(f: DFile) {
+  const n = f.name.toLowerCase()
+  const kind = f.mimeType.startsWith('video/') || /video/.test(n) ? 'video'
+    : /spread/.test(n) ? 'spread'
+    : /graph/.test(n) ? 'graph'
+    : f.mimeType.startsWith('image/') ? 'picture'
+    : f.mimeType.startsWith('application/vnd.google-apps.') ? 'doc'
+    : 'file'
+  const range = /(\d+)\s*-\s*(\d+)/.exec(n)
+  const one = /(\d+)(?=\.\w+$)/.exec(n)
+  return { kind, shot: range ? `${range[1]}-${range[2]}` : one ? one[1] : null }
+}
+
 const TOOLS: Record<string, Tool> = {
   // ----- Read -----
   whoami: {
@@ -416,6 +505,85 @@ const TOOLS: Record<string, Tool> = {
     },
   },
 
+  drive_tests: {
+    description:
+      "Prototype test files in the team's Google Drive. With no folder: the folders shared with Steamhub. With a folder (Drive link, id or name, like \"22shooter_prototype\"): every version folder inside it, with its settings as written in the folder name, and each shot's video, graph and spread files by shot number, plus any docs. Videos come back as links only: you can't watch them. Read the graphs, spread pictures and docs with drive_files.",
+    input: { folder: str('Drive folder link, id or name. Leave out to list the shared folders.') },
+    run: async (_me, a) => {
+      if (!a.folder) {
+        const shared = await driveList(`mimeType='${FOLDER}' and sharedWithMe and trashed=false`)
+        return { folders: shared.map((f) => ({ id: f.id, name: f.name, link: f.webViewLink })) }
+      }
+      const root = await driveFolder(String(a.folder))
+      const meta = await (await drive(`files/${root}`, { fields: 'id, name, webViewLink' })).json()
+      const versions: Any[] = []
+      // Walk down to 4 levels: version folder, maybe a speed folder ("35rps"), then videos/graphs/spread.
+      const walk = async (id: string, path: string[], depth: number) => {
+        const items = await driveList(`'${id}' in parents and trashed=false`)
+        const files = items.filter((f) => f.mimeType !== FOLDER)
+        if (files.length) {
+          const shots: Record<string, Any> = {}
+          const other: Any[] = []
+          for (const f of files) {
+            const { kind, shot } = shotOf(f)
+            const line = { id: f.id, name: f.name, link: f.webViewLink }
+            if (shot && kind !== 'doc') ((shots[shot] ??= { shot })[kind] ??= []).push(line)
+            else other.push({ ...line, kind })
+          }
+          versions.push({ path: path.join(' / '), shots: Object.values(shots), other })
+        }
+        if (depth < 4) for (const d of items.filter((f) => f.mimeType === FOLDER)) await walk(d.id, [...path, d.name], depth + 1)
+      }
+      await walk(root, [], 0)
+      // Merge the videos/graphs/spread subfolders back into their version.
+      const merged: Record<string, Any> = {}
+      for (const v of versions) {
+        const key = v.path.replace(/ \/ (videos?|graphs?|spread\w*)$/i, '')
+        const m = (merged[key] ??= { version: key || meta.name, shots: {} as Record<string, Any>, other: [] })
+        for (const s of v.shots) {
+          const t = (m.shots[s.shot] ??= { shot: s.shot })
+          for (const [k, list] of Object.entries(s)) if (k !== 'shot') t[k] = [...(t[k] ?? []), ...(list as Any[])]
+        }
+        m.other.push(...v.other)
+      }
+      return {
+        folder: { id: meta.id, name: meta.name, link: meta.webViewLink },
+        versions: Object.values(merged).map((m: Any) => ({ ...m, shots: Object.values(m.shots).sort((x: Any, y: Any) => parseInt(x.shot) - parseInt(y.shot)) })),
+      }
+    },
+  },
+
+  drive_files: {
+    description:
+      'Open files from the Drive test folders by id (from drive_tests): graph and spread pictures come back as images, Google Docs and Sheets as text. Up to 8 at a time. Not videos.',
+    input: { ids: { type: 'array', items: { type: 'string' }, description: 'Drive file ids, up to 8.' } },
+    required: ['ids'],
+    run: async (_me, a) => {
+      const ids = (Array.isArray(a.ids) ? a.ids : []).slice(0, 8).map(String)
+      if (!ids.length) throw new Say('Give at least one file id.')
+      const content: Any[] = []
+      for (const id of ids) {
+        const f: DFile = await (await drive(`files/${id}`, { fields: 'id, name, mimeType, size' })).json()
+        if (f.mimeType.startsWith('image/')) {
+          if (Number(f.size ?? 0) > 3_500_000) { content.push({ type: 'text', text: `${f.name}: too big to send (over 3.5 MB).` }); continue }
+          const buf = new Uint8Array(await (await drive(`files/${id}`, { alt: 'media' })).arrayBuffer())
+          let s = ''
+          for (let i = 0; i < buf.length; i += 0x8000) s += String.fromCharCode(...buf.subarray(i, i + 0x8000))
+          content.push({ type: 'text', text: f.name }, { type: 'image', data: btoa(s), mimeType: f.mimeType })
+        } else if (f.mimeType === 'application/vnd.google-apps.document' || f.mimeType === 'application/vnd.google-apps.spreadsheet') {
+          const as = f.mimeType.endsWith('document') ? 'text/plain' : 'text/csv'
+          const text = await (await drive(`files/${id}/export`, { mimeType: as })).text()
+          content.push({ type: 'text', text: `${f.name}:\n«${clip(text, 40000)}»` })
+        } else if (f.mimeType.startsWith('text/')) {
+          content.push({ type: 'text', text: `${f.name}:\n«${clip(await (await drive(`files/${id}`, { alt: 'media' })).text(), 40000)}»` })
+        } else {
+          content.push({ type: 'text', text: `${f.name}: ${f.mimeType.startsWith('video/') ? "a video, which can't be read here" : `can't be read here (${f.mimeType})`}.` })
+        }
+      }
+      return { __content: content }
+    },
+  },
+
   day_summary: {
     description: 'What happened on a day: each group\'s daily update, parts finished, and SteamLab\'s recap if there is one. Default today.',
     input: { day: str('YYYY-MM-DD. Default today.') },
@@ -512,6 +680,35 @@ const TOOLS: Record<string, Tool> = {
       }
       if (p.machine === 'Bought' && p.status === 'done' && p.cots_key) shelf = (await db.rpc('shelf_return_for_part', { p_part: p.id })).data
       return { changed: true, from: p.status, part: partLine(data), shelf }
+    },
+  },
+
+  save_conclusions: {
+    description:
+      "Save conclusions from prototype tests onto the prototype in Steamhub, as a notes block everyone sees on its page. Write the full detail: what changed between versions, the numbers from the graphs and spread, which setting wins and why, and what to test next. Name the Drive versions and shot numbers you used.",
+    input: {
+      prototype: str('Prototype name or id in Steamhub.'),
+      title: str('Short title, like "v1.4 to v1.7: compression and wheel colour".'),
+      text: str('The conclusions, in English, in full.'),
+    },
+    required: ['prototype', 'title', 'text'],
+    change: true,
+    run: async (me, a) => {
+      const text = String(a.text).trim()
+      if (!text) throw new Say('Empty conclusions.')
+      let q = me.db.from('prototypes').select('id, name')
+      q = isUuid(a.prototype) ? q.eq('id', a.prototype) : q.ilike('name', `%${a.prototype}%`)
+      const { data } = await q.limit(1)
+      const p = data?.[0]
+      if (!p) throw new Say(`No prototype "${a.prototype}" in Steamhub. Make it there first, or give another name.`)
+      const { data: last } = await me.db.from('prototype_blocks').select('position').eq('prototype_id', p.id).order('position', { ascending: false }).limit(1)
+      const { error } = await me.db.from('prototype_blocks').insert({
+        prototype_id: p.id, kind: 'notes', title: `Claude: ${String(a.title).trim() || 'conclusions'}`,
+        data: { text: `${text}\n\n(written through Claude by ${me.name}, ${today()})` },
+        position: (last?.[0]?.position ?? 0) + 1, updated_by: me.id,
+      })
+      if (error) throw new Say(error.message)
+      return { saved: true, prototype: said(p.name), link: `${SITE}/prototypes/${p.id}` }
     },
   },
 
@@ -756,6 +953,7 @@ async function callTool(me: Me, name: string, args: Any) {
   }
   await me.db.from('mcp_calls').insert({ user_id: me.id, tool: name, args: args ?? null, ok, error: err, client_id: me.clientId })
   if (!ok) return { content: [{ type: 'text', text: err }], isError: true }
+  if (out && typeof out === 'object' && '__content' in out) return { content: (out as Any).__content }
   return { content: [{ type: 'text', text: JSON.stringify(out) }] }
 }
 

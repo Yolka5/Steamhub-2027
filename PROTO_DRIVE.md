@@ -7,7 +7,12 @@ Yoni asked for this on 2026-12-04: the team films prototype tests, keeps the vid
 ## Status
 
 - **Phase:** partly answered 2026-12-16. Nothing built.
-- **Next step:** the team grabs the Google service account key and shares the prototypes folder with it (steps in TODO.md). Then build the Drive reader and the MCP tools.
+- **Built 2026-12-16 (committed, edge function not deployed yet):** three connector tools in `supabase/functions/mcp/index.ts`:
+  - `drive_tests`: with no folder, the folders shared with the service account; with a folder (link, id or name), each version folder (its path holds the settings) and each shot's video, graph and spread files by shot number, plus docs. It merges the videos/graphs/spread subfolders into their version and walks 4 levels deep (for speed folders like "35rps").
+  - `drive_files`: up to 8 files by id. Pictures come back as images (up to 3.5 MB each), Google Docs and Sheets as text, videos as "can't be read".
+  - `save_conclusions`: puts Claude's conclusions on the Steamhub prototype as a notes block titled "Claude: …". No database change was needed.
+  - Read-only Drive access (`drive.readonly`), as the service account.
+- **Next step:** the team grabs the service account key and shares the folder (TODO.md), Yoni sets the secret, then deploy `mcp` and test on `22shooter_prototype`.
 
 ## What Yoni asked for (2026-12-04, his words, shortened)
 
@@ -41,7 +46,7 @@ Yoni asked for this on 2026-12-04: the team films prototype tests, keeps the vid
 
 - 2026-12-16: **Drive stays the home.** The team keeps putting files in Drive; Steamhub only reads it. Yoni: "yes, idk how else".
 - 2026-12-16: **The analysis happens in Claude, through the connector.** Yoni: "we do a bunch of tests, and we give Claude all of them and say, okay, look, here's what we changed in each video... give us all of the graphs... all of the conclusions" and "the MCP must be able to do like everything in Steam Hub".
-  - Proposal: MCP tool `drive_tests` lists a prototype's Drive folder (versions, settings read from folder names, shot numbers) and returns the graph and spread pictures for the shots asked; `save_conclusions` writes Claude's conclusions onto the prototype in Steamhub (and, later, as a Doc in the folder). Videos stay links: Claude can't watch them.
+  - Built 2026-12-16 (see Status). Was the proposal: MCP tool `drive_tests` lists a prototype's Drive folder (versions, settings read from folder names, shot numbers) and returns the graph and spread pictures for the shots asked; `save_conclusions` writes Claude's conclusions onto the prototype in Steamhub (and, later, as a Doc in the folder). Videos stay links: Claude can't watch them.
 
 ## Answers log
 

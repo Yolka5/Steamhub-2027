@@ -3,6 +3,7 @@ import { notify, type Who } from './mfg'
 import { supabase } from './supabase'
 import { useRobots } from './useMfg'
 import { useReloadOnReturn } from './useReturn'
+import { isWs, putWorkshop, removeStored, signWorkshop, workshopReady, WORKSHOP_MAX_PUT } from './workshop'
 
 // Prototypes: see PROTOTYPES.md. A prototype hangs off a subsystem by season + number, so one
 // intake prototype shows on the 2027 V1 and V2 intake alike. A test is its videos (one or more)
@@ -115,6 +116,8 @@ export interface Test {
   video_link: string | null
   duration_s: number | null
   video_size: number | null
+  /** The first clip's untouched phone file, on the workshop PC ("ws:" path). Null when only the shrunk copy exists. */
+  video_original?: string | null
   /** Every clip after the first. The first lives in the video_* columns above. Use clipsOf. */
   more_videos?: Clip[] | null
   by_id: string | null
@@ -129,12 +132,17 @@ export interface Clip {
   link: string | null
   duration_s: number | null
   size: number | null
+  /**
+   * The untouched phone file, kept on the workshop PC when it answered at upload (SERVER.md step 2).
+   * `path` is the shrunk 720p copy every phone plays; this is for watching or downloading in full.
+   */
+  original?: string | null
 }
 
 /** All of a test's videos, in order. The first is the one covers, Compare and the summary show. */
 export function clipsOf(t: Test): Clip[] {
   const out: Clip[] = []
-  if (t.video_path) out.push({ path: t.video_path, poster: t.poster_path, link: null, duration_s: t.duration_s, size: t.video_size })
+  if (t.video_path) out.push({ path: t.video_path, poster: t.poster_path, link: null, duration_s: t.duration_s, size: t.video_size, original: t.video_original ?? null })
   // Older tests could have a file and a link at once: both count.
   if (t.video_link) out.push({ path: null, poster: null, link: t.video_link, duration_s: null, size: null })
   return [...out, ...(t.more_videos ?? [])]
@@ -145,9 +153,12 @@ export function clipsOf(t: Test): Clip[] {
  * more_videos is left out when there's nothing to put in it and `row` (the test as read) doesn't
  * have it, so one-video tests still save on a database without that column yet.
  */
-export function clipColumns(clips: Clip[], row?: Test): Partial<Pick<Test, 'video_path' | 'poster_path' | 'video_link' | 'duration_s' | 'video_size' | 'more_videos'>> {
+export function clipColumns(clips: Clip[], row?: Test): Partial<Pick<Test, 'video_path' | 'poster_path' | 'video_link' | 'duration_s' | 'video_size' | 'more_videos' | 'video_original'>> {
   const [a, ...rest] = clips
+  const original = a?.path ? (a.original ?? null) : null
   return {
+    // Like more_videos: only sent when there's one, or the row read already has the column.
+    ...(original || (row && row.video_original !== undefined) ? { video_original: original } : {}),
     video_path: a?.path ?? null,
     poster_path: a?.path ? a.poster : null,
     video_link: a?.path ? null : (a?.link ?? null),
@@ -159,7 +170,7 @@ export function clipColumns(clips: Clip[], row?: Test): Partial<Pick<Test, 'vide
 
 export const linkClip = (link: string): Clip => ({ path: null, poster: null, link, duration_s: null, size: null })
 const sameClip = (a: Clip, b: Clip) => (a.path ? a.path === b.path : !b.path && a.link === b.link)
-const clipFiles = (clips: Clip[]) => clips.flatMap((c) => [c.path, c.poster]).filter((x): x is string => !!x)
+const clipFiles = (clips: Clip[]) => clips.flatMap((c) => [c.path, c.poster, c.original]).filter((x): x is string => !!x)
 
 export interface Block {
   id: string
@@ -269,8 +280,13 @@ function askSigned(paths: string[]) {
     const want = [...asked]
     asked.clear()
     flushing = 0
-    const { data } = await supabase.storage.from('prototypes').createSignedUrls(want, HOUR)
+    const here = want.filter((p) => !isWs(p))
+    const [{ data }, ws] = await Promise.all([
+      here.length ? supabase.storage.from('prototypes').createSignedUrls(here, HOUR) : Promise.resolve({ data: [] }),
+      signWorkshop(want),
+    ])
     for (const d of data ?? []) if (d.signedUrl && d.path) signed.set(d.path, { url: d.signedUrl, until: Date.now() + HOUR * 1000 })
+    for (const [p, url] of Object.entries(ws)) signed.set(p, { url, until: Date.now() + HOUR * 1000 })
     signers.forEach((s) => s())
   }, 0)
 }
@@ -294,6 +310,11 @@ export function useSigned(paths: (string | null | undefined)[]) {
 export async function signedUrl(path: string) {
   const hit = signed.get(path)
   if (hit && hit.until > Date.now() + 60_000) return hit.url
+  if (isWs(path)) {
+    const url = (await signWorkshop([path]))[path] ?? null
+    if (url) signed.set(path, { url, until: Date.now() + HOUR * 1000 })
+    return url
+  }
   const { data } = await supabase.storage.from('prototypes').createSignedUrl(path, HOUR)
   if (data?.signedUrl) signed.set(path, { url: data.signedUrl, until: Date.now() + HOUR * 1000 })
   return data?.signedUrl ?? null
@@ -755,7 +776,7 @@ export async function deletePrototype(p: Prototype, tests: Test[], blocks: Block
   ].filter((x): x is string => !!x)
   const { error } = await supabase.from('prototypes').delete().eq('id', p.id)
   if (error) return { error: error.message }
-  if (files.length) await supabase.storage.from('prototypes').remove(files)
+  if (files.length) await removeStored('prototypes', files)
   return {}
 }
 
@@ -812,7 +833,7 @@ export async function saveTest(
     if (error) return { error: error.message }
     const gone = clipFiles(clips.remove)
     if (gone.length) {
-      await supabase.storage.from('prototypes').remove(gone)
+      await removeStored('prototypes', gone)
       await fixCover(existing.prototype_id, gone)
     }
     return { data: data as Test }
@@ -840,7 +861,7 @@ export async function deleteTest(t: Test) {
   if (error) return { error: error.message }
   const files = clipFiles(clipsOf(t))
   if (files.length) {
-    await supabase.storage.from('prototypes').remove(files)
+    await removeStored('prototypes', files)
     await fixCover(t.prototype_id, files)
   }
   return {}
@@ -877,7 +898,7 @@ export async function deleteBlock(b: Block) {
   if (error) return { error: error.message }
   if (b.kind === 'photos') {
     const paths = ((b.data.photos as { path: string }[]) ?? []).map((x) => x.path)
-    if (paths.length) await supabase.storage.from('prototypes').remove(paths)
+    if (paths.length) await removeStored('prototypes', paths)
   }
   return {}
 }
@@ -968,14 +989,37 @@ async function runJob(key: string, test: Test, file: File) {
     setJob(key, { stage: 'uploading', progress: 1, note: prepared.trimmed ? `${file.name}: only the first ${MAX_SECONDS} s were kept.` : undefined })
     const base = `tests/${test.prototype_id}/${test.id}-${Date.now()}`
     const ext = prepared.compressed || prepared.video.type === 'video/mp4' ? 'mp4' : (file.name.split('.').pop() ?? 'mp4')
-    const up = await supabase.storage.from('prototypes').upload(`${base}.${ext}`, prepared.video, { contentType: prepared.video.type || 'video/mp4' })
-    if (up.error) throw new Error(up.error.message)
+    // On the workshop PC when it answers (Supabase's free storage is only 1 GB); otherwise Supabase as before.
+    let path: string | null = null
     let poster: string | null = null
-    if (prepared.poster) {
-      const r = await supabase.storage.from('prototypes').upload(`${base}.jpg`, prepared.poster, { contentType: 'image/jpeg' })
-      if (!r.error) poster = `${base}.jpg`
+    let original: string | null = null
+    if (await workshopReady()) {
+      try {
+        path = await putWorkshop(`prototypes/${base}.${ext}`, prepared.video)
+        if (prepared.poster) poster = await putWorkshop(`prototypes/${base}.jpg`, prepared.poster).catch(() => null)
+        // The phone's own file too, full quality, when it was shrunk and fits the tunnel's 100 MB.
+        if (prepared.compressed && file.size <= WORKSHOP_MAX_PUT) {
+          const origExt = (file.name.split('.').pop() ?? 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '') || 'mp4'
+          original = await putWorkshop(`prototypes/${base}-original.${origExt}`, file).catch((e) => {
+            console.warn('Full-quality original not kept:', e)
+            return null
+          })
+        }
+      } catch (e) {
+        console.warn('Workshop PC upload failed, using Supabase:', e)
+        path = null
+      }
     }
-    const clip: Clip = { path: `${base}.${ext}`, poster, link: null, duration_s: Math.round(prepared.duration * 10) / 10, size: prepared.video.size }
+    if (!path) {
+      const up = await supabase.storage.from('prototypes').upload(`${base}.${ext}`, prepared.video, { contentType: prepared.video.type || 'video/mp4' })
+      if (up.error) throw new Error(up.error.message)
+      path = `${base}.${ext}`
+      if (prepared.poster) {
+        const r = await supabase.storage.from('prototypes').upload(`${base}.jpg`, prepared.poster, { contentType: 'image/jpeg' })
+        if (!r.error) poster = `${base}.jpg`
+      }
+    }
+    const clip: Clip = { path, poster, link: null, duration_s: Math.round(prepared.duration * 10) / 10, size: prepared.video.size, original }
     // Appended to the row as it is now, so clips uploaded one after another all stay.
     const { data: fresh, error: e } = await supabase.from('prototype_tests').select('*').eq('id', test.id).single()
     if (e) throw new Error(e.code === 'PGRST116' ? 'The test was deleted.' : e.message)

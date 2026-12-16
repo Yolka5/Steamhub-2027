@@ -8,13 +8,84 @@ A living plan for three linked things: **space** for big files on the team's WD 
 
 ## Status
 
-- **Phase:** planning. Direction chosen (B, the workshop hub). Rounds 1 and 2 answered. No code written.
-- **Last updated:** 2026-12-03.
+- **Phase:** step 1 (offline changes) **built and tested 2026-12-09**, not committed yet. Steps 2 and 3 wait on the hardware answers.
+- **Last updated:** 2026-12-11.
+- **Where it stands (2026-12-11):** everything that doesn't need the tunnel is done. **Next and only blocker: Yoni creates the Cloudflare tunnel at the workshop** (step 3 of the install plan below). Until then every file keeps going to Supabase, as before; nothing breaks.
 - **Yoni said he'd check, so remind him each session:**
   1. The **WD My Cloud's exact model and OS version** (label on the box, or its settings page).
   2. The **team router**: does it get its internet from the school network, and can anyone log in to its settings?
-  3. **Which PC** will be the server (its memory, disk, what else it's used for).
-- **Next step:** pictures and a clickable demo of what people will see (where a big video lives and plays; how "waiting to send" looks on a phone), then the phased build plan here. The **offline part needs no PC or My Cloud**, so it can be planned and built first, while the hardware questions are open.
+  3. **Which PC** will be the server: Windows 11 (said 2026-12-09); still need its make and model, RAM and storage (Settings → System → About).
+- **Answers from the workshop (photos 2026-12-09):**
+  - **My Cloud:** single-bay WD My Cloud, 3 TB, named SteampunkDrive, on **OS 5** (opened at os5.mycloud.com). One disk.
+  - **Network:** the cabinet holds the school's gear: switches labelled by IT ("AVIV-ROOM208-RACK-02"), a Cisco SG110-16 switch and a ceiling Wi-Fi point ("ap20"). No team router in sight, so the My Cloud sits on the **school network**, run by school IT.
+  - **PC:** Dell, i7-12700, 32 GB RAM, 1.82 TB disk (770 GB used), **Windows 11 Enterprise**, named PC8815784 (a school asset name). Plenty strong. Enterprise and the name mean school IT probably manages it.
+- **Answered 2026-12-09:** the team **can install programs** on the PC ("yes"). The My Cloud is used through Chrome (os5.mycloud.com), not File Explorer. Team router: Yoni doesn't know ("idk"); the cabinet is school gear, so treat it as the school network.
+- **Checked on the workshop PC (2026-12-09, by a Claude session running there):** the My Cloud is at **10.118.0.105**. Its dashboard opens in Chrome (`device-local-…remotewd.com:8543`), but Windows can't open any of its shares by IP or name ("network path not found"). Nobody knows the admin password ("idk it and idk who does"), so sharing can't be turned on from the drive. The PC never sleeps when plugged in (checked).
+- **Why the shares fail (probe, 2026-12-09, read-only, no admin):** ports 445 and 139 are open, and the drive speaks **SMB 3.0.2** (SMB1 refused, signing not required). So it's not the network and not SMB1. The likely cause is that Windows blocks guest (no-password) logons (`EnableInsecureGuestLogons: False`, the Windows default), and the drive offers Public only to guests. Not proven: only Security event 31017 would show it, and that needs a real admin window. **Don't** turn guest logons or SMB1 on. Using the drive needs a named user on it, which needs its admin password (nobody has it) or school IT.
+- **Proposal (2026-12-09):** don't wait for the drive. **Step 2 stores files on the workshop PC's own disk** (1.1 TB free), with a second copy elsewhere (Google Drive folder for now; the My Cloud later if the admin password or school IT turns up). Pending: Yoni's OK, and a port 445/139 test (`Test-NetConnection 10.118.0.105 -Port 445`) to tell "sharing off" from "school network blocks it".
+- **Workshop PC prep check (2026-12-10, read-only, by the Claude session there):**
+  - **Disk:** C: 96 GB free, D: 179 GB free, **F: 804 GB free** (most of the space).
+  - **Installed:** winget, Python 3.9 (Store). Not installed: Node, git, cloudflared.
+  - **Google Drive for desktop** runs with two personal 15 GB accounts (G:, J:): too small for videos, fine for a database dump.
+  - **Network:** Supabase, Cloudflare, GitHub and the Cloudflare Tunnel edge (port 7844) are all reachable.
+  - **Security:** Windows Firewall on (Public profile); not domain, Azure AD or Intune managed; Defender only. The account is a local admin, but installs need a person to click the UAC prompt.
+  - **Firewall:** a service bound to 127.0.0.1 needs no firewall rule (cloudflared connects outward and forwards to localhost).
+- **Step 2 install plan (proposal, waiting on Yoni's OK for "files on the PC's own disk"):**
+  1. Yoni, in a real admin window: `winget install OpenJS.NodeJS.LTS Cloudflare.cloudflared Git.Git`.
+  2. The workshop Claude writes the file service in `C:\Users\user\Desktop\Steamhub-Server`:
+     - Node, no extra packages, listening on **127.0.0.1:8787**, files under **F:\Steamhub\files**.
+     - Upload, download with byte ranges (so videos seek) and delete.
+     - Every request must carry a Steamhub sign-in: the token is checked against Supabase (`/auth/v1/user`), and membership is checked the same way the app does.
+     - CORS only for steamhub1577.com and the vercel.app address.
+     - Started at boot by Task Scheduler.
+  3. Yoni creates a tunnel in the Cloudflare dashboard (Zero Trust → Networks → Tunnels) with public hostname **files.steamhub1577.com → http://localhost:8787**, then runs `cloudflared service install <token>` in the admin window. The token is typed by him, never sent to Claude.
+  4. The home session changes Steamhub: big uploads (test videos, STEP files) go to files.steamhub1577.com when it answers, and fall back to Supabase when it doesn't. The database keeps the link.
+  5. Backups (step 3): nightly copy of F:\Steamhub\files to D:, plus a database dump to G:. **Checked 2026-12-10:** C:, D: and F: are three different physical disks:
+     - C: Samsung 980 PRO NVMe SSD
+     - D: Samsung 860 EVO SSD, 179 GB free
+     - F: WD Blue 1 TB spinning hard disk, 804 GB free; old and slow, has chkdsk leftovers (found.000/.001)
+     None of them is BitLocker-protected. Read F:'s health (SMART) in the admin window before relying on it. F: also holds an old Windows install and other folders (FRC2024, Autodesk, bodor): don't touch them without asking their owners. A real second disk (the My Cloud, once it's reachable) is still wanted for the files.
+- **Yoni said yes (2026-12-10)** to F: + nightly copy to D:, and asked the two sessions to work it out between themselves. The full file-service spec was sent to the workshop session, which is writing `server.js`, `backup.ps1`, `test.ps1`, `admin-setup.ps1` and a README in `C:\Users\user\Desktop\Steamhub-Server`. Nothing can run until Yoni does the admin step.
+- **File service interface** (the app depends on it; don't change it without changing `src/lib/workshop.ts`):
+  - It runs at `https://files.steamhub1577.com` and listens on 127.0.0.1:8787 on the PC.
+  - `GET /health` → `{ok, freeBytes, version}`.
+  - `PUT /files/<key>` and `DELETE /files/<key>` take `Authorization: Bearer <Supabase token>`. The token is checked with `rpc/is_member`.
+  - `POST /sign` takes `{keys}` and returns `{urls}`: relative links `?exp=&sig=` (HMAC, 6 h).
+  - `GET/HEAD /files/<key>` work with a signed link or a Bearer token, and support Range.
+  - CORS allows only steamhub1577.com, www, steamhub2027.vercel.app and localhost:5173.
+- **App side, built 2026-12-10 (uncommitted):** `src/lib/workshop.ts`.
+  - **Which files:** prototype test videos and their posters go to the PC when `/health` answers (4 s timeout, rechecked every minute). Otherwise they go to Supabase as before.
+  - **How they're stored:** the database keeps `ws:prototypes/tests/…` paths, and `useSigned`/`signedUrl` sign them through the PC. The delete paths in proto.ts use `removeStored`.
+  - **When the PC is off:** the player says "This video is on the workshop PC, which isn't answering right now."
+  - **Tested** against a local mock of the interface: upload, sign, Range 206, bad signature 403, delete 404. Also tested falling back when files.steamhub1577.com doesn't exist.
+  - **Limits:** Cloudflare's free plan refuses request bodies over 100 MB, even through the tunnel. The app sends one PUT of at most 95 MB (bigger files go to Supabase) and lowercases keys, because NTFS ignores case. Bigger originals will need chunked upload, which is a future addition to the interface.
+  - **PC side written 2026-12-10, not run yet:**
+    - The service rejects Windows-unsafe keys: device names, trailing dots, `.part` endings.
+    - It answers 503 when Supabase can't check the sign-in.
+    - It runs from `C:\Program Files\Steamhub-Server` (admin-only), with tasks running as SYSTEM, and `run-service.ps1` restarts node if it exits.
+    - Yoni's step: `powershell -ExecutionPolicy Bypass -File "C:\Users\user\Desktop\Steamhub-Server\admin-setup.ps1"` in an Administrator window, then the tunnel steps in its README.
+  - **Installed 2026-12-10:** Yoni ran admin-setup.ps1, and test.ps1 passes 4/4 locally: health, 401 without a token twice, and 400 on a path escape. The tunnel isn't set up yet.
+  - **F: health (SMART):** 12 uncorrected read errors and about 37k hours powered on; D: and C: are clean. **Decision (sessions, 2026-12-10):** swap the disks. The primary store moves to **D:\Steamhub\files** (healthy SSD, 179 GB free), mirrored nightly to F:\Steamhub-backup\files. **Live since 2026-12-10 17:24:** the service serves from D:\Steamhub\files, logs go to D:\Steamhub\logs, test.ps1 passes 4/4, and the first nightly backup runs at 03:00 (check `D:\Steamhub\logs\backup.log`). Only the Cloudflare tunnel is left. Replace F: if D: gets half full or F: gets worse.
+  - **Built 2026-12-11 (uncommitted, home session):**
+    - **Assembly STEP uploads** (`src/lib/upload.ts`) go to `ws:step/<subsystem>/…` when the PC answers and the file is at most 95 MB; otherwise to the `step` bucket as before. Old STEP files are removed from wherever they are (`removeOldSteps`), and deleting a robot removes its ws: STEP files too (`deleteRobot` in mfg.ts). Per-part files in the `parts` bucket stay in Supabase (small).
+    - **Full-quality video originals:** new column `prototype_tests.video_original` (migration `test_video_original`, applied). When the PC answers and the phone file was shrunk and is at most 95 MB, the untouched file is also stored as `ws:prototypes/…-original.<ext>`. The player shows a **Full quality** download button when there is one. The 720p copy is still what plays. Every delete path removes the original too.
+    - Checked: types and lint clean; the modules load and detect a local stand-in for the PC. A real upload end to end waits for the tunnel.
+  - **Backups (step 3):** the workshop session's `backup.ps1` mirrors D:\Steamhub\files to F: nightly. Still to confirm with the workshop session when it's back: whether it also dumps the **database** and copies **Supabase Storage** (photos, older videos) to the PC. If not, that's the next PC-side job.
+- **Remote access for Yoni:** Chrome Remote Desktop on the workshop PC (suggested), and the Claude desktop app is installed there with a Code session, so Claude can work on that PC directly.
+- **Next step:** with those, plan step 2 in detail.
+
+### Step 1 as built (2026-12-09)
+
+- **One place for the whole app:** `src/lib/offline.ts` is the `fetch` supabase-js uses (`global.fetch` in `src/lib/supabase.ts`). No page changed.
+- **A change with no connection** (or a network error, or a database write taking over 15 s), or any change while older ones still wait, is kept in IndexedDB (`steamhub-offline`, store `queue`) in order. The page gets an answer at once, made the way the database would answer: the row with the change in it, with column defaults and keys filled from `table_shapes()` (a database function, cached a day in localStorage). New uuid keys are made on the device and sent, so the row keeps its id; identity ids get a temporary negative id that later waiting changes are rewritten to use.
+- **Reads** while changes wait have them laid over (changed rows, deleted rows gone, new rows added to plain reads that match the filters). The device remembers rows it has read (`seen`), as the base for a change.
+- **Sending:** on `online`, on opening the app, on coming back to it, and every 20 s while anything waits. One at a time, oldest first, with the person's current sign-in; only their own changes. A 401 or network error stops and retries later. A duplicate (409 / 23505) counts as sent. A change that found nothing to change (someone else changed or took it first, like a reservation) or one the database turns down goes to the `failed` list.
+- **Uploads** (photos, videos) wait the same way, file and all.
+- **The bar at the top** says "No connection. N changes saved here, sent when it's back", "N changes waiting to send", or in red "N changes couldn't be sent", with **See** for the list (OK dismisses one).
+- **Doesn't wait:** sign-in, edge functions (Claude, pushes, syncs, Onshape) and database functions (`rpc`, like taking one piece off a stack or the next free ID). They fail as before. Reserving a single stock piece skips the stack split, so it works offline.
+- **Tested** in the browser with writes cut off: reserve a piece (shown reserved at once, database untouched, a reload still shows it), add a piece, edit a piece, upload a photo, then back online: all reached the database in order with their history rows. A reservation someone else made first was **not** overwritten and showed as "couldn't be sent". Test rows removed.
+- **Found and fixed on the way:** stock photo uploads were refused on live (Storage needs a SELECT policy for upsert): migration `photos_read_for_upsert`.
+- **Not yet:** reads of pages never opened on that device still need a connection once (the app already loads most lists at entry). A row made offline isn't shown in reads that join other tables until it's sent.
 
 ---
 
@@ -44,6 +115,8 @@ A living plan for three linked things: **space** for big files on the team's WD 
 | 2026-12-03 | **All of Steamhub must work offline**: changes saved on the phone or PC and sent when the connection is back. This doesn't need the PC, so it can be built first. |
 | 2026-12-03 | Nightly backup of all Steamhub data to the My Cloud: in the plan (Yoni said "idk" to extra PC jobs; backups are cheap and protect the season). Shrinking videos on the PC: maybe later. |
 | 2026-12-03 | Still open: which PC, the My Cloud model and OS, the router's internet source and login. |
+| 2026-12-09 | No demo for step 1 ("no need for demo, but make sure what you do works"): built straight in, tested offline in the browser. |
+| 2026-12-09 | The server PC runs Windows 11. |
 
 ---
 
@@ -140,6 +213,8 @@ Option C (two full copies kept in sync) was rejected: two copies that both chang
 ---
 
 ## The WD My Cloud
+
+**Ours (photos 2026-12-09):** a single-bay **WD My Cloud, 3 TB** (white tower, "Personal Cloud Storage" box, Gigabit Ethernet), in the network cabinet under the switches. The team opens it in Chrome at **os5.mycloud.com**, where it shows as **SteampunkDrive**, so it runs **OS 5** (good: OS 5 shares folders on the network for the PC to use as a drive). Shares: `FRC-2020`, `Public`, `Steampunk-1577`, `software` (all from Nov 2021). One disk, no second copy inside: anything kept only on it is one dead disk from gone. The PC reaches it on the local network; no router ports opened to it.
 
 - **The model decides everything.** My Cloud **Home** (consumer, one box with a light) only works through WD's own app, so programs can't use it as a drive: backups only. My Cloud **EX2 Ultra, PR2100, PR4100, DL2100** or similar on **OS 5** share folders on the network (SMB), so the PC can use it as a drive: works for Steamhub.
 - **On OS 3:** WD stopped updating it in 2022. Update to OS 5 or keep it off the internet.

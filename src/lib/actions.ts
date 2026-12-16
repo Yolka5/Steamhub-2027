@@ -1,3 +1,4 @@
+import { seenRow } from './offline'
 import { supabase } from './supabase'
 import { KERF, type Piece } from './stock'
 
@@ -17,6 +18,9 @@ async function log(pieceId: string, action: string, who: Who, details?: object) 
  * Returns the ID to use: the same one when the piece isn't a stack.
  */
 export async function takeOne(id: string, who: Who): Promise<{ id?: string; error?: string }> {
+  // A single piece needs no split, so no trip to the server: that also lets it be reserved offline.
+  const known = seenRow('pieces', id)
+  if (known && Number(known.qty ?? 1) <= 1) return { id }
   const { data, error } = await supabase.rpc('split_piece', { src: id })
   if (error) return { error: error.message }
   const newId = (data as string) ?? id

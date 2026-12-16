@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { readTyped, tidy } from '../lib/units'
+import { isWs, onWorkshopChange, workshopDown } from '../lib/workshop'
 import { Icon } from './Icon'
 import { Select } from './Select'
 import {
@@ -89,8 +90,9 @@ export function TestVideo({ test, params, clip }: { test: Test; params: ParamDef
   const c = clip ?? clipsOf(test)[0]
   const path = c?.path ?? null
   const link = c?.path ? null : (c?.link ?? null)
-  const get = useSigned([path, c?.poster])
+  const get = useSigned([path, c?.poster, c?.original])
   const [full, setFull] = useState(false)
+  const pcDown = useSyncExternalStore(onWorkshopChange, workshopDown)
   const lines = keyLines(params, test.values)
   const yt = link ? youtubeId(link) : null
   useEffect(() => {
@@ -119,10 +121,17 @@ export function TestVideo({ test, params, clip }: { test: Test; params: ParamDef
       <div ref={frame} className="pt-video" data-full={full || undefined}>
         {get(path) ? (
           <video key={path} src={get(path)!} poster={get(c?.poster) ?? undefined} controls playsInline preload="none" controlsList="nofullscreen" />
+        ) : isWs(path) && pcDown ? (
+          <div className="pt-video__wait pt-video__off">This video is on the workshop PC, which isn't answering right now.</div>
         ) : (
           <div className="pt-video__wait" />
         )}
         {overlay}
+        {c?.original && get(c.original) && (
+          <a className="pt-video__orig" href={get(c.original)!} target="_blank" rel="noreferrer" download>
+            Full quality
+          </a>
+        )}
         <button type="button" className="pt-video__fs" aria-label={full ? 'Exit fullscreen' : 'Fullscreen with parameters'} onClick={fs}>
           <Icon name={full ? 'close' : 'expand'} size={18} />
         </button>

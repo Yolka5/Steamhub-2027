@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import { offlineFetch } from './offline'
 
 // The publishable key is meant to ship to the browser. Row level security guards the data.
 const url = import.meta.env.VITE_SUPABASE_URL as string
@@ -83,8 +84,19 @@ function windowLock<R>(name: string, acquireTimeout: number, fn: () => Promise<R
   return run
 }
 
+/** The sign-in to send waiting changes with: fresh, refreshed by supabase-js when it has expired. */
+async function currentSignIn(): Promise<{ token: string; user: string } | null> {
+  const { data } = await supabase.auth.getSession()
+  const s = data.session
+  return s ? { token: s.access_token, user: s.user.id } : null
+}
+
 export const supabase = createClient(url, key, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage, lock: windowLock },
+  // Changes made with no connection wait on the device and go out later (offline.ts, SERVER.md step 1).
+  global: {
+    fetch: offlineFetch(key, currentSignIn),
+  },
 })
 
 /** Supabase answers at most 1000 rows per request. */

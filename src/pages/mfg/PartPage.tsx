@@ -135,6 +135,7 @@ const WORDS: Record<string, string> = {
   unassigned: 'Unassigned',
   gave_back: 'Given back',
   moved_top: 'Moved to the top of the list',
+  note: 'Note',
 }
 
 const REQUEST_WORD: Record<PartRequest['kind'], string> = { ask: 'Asked first', done_note: 'Made differently', reject: 'Rejected' }
@@ -683,6 +684,8 @@ export default function PartPage() {
                 <span>
                   {WORDS[e.action] ?? e.action}
                   {typeof e.details?.to === 'string' ? ` to ${e.details.to}` : ''}
+                  {typeof e.details?.text === 'string' ? `: ${e.details.text}` : ''}
+                  {e.details?.via === 'claude' ? ' (through Claude)' : ''}
                 </span>
                 <span className="soft">{typeof e.details?.for === 'string' ? `${e.details.for}, on ${e.by_name}` : e.by_name}</span>
                 <span className="soft num row__end">{ago(e.at)}</span>

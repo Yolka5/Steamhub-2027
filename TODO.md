@@ -4,6 +4,9 @@ Everything left for Yoni, with the steps. Written 2026-12-04. Tick items off her
 
 ## Now
 
+- [ ] **Turn on Claude's connector (2026-12-11).** ~~Supabase OAuth Server~~ done 2026-12-16. Left: push, then in Claude: Settings → Connectors → Add custom connector → `https://pzsxenrkaiolqulgxlcr.supabase.co/functions/v1/mcp`. Details in CLAUDE_IN_STEAMHUB.md.
+- [ ] **At the workshop: create the Cloudflare tunnel** `files.steamhub1577.com → http://localhost:8787` (Zero Trust → Networks → Tunnels), then `cloudflared service install <token>` in an admin window. After that, test videos, full-quality originals and STEP files go to the PC. Details in SERVER.md.
+
 - [ ] **Find the PC from 4 Dec and refresh it.** A Windows computer in Chrome, signed in as profile `652e1c18-def3-4e0f-bed1-29a265a5e657` (Supabase → Table Editor → `profiles`, search the id, to see whose it is). It reloaded everything about 25,000 times between 08:35 and 10:10 Israel time, which made the site slow. The fix is live (`sw/sw.js`, `src/lib/pwa.ts`), but each open window only gets it after **Refresh** on the "New version" bar, or closing and reopening Steamhub. Do that on the workshop and CNC PCs first.
 - [ ] **Tell the leads about Changes.** Paste into the leads' chat:
 

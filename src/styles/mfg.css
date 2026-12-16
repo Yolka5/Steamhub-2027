@@ -746,6 +746,19 @@
   margin: 0 0 0.5rem;
 }
 
+/* Connecting Claude to Steamhub (OAuthConsent): what the app will be able to do. */
+.gate__title--small {
+  font-size: 2rem;
+}
+
+.consent__list {
+  margin: 0 0 0.5rem;
+  padding-left: 1.1rem;
+  text-align: left;
+  display: grid;
+  gap: 0.35rem;
+}
+
 /* ===== Tools: Handbook card only on phones ===== */
 @media (min-width: 900px) {
   .tools-group--phone {

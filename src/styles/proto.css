@@ -379,6 +379,14 @@
 .pt-video__wait {
   aspect-ratio: 16 / 9;
 }
+.pt-video__off {
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  text-align: center;
+  color: rgb(255 255 255 / 0.75);
+  font-size: 14px;
+}
 
 /* Key parameters sit on the top edge, clear of the player's own controls at the bottom. */
 .pt-overlay {
@@ -399,6 +407,22 @@
   color: #efefef;
   background: rgba(12, 12, 12, 0.66);
   border-radius: var(--radius-pill);
+}
+
+/* The untouched phone file, kept on the workshop PC: opens or downloads in full quality. */
+.pt-video__orig {
+  position: absolute;
+  top: 0.4rem;
+  right: 3.3rem;
+  display: grid;
+  place-items: center;
+  height: 2.5rem;
+  padding: 0 0.6rem;
+  font-size: 0.8rem;
+  color: #efefef;
+  background: rgba(12, 12, 12, 0.6);
+  border-radius: var(--radius-control);
+  text-decoration: none;
 }
 
 .pt-video__fs {

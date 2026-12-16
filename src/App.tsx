@@ -60,6 +60,7 @@ import CalImport from './pages/cal/Import'
 import CalSections from './pages/cal/Sections'
 import ImportMeeting from './pages/cal/ImportMeeting'
 import SteamLab from './pages/SteamLab'
+import OAuthConsent from './pages/OAuthConsent'
 import { useSteamlabAccess } from './lib/steamlab'
 import { refreshPush } from './lib/push'
 import { NoAccess, SignIn } from './components/SignIn'
@@ -296,6 +297,8 @@ export default function App() {
   if (!session && location.pathname === '/guide') return <PublicGuide />
   if (!session) return <SignIn />
   if (banned) return <NoAccess />
+  // Connecting Claude to Steamhub: the approval screen, on its own (CLAUDE_IN_STEAMHUB.md).
+  if (location.pathname === '/oauth/consent') return <OAuthConsent />
 
   return (
     <PaletteContext.Provider value={openPalette}>

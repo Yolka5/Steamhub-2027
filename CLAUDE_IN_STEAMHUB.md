@@ -8,12 +8,19 @@ A living plan for making Claude a working member of the team, connected to Steam
 
 ## Status
 
-- **Phase:** planning. Vision agreed, round 1 answered, no code written.
-- **Last updated:** 2026-12-03.
-- **Waiting on:**
-  - The team's paid Claude account (a mentor is buying it; "around $200, with seats", exact plan unknown).
-  - The mentor explaining his Onshape extension (questions for him are below).
-- **Next step:** draft the connector's tool list and the detail/work-log design (the proposal below is the starting point) and go over it with Yoni, cutting and adding. No account is needed for that, or for building the connector itself.
+- **Phase:** **the connector (Way 2) is built and live on the server (2026-12-11)**; waiting on one dashboard switch and a push before anyone can add it in Claude.
+- **Last updated:** 2026-12-16.
+- **Connector URL:** `https://pzsxenrkaiolqulgxlcr.supabase.co/functions/v1/mcp` (edge function `mcp`, deployed; source in `supabase/functions/mcp/index.ts`, uncommitted).
+- **How it signs in:** OAuth through Supabase Auth's own OAuth server. Claude finds it from the function's protected-resource metadata; the person approves on Steamhub's page `/oauth/consent` (`src/pages/OAuthConsent.tsx`). The function then queries with that person's token, so the database rules (RLS) are exactly the website's: Claude can do only what that person can.
+- **Tools (20):** read: whoami, search, get_part, get_subsystem, my_work, list_tasks, calendar, find_stock, get_prototype, day_summary, read_work_log, read_knowledge. Change: set_part_status, add_note, create_task, update_task, write_update, reserve_stock, release_stock, log_work. Notes and comments made through Claude are marked "through Claude" on the site.
+- **Database (applied):** `mcp_calls` (every tool call, for checking what Claude did), `work_log` (full-detail record of what people did with Claude, never summarised away), `knowledge` (articles Claude gets; `always` ones are sent at connect: team-rules, logging). Mentors, captains and admins can edit knowledge.
+- **Tested 2026-12-11** through a signed-in session: every read tool, create/update task, notes on parts and tasks, Calendar update, work log write and read. Test rows removed. **Not tested on purpose:** reserve/release stock and a real status change (real stock and parts).
+- **Yoni's steps, in order:**
+  1. ~~Supabase OAuth Server on~~ **done 2026-12-16** (path `/oauth/consent`, dynamic registration on, Site URL `https://steamhub1577.com`). Checked: authorization-server metadata and the registration endpoint answer, and the `mcp` function returns 401 pointing Claude to its protected-resource metadata.
+  2. Push, so `/oauth/consent` is on the live site.
+  3. In Claude: Settings → Connectors → **Add custom connector**, paste the URL above, sign in with Google, Allow.
+- **Waiting on:** the team's paid Claude account (each member adds the connector to their own seat), and the mentor's Onshape extension talk.
+- **Next step after it's connected:** use it for a week, then cut and add tools with Yoni; write more knowledge articles (drawing rules, CAD conventions).
 - **Not before the account lands:** the chat inside Steamhub, moving the API key off Yoni's account.
 - **Changed 2026-12-04:** Claude drawings and Claude matching of bought parts start now on Yoni's API key (planned in CATALOG.md). Move them to the team account when it lands.
 

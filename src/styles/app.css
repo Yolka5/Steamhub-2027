@@ -2235,3 +2235,21 @@ dialog {
 .qty-step .field {
   text-align: center;
 }
+
+/* Offline changes: waiting to send, and ones that couldn't be sent (2026-12-09) */
+.app-status--problem {
+  border-color: var(--meaning-c);
+  background: var(--meaning-c-soft);
+}
+.offline-list {
+  display: grid;
+  gap: 0.5rem;
+}
+.offline-list__title {
+  margin: 0;
+  font-size: 1rem;
+}
+.offline-list__row .row__main {
+  display: grid;
+  gap: 0.15rem;
+}

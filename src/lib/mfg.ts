@@ -1,5 +1,6 @@
 import { KERF } from './stock'
 import { supabase } from './supabase'
+import { removeStored } from './workshop'
 import type { CotsGuess } from './cots'
 
 // Manufacturing model: robots, subsystems and parts. See MANUFACTURING.md.
@@ -935,6 +936,11 @@ export async function deleteRobot(robotId: string): Promise<{ error?: string }> 
   for (let i = 0; i < partIds.length; i += 200) {
     const { data } = await supabase.from('part_labels').select('geometry_path').in('part_id', partIds.slice(i, i + 200))
     for (const l of data ?? []) if (l.geometry_path) keep.add(l.geometry_path as string)
+  }
+  // Assembly STEP files kept on the workshop PC (SERVER.md step 2).
+  if (ids.length) {
+    const { data: ups } = await supabase.from('step_uploads').select('path').in('subsystem_id', ids).like('path', 'ws:%')
+    if (ups?.length) await removeStored('step', ups.map((u) => u.path as string))
   }
   for (const sub of ids) {
     for (const bucket of ['parts', 'step']) {

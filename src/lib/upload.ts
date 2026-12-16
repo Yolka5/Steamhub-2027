@@ -1,6 +1,7 @@
 import { bentThickness, fileSafe, fromMethod, guessMaterial, gzip, isScrew, logPart, MACHINES, notify, partName, type CadScrew, type Part, type Subsystem, type UploadSummary, type Who } from './mfg'
 import type { Analysis, Res, WorkerMsg, WorkerPart } from './step/worker'
 import { supabase } from './supabase'
+import { putWorkshop, removeStored, workshopReady, WORKSHOP_MAX_PUT } from './workshop'
 
 // One STEP upload for a subsystem: parse in a worker, store the file, then match the parts
 // against what's already there.
@@ -138,8 +139,12 @@ async function afterParse(parsed: Parsed, steps: File[], sub: Subsystem, allExis
   if (single) {
     onProgress('Saving the STEP file')
     const path = `${sub.id}/${Date.now()}-${fileSafe(single.name)}`
-    const up = await supabase.storage.from('step').upload(path, single, { contentType: 'application/step' })
-    if (!up.error) stepPath = path
+    // On the workshop PC when it answers (SERVER.md step 2): these are the biggest files in Supabase.
+    if (single.size <= WORKSHOP_MAX_PUT && (await workshopReady())) stepPath = await putWorkshop(`step/${path}`, single).catch(() => '')
+    if (!stepPath) {
+      const up = await supabase.storage.from('step').upload(path, single, { contentType: 'application/step' })
+      if (!up.error) stepPath = path
+    }
   }
   const file = { name: label }
   const { data: upload, error: upErr } = await supabase
@@ -373,13 +378,16 @@ async function removeQuietly(bucket: string, paths: string[]) {
   for (let i = 0; i < paths.length; i += 100) await supabase.storage.from(bucket).remove(paths.slice(i, i + 100))
 }
 
-/** Only the newest assembly STEP of a subsystem is kept. Nothing reads the older ones. */
+/** Only the newest assembly STEP of a subsystem is kept, in Supabase or on the workshop PC. Nothing reads the older ones. */
 async function removeOldSteps(subId: string, keep: string) {
   const { data } = await supabase.storage.from('step').list(subId, { limit: 1000 })
   await removeQuietly(
     'step',
     (data ?? []).map((f) => `${subId}/${f.name}`).filter((p) => p !== keep),
   )
+  const { data: ups } = await supabase.from('step_uploads').select('path').eq('subsystem_id', subId).like('path', 'ws:%')
+  const old = (ups ?? []).map((u) => u.path as string).filter((p) => p !== keep)
+  if (old.length) await removeStored('step', old)
 }
 
 /** The screw tables of older uploads (and their old guide pictures), once the new one is saved. */

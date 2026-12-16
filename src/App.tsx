@@ -60,6 +60,8 @@ import CalImport from './pages/cal/Import'
 import CalSections from './pages/cal/Sections'
 import ImportMeeting from './pages/cal/ImportMeeting'
 import SteamLab from './pages/SteamLab'
+import Pit from './pages/pit/Pit'
+import PitTv from './pages/pit/PitTv'
 import { useSteamlabAccess } from './lib/steamlab'
 import { refreshPush } from './lib/push'
 import { NoAccess, SignIn } from './components/SignIn'
@@ -86,10 +88,12 @@ const PROTO: NavItem = { to: '/prototypes', label: 'Prototypes', icon: 'flask' }
 const CAL: NavItem = { to: '/calendar', label: 'Calendar', icon: 'calendar' }
 const TOOLS: NavItem = { to: '/tools', label: 'Tools', icon: 'wrench', also: ['/calculators'] }
 const HANDBOOK: NavItem = { to: '/handbook', label: 'Handbook', icon: 'book' }
+/** The team's dashboard at competitions (PIT.md). */
+const PIT: NavItem = { to: '/pit', label: 'Pit', icon: 'stopwatch' }
 /** Mentors, leads and admins only (STEAMLAB.md). */
 const STEAMLAB: NavItem = { to: '/steamlab', label: 'SteamLab', icon: 'chart' }
 
-const NAV: NavItem[] = [HOME, STOCK, MFG, CNC, CATALOG, PROTO, CAL, TOOLS, HANDBOOK]
+const NAV: NavItem[] = [HOME, STOCK, MFG, CNC, CATALOG, PROTO, CAL, PIT, TOOLS, HANDBOOK]
 /** Manufacturing opens where you'd want it: the board, your list or the workshop list (MfgStart). */
 const linkTo = (n: NavItem) => (n === MFG ? '/manufacturing/start' : n.to)
 /**
@@ -103,7 +107,7 @@ const TABS_RIGHT: { item: NavItem; label: string }[] = [
 ]
 const PEOPLE: NavItem = { to: '/people', label: 'People', icon: 'people' }
 /** Behind More on phones. SteamLab and People join for those who can open them. */
-const MORE: NavItem[] = [CNC, CATALOG, PROTO, TOOLS, HANDBOOK]
+const MORE: NavItem[] = [PIT, CNC, CATALOG, PROTO, TOOLS, HANDBOOK]
 /**
  * The portrait TV in the CAD room: every section in the bottom bar, Calculator on its own because
  * it's one of the three pages used there most. Add moves up to the top bar.
@@ -192,6 +196,28 @@ function isActive(n: NavItem, path: string, phone = false) {
   return [n.to, ...(n.also ?? [])].some((p) => path === p || path.startsWith(`${p}/`))
 }
 
+/** On a desktop the sidebar folds down to its icons, for pages that want the room. Remembered. */
+const RAIL_KEY = 'steamhub.rail'
+function useRailSmall() {
+  const [small, setSmall] = useState(() => {
+    try {
+      return localStorage.getItem(RAIL_KEY) === 'small'
+    } catch {
+      return false
+    }
+  })
+  const toggle = () =>
+    setSmall((s) => {
+      try {
+        localStorage.setItem(RAIL_KEY, s ? 'big' : 'small')
+      } catch {
+        /* private mode */
+      }
+      return !s
+    })
+  return [small, toggle] as const
+}
+
 function useTheme() {
   const [theme, setTheme] = useState(() => document.documentElement.dataset.theme ?? 'light')
 
@@ -219,6 +245,7 @@ function useTheme() {
 
 export default function App() {
   const [theme, toggleTheme] = useTheme()
+  const [railSmall, toggleRail] = useRailSmall()
   const [paletteOpen, setPaletteOpen] = useState(false)
   // Opened by a click it drops in; opened by Ctrl K it appears instantly, since that happens constantly.
   const [paletteAnim, setPaletteAnim] = useState(false)
@@ -296,27 +323,34 @@ export default function App() {
   if (!session && location.pathname === '/guide') return <PublicGuide />
   if (!session) return <SignIn />
   if (banned) return <NoAccess />
+  // The pit TV is the whole screen: no menus.
+  if (location.pathname === '/pit/tv')
+    return (
+      <ToastProvider>
+        <PitTv />
+      </ToastProvider>
+    )
 
   return (
     <PaletteContext.Provider value={openPalette}>
     <ToastProvider>
-      <div className="app">
+      <div className={railSmall ? 'app app--rail-small' : 'app'}>
         <aside className="rail" aria-label="Main">
           <NavLink to="/" className="brand">
             <span className="logo" style={{ width: 36, height: 36 }} aria-hidden="true" />
             <span className="brand__name">Steamhub</span>
           </NavLink>
-          <button type="button" className="rail__search" onClick={() => openPalette()}>
+          <button type="button" className="rail__search" onClick={() => openPalette()} aria-label={railSmall ? 'Search' : undefined}>
             <Icon name="search" size={18} />
-            <span>Search</span>
+            <span className="rail__label">Search</span>
             <kbd>Ctrl K</kbd>
           </button>
           <nav className="picks picks--stack">
             <Indicator selector='[aria-current="page"]' />
             {nav.map((n) => (
-              <Link key={n.to} to={linkTo(n)} className="pick" aria-current={isActive(n, location.pathname) ? 'page' : undefined}>
+              <Link key={n.to} to={linkTo(n)} className="pick" aria-current={isActive(n, location.pathname) ? 'page' : undefined} title={railSmall ? navLabel(n) : undefined}>
                 <Icon name={n.icon} />
-                {navLabel(n)}
+                <span className="rail__label">{navLabel(n)}</span>
               </Link>
             ))}
           </nav>
@@ -327,6 +361,10 @@ export default function App() {
                 <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
               </span>
               <span className="rail__label">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
+            </button>
+            <button type="button" className="pick" onClick={toggleRail} aria-expanded={!railSmall} title={railSmall ? 'Open the sidebar' : undefined}>
+              <Icon name="sidebar" />
+              <span className="rail__label">Collapse sidebar</span>
             </button>
             <AccountMenu placement="up" />
           </div>
@@ -416,6 +454,8 @@ export default function App() {
             <Route path="/calendar/changes/import" element={<ImportMeeting />} />
             <Route path="/changes/:id" element={<ChangesLink />} />
             <Route path="/steamlab" element={<SteamLab />} />
+            <Route path="/pit" element={<Pit />} />
+            <Route path="/pit/:view" element={<Pit />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>

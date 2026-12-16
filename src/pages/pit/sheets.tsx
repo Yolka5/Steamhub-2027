@@ -1,0 +1,797 @@
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Sheet, useBusy, useToast } from '../../components/ui'
+import { useTeamHistory } from '../../lib/pit/data'
+import { checkProgress, f1, fmtCD, hm, pct, shortLabel, type PMatch } from '../../lib/pit/model'
+import { CALL_TTL } from '../../lib/pit/store'
+import type { MatchPred } from '../../lib/pit/types'
+import { usePeople } from '../../lib/useMfg'
+import { EpaBars, QueueSteps, Spark, Src, pitOf, useView } from './parts'
+import { DebriefText } from './views'
+
+// The Pit's sheets: match and team cards, and the forms.
+
+// ---------- Match card ----------
+
+function Breakdowns({ m, sbm }: { m: PMatch; sbm: MatchPred | undefined }) {
+  const has = !!m.bd
+  const rb = m.bd?.red
+  const bb = m.bd?.blue
+  const rp = sbm?.redBd
+  const bp = sbm?.blueBd
+  if (!has && !rp) return <p className="soft small">No breakdown for this match.</p>
+  const rows = (
+    [
+      ['Auto', 'auto'],
+      ['Teleop', 'teleop'],
+      ['Endgame', 'endgame'],
+      ['Fouls received', 'fouls'],
+    ] as const
+  ).filter(([, k]) => has || k !== 'fouls')
+  const val = (side: 'red' | 'blue', k: (typeof rows)[number][1]) => (has ? (side === 'red' ? rb : bb)?.[k] : k === 'fouls' ? 0 : (side === 'red' ? rp : bp)?.[k]) ?? 0
+  const mx = Math.max(1, ...rows.flatMap(([, k]) => [val('red', k), val('blue', k)]))
+  return (
+    <>
+      <div className="cmp">
+        {rows.map(([l, k]) => {
+          const a = val('red', k)
+          const b = val('blue', k)
+          const pa = k !== 'fouls' ? rp?.[k] : undefined
+          const pb = k !== 'fouls' ? bp?.[k] : undefined
+          return (
+            <div key={k} className="cmp__row num">
+              <span className="cmp__v cmp__v--red">
+                {Math.round(a)}
+                {has && pa != null && <small>pred {Math.round(pa)}</small>}
+              </span>
+              <span className="cmp__bar cmp__bar--red">
+                <i style={{ width: `${(a / mx) * 100}%` }} />
+              </span>
+              <span className="cmp__label">{l}</span>
+              <span className="cmp__bar cmp__bar--blue">
+                <i style={{ width: `${(b / mx) * 100}%` }} />
+              </span>
+              <span className="cmp__v cmp__v--blue">
+                {Math.round(b)}
+                {has && pb != null && <small>pred {Math.round(pb)}</small>}
+              </span>
+            </div>
+          )
+        })}
+      </div>
+      {has ? (
+        <div className="robots">
+          {(['red', 'blue'] as const).map((s) => {
+            const bd = m.bd![s]
+            return (
+              <div key={s}>
+                <p className="soft small">{s === 'red' ? 'Red' : 'Blue'} endgame</p>
+                {(s === 'red' ? m.red : m.blue).map((n, i) => (
+                  <div key={n} className="robot small">
+                    <span className="num">{n}</span>
+                    <b>{bd.robots?.[i] ?? '-'}</b>
+                  </div>
+                ))}
+                <div className="rpchips">
+                  {[{ name: 'Win', got: m.winner === s }, ...(bd.bonuses ?? [])].map((x) => (
+                    <span key={x.name} className={`rpc${x.got ? ' rpc--got' : ''}`}>
+                      {x.name}
+                      {x.got ? ' RP' : ''}
+                    </span>
+                  ))}
+                </div>
+                {bd.rp != null && <p className="soft small">{bd.rp} ranking points</p>}
+              </div>
+            )
+          })}
+        </div>
+      ) : (
+        <p className="soft small">Predicted from each robot's EPA. The real breakdown shows once the match is played.</p>
+      )}
+    </>
+  )
+}
+
+export function MatchSheet({ matchKey, onClose }: { matchKey: string | null; onClose: () => void }) {
+  const v = useView()
+  const navigate = useNavigate()
+  const [debrief, setDebrief] = useState(false)
+  const m = v.M.all.find((x) => x.key === matchKey) ?? null
+  return (
+    <>
+      <Sheet open={!!m} onClose={onClose} title={m?.label ?? 'Match'} wide>
+        {m && <MatchBody m={m} onCheck={() => (onClose(), navigate(`/pit/robot?m=${encodeURIComponent(m.key)}`))} onDebrief={() => setDebrief(true)} />}
+      </Sheet>
+      <DebriefSheet matchKey={debrief ? matchKey : null} onClose={() => setDebrief(false)} />
+    </>
+  )
+}
+
+function MatchBody({ m, onCheck, onDebrief }: { m: PMatch; onCheck: () => void; onDebrief: () => void }) {
+  const v = useView()
+  const { data, M, store, now } = v
+  const R = data.rankings
+  const sbm = data.sb.matches[m.key]
+  const rk = (n: number) => R?.rows.find((r) => r.team === n)
+  const epa = (n: number) => data.sb.teams[n]?.epa
+  const sumEPA = (list: number[]) => {
+    const x = list.map(epa)
+    return x.every((y) => y != null) ? (x as number[]).reduce((a, b) => a + b, 0).toFixed(0) : null
+  }
+  const ck = checkProgress(m, store.checks, store.config.checklist)
+  const bat = ck.battery ? store.batteries.find((b) => b.id === ck.battery) : null
+  const db = store.debriefs[m.key]
+  const st = m.nx?.status
+  const box = (side: 'red' | 'blue') => {
+    const list = side === 'red' ? m.red : m.blue
+    const score = side === 'red' ? m.rs : m.bs
+    const pred = side === 'red' ? sbm?.redScore : sbm?.blueScore
+    const an = M.P && (m.level === 'sf' || m.level === 'f') ? M.P.aNum(list) : null
+    return (
+      <div className={`mdal mdal--${side}`}>
+        <div className="pit-card__head">
+          <b>
+            {side === 'red' ? 'Red' : 'Blue'}
+            {an ? `, alliance ${an}` : ''}
+            {m.color === side ? ', us' : ''}
+          </b>
+          {m.played && score >= 0 ? (
+            <span className={`mdal__score num${m.winner === side ? ' mdal__score--won' : ''}`}>{score}</span>
+          ) : pred != null ? (
+            <span className="soft small">Predicted {Math.round(pred)}</span>
+          ) : null}
+        </div>
+        <table className="ptable">
+          <thead>
+            <tr>
+              <th>Team</th>
+              <th>Rank</th>
+              <th>W-L-T</th>
+              <th>EPA</th>
+            </tr>
+          </thead>
+          <tbody>
+            {list.map((n) => {
+              const r = rk(n)
+              const p = pitOf(v, n)
+              return (
+                <tr key={n} className={`is-link${n === M.T ? ' is-us' : ''}`} onClick={() => v.openTeam(n)}>
+                  <td className="strong">
+                    {n} {p && <span className="ppit ppit--sm">{p}</span>}
+                  </td>
+                  <td>{r ? `#${r.rank}` : '-'}</td>
+                  <td>{r ? `${r.w}-${r.l}-${r.t}` : '-'}</td>
+                  <td>{f1(epa(n))}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+        {sumEPA(list) && <p className="soft small">Alliance EPA {sumEPA(list)}</p>}
+      </div>
+    )
+  }
+  return (
+    <div className="pit-sheet">
+      <div className="pit-card__head">
+        {m.color && (
+          <span className={`bumper bumper--${m.color}`}>
+            {m.color === 'red' ? 'Red' : 'Blue'} {m.station}
+          </span>
+        )}
+        {m.result ? (
+          <span className={`res res--${m.result}`}>{m.result === 'W' ? 'Win' : m.result === 'L' ? 'Loss' : 'Tie'}</span>
+        ) : st ? (
+          <span className={`pill ${/now|deck|field/i.test(st) ? 'pill--hot' : 'pill--soon'}`}>{st}</span>
+        ) : null}
+        <span className="soft small">
+          {m.played ? `Played ${hm(m.actual ?? m.start)}` : `Starts ~${hm(m.start)}, in ${fmtCD((m.start ?? now) - now)}`}
+          {m.sched ? ` · scheduled ${hm(m.sched)}` : ''}
+        </span>
+      </div>
+      <QueueSteps m={m} />
+      {m.played && m.rs >= 0 ? (
+        <div className="mdbig num">
+          <span className="is-red">{m.rs}</span>
+          <span className="soft"> : </span>
+          <span className="is-blue">{m.bs}</span>
+        </div>
+      ) : sbm ? (
+        <div className="mdpred">
+          <div className="mdpred__bar">
+            <i style={{ width: `${sbm.redWin * 100}%` }} />
+          </div>
+          <div className="pit-card__head small">
+            <span className="is-red">
+              Red {pct(sbm.redWin)}, ~{Math.round(sbm.redScore)}
+            </span>
+            <span className="is-blue">
+              ~{Math.round(sbm.blueScore)}, blue {pct(1 - sbm.redWin)}
+            </span>
+          </div>
+          <p className="soft small">
+            Prediction <Src>Statbotics</Src>
+          </p>
+        </div>
+      ) : null}
+      <div className="mdgrid">
+        {box('red')}
+        {box('blue')}
+      </div>
+      <div className="pit-card__head pit-h--gap">
+        <h3 className="pit-sub">{m.played ? 'Score breakdown' : 'Predicted breakdown'}</h3>
+        <Src>{m.played ? 'TBA' : 'Statbotics'}</Src>
+      </div>
+      <Breakdowns m={m} sbm={sbm} />
+      {m.color && (
+        <>
+          <h3 className="pit-sub pit-h--gap">Our prep</h3>
+          <div className="next__foot">
+            <span className={ck.done ? 'is-ok' : ''}>
+              Checklist <b>{ck.done ? 'Ready' : `${ck.n}/${ck.total}`}</b>
+            </span>
+            <span>
+              Battery <b>{bat ? bat.name : 'not picked'}</b>
+            </span>
+            {m.winProb != null && (
+              <span>
+                Our win chance <b>{pct(m.winProb)}</b>
+              </span>
+            )}
+          </div>
+          {db && <DebriefText d={db} />}
+          <div className="pit-card__foot">
+            {!m.played && (
+              <button type="button" className="q-btn" onClick={onCheck}>
+                Checklist
+              </button>
+            )}
+            {m.played && (
+              <button type="button" className="q-btn" onClick={onDebrief}>
+                {db ? 'Edit debrief' : 'Write debrief'}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  )
+}
+
+// ---------- Team scouting card ----------
+
+export function TeamSheet({ team, onClose }: { team: number | null; onClose: () => void }) {
+  const { data } = useView()
+  return (
+    <Sheet open={team != null} onClose={onClose} title={team != null ? `Team ${team}${data.teams[team] ? ` · ${data.teams[team]}` : ''}` : 'Team'} wide>
+      {team != null && <TeamBody n={team} />}
+    </Sheet>
+  )
+}
+
+function TeamBody({ n }: { n: number }) {
+  const v = useView()
+  const { data, M, store, me } = v
+  const toast = useToast()
+  const [busy, run] = useBusy()
+  const T = M.T
+  const s = data.sb.teams[n]
+  const r = data.rankings?.rows.find((x) => x.team === n)
+  const h = useTeamHistory(data, n)
+  const p = pitOf(v, n)
+  const pj = M.proj[n]
+  const note = store.notes[n]
+  const [text, setText] = useState(note?.text ?? '')
+  useEffect(() => setText(store.notes[n]?.text ?? ''), [store.notes, n])
+  const withUs = M.all.filter((m) => (m.red.includes(n) || m.blue.includes(n)) && (m.red.includes(T) || m.blue.includes(T)))
+  const upcoming = M.all.filter((m) => !m.played && (m.red.includes(n) || m.blue.includes(n))).slice(0, 3)
+  const kv = (b: string, l: string) => (
+    <div>
+      <b className="num">{b}</b>
+      <span>{l}</span>
+    </div>
+  )
+  return (
+    <div className="pit-sheet">
+      <p className="soft small">
+        {p && <span className="ppit ppit--sm">{p}</span>} Rookie year {h?.rookie ?? '-'}
+        {n === T ? " · that's us" : ''}
+      </p>
+      <div className="kv">
+        {kv(r ? `#${r.rank}` : '-', `Rank${pj && M.remainingQ.length ? `, projected #${pj.rank}` : ''}`)}
+        {kv(r ? `${r.w}-${r.l}-${r.t}` : '-', 'Record')}
+        {kv(f1(s?.epa), `EPA, #${M.epaRank[n] ?? '-'} here`)}
+        {kv(f1(s?.opr), 'OPR')}
+        {kv(f1(s?.dpr), 'DPR')}
+        {kv(s?.ccwm != null ? `${s.ccwm >= 0 ? '+' : ''}${f1(s.ccwm)}` : '-', 'CCWM')}
+      </div>
+      <div className="pit-two pit-two--team">
+        <section className="pit-card">
+          <div className="pit-card__head">
+            <h3 className="pit-sub">Where their points come from</h3>
+            <Src>Statbotics</Src>
+          </div>
+          <EpaBars n={n} />
+          <p className="soft small">EPA over this event</p>
+          <Spark vals={s?.trend} />
+        </section>
+        <section className="pit-card">
+          <div className="pit-card__head">
+            <h3 className="pit-sub">This season</h3>
+            <Src>TBA</Src>
+          </div>
+          {h === undefined ? (
+            <p className="soft small">Loading…</p>
+          ) : h === null ? (
+            <p className="soft small">Couldn't load their season.</p>
+          ) : (
+            <>
+              {h.events.map((e) => (
+                <div key={e.name} className="evrow small">
+                  <span>
+                    <b>{e.name}</b>
+                    <br />
+                    <span className="soft">
+                      {e.playoffs}
+                      {e.award ? ` · ${e.award} award` : ''}
+                    </span>
+                  </span>
+                  <span className="num">{e.rank ? `#${e.rank}${e.of ? ` of ${e.of}` : ''}` : '-'}</span>
+                  <span className="num">{e.record}</span>
+                </div>
+              ))}
+              {!h.events.length && <p className="soft small">First event of the season.</p>}
+              <h3 className="pit-sub pit-h--gap">Awards</h3>
+              {h.awards.map((a) => (
+                <p key={`${a.year}${a.name}${a.event}`} className="small award">
+                  <b>{a.name}</b>{' '}
+                  <span className="soft">
+                    {a.year}, {a.event}
+                  </span>
+                </p>
+              ))}
+              {!h.awards.length && <p className="soft small">No awards in the last four seasons.</p>}
+            </>
+          )}
+        </section>
+      </div>
+      {n !== T && (
+        <section className="pit-card">
+          <h3 className="pit-sub">With and against us</h3>
+          {withUs.length ? (
+            <div className="mlist">
+              {withUs.map((m) => {
+                const usRed = m.red.includes(T)
+                const us = usRed ? m.rs : m.bs
+                const th = usRed ? m.bs : m.rs
+                const res = us > th ? 'W' : us < th ? 'L' : 'T'
+                return (
+                  <button key={m.key} type="button" className="wrow small" onClick={() => v.openMatch(m.key)}>
+                    <b>{shortLabel(m.label)}</b>
+                    <span className="soft">{usRed === m.red.includes(n) ? 'with us' : 'against us'}</span>
+                    <span className="grow" />
+                    {m.played ? (
+                      <span className={`res res--${res}`}>
+                        {res} {us}-{th}
+                      </span>
+                    ) : (
+                      <span className="soft">{hm(m.start)}</span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <p className="soft small">Not in any of our matches.</p>
+          )}
+          {upcoming.length > 0 && <p className="soft small">Their next matches: {upcoming.map((m) => `${shortLabel(m.label)} ${hm(m.start)}`).join(' · ')}</p>}
+        </section>
+      )}
+      <label className="ctl">
+        <span className="ctl__name">Our notes on {n}</span>
+        <textarea className="field pit-textarea" value={text} onChange={(e) => setText(e.target.value)} placeholder="Fast cycler, struggles with defence, ask about their climber" />
+      </label>
+      <div className="pit-card__foot">
+        {note && (
+          <span className="soft small">
+            Last edit by {note.by || 'someone'} at {hm(note.t)}
+          </span>
+        )}
+        <span className="grow" />
+        <button
+          type="button"
+          className="q-btn q-btn--main"
+          aria-busy={busy}
+          onClick={() =>
+            run(async () => {
+              toast((await store.saveNote(n, text.trim(), me.name)) ?? 'Notes saved')
+            })
+          }
+        >
+          Save notes
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ---------- Debrief ----------
+
+export function DebriefSheet({ matchKey, onClose }: { matchKey: string | null; onClose: () => void }) {
+  const { M } = useView()
+  const m = M.all.find((x) => x.key === matchKey) ?? null
+  return (
+    <Sheet open={!!m} onClose={onClose} title={m ? `Debrief, ${m.label}` : 'Debrief'}>
+      {m && <DebriefForm m={m} onDone={onClose} />}
+    </Sheet>
+  )
+}
+
+function DebriefForm({ m, onDone }: { m: PMatch; onDone: () => void }) {
+  const { store, me } = useView()
+  const toast = useToast()
+  const [busy, run] = useBusy()
+  const d = store.debriefs[m.key]
+  const [rating, setRating] = useState<number | null>(d?.rating ?? null)
+  const [worked, setWorked] = useState(d?.worked ?? '')
+  const [broke, setBroke] = useState(d?.broke ?? '')
+  const [driver, setDriver] = useState(d?.driver ?? '')
+  return (
+    <div className="pit-form">
+      {m.result && (
+        <p>
+          <span className={`res res--${m.result}`}>
+            {m.result} {m.us}-{m.them}
+          </span>
+        </p>
+      )}
+      <div className="ctl">
+        <span className="ctl__name">How did the robot do?</span>
+        <div className="picks picks--seg" role="radiogroup" aria-label="Rating">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button key={n} type="button" role="radio" className="pick" aria-checked={rating === n} onClick={() => setRating(rating === n ? null : n)}>
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="ctl">
+        <span className="ctl__name">What worked</span>
+        <textarea className="field" data-autofocus value={worked} onChange={(e) => setWorked(e.target.value)} placeholder="Auto scored all three" />
+      </label>
+      <label className="ctl">
+        <span className="ctl__name">What broke or needs fixing</span>
+        <textarea className="field" value={broke} onChange={(e) => setBroke(e.target.value)} placeholder="Intake belt slipped in teleop" />
+      </label>
+      <label className="ctl">
+        <span className="ctl__name">Driver and strategy notes</span>
+        <textarea className="field" value={driver} onChange={(e) => setDriver(e.target.value)} />
+      </label>
+      <div className="pit-card__foot">
+        <span className="grow" />
+        <button
+          type="button"
+          className="q-btn q-btn--main"
+          aria-busy={busy}
+          onClick={() =>
+            run(async () => {
+              const err = await store.saveDebrief({ match_key: m.key, rating, worked: worked.trim(), broke: broke.trim(), driver: driver.trim(), by: me.name, t: Date.now() })
+              toast(err ?? 'Debrief saved')
+              if (!err) onDone()
+            })
+          }
+        >
+          Save debrief
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ---------- Batteries ----------
+
+export function BatterySheet({ open, id, onClose }: { open: boolean; id?: string; onClose: () => void }) {
+  const { store } = useView()
+  const b = id ? store.batteries.find((x) => x.id === id) : undefined
+  return (
+    <Sheet open={open} onClose={onClose} title={b ? b.name : 'Add battery'}>
+      {open && <BatteryForm key={id ?? 'new'} id={id} onDone={onClose} />}
+    </Sheet>
+  )
+}
+
+function BatteryForm({ id, onDone }: { id?: string; onDone: () => void }) {
+  const { store } = useView()
+  const toast = useToast()
+  const [busy, run] = useBusy()
+  const b = id ? store.batteries.find((x) => x.id === id) : undefined
+  const [name, setName] = useState('')
+  const [notes, setNotes] = useState(b?.notes ?? '')
+  const [err, setErr] = useState<string | null>(null)
+  const [sure, setSure] = useState(false)
+  if (id && !b) return <p className="soft">This battery was deleted.</p>
+  return (
+    <div className="pit-form">
+      {!b && (
+        <label className="ctl">
+          <span className="ctl__name">Number or name</span>
+          <input className="field" data-autofocus value={name} onChange={(e) => setName(e.target.value)} placeholder="B07" />
+        </label>
+      )}
+      <label className="ctl">
+        <span className="ctl__name">Notes</span>
+        <input className="field" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="2026 MK ES17-12" />
+      </label>
+      {b && (
+        <>
+          <div className="ctl">
+            <span className="ctl__name">Recent readings</span>
+            <p className="small">
+              {b.readings
+                .slice(-5)
+                .reverse()
+                .map((r) => `${r.v ? `${r.v} V` : ''}${r.ir ? ` · ${r.ir} Ω` : ''} · ${hm(r.t)} by ${r.by || 'someone'}`)
+                .join('\n') || 'None yet'}
+            </p>
+          </div>
+          <div className="ctl">
+            <span className="ctl__name">Recent matches</span>
+            <p className="small">
+              {b.uses
+                .slice(-8)
+                .reverse()
+                .map((u) => `${u.label} · ${hm(u.t)}`)
+                .join('\n') || 'None yet'}
+            </p>
+          </div>
+        </>
+      )}
+      {err && (
+        <p className="error" role="alert">
+          {err}
+        </p>
+      )}
+      <div className="pit-card__foot">
+        {b && (
+          <>
+            <button type="button" className="q-btn" onClick={() => run(async () => (await store.saveBattery(b.id, { status: b.status === 'retired' ? 'resting' : 'retired', since: Date.now() }), onDone()))}>
+              {b.status === 'retired' ? 'Bring back' : 'Retire'}
+            </button>
+            <button
+              type="button"
+              className={sure ? 'q-btn q-btn--danger' : 'q-btn'}
+              onClick={() => {
+                if (!sure) return setSure(true)
+                run(async () => {
+                  const e = await store.deleteBattery(b.id)
+                  if (e) toast(e)
+                  else onDone()
+                })
+              }}
+            >
+              {sure ? 'Press again to delete' : 'Delete'}
+            </button>
+          </>
+        )}
+        <span className="grow" />
+        <button
+          type="button"
+          className="q-btn q-btn--main"
+          aria-busy={busy}
+          onClick={() =>
+            run(async () => {
+              if (!b && !name.trim()) return setErr('Give it a number first, like B07.')
+              const e = b ? await store.saveBattery(b.id, { notes: notes.trim() }) : await store.saveBattery(null, { name: name.trim().toUpperCase(), notes: notes.trim(), status: 'ready', since: Date.now() })
+              if (e) return setErr(e)
+              onDone()
+            })
+          }
+        >
+          {b ? 'Save notes' : 'Add battery'}
+        </button>
+      </div>
+    </div>
+  )
+}
+
+export function ReadingSheet({ open, id, onClose }: { open: boolean; id?: string; onClose: () => void }) {
+  const { store } = useView()
+  const b = id ? store.batteries.find((x) => x.id === id) : undefined
+  return (
+    <Sheet open={open && !!b} onClose={onClose} title={b ? `Reading for ${b.name}` : 'Reading'}>
+      {open && b && <ReadingForm id={b.id} onDone={onClose} />}
+    </Sheet>
+  )
+}
+
+function ReadingForm({ id, onDone }: { id: string; onDone: () => void }) {
+  const { store, me } = useView()
+  const [busy, run] = useBusy()
+  const [v, setV] = useState('')
+  const [ir, setIr] = useState('')
+  const [err, setErr] = useState<string | null>(null)
+  return (
+    <div className="pit-form">
+      <p className="soft small">From the Battery Beak or analyzer.</p>
+      <div className="pit-two">
+        <label className="ctl">
+          <span className="ctl__name">Voltage, V</span>
+          <input className="field num" data-autofocus inputMode="decimal" value={v} onChange={(e) => setV(e.target.value)} placeholder="13.05" />
+        </label>
+        <label className="ctl">
+          <span className="ctl__name">Internal resistance, Ω</span>
+          <input className="field num" inputMode="decimal" value={ir} onChange={(e) => setIr(e.target.value)} placeholder="0.012" />
+        </label>
+      </div>
+      {err && (
+        <p className="error" role="alert">
+          {err}
+        </p>
+      )}
+      <div className="pit-card__foot">
+        <span className="grow" />
+        <button
+          type="button"
+          className="q-btn q-btn--main"
+          aria-busy={busy}
+          onClick={() =>
+            run(async () => {
+              const b = store.batteries.find((x) => x.id === id)
+              const vv = parseFloat(v.replace(',', '.'))
+              const rr = parseFloat(ir.replace(',', '.'))
+              if (!b) return
+              if (isNaN(vv) && isNaN(rr)) return setErr('Type a voltage or a resistance first.')
+              const readings = [...b.readings, { t: Date.now(), v: isNaN(vv) ? null : vv, ir: isNaN(rr) ? null : rr, by: me.name }].slice(-30)
+              const e = await store.saveBattery(id, { readings })
+              if (e) return setErr(e)
+              onDone()
+            })
+          }
+        >
+          Save reading
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ---------- Pit of a team ----------
+
+export function PitSheet({ team, onClose }: { team: number | null; onClose: () => void }) {
+  return (
+    <Sheet open={team != null} onClose={onClose} title={team != null ? `Team ${team} pit` : 'Pit'}>
+      {team != null && <PitForm team={team} onDone={onClose} />}
+    </Sheet>
+  )
+}
+
+function PitForm({ team, onDone }: { team: number; onDone: () => void }) {
+  const v = useView()
+  const toast = useToast()
+  const [busy, run] = useBusy()
+  const [pit, setPit] = useState(pitOf(v, team) ?? '')
+  const nexus = v.data.pits[team]
+  return (
+    <div className="pit-form">
+      <p className="soft small">{nexus ? `Nexus says ${nexus}` : 'Not on the Nexus pit map'}</p>
+      <label className="ctl">
+        <span className="ctl__name">Pit</span>
+        <input className="field pit-upper" data-autofocus value={pit} onChange={(e) => setPit(e.target.value)} placeholder="B7" />
+      </label>
+      <div className="pit-card__foot">
+        <span className="grow" />
+        <button
+          type="button"
+          className="q-btn q-btn--main"
+          aria-busy={busy}
+          onClick={() =>
+            run(async () => {
+              const e = await v.store.savePit(team, pit.trim().toUpperCase() || null, v.me.name)
+              if (e) toast(e)
+              else onDone()
+            })
+          }
+        >
+          Save pit
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ---------- Call to pit ----------
+
+const REASONS = ['Repair needed', 'Queue now', 'Drive team', 'Judges are here', 'Meeting']
+
+export function CallSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  return (
+    <Sheet open={open} onClose={onClose} title="Call to pit">
+      {open && <CallForm onDone={onClose} />}
+    </Sheet>
+  )
+}
+
+function CallForm({ onDone }: { onDone: () => void }) {
+  const { store, me, now } = useView()
+  const { people } = usePeople()
+  const toast = useToast()
+  const [busy, run] = useBusy()
+  const [to, setTo] = useState<string | null>(null)
+  const [q, setQ] = useState('')
+  const [reason, setReason] = useState('')
+  const team = people.filter((p) => !p.banned && !p.shared && p.id !== me.id)
+  const query = q.trim().toLowerCase()
+  const found = query ? team.filter((p) => p.name.toLowerCase().includes(query)).slice(0, 8) : []
+  const chosen = team.find((p) => p.id === to)
+  const active = store.calls.filter((c) => !c.done && now - c.created < CALL_TTL)
+  const send = () =>
+    run(async () => {
+      const toName = chosen?.name ?? 'Everyone'
+      const ids = chosen ? [chosen.id] : team.map((p) => p.id)
+      const text = `${chosen ? chosen.name.split(/\s+/)[0] : 'Everyone'}, come to the pit${reason.trim() ? `: ${reason.trim()}` : ''}. Called by ${me.name}`
+      const e = await store.sendCall({ to_user: chosen?.id ?? null, to_name: toName, reason: reason.trim(), by_name: me.name }, { ids, text })
+      toast(e ?? `Called ${chosen ? chosen.name : 'everyone'} to the pit`)
+      if (!e) onDone()
+    })
+  return (
+    <div className="pit-form">
+      <p className="soft small">Their phone gets a Steamhub notification, and the Pit rings until they press On my way.</p>
+      <div className="ctl">
+        <span className="ctl__name">Who</span>
+        <div className="picks picks--seg" role="radiogroup" aria-label="Who">
+          <button type="button" role="radio" className="pick" aria-checked={!to} onClick={() => setTo(null)}>
+            Everyone
+          </button>
+          {chosen && (
+            <button type="button" role="radio" className="pick" aria-checked>
+              {chosen.name}
+            </button>
+          )}
+        </div>
+        <input className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Or find a person" aria-label="Find a person" />
+        {found.length > 0 && (
+          <div className="picks picks--stack pit-people">
+            {found.map((p) => (
+              <button key={p.id} type="button" className="pick" onClick={() => (setTo(p.id), setQ(''))}>
+                {p.name}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="ctl">
+        <span className="ctl__name">Why, if you want to say</span>
+        <div className="picks picks--seg" role="radiogroup" aria-label="Reason">
+          {REASONS.map((r) => (
+            <button key={r} type="button" role="radio" className="pick" aria-checked={reason === r} onClick={() => setReason(reason === r ? '' : r)}>
+              {r}
+            </button>
+          ))}
+        </div>
+        <input className="field" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Judges want to see the climber" aria-label="Reason" />
+      </div>
+      <button type="button" className="q-btn q-btn--main q-btn--wide" aria-busy={busy} onClick={send}>
+        Call {chosen ? chosen.name.split(/\s+/)[0] : 'everyone'} now
+      </button>
+      {active.length > 0 && (
+        <>
+          <h3 className="pit-sub pit-h--gap">Active calls</h3>
+          {active.map((c) => (
+            <div key={c.id} className="callrow">
+              <b>{c.to_user ? c.to_name : 'Everyone'}</b>
+              <span className="soft small">
+                {c.reason ? `${c.reason} · ` : ''}
+                {hm(c.created)} by {c.by_name || 'someone'}
+              </span>
+              <span className="grow" />
+              {c.ack_name ? <span className="is-ok small">{c.ack_name} is on the way</span> : <span className="is-warn small">Waiting</span>}
+              <button type="button" className="q-btn" onClick={() => store.clearCall(c.id)}>
+                Clear
+              </button>
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  )
+}

@@ -319,6 +319,37 @@
   white-space: nowrap;
 }
 
+/* The sidebar folded to its icons (Collapse sidebar), for pages that want the room. */
+@media (min-width: 900px) {
+  .app--rail-small {
+    grid-template-columns: 4.25rem minmax(0, 1fr);
+  }
+  .app--rail-small .rail {
+    align-items: center;
+    padding-inline: 0.6rem;
+  }
+  .app--rail-small .rail .brand {
+    padding: 0 0 0.25rem;
+  }
+  .app--rail-small .rail .brand__name,
+  .app--rail-small .rail .rail__label,
+  .app--rail-small .rail__search kbd {
+    display: none;
+  }
+  .app--rail-small .rail__search {
+    justify-content: center;
+    width: 2.75rem;
+    padding: 0;
+  }
+  .app--rail-small .rail .picks--stack {
+    width: 100%;
+  }
+  .app--rail-small .rail .pick {
+    justify-content: center;
+    padding-inline: 0;
+  }
+}
+
 .rail__error {
   margin: 0;
   padding: 0 0.75rem;

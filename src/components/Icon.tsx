@@ -46,6 +46,8 @@ const PATHS = {
   compare: 'M4 4h6v16H4zM14 4h6v16h-6z',
   cart: 'M2 3h2.5l2.6 12.2a1 1 0 0 0 1 .8h9.3a1 1 0 0 0 1-.75L20.5 7H5.3M9 20.5h.01M17 20.5h.01',
   calendar: 'M7 3v3M17 3v3M5.5 5.5h13A1.5 1.5 0 0 1 20 7v12a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19V7a1.5 1.5 0 0 1 1.5-1.5zM4 10h16',
+  stopwatch: 'M10 2h4M12 2v3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 14V10M18.5 7.5l1.5-1.5',
+  sidebar: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16',
 } as const
 
 export type IconName = keyof typeof PATHS

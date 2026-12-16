@@ -122,7 +122,8 @@ export function Copy({ value, children }: { value: string | number; children?: R
 
 // ---------- Sheet (dialog) ----------
 
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+/** `wide` for a sheet that holds a table or two columns, like the Pit's match and team cards. */
+export function Sheet({ open, onClose, title, children, wide = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = ref.current
@@ -137,7 +138,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
   return (
     <dialog
       ref={ref}
-      className="sheet"
+      className={wide ? 'sheet sheet--wide' : 'sheet'}
       onClose={onClose}
       onClick={(e) => {
         if (e.target === ref.current) onClose()

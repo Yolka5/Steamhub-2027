@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import type { DeviceSettings } from '../../lib/pit/data'
 import {
   checkProgress,
@@ -126,7 +126,16 @@ export function TeamTag({ n }: { n: number }) {
     <button type="button" className={`tt${n === v.M.T ? ' tt--us' : ''}`} onClick={() => v.openTeam(n)} title={`Team ${n}`}>
       <b className="num">{n || '?'}</b>
       <small>
-        {nm ? nm : e != null ? `EPA ${f1(e)}` : ''}
+        {nm ? (
+          nm
+        ) : e != null ? (
+          <>
+            <span className="tt__epa">EPA </span>
+            {f1(e)}
+          </>
+        ) : (
+          ''
+        )}
         {p ? ` · pit ${p}` : ''}
       </small>
     </button>
@@ -195,12 +204,27 @@ export function NextCard() {
           {m.color === 'red' ? 'Red' : 'Blue'} {m.station}
         </span>
       </div>
-      <div className="next__clock">
-        <QueueClock m={m} />
-        <p className="soft small next__times">
-          Match ~{hm(m.start)}, in <span className="num">{m.start ? fmtCD(m.start - now) : '-'}</span>
-          {m.queue ? ` · queue ~${hm(m.queue)}` : ''} {m.nx ? <Src>Nexus</Src> : m.pred ? <Src>TBA estimate</Src> : null}
-        </p>
+      <div className="next__mid">
+        <div className="next__clock">
+          <QueueClock m={m} />
+          <p className="soft small next__times">
+            Match ~{hm(m.start)}, in <span className="num">{m.start ? fmtCD(m.start - now) : '-'}</span>
+            {m.queue ? ` · queue ~${hm(m.queue)}` : ''} {m.nx ? <Src>Nexus</Src> : m.pred ? <Src>TBA estimate</Src> : null}
+          </p>
+        </div>
+        <div className="next__foot">
+          {m.winProb != null && (
+            <span>
+              Win chance <b>{pct(m.winProb)}</b> <Src>Statbotics</Src>
+            </span>
+          )}
+          <span className={ck.done ? 'is-ok' : ''}>
+            Checklist <b>{ck.done ? 'Ready' : `${ck.n}/${ck.total}`}</b>
+          </span>
+          <span>
+            Battery <b>{bat ? bat.name : 'not picked'}</b>
+          </span>
+        </div>
       </div>
       <QueueSteps m={m} />
       <PlayoffLine m={m} />
@@ -215,19 +239,6 @@ export function NextCard() {
         {m.opps.map((n) => (
           <TeamTag key={n} n={n} />
         ))}
-      </div>
-      <div className="next__foot">
-        {m.winProb != null && (
-          <span>
-            Win chance <b>{pct(m.winProb)}</b> <Src>Statbotics</Src>
-          </span>
-        )}
-        <span className={ck.done ? 'is-ok' : ''}>
-          Checklist <b>{ck.done ? 'Ready' : `${ck.n}/${ck.total}`}</b>
-        </span>
-        <span>
-          Battery <b>{bat ? bat.name : 'not picked'}</b>
-        </span>
       </div>
     </section>
   )
@@ -257,7 +268,12 @@ export function MatchRow({ m }: { m: PMatch }) {
     </b>
   )
   return (
-    <button type="button" className={`mrow mrow--${m.color ?? 'none'}${m.played ? ' mrow--done' : ''}${isNext ? ' mrow--next' : ''}`} onClick={() => v.openMatch(m.key)} aria-label={`${m.label} details`}>
+    <button
+      type="button"
+      className={`mrow mrow--${m.color ?? 'none'}${m.played ? ' mrow--done' : ''}${isNext ? ' mrow--next' : ''}`}
+      onClick={() => v.openMatch(m.key)}
+      aria-label={`${m.label} details`}
+    >
       <span className="mrow__label">{shortLabel(m.label)}</span>
       <span className="mrow__time num">{hm(m.start)}</span>
       <span className="mrow__teams num">
@@ -283,23 +299,12 @@ export function MatchRow({ m }: { m: PMatch }) {
 }
 
 export function Notices() {
-  const { data, M, store } = useView()
+  const { data, M } = useView()
   const min = M.delay != null ? Math.round(Math.abs(M.delay) / 60000) : 0
   const tr = M.delayTrend != null ? Math.round(M.delayTrend / 60000) : 0
   const failed = Object.entries(data.errors)
   return (
     <>
-      {data.demo && (
-        <p className="pit-note pit-note--warn">
-          <b>Demo event.</b> Every team stat here is made up so you can try everything. Pick the real event in Settings and it goes live from The Blue Alliance,
-          Statbotics and Nexus.
-        </p>
-      )}
-      {store.local && (
-        <p className="pit-note pit-note--warn">
-          Team data stays on this device for now: the Pit's tables aren't on the server yet. Ticks, batteries and calls won't reach other phones until they are.
-        </p>
-      )}
       {failed.length > 0 && <p className="pit-note pit-note--bad">Couldn't refresh {failed.map(([k]) => k).join(' and ')}. Showing what came in last.</p>}
       {M.delay != null && Math.abs(M.delay) >= 3 * 60000 && (
         <p className="pit-note pit-note--warn">
@@ -307,7 +312,8 @@ export function Notices() {
           <b>
             {min} min {M.delay > 0 ? 'behind' : 'ahead of'}
           </b>{' '}
-          schedule{tr >= 2 ? `, ${tr} min worse than an hour ago` : tr <= -2 ? `, catching up ${-tr} min in the last hour` : ''}. Queue times already include it.{' '}
+          schedule
+          {tr >= 2 ? `, ${tr} min worse than an hour ago` : tr <= -2 ? `, catching up ${-tr} min in the last hour` : ''}. Queue times already include it.{' '}
           <Src>Nexus</Src>
         </p>
       )}
@@ -337,20 +343,16 @@ export function News({ limit = 4 }: { limit?: number }) {
   )
 }
 
-/** The rankings around us, scrolled so we sit in the middle. */
+/** Five rows of the rankings with us in the middle (or as close as the table allows). */
 export function RankWindow() {
   const { data, M } = useView()
-  const box = useRef<HTMLDivElement>(null)
   const R = data.rankings
-  useEffect(() => {
-    const b = box.current
-    const us = b?.querySelector<HTMLElement>('.prw--us')
-    if (b && us) b.scrollTop = us.offsetTop - (b.clientHeight - us.offsetHeight) / 2
-  }, [M.myRank?.rank])
-  if (!R || !R.rows.some((r) => r.team === M.T)) return null
+  const i = R ? R.rows.findIndex((r) => r.team === M.T) : -1
+  if (!R || i < 0) return null
+  const from = Math.max(0, Math.min(i - 2, R.rows.length - 5))
   return (
-    <div className="rwin" ref={box}>
-      {R.rows.map((r) => (
+    <div className="rwin">
+      {R.rows.slice(from, from + 5).map((r) => (
         <div key={r.team} className={`prw${r.team === M.T ? ' prw--us' : ''}`}>
           <span className="prw__rank">#{r.rank}</span>
           <span className="prw__team">{r.team}</span>
@@ -439,7 +441,12 @@ export function SelectionBoard({ tv = false }: { tv?: boolean }) {
   const myRank = R.find((r) => r.team === T)?.rank
   const mine = A.find((a) => a.teams.includes(T))
   let status: ReactNode
-  if (mine) status = <span className="is-ok">We're on alliance {mine.num}, {['captain', '1st pick', '2nd pick', '3rd pick', 'backup'][mine.teams.indexOf(T)] ?? 'pick'}</span>
+  if (mine)
+    status = (
+      <span className="is-ok">
+        We're on alliance {mine.num}, {['captain', '1st pick', '2nd pick', '3rd pick', 'backup'][mine.teams.indexOf(T)] ?? 'pick'}
+      </span>
+    )
   else if (myRank && myRank <= 8) status = <span className="is-warn">We're ranked #{myRank}, so a captain spot is likely</span>
   else status = <span>We're available{myRank ? `, ranked #${myRank}` : ''}, waiting to be picked</span>
   const seq: [number, number][] = []
@@ -470,7 +477,10 @@ export function SelectionBoard({ tv = false }: { tv?: boolean }) {
         </thead>
         <tbody>
           {Array.from({ length: 8 }, (_, i) => {
-            const a = A.find((x) => x.num === i + 1) ?? { num: i + 1, teams: [] as number[] }
+            const a = A.find((x) => x.num === i + 1) ?? {
+              num: i + 1,
+              teams: [] as number[],
+            }
             const sum = a.teams.slice(0, 3).map(epa)
             const se = a.teams.length && sum.every((x) => x != null) ? (sum as number[]).reduce((x, y) => x + y, 0).toFixed(0) : ''
             return (
@@ -509,7 +519,13 @@ export function PlayoffStatus({ P, tv = false }: { P: Playoffs; tv?: boolean }) 
   const st = P.st
   if (!P.our || !st) return <p className="soft">We're not on an alliance{P.started ? '' : ' yet'}.</p>
   const a = P.our
-  const cls = { won: 'is-ok', out: 'is-bad', lower: 'is-warn', finals: 'is-ok', upper: '' }[st.state]
+  const cls = {
+    won: 'is-ok',
+    out: 'is-bad',
+    lower: 'is-warn',
+    finals: 'is-ok',
+    upper: '',
+  }[st.state]
   const nx = st.nextE
   const opp = nx ? (nx.ra === a.num ? sideLbl(nx, 1) : sideLbl(nx, 0)) : null
   return (

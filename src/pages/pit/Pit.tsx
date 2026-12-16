@@ -4,10 +4,10 @@ import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { audioReady, unlockAudio, usePitAlerts } from '../../lib/pit/alerts'
-import { setDevice, useDevice, useEventData, useNow } from '../../lib/pit/data'
+import { useDevice, useEventData, useNow } from '../../lib/pit/data'
 import { buildModel, STAGE_LABEL } from '../../lib/pit/model'
 import { CALL_TTL, PitStoreProvider, usePit } from '../../lib/pit/store'
-import { PitViewCtx, Stream, type PitView } from './parts'
+import { PitViewCtx, type PitView } from './parts'
 import { CallSheet, MatchSheet, TeamSheet } from './sheets'
 import { BatteriesView, ChecklistView, DebriefsView, MatchesView, PitsView, PlayoffsView, SettingsView, StandingsView } from './views'
 
@@ -49,7 +49,17 @@ function Frame({ tv, children }: { tv: boolean; children: (v: PitView, extra: { 
     onToast,
   })
   useEffect(() => {
-    const test = () => window.setTimeout(() => show({ id: `test-${Date.now()}`, title: 'Queue now for Qual 12', sub: 'Red bumpers, station 2. This is a test.', urgent: true }), 150)
+    const test = () =>
+      window.setTimeout(
+        () =>
+          show({
+            id: `test-${Date.now()}`,
+            title: 'Queue now for Qual 12',
+            sub: 'Red bumpers, station 2. This is a test.',
+            urgent: true,
+          }),
+        150,
+      )
     window.addEventListener('pit:test-alert', test)
     return () => window.removeEventListener('pit:test-alert', test)
   }, [show])
@@ -88,11 +98,23 @@ function Frame({ tv, children }: { tv: boolean; children: (v: PitView, extra: { 
       </div>
     )
 
-  const view: PitView = { data, M, store, device, now, me, openMatch, openTeam }
+  const view: PitView = {
+    data,
+    M,
+    store,
+    device,
+    now,
+    me,
+    openMatch,
+    openTeam,
+  }
   const callsLive = store.calls.filter((c) => !c.done && !c.ack_name && now - c.created < CALL_TTL).length
   return (
     <PitViewCtx.Provider value={view}>
-      {children(view, { callsLive, openCall: () => (unlockAudio(), setCall(true)) })}
+      {children(view, {
+        callsLive,
+        openCall: () => (unlockAudio(), setCall(true)),
+      })}
       {alert && (
         <div className={`pit-alert${alert.urgent ? ' pit-alert--urgent' : ''}`} role="alert">
           <div>
@@ -150,15 +172,11 @@ const GROUP: Record<ViewKey, string> = {
 export default function Pit() {
   const { view: seg = '' } = useParams()
   const view = VIEWS[seg] ?? 'matches'
-  return (
-    <PitFrame>
-      {(v, { callsLive, openCall }) => <Section view={view} v={v} callsLive={callsLive} openCall={openCall} />}
-    </PitFrame>
-  )
+  return <PitFrame>{(v, { callsLive, openCall }) => <Section view={view} v={v} callsLive={callsLive} openCall={openCall} />}</PitFrame>
 }
 
 function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; callsLive: number; openCall: () => void }) {
-  const { M, data, device } = v
+  const { M, data, device, store } = v
   const { pathname } = useLocation()
   const group = GROUP[view]
   const late = M.stage === 'selection' || M.stage === 'playoffs' || M.stage === 'done'
@@ -167,12 +185,15 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
     const t = window.setInterval(() => setSoundOk(audioReady()), 1500)
     return () => window.clearInterval(t)
   }, [])
-  const wide = view === 'playoffs'
   const tabs = [
-    { to: '/pit', label: 'Matches', g: 'matches', icon: 'flag' as const },
-    { to: '/pit/robot', label: 'Robot', g: 'robot', icon: 'wrench' as const },
-    { to: late ? '/pit/playoffs' : '/pit/standings', label: 'Standings', g: 'standings', icon: 'chart' as const },
-    { to: '/pit/pits', label: 'Pits', g: 'pits', icon: 'search' as const },
+    { to: '/pit', label: 'Matches', g: 'matches' },
+    { to: '/pit/robot', label: 'Robot', g: 'robot' },
+    {
+      to: late ? '/pit/playoffs' : '/pit/standings',
+      label: 'Standings',
+      g: 'standings',
+    },
+    { to: '/pit/pits', label: 'Pits', g: 'pits' },
   ]
   const sub =
     group === 'robot'
@@ -184,7 +205,10 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
       : group === 'standings' && late
         ? [
             { to: '/pit/standings', label: 'Rankings' },
-            { to: '/pit/playoffs', label: M.stage === 'selection' ? 'Alliance selection' : 'Playoffs' },
+            {
+              to: '/pit/playoffs',
+              label: M.stage === 'selection' ? 'Alliance selection' : 'Playoffs',
+            },
           ]
         : null
   const body = {
@@ -199,28 +223,28 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
   }[view]
 
   return (
-    <div className={`page page--wide pit${wide ? ' pit--wide' : ''}`}>
-      <div className="page__head">
-        <div className="pit-title">
-          <h1 className="page__title">Pit</h1>
-          <p className="pit-event soft small">
-            {data.demo && <span className="pit-chip pit-chip--warn">Demo</span>}
-            <span className={`pit-chip pit-chip--${M.stage}`}>{STAGE_LABEL[M.stage]}</span>
-            <span className="pit-event__name">{data.event.name}</span>
-          </p>
-        </div>
-        <div className="page__actions">
+    <div className={`page page--wide pit pit--${group}`}>
+      <div className="page__head pit-head">
+        <h1 className="page__title">Pit</h1>
+        <nav className="picks picks--seg pit-tabs" aria-label="Pit">
+          {tabs.map((t) => (
+            <Link key={t.g} to={t.to} className="pick" aria-current={group === t.g ? 'page' : undefined}>
+              {t.label}
+            </Link>
+          ))}
+        </nav>
+        <div className="page__actions pit-actions">
           {device.sound && !soundOk && (
-            <button type="button" className="q-btn" onClick={unlockAudio} title="Browsers only play sound after a tap on the page">
+            <button type="button" className="q-btn pit-soundbtn" onClick={unlockAudio} title="Browsers only play sound after a tap on the page">
               Tap for sound
             </button>
           )}
           <button type="button" className={`q-btn pit-callbtn${callsLive ? ' pit-callbtn--live' : ''}`} onClick={openCall}>
             <Icon name="bell" size={18} />
-            Call to pit{callsLive ? <span className="pit-callbtn__n num">{callsLive}</span> : null}
+            Call to pit
+            {callsLive ? <span className="pit-callbtn__n num">{callsLive}</span> : null}
           </button>
           <Link to="/pit/tv" className="q-btn pit-tvlink" title="Full-screen dashboard for the pit screen">
-            <Icon name="expand" size={18} />
             Pit TV
           </Link>
           <NavLink to="/pit/settings" className="icon-btn" aria-label="Pit settings" aria-current={view === 'settings' ? 'page' : undefined}>
@@ -229,39 +253,38 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
         </div>
       </div>
 
-      <nav className="picks picks--seg pit-tabs" aria-label="Pit">
-        {tabs.map((t) => (
-          <Link key={t.g} to={t.to} className="pick" aria-current={group === t.g ? 'page' : undefined}>
-            <Icon name={t.icon} size={18} />
-            {t.label}
-          </Link>
-        ))}
-      </nav>
-
-      <div className="pit-layout">
-        {view !== 'settings' && (
-          <aside className={`pit-stream${device.streamHidden ? ' pit-stream--hidden' : ''}`}>
-            {!device.streamHidden && <Stream />}
-            <div className="pit-stream__bar">
-              <span className="soft small">{data.event.webcasts[0] ? `${data.event.webcasts[0].type} ${data.event.webcasts[0].channel}` : 'No stream'}</span>
-              <button type="button" className="q-btn" onClick={() => setDevice({ streamHidden: !device.streamHidden })}>
-                {device.streamHidden ? 'Show stream' : 'Hide stream'}
-              </button>
-            </div>
-          </aside>
-        )}
-        <div className="pit-main" key={pathname}>
-          {sub && (
-            <nav className="picks picks--seg pit-subtabs" aria-label="Section">
-              {sub.map((s) => (
-                <Link key={s.to} to={s.to} className="pick" aria-current={pathname === s.to ? 'page' : undefined}>
-                  {s.label}
-                </Link>
-              ))}
-            </nav>
+      <div className="pit-bar">
+        <p className="pit-event">
+          <span className={`pit-chip pit-chip--${M.stage}`}>{STAGE_LABEL[M.stage]}</span>
+          <span className="pit-event__name">{data.event.name}</span>
+          {data.demo && (
+            <Link to="/pit/settings" className="pit-chip pit-chip--warn" title="Made-up teams and stats. Pick the real event in Settings.">
+              Demo data
+            </Link>
           )}
-          {body}
-        </div>
+          {store.local && (
+            <Link
+              to="/pit/settings"
+              className="pit-chip pit-chip--warn"
+              title="The Pit's tables aren't on the server yet, so ticks, batteries and calls stay on this device."
+            >
+              Not synced
+            </Link>
+          )}
+        </p>
+        {sub && (
+          <nav className="picks picks--seg pit-subtabs" aria-label="Section">
+            {sub.map((x) => (
+              <Link key={x.to} to={x.to} className="pick" aria-current={pathname === x.to ? 'page' : undefined}>
+                {x.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+      </div>
+
+      <div className="pit-main" key={pathname}>
+        {body}
       </div>
     </div>
   )

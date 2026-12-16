@@ -8,29 +8,76 @@ import { DEFAULT_CONFIG } from '../../lib/pit/store'
 import type { Battery } from '../../lib/pit/types'
 import { supabase } from '../../lib/supabase'
 import { unlockAudio } from '../../lib/pit/alerts'
-import { BracketBox, EpaBars, EventSummary, MatchRow, News, NextCard, Notices, PlayoffStatus, RankWindow, Result, SelectionBoard, Spark, Src, pitOf, useView } from './parts'
+import {
+  BracketBox,
+  EpaBars,
+  EventSummary,
+  MatchRow,
+  News,
+  NextCard,
+  Notices,
+  PlayoffStatus,
+  RankWindow,
+  Result,
+  SelectionBoard,
+  Spark,
+  Src,
+  Stream,
+  pitOf,
+  useView,
+} from './parts'
 import { BatterySheet, DebriefSheet, PitSheet, ReadingSheet } from './sheets'
 
 // ---------- Matches ----------
 
 export function MatchesView() {
-  const { M, data } = useView()
+  const { M, data, device } = useView()
+  const cast = data.event.webcasts[0]
+  const r = M.myRank
   return (
-    <>
-      <Notices />
-      {M.stage === 'selection' ? <SelectionBoard /> : M.stage === 'done' && !M.next ? <EventSummary /> : <NextCard />}
-      <div className="pit-row-head">
-        <h2 className="pit-h">Our matches</h2>
-        <span className="soft small">
-          {M.ours.filter((m) => m.played).length} of {M.ours.length} played
-        </span>
+    <div className="pit-cols">
+      <div className="pit-cols__main">
+        <Notices />
+        {M.stage === 'selection' ? <SelectionBoard /> : M.stage === 'done' && !M.next ? <EventSummary /> : <NextCard />}
+        <div className="pit-row-head">
+          <h2 className="pit-h">Our matches</h2>
+          <span className="soft small">
+            {M.ours.filter((m) => m.played).length} of {M.ours.length} played
+          </span>
+        </div>
+        <div className="mlist">
+          {M.ours.length ? M.ours.map((m) => <MatchRow key={m.key} m={m} />) : <p className="soft">No matches for team {M.T} yet.</p>}
+        </div>
       </div>
-      <div className="mlist">{M.ours.length ? M.ours.map((m) => <MatchRow key={m.key} m={m} />) : <p className="soft">No matches for team {M.T} yet.</p>}</div>
-      <p className="soft small pit-updated">
-        Updated {hm(data.updated.tba)} <Src>TBA</Src> · {hm(data.updated.nexus)} <Src>Nexus</Src> · {hm(data.updated.sb)} <Src>Statbotics</Src>
-      </p>
-      <News />
-    </>
+      <aside className="pit-cols__side">
+        <section className={`pit-stream${device.streamHidden ? ' pit-stream--hidden' : ''}`}>
+          {!device.streamHidden && <Stream />}
+          <div className="pit-stream__bar">
+            <span className="soft small">{cast ? `${cast.type} ${cast.channel}` : 'No stream'}</span>
+            <button type="button" className="q-btn" onClick={() => setDevice({ streamHidden: !device.streamHidden })}>
+              {device.streamHidden ? 'Show stream' : 'Hide stream'}
+            </button>
+          </div>
+        </section>
+        {r && data.rankings && (
+          <section className="pit-card">
+            <div className="pit-card__head">
+              <h2 className="pit-h">
+                Rank <span className="num">#{r.rank}</span>
+              </h2>
+              <Link to="/pit/standings" className="soft small">
+                of {data.rankings.rows.length} · {r.w}-{r.l}-{r.t}
+              </Link>
+            </div>
+            <RankWindow />
+          </section>
+        )}
+        <News />
+        <p className="soft small pit-updated">
+          Updated {hm(data.updated.tba)} <Src>TBA</Src> · {hm(data.updated.nexus)} <Src>Nexus</Src> · {hm(data.updated.sb)} <Src>Statbotics</Src>
+        </p>
+      </aside>
+    </div>
   )
 }
 
@@ -78,45 +125,60 @@ export function ChecklistView() {
     <>
       <div className="picks picks--seg pit-seg" role="radiogroup" aria-label="Match">
         {upcoming.map((x) => (
-          <button key={x.key} type="button" role="radio" className="pick" aria-checked={x.key === m.key} onClick={() => setParams({ m: x.key }, { replace: true })}>
+          <button
+            key={x.key}
+            type="button"
+            role="radio"
+            className="pick"
+            aria-checked={x.key === m.key}
+            onClick={() => setParams({ m: x.key }, { replace: true })}
+          >
             {shortLabel(x.label)} · {hm(x.start)}
           </button>
         ))}
       </div>
-      <section className="pit-card">
-        <div className="pit-card__head">
-          <h2 className="pit-h">{m.label}</h2>
-          <span className="soft small">Queue ~{hm(m.queue)}</span>
+      <section className="pit-card ckcard">
+        <div className="ckcard__side">
+          <div className="pit-card__head">
+            <h2 className="pit-h">{m.label}</h2>
+            <span className="soft small">Queue ~{hm(m.queue)}</span>
+          </div>
+          <div className={`bigbumper bigbumper--${m.color}`}>
+            {m.color === 'red' ? 'Red' : 'Blue'} bumpers, station {m.station}
+          </div>
+          {ck.done && <div className="ready">Robot ready</div>}
+          <div className={`progress${ck.done ? ' progress--full' : ''}`}>
+            <i style={{ width: `${ck.total ? (ck.n / ck.total) * 100 : 0}%` }} />
+          </div>
+          <label className="ctl">
+            <span className="ctl__name">Battery for this match</span>
+            <select className="field" value={ck.battery ?? ''} onChange={(e) => pickBattery(e.target.value)}>
+              <option value="">Pick a battery</option>
+              {batts.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name} · {battLabel(b, store.config.charge_min, now)}
+                  {b.status === 'charging' ? ` ${fmtEl(now - b.since)}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
+          {warn.map((w) => (
+            <p key={w} className="bwarn">
+              {w}
+            </p>
+          ))}
+          {!batts.length && (
+            <p className="soft small">
+              Add your batteries in <Link to="/pit/batteries">Batteries</Link>.
+            </p>
+          )}
+          <div className="pit-card__foot">
+            <span className="soft small">Ticks show on the pit TV and every phone.</span>
+            <button type="button" className="q-btn" onClick={() => store.saveCheck(m.key, { items: {}, battery: null })}>
+              Reset
+            </button>
+          </div>
         </div>
-        <div className={`bigbumper bigbumper--${m.color}`}>
-          {m.color === 'red' ? 'Red' : 'Blue'} bumpers, station {m.station}
-        </div>
-        {ck.done && <div className="ready">Robot ready</div>}
-        <div className={`progress${ck.done ? ' progress--full' : ''}`}>
-          <i style={{ width: `${ck.total ? (ck.n / ck.total) * 100 : 0}%` }} />
-        </div>
-        <label className="ctl">
-          <span className="ctl__name">Battery for this match</span>
-          <select className="field" value={ck.battery ?? ''} onChange={(e) => pickBattery(e.target.value)}>
-            <option value="">Pick a battery</option>
-            {batts.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name} · {battLabel(b, store.config.charge_min, now)}
-                {b.status === 'charging' ? ` ${fmtEl(now - b.since)}` : ''}
-              </option>
-            ))}
-          </select>
-        </label>
-        {warn.map((w) => (
-          <p key={w} className="bwarn">
-            {w}
-          </p>
-        ))}
-        {!batts.length && (
-          <p className="soft small">
-            Add your batteries in <Link to="/pit/batteries">Batteries</Link>.
-          </p>
-        )}
         <div className="checks">
           {list.map((txt, i) => {
             const it = ck.items[`c${i}`]
@@ -135,12 +197,6 @@ export function ChecklistView() {
             )
           })}
         </div>
-        <div className="pit-card__foot">
-          <span className="soft small">Ticks show on the pit TV and every phone.</span>
-          <button type="button" className="q-btn" onClick={() => store.saveCheck(m.key, { items: {}, battery: null })}>
-            Reset
-          </button>
-        </div>
       </section>
     </>
   )
@@ -148,7 +204,10 @@ export function ChecklistView() {
 
 export function BatteriesView() {
   const { store, now } = useView()
-  const [sheet, setSheet] = useState<{ kind: 'add' | 'more' | 'read'; id?: string } | null>(null)
+  const [sheet, setSheet] = useState<{
+    kind: 'add' | 'more' | 'read'
+    id?: string
+  } | null>(null)
   const toast = useToast()
   const list = sortBatteries(store.batteries)
   const cnt = (s: Battery['status']) => list.filter((b) => b.status === s).length
@@ -179,13 +238,9 @@ export function BatteriesView() {
                 {b.status !== 'retired' && <span className="batt__el num soft">{fmtEl(now - b.since)}</span>}
               </div>
               <p className="batt__meta soft small">
-                {last ? `Last reading ${last.v ? `${last.v} V` : ''}${last.ir ? ` · ${last.ir} Ω` : ''} at ${hm(last.t)}` : 'No readings yet'} · {usesEv} matches this event
-                {b.notes && (
-                  <>
-                    <br />
-                    {b.notes}
-                  </>
-                )}
+                {last ? `${last.v ? `${last.v} V` : ''}${last.v && last.ir ? ' · ' : ''}${last.ir ? `${last.ir} Ω` : ''} at ${hm(last.t)}` : 'No readings yet'}
+                {(usesEv > 0 || b.notes) && <br />}
+                {[usesEv > 0 && `${usesEv} ${usesEv === 1 ? 'match' : 'matches'} this event`, b.notes].filter(Boolean).join(' · ')}
               </p>
               {b.status !== 'retired' &&
                 battWarn(b, store.config.charge_min, now).map((w) => (
@@ -193,22 +248,29 @@ export function BatteriesView() {
                     {w}
                   </p>
                 ))}
+              {b.status !== 'retired' && (
+                <div className="picks picks--seg batt__seg" role="radiogroup" aria-label={`${b.name} status`}>
+                  {(
+                    [
+                      ['charging', 'Charging'],
+                      ['ready', 'Ready'],
+                      ['resting', 'Resting'],
+                    ] as const
+                  ).map(([st, label]) => (
+                    <button
+                      key={st}
+                      type="button"
+                      role="radio"
+                      className="pick"
+                      aria-checked={b.status === st}
+                      onClick={() => b.status !== st && setStatus(b, st)}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
               <div className="batt__acts">
-                {b.status !== 'charging' && b.status !== 'retired' && (
-                  <button type="button" className="q-btn" onClick={() => setStatus(b, 'charging')}>
-                    Charger
-                  </button>
-                )}
-                {b.status !== 'ready' && b.status !== 'retired' && (
-                  <button type="button" className="q-btn" onClick={() => setStatus(b, 'ready')}>
-                    Ready
-                  </button>
-                )}
-                {b.status !== 'resting' && b.status !== 'retired' && (
-                  <button type="button" className="q-btn" onClick={() => setStatus(b, 'resting')}>
-                    Rest
-                  </button>
-                )}
                 <button type="button" className="q-btn" onClick={() => setSheet({ kind: 'read', id: b.id })}>
                   Log reading
                 </button>
@@ -260,7 +322,18 @@ export function DebriefsView() {
   )
 }
 
-export function DebriefText({ d }: { d: { rating: number | null; worked: string; broke: string; driver: string; by: string; t: number } }) {
+export function DebriefText({
+  d,
+}: {
+  d: {
+    rating: number | null
+    worked: string
+    broke: string
+    driver: string
+    by: string
+    t: number
+  }
+}) {
   return (
     <div className="dbf small">
       {d.rating ? <b>{d.rating} of 5 · </b> : null}
@@ -381,11 +454,13 @@ export function StandingsView() {
   }
   return (
     <>
-      <section className="pit-card">
-        <h2 className="pit-h">Team {M.T}</h2>
-        <RankCard />
-      </section>
-      <EpaCard />
+      <div className="pit-pair">
+        <section className="pit-card">
+          <h2 className="pit-h">Team {M.T}</h2>
+          <RankCard />
+        </section>
+        <EpaCard />
+      </div>
       {R && (
         <section className="pit-card">
           <div className="pit-card__head">
@@ -557,11 +632,16 @@ export function PitsView() {
   const nx = M.next
   const ourPit = pitOf(v, M.T)
   const teams = useMemo(
-    () => [...new Set([...(data.rankings?.rows ?? []).map((r) => r.team), ...Object.keys(data.pits).map(Number), ...Object.keys(store.pits).map(Number)])].filter(Boolean).sort((a, b) => a - b),
+    () =>
+      [...new Set([...(data.rankings?.rows ?? []).map((r) => r.team), ...Object.keys(data.pits).map(Number), ...Object.keys(store.pits).map(Number)])]
+        .filter(Boolean)
+        .sort((a, b) => a - b),
     [data, store.pits],
   )
   const query = q.trim().toLowerCase()
-  const shown = teams.filter((n) => !query || String(n).includes(query) || (data.teams[n] ?? '').toLowerCase().includes(query) || (pitOf(v, n) ?? '').toLowerCase() === query)
+  const shown = teams.filter(
+    (n) => !query || String(n).includes(query) || (data.teams[n] ?? '').toLowerCase().includes(query) || (pitOf(v, n) ?? '').toLowerCase() === query,
+  )
   const visit = nx ? [...nx.allies.filter((n) => n !== M.T).map((n) => [n, 'partner'] as const), ...nx.opps.map((n) => [n, 'opponent'] as const)] : []
   const row = (n: number, tag?: 'partner' | 'opponent') => {
     const r = data.rankings?.rows.find((x) => x.team === n)
@@ -575,7 +655,11 @@ export function PitsView() {
           {r && <span className="soft small"> #{r.rank}</span>}
         </span>
         <span className="grow" />
-        {tag ? <span className={tag === 'partner' ? 'tag tag--ok' : 'tag'}>{tag === 'partner' ? 'Partner' : 'Opponent'}</span> : <span className="soft small">{nm ? `next ${shortLabel(nm.label)} ${hm(nm.start)}` : ''}</span>}
+        {tag ? (
+          <span className={tag === 'partner' ? 'tag tag--ok' : 'tag'}>{tag === 'partner' ? 'Partner' : 'Opponent'}</span>
+        ) : (
+          <span className="soft small">{nm ? `next ${shortLabel(nm.label)} ${hm(nm.start)}` : ''}</span>
+        )}
       </button>
     )
   }
@@ -590,40 +674,51 @@ export function PitsView() {
   }
   return (
     <>
-      {ourPit && <p className="ppit ppit--big">Our pit {ourPit}</p>}
-      <section className="pit-card">
-        <label className="ctl">
-          <span className="ctl__name">Find a pit</span>
-          <input className="field" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="4590, or B3" autoComplete="off" />
-        </label>
-        <p className="soft small">Pits fill in from the event's Nexus pit map when it has one. Tap a team to set or fix its pit.</p>
-      </section>
-      {visit.length > 0 && nx && (
-        <section className="pit-card">
-          <h2 className="pit-h">Visit before {nx.label}</h2>
-          <div className="plist">{visit.map(([n, t]) => row(n, t))}</div>
-        </section>
+      <div className="pit-find">
+        {ourPit && <p className="ppit ppit--big">Our pit {ourPit}</p>}
+        <input
+          className="field"
+          type="search"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          placeholder="Find a team or pit: 4590, or B3"
+          aria-label="Find a pit"
+          autoComplete="off"
+        />
+      </div>
+      {!query && (
+        <div className="pit-pair">
+          {visit.length > 0 && nx && (
+            <section className="pit-card">
+              <h2 className="pit-h">Visit before {nx.label}</h2>
+              <div className="plist">{visit.map(([n, t]) => row(n, t))}</div>
+            </section>
+          )}
+          <section className="pit-card">
+            <div className="pit-card__head">
+              <h2 className="pit-h">Pit map</h2>
+              <label className="q-btn">
+                <Icon name="camera" size={18} />
+                {store.map ? 'Replace photo' : 'Add photo'}
+                <input type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
+              </label>
+            </div>
+            {store.map ? (
+              <button type="button" className="pitmap" onClick={() => setZoom(!zoom)} aria-label={zoom ? 'Shrink the pit map' : 'Enlarge the pit map'}>
+                <img src={store.map} alt="Pit map" className={zoom ? 'pitmap--zoom' : ''} />
+              </button>
+            ) : (
+              <p className="soft small">Take a photo of the printed pit map from pit admin so the whole team has it.</p>
+            )}
+          </section>
+        </div>
       )}
       <section className="pit-card">
         <div className="pit-card__head">
-          <h2 className="pit-h">Pit map</h2>
-          <label className="q-btn">
-            <Icon name="camera" size={18} />
-            {store.map ? 'Replace photo' : 'Add photo'}
-            <input type="file" accept="image/*" hidden onChange={(e) => onFile(e.target.files?.[0])} />
-          </label>
+          <h2 className="pit-h">{query ? `${shown.length} found` : 'All teams'}</h2>
+          <span className="soft small">Tap a team to set or fix its pit. Pits fill in from Nexus.</span>
         </div>
-        {store.map ? (
-          <button type="button" className="pitmap" onClick={() => setZoom(!zoom)} aria-label={zoom ? 'Shrink the pit map' : 'Enlarge the pit map'}>
-            <img src={store.map} alt="Pit map" className={zoom ? 'pitmap--zoom' : ''} />
-          </button>
-        ) : (
-          <p className="soft small">Take a photo of the printed pit map from pit admin so the whole team has it.</p>
-        )}
-      </section>
-      <section className="pit-card">
-        <h2 className="pit-h">All teams</h2>
-        <div className="plist">{shown.length ? shown.map((n) => row(n)) : <p className="soft">No teams match that.</p>}</div>
+        <div className="plist plist--grid">{shown.length ? shown.map((n) => row(n)) : <p className="soft">No teams match that.</p>}</div>
       </section>
       <PitSheet team={edit} onClose={() => setEdit(null)} />
     </>
@@ -656,9 +751,16 @@ export function SettingsView() {
   // The season's events for our team, to pick from.
   useEffect(() => {
     let gone = false
-    supabase.functions.invoke('pit-data', { body: { events: Number(c.team) || 1577, year: new Date().getMonth() >= 8 ? new Date().getFullYear() + 1 : new Date().getFullYear() } }).then(({ data: res, error }) => {
-      if (!gone) setEvents(error || !Array.isArray(res) ? null : res)
-    })
+    supabase.functions
+      .invoke('pit-data', {
+        body: {
+          events: Number(c.team) || 1577,
+          year: new Date().getMonth() >= 8 ? new Date().getFullYear() + 1 : new Date().getFullYear(),
+        },
+      })
+      .then(({ data: res, error }) => {
+        if (!gone) setEvents(error || !Array.isArray(res) ? null : res)
+      })
     return () => {
       gone = true
     }
@@ -750,7 +852,16 @@ export function SettingsView() {
         </label>
         <label className="ctl">
           <span className="ctl__name">Warn me, minutes before queue</span>
-          <input className="field num" inputMode="numeric" value={device.alertLead} onChange={(e) => setDevice({ alertLead: Math.max(0, Math.min(60, Number(e.target.value) || 0)) })} />
+          <input
+            className="field num"
+            inputMode="numeric"
+            value={device.alertLead}
+            onChange={(e) =>
+              setDevice({
+                alertLead: Math.max(0, Math.min(60, Number(e.target.value) || 0)),
+              })
+            }
+          />
         </label>
         {data.demo && (
           <div className="ctl">

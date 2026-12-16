@@ -16,20 +16,36 @@
 }
 
 /* ===== Layout ===== */
-.pit .page__head {
-  align-items: flex-start;
+/* Like the other sections: the title on the left, the view switch and actions on the right. */
+.pit-head {
+  margin-bottom: 0.5rem;
 }
-.pit-title {
-  display: grid;
-  gap: 0.35rem;
-  min-width: 0;
+.pit-head .page__title {
+  margin-right: auto;
+}
+.pit-tabs .pick {
+  min-height: 2.5rem;
+}
+/* The event and the sub-views, one slim row under the title. */
+.pit-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
 }
 .pit-event {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.4rem 0.5rem;
+  min-width: 0;
   margin: 0;
+  font-size: 0.9375rem;
+}
+.pit-event__name {
+  font-weight: 500;
 }
 .pit-chip {
   display: inline-flex;
@@ -39,6 +55,7 @@
   font-weight: 600;
   white-space: nowrap;
   color: var(--ink);
+  text-decoration: none;
   background: var(--surface-2);
   border-radius: var(--radius-pill);
 }
@@ -75,38 +92,66 @@
   background: var(--ink);
 }
 
-.pit-tabs {
-  flex-wrap: nowrap;
-  margin-bottom: 1rem;
-}
-.pit-tabs .pick {
-  flex: 1;
-  justify-content: center;
-}
 .pit-tabs .pick[aria-current='page'],
 .pit-subtabs .pick[aria-current='page'] {
   color: var(--ink);
   background: var(--surface-0);
 }
-.pit-subtabs,
 .pit-seg {
+  flex-wrap: nowrap;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 0.75rem;
+  overflow-x: auto;
+}
+.pit-seg .pick {
+  white-space: nowrap;
+}
+/* Pits: our pit and the search in one row. */
+.pit-find {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   margin-bottom: 1rem;
 }
-.pit-subtabs .pick {
-  flex: 1;
-  justify-content: center;
+.pit-find .ppit--big {
+  flex: none;
+  margin: 0;
 }
-
-.pit-layout {
-  display: grid;
-  gap: 1rem;
+.pit-find .field {
+  flex: 1;
+  min-width: 0;
+  max-width: 28rem;
+}
+@media (min-width: 900px) {
+  .plist--grid {
+    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    column-gap: 0.5rem;
+  }
 }
 .pit-main {
   min-width: 0;
 }
 
-/* The stream: full width on top for phones, a sticky column beside the page on a desktop. */
+/* Matches: what's next on the left; stream, rank and field news on the right. */
+.pit-cols {
+  display: grid;
+  gap: 1rem;
+}
+.pit-cols__main,
+.pit-cols__side {
+  min-width: 0;
+}
+@media (min-width: 1100px) {
+  .pit-cols {
+    grid-template-columns: minmax(0, 1.35fr) minmax(22rem, 1fr);
+    align-items: start;
+  }
+}
+
+/* The stream sits in the side column; on phones it comes after the matches. */
 .pit-stream {
+  margin-bottom: 1rem;
   overflow: hidden;
   background: var(--surface-1);
   border-radius: var(--radius-panel);
@@ -136,7 +181,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  padding: 0.4rem 0.5rem 0.4rem 0.9rem;
+  padding: 0.35rem 0.4rem 0.35rem 0.9rem;
 }
 .pit-stream__bar .soft {
   overflow: hidden;
@@ -144,30 +189,15 @@
   white-space: nowrap;
 }
 
-/* Phones and narrow windows: the next match first, the stream under it. */
-@media (max-width: 1099px) {
-  .pit-stream {
-    order: 2;
-  }
+/* Two cards side by side on a desktop, stacked on phones. */
+.pit-pair {
+  display: grid;
+  gap: 0 1rem;
 }
-
 @media (min-width: 1100px) {
-  .pit-layout {
-    grid-template-columns: minmax(0, 1.2fr) minmax(24rem, 1fr);
+  .pit-pair {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
-  }
-  .pit-stream {
-    position: sticky;
-    top: 1rem;
-  }
-  .pit-stream--hidden {
-    position: static;
-  }
-  .pit--wide .pit-layout {
-    grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.6fr);
-  }
-  .pit-layout:has(> .pit-stream--hidden) {
-    grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
   }
 }
 
@@ -347,6 +377,7 @@ textarea.field {
 
 /* ===== Next match ===== */
 .next {
+  container-type: inline-size;
   position: relative;
   overflow: hidden;
   padding-left: calc(1rem + 6px);
@@ -388,6 +419,27 @@ textarea.field {
 }
 .next__times {
   margin: 0.4rem 0 0;
+}
+/* Wide card: the robot's state (win chance, checklist, battery) sits beside the countdown. */
+@container (min-width: 34rem) {
+  .next__mid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 1.5rem;
+  }
+  .next__mid .next__foot {
+    display: grid;
+    gap: 0.35rem;
+    margin: 0 0 0.6rem;
+    padding: 0.75rem 1rem;
+    font-size: 0.9375rem;
+    background: var(--surface-2);
+    border-radius: var(--radius-control);
+  }
+  .next .digits {
+    font-size: 4.75rem;
+  }
 }
 .next__foot {
   display: flex;
@@ -511,14 +563,13 @@ textarea.field {
   background: var(--meaning-c-soft);
 }
 .alrow {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: 4.5rem repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 0.4rem;
   margin: 0.4rem 0;
 }
 .alrow__t {
-  width: 4rem;
   font-size: 0.875rem;
   color: var(--ink-soft);
 }
@@ -747,13 +798,36 @@ textarea.field {
   gap: 6px;
   margin-top: 1rem;
 }
+/* Desktop: the match, bumpers and battery on the left, the ticks on the right. */
+.ckcard {
+  display: grid;
+  gap: 0 1.5rem;
+}
+/* Phones: the ticks come straight after the battery, the reset goes to the bottom. */
+@media (max-width: 899px) {
+  .ckcard__side {
+    display: contents;
+  }
+  .ckcard .pit-card__foot {
+    order: 1;
+  }
+}
+@media (min-width: 900px) {
+  .ckcard {
+    grid-template-columns: minmax(16rem, 0.8fr) minmax(0, 1.2fr);
+    align-items: start;
+  }
+  .ckcard .checks {
+    margin-top: 0;
+  }
+}
 .chk {
   display: flex;
   align-items: center;
   gap: 0.75rem;
   width: 100%;
-  min-height: 3.4rem;
-  padding: 0.5rem 1rem;
+  min-height: 3rem;
+  padding: 0.4rem 1rem;
   font: inherit;
   color: var(--ink);
   text-align: left;
@@ -825,6 +899,18 @@ textarea.field {
 }
 .batt__meta {
   margin: 0.4rem 0;
+}
+.batt__seg {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 0.75rem;
+}
+.batt__seg .pick {
+  justify-content: center;
+}
+.batt__seg .pick[aria-checked='true'] {
+  color: var(--ink);
+  background: var(--surface-0);
 }
 .batt__acts {
   display: flex;
@@ -950,15 +1036,7 @@ textarea.field {
 
 /* The rankings around us, us in the middle. */
 .rwin {
-  position: relative;
-  height: calc(2.125rem * 4.5 + 12px);
   margin: 0.6rem 0 0.4rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: none;
-}
-.rwin::-webkit-scrollbar {
-  display: none;
 }
 .prw {
   display: grid;
@@ -1542,6 +1620,47 @@ button.bmx {
   }
 }
 
+/* On the pit TV the alert covers the stream, never the clock or the next match. */
+.pit-tv + .pit-alert {
+  top: 4.75rem;
+  left: 0.75rem;
+  width: calc(100% - clamp(27rem, 32vw, 39rem) - 2.25rem);
+  padding: 1.25rem 1.5rem;
+  transform: none;
+}
+.pit-tv + .pit-alert .pit-alert__title {
+  font-size: 2.25rem;
+}
+.pit-tv + .pit-alert .pit-alert__sub {
+  font-size: 1.25rem;
+}
+.selboard .pit-sub {
+  margin-top: 1rem;
+}
+
+/* ===== Phones and narrow windows: the view switch gets its own full-width row ===== */
+@media (max-width: 899px) {
+  .pit-tabs {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    order: 3;
+    width: 100%;
+  }
+  .pit-tabs .pick {
+    justify-content: center;
+  }
+  .pit-subtabs {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    width: 100%;
+  }
+  .pit-subtabs .pick {
+    justify-content: center;
+  }
+}
+
 /* ===== Phones ===== */
 @media (max-width: 560px) {
   .mrow {
@@ -1564,20 +1683,63 @@ button.bmx {
   .digits {
     font-size: 3.25rem;
   }
-  .qsteps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .qs {
+    padding: 0.25rem 0.4rem;
+    font-size: 0.6875rem;
+  }
+  .qs b {
+    font-size: 0.75rem;
+  }
+  /* Three teams fit on one line, with the side named above them. */
+  .alrow {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.3rem;
+  }
+  .alrow__t {
+    grid-column: 1 / -1;
+    width: auto;
+    font-size: 0.8125rem;
+  }
+  .tt {
+    min-width: 0;
+  }
+  .tt__epa {
+    display: none;
+  }
+  /* One slim line: the event name gives way to the chips. */
+  .pit-event {
+    flex-wrap: nowrap;
+    font-size: 0.875rem;
+  }
+  .pit-event__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pit-event .pit-chip {
+    flex: none;
+  }
+  .bigstat {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+    gap: 0.5rem 0.75rem;
+  }
+  .bigstat b {
+    font-size: 1.5rem;
+  }
+  .bigstat span {
+    font-size: 0.75rem;
+  }
+  .tt small {
+    max-width: none;
   }
   .cmp__row {
     grid-template-columns: 2.25rem minmax(0, 1fr) 5rem minmax(0, 1fr) 2.25rem;
   }
   .kv {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .pit-tabs .pick svg {
-    display: none;
-  }
-  .pit .page__actions {
-    width: 100%;
   }
   .pit-tvlink {
     display: none !important;

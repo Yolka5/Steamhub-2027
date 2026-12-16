@@ -1,7 +1,5 @@
 -- The Pit section (PIT.md): the team's shared pit data. Event data itself is never stored: it comes
 -- live from The Blue Alliance, Statbotics and Nexus through the pit-data edge function.
--- NOT APPLIED YET. Apply through Supabase's apply-migration (MCP or `supabase db push`), then move
--- this file into supabase/migrations under the version the database records (see README).
 
 -- One row: the event we're at, our team number, and the shared lists.
 create table public.pit_config (

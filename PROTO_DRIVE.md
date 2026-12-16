@@ -6,8 +6,8 @@ Yoni asked for this on 2026-12-04: the team films prototype tests, keeps the vid
 
 ## Status
 
-- **Phase:** talking (round 1 questions sent 2026-12-04). Nothing built.
-- **Next step:** Yoni answers round 1; then pictures and a clickable demo (see memory "demo before build"), then the build plan.
+- **Phase:** partly answered 2026-12-16. Nothing built.
+- **Next step:** the team grabs the Google service account key and shares the prototypes folder with it (steps in TODO.md). Then build the Drive reader and the MCP tools.
 
 ## What Yoni asked for (2026-12-04, his words, shortened)
 
@@ -39,7 +39,9 @@ Yoni asked for this on 2026-12-04: the team films prototype tests, keeps the vid
 
 ## Decisions
 
-(none yet)
+- 2026-12-16: **Drive stays the home.** The team keeps putting files in Drive; Steamhub only reads it. Yoni: "yes, idk how else".
+- 2026-12-16: **The analysis happens in Claude, through the connector.** Yoni: "we do a bunch of tests, and we give Claude all of them and say, okay, look, here's what we changed in each video... give us all of the graphs... all of the conclusions" and "the MCP must be able to do like everything in Steam Hub".
+  - Proposal: MCP tool `drive_tests` lists a prototype's Drive folder (versions, settings read from folder names, shot numbers) and returns the graph and spread pictures for the shots asked; `save_conclusions` writes Claude's conclusions onto the prototype in Steamhub (and, later, as a Doc in the folder). Videos stay links: Claude can't watch them.
 
 ## Answers log
 

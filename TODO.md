@@ -52,6 +52,7 @@ Google Calendar events already come into Steamhub every hour; events made in Ste
 2. [ ] Supabase → **Edge Functions → Secrets** → add `GOOGLE_SERVICE_ACCOUNT`, the whole JSON file as its value.
 3. [ ] Google Calendar → the team calendar's settings → **Share with specific people** → the service account's email (in the JSON) with **Make changes to events**.
 4. [ ] Steamhub → **Calendar → Import** → in the Google Calendar block, turn on sending to Google.
+5. [ ] **Prototypes Drive (2026-12-16):** the team account opens the `22shooter_prototype` folder in Drive → **Share** → the service account's email as **Viewer**.
 
 ## Two weeks after kickoff
 

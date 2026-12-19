@@ -125,6 +125,37 @@
 }
 
 /* ----- Tools hub ----- */
+.connector {
+  background: var(--surface-0);
+  border-radius: 16px;
+  padding: 1.25rem;
+  max-width: 46rem;
+}
+.connector__lead {
+  margin: 0 0 1rem;
+}
+.connector__url {
+  display: flex;
+  gap: 0.5rem;
+}
+.connector__url .field {
+  flex: 1;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.connector__url .q-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.connector__steps {
+  margin: 1rem 0;
+  padding-left: 1.25rem;
+}
+.connector__steps li + li {
+  margin-top: 0.35rem;
+}
+
 .tools-group {
   margin-bottom: 2.5rem;
 }

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { Icon, type IconName } from '../components/Icon'
+import { useToast } from '../components/ui'
 
 // Every tool the team designs with, in one place: ours first, then the outside ones people
 // already use. Outside tools are links, not copies, so they stay as their authors keep them.
@@ -62,6 +63,44 @@ function ToolCard({ t }: { t: Tool }) {
   )
 }
 
+
+const CONNECTOR_URL = 'https://pzsxenrkaiolqulgxlcr.supabase.co/functions/v1/mcp'
+
+/** How to add Steamhub to Claude as a connector, so Claude can read and change Steamhub as you. */
+function ClaudeConnector() {
+  const toast = useToast()
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(CONNECTOR_URL)
+      toast('Address copied. Paste it in Claude.')
+    } catch {
+      toast("This device didn't allow copying. Select the address and copy it.")
+    }
+  }
+  return (
+    <div className="connector">
+      <p className="connector__lead">
+        Add Steamhub to your Claude once, and Claude can look things up and make changes for you: tasks, parts, stock, prototypes and test videos from Drive. It acts as you, with exactly your rights, and everything it changes is marked as done through Claude.
+      </p>
+      <div className="connector__url">
+        <input className="field" readOnly value={CONNECTOR_URL} onFocus={(e) => e.currentTarget.select()} aria-label="Connector address" />
+        <button className="q-btn" onClick={copy}>
+          <Icon name="copy" size={16} /> Copy
+        </button>
+      </div>
+      <ol className="connector__steps">
+        <li>Open claude.ai, then Settings, then Connectors.</li>
+        <li>Press <b>Add custom connector</b>. Name it Steamhub and paste the address above. Leave the advanced settings empty.</li>
+        <li>Press <b>Connect</b>, sign in with Google the way you sign in here, and press <b>Allow</b>.</li>
+        <li>In a chat, turn Steamhub on from the tools button under the message box. Try "What are my tasks today?"</li>
+      </ol>
+      <p className="soft small">
+        Needs a paid Claude seat. It works in the Claude apps on the computer and phone too. To stop Claude asking each time, set the Steamhub tools to Always allow in the connector's settings. Claude still asks before things that are hard to undo.
+      </p>
+    </div>
+  )
+}
+
 export default function Tools() {
   return (
     <div className="page">
@@ -77,6 +116,11 @@ export default function Tools() {
             <ToolCard key={t.name} t={t} />
           ))}
         </div>
+      </section>
+
+      <section className="tools-group">
+        <h2 className="section__title">Use Steamhub in Claude</h2>
+        <ClaudeConnector />
       </section>
 
       <section className="tools-group">

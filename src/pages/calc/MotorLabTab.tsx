@@ -6,7 +6,7 @@ import { Select } from '../../components/Select'
 import { Working } from '../../components/Working'
 import { MOTORS } from '../../lib/calcDefaults'
 import { HELP } from '../../lib/calcHelp'
-import { describeDiff, fromMotor, labConsts, labCurve, labGrid, labTop, ROBOT_SETUP, summarize, type LabParams, type LabRow, type LabView } from '../../lib/motorLab'
+import { describeDiff, fromMotor, inView, labConsts, labCurve, labFreeRpm, labGrid, labPoint, labTop, limitKnee, ROBOT_SETUP, summarize, type LabParams, type LabRow, type LabView } from '../../lib/motorLab'
 import { labWorking } from '../../lib/workings'
 import { f, Seg, Stat } from './shared'
 
@@ -14,9 +14,21 @@ import { f, Seg, Stat } from './shared'
 
 const whole = (n: number) => String(Math.round(n))
 
-type Metric = 'torque' | 'power' | 'stator' | 'supply' | 'efficiency' | 'busV'
+type Metric = 'torque' | 'power' | 'stator' | 'supply' | 'efficiency' | 'busV' | 'rpm'
 
-const METRICS: { id: Metric; name: string; slot: number; unit: string; get: (r: LabRow) => number; fmt?: (n: number) => string }[] = [
+/** What the chart runs along: speed, or one of the currents, to see torque against the current that makes it. */
+type XAxis = 'speed' | 'battery' | 'stator'
+
+interface MetricDef {
+  id: Metric
+  name: string
+  slot: number
+  unit: string
+  get: (r: LabRow) => number
+  fmt?: (n: number) => string
+}
+
+const METRICS: MetricDef[] = [
   { id: 'torque', name: 'Torque', slot: 1, unit: 'Nm', get: (r) => r.torque },
   { id: 'power', name: 'Power', slot: 3, unit: 'W', get: (r) => r.power },
   { id: 'stator', name: 'Stator A', slot: 2, unit: 'A', get: (r) => r.stator },
@@ -25,6 +37,18 @@ const METRICS: { id: Metric; name: string; slot: number; unit: string; get: (r: 
   { id: 'busV', name: 'Battery V', slot: 4, unit: 'V', get: (r) => r.busV },
 ]
 
+/** Speed as a line, for the views that run along a current. Takes the stator slot; stator moves to the supply slot, which those views don't need. */
+const SPEED: MetricDef = { id: 'rpm', name: 'Speed', slot: 2, unit: 'RPM', get: (r) => r.rpm, fmt: whole }
+
+/** The lines for one x axis, in legend order. */
+function metricsFor(x: XAxis): MetricDef[] {
+  if (x === 'speed') return METRICS
+  const drop: Metric = x === 'battery' ? 'supply' : 'stator'
+  return [METRICS[0], SPEED, ...METRICS.slice(1).filter((m) => m.id !== drop).map((m) => (m.id === 'stator' ? { ...m, slot: 5 } : m))]
+}
+
+const xOf = (x: XAxis, r: LabRow) => (x === 'battery' ? r.battery : r.stator)
+
 const MAX_PINS = 3
 
 interface Pin {
@@ -32,9 +56,12 @@ interface Pin {
   params: LabParams
 }
 
+const DEFAULT_MOTOR = MOTORS.find((m) => m.name === 'Kraken X60 FOC') ?? MOTORS[0]
+
 export function MotorLabTab() {
-  const [p, setP] = useState<LabParams>(() => fromMotor(MOTORS[0]))
+  const [p, setP] = useState<LabParams>(() => fromMotor(DEFAULT_MOTOR))
   const [view, setView] = useState<LabView>('motor')
+  const [xAxis, setXAxis] = useState<XAxis>('speed')
   const [pins, setPins] = useState<Pin[]>([])
   const [pinMetric, setPinMetric] = useState<Metric>('torque')
   const [note, setNote] = useState<string | null>(null)
@@ -44,18 +71,22 @@ export function MotorLabTab() {
   const sum = useMemo(() => summarize(p, view), [p, view])
   const top = Math.max(labTop(p, view), ...pins.map((pin) => labTop(pin.params, view)))
   const grid = useMemo(() => labGrid(top > 0 ? top : 1), [top])
-  const rows = useMemo(() => labCurve(p, view, grid), [p, view, grid])
-  const metric = METRICS.find((m) => m.id === pinMetric)!
+  const metrics = metricsFor(xAxis)
+  const metric = metrics.find((m) => m.id === pinMetric) ?? metrics[0]
 
-  const pts = (rs: (LabRow | null)[], get: (r: LabRow) => number) => rs.map((r, i) => [grid[i], r ? get(r) : NaN] as [number, number])
+  // Along speed every curve shares one grid, so the tooltip reads them all at once. Along a current each
+  // curve keeps its own speed steps: the live lines share theirs, and pins draw without a tooltip.
+  const ownRows = (q: LabParams) => labCurve(q, view, labGrid(labTop(q, view), 241)).filter((r): r is LabRow => r != null)
+  const curve = (q: LabParams, get: (r: LabRow) => number): [number, number][] =>
+    xAxis === 'speed' ? labCurve(q, view, grid).map((r, i) => [grid[i], r ? get(r) : NaN]) : ownRows(q).map((r) => [xOf(xAxis, r), get(r)])
   const series: Series[] = [
-    ...METRICS.map((m) => ({
+    ...metrics.map((m) => ({
       name: m.id === 'supply' ? 'Supply A per motor' : m.id === 'stator' ? 'Stator A per motor' : m.name,
       slot: m.slot,
       unit: m.unit,
       fmt: m.fmt,
-      off: m.id !== 'torque' && m.id !== 'power',
-      points: pts(rows, m.get),
+      off: !(m.id === 'torque' || (xAxis === 'speed' ? m.id === 'power' : m.id === 'rpm')),
+      points: curve(p, m.get),
     })),
     ...pins.map((pin) => ({
       name: `${metric.name}, pin ${pin.n}`,
@@ -63,9 +94,18 @@ export function MotorLabTab() {
       unit: metric.unit,
       fmt: metric.fmt,
       dashed: true,
-      points: pts(labCurve(pin.params, view, grid), metric.get),
+      ownX: xAxis !== 'speed',
+      points: curve(pin.params, metric.get),
     })),
   ]
+  const xLabel =
+    xAxis === 'battery' ? `Battery current${p.motors > 1 ? ', all motors' : ''} (A)` : xAxis === 'stator' ? 'Stator current per motor (A)' : view === 'output' ? 'Output RPM' : 'Motor RPM'
+  const marker =
+    xAxis === 'speed'
+      ? sum && { x: sum.peakPowerRpm, label: 'Peak power' }
+      : xAxis === 'battery'
+        ? p.supplyOn && { x: p.supplyLimit * p.motors, label: 'Supply limit' }
+        : p.statorOn && { x: p.statorLimit, label: 'Stator limit' }
 
   const pin = () => {
     if (pins.length >= MAX_PINS) {
@@ -85,7 +125,6 @@ export function MotorLabTab() {
 
   const atOut = view === 'output'
   const pctOut = Math.round(p.duty * 100)
-  const xLabel = atOut ? 'Output RPM' : 'Motor RPM'
 
   const assumptions = [
     `${f(p.batteryV, 1)} V battery`,
@@ -228,10 +267,26 @@ export function MotorLabTab() {
           title={`${p.motor}${atOut ? `, ${p.motors > 1 ? `${p.motors} motors ` : ''}through ${+p.ratio.toFixed(2)}:1` : ''}`}
           series={series}
           xLabel={xLabel}
-          markerX={sum?.peakPowerRpm}
-          markerLabel="Peak power"
+          markerX={marker ? marker.x : undefined}
+          markerLabel={marker ? marker.label : undefined}
           empty="Nothing to draw at these settings."
+          controls={
+            <Seg
+              label="Along the bottom"
+              value={xAxis}
+              onChange={setXAxis}
+              options={[
+                { value: 'speed', label: 'Speed' },
+                { value: 'battery', label: 'Battery current' },
+                { value: 'stator', label: 'Stator current' },
+              ]}
+            />
+          }
         />
+        <Help text={HELP.labXAxis} className="help--block" />
+        {xAxis !== 'speed' && pins.length > 0 && <p className="calc-note soft">Pinned lines draw without numbers on this view. Load a pin to read its numbers.</p>}
+
+        {sum && <PointChain p={p} view={view} peakRpm={sum.peakPowerRpm} />}
 
         <h2 className="section__title">Pinned curves</h2>
         <Help text={HELP.labPins} className="help--block" />
@@ -240,7 +295,7 @@ export function MotorLabTab() {
         ) : (
           <>
             <div className="lab-pinmetric">
-              <Seg label="Pinned curves show" value={pinMetric} onChange={setPinMetric} options={METRICS.map((m) => ({ value: m.id, label: m.name }))} />
+              <Seg label="Pinned curves show" value={metric.id} onChange={setPinMetric} options={metrics.map((m) => ({ value: m.id, label: m.name }))} />
             </div>
             <ul className="rows lab-pins">
               {pins.map((x) => {
@@ -268,6 +323,101 @@ export function MotorLabTab() {
 
         {sum && <Working id="motor-lab" lines={labWorking(p, view, sum.peakPowerRpm)} />}
       </div>
+    </div>
+  )
+}
+
+// ---------- One point, step by step ----------
+
+type PointAt = 'knee' | 'stall' | 'peak' | 'speed'
+
+/**
+ * One operating point followed from the battery to the output, with volts, amps, speed, torque
+ * and watts at each stage. Shows the controller trading volts for amps the way the gearbox trades
+ * speed for torque, and where the power goes.
+ */
+function PointChain({ p, view, peakRpm }: { p: LabParams; view: LabView; peakRpm: number }) {
+  const knee = limitKnee(p)
+  const [at, setAt] = useState<PointAt>('knee')
+  const [typed, setTyped] = useState(1000)
+  const scale = view === 'output' ? p.ratio : 1
+  const free = labFreeRpm(p)
+  const pick: PointAt = at === 'knee' && !knee ? 'peak' : at
+  const n = Math.min(free, Math.max(0, pick === 'knee' ? knee!.rpm : pick === 'stall' ? 0 : pick === 'peak' ? peakRpm * scale : typed * scale))
+  const pt = labPoint(p, n)
+  const v = inView(p, pt, view)
+  const c = labConsts(p)
+  const each = p.motors > 1 ? 'each motor' : 'the motor'
+  const shaftP = (pt.torque * n * 2 * Math.PI) / 60
+  const showOut = view === 'output' || p.ratio !== 1 || p.motors > 1
+  const heat = pt.stator * pt.stator * c.r
+  const asked = Math.round(p.duty * 100)
+  const real = pt.duty * 100
+
+  const rows: { stage: string; volts?: number; amps?: number; rpm?: number; torque?: number; watts: number }[] = [
+    { stage: 'Battery', volts: p.batteryV, amps: pt.battery, watts: p.batteryV * pt.battery },
+    ...(p.batteryR > 0 ? [{ stage: 'After battery and wiring', volts: pt.busV, amps: pt.battery, watts: pt.busV * pt.battery }] : []),
+    { stage: `Controller at ${f(real, 1)}%, into ${each}`, volts: pt.motorV, amps: pt.stator, watts: pt.motorV * pt.stator },
+    { stage: `Shaft of ${each}`, rpm: n, torque: pt.torque, watts: shaftP },
+    ...(showOut ? [{ stage: `Output, ${p.motors > 1 ? `${p.motors} motors ` : ''}through ${+p.ratio.toFixed(2)}:1`, rpm: n / p.ratio, torque: pt.torque * p.motors * p.ratio * p.efficiency, watts: shaftP * p.motors * p.efficiency }] : []),
+  ]
+
+  return (
+    <div className="lab-point">
+      <h2 className="section__title">One point, step by step</h2>
+      <Help text={HELP.labPoint} className="help--block" />
+      <div className="lab-point__pick">
+        <Seg
+          label="Which point"
+          value={pick}
+          onChange={setAt}
+          options={[
+            ...(knee ? [{ value: 'knee' as PointAt, label: `Where the ${knee.kind} limit lets go` }] : []),
+            { value: 'stall', label: 'Stall' },
+            { value: 'peak', label: 'Peak power' },
+            { value: 'speed', label: 'A speed I type' },
+          ]}
+        />
+        {pick === 'speed' && (
+          <NumField label={view === 'output' ? 'Output speed' : 'Motor speed'} unit="RPM" value={typed} min={0} step={100} onChange={setTyped} />
+        )}
+      </div>
+      <div className="table-wrap">
+        <table className="ctable num">
+          <thead>
+            <tr>
+              <th>Stage</th>
+              <th>Volts</th>
+              <th>Amps</th>
+              <th>RPM</th>
+              <th>Torque (Nm)</th>
+              <th>Watts</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => (
+              <tr key={r.stage}>
+                <td>{r.stage}</td>
+                <td>{r.volts == null ? '' : f(r.volts, 2)}</td>
+                <td>{r.amps == null ? '' : f(r.amps, 1)}</td>
+                <td>{r.rpm == null ? '' : f(r.rpm, 0)}</td>
+                <td>{r.torque == null ? '' : f(r.torque, r.torque >= 10 ? 1 : 3)}</td>
+                <td>{f(r.watts, 0)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="calc-note soft">
+        {pt.limit
+          ? `You asked for ${asked}%, but the ${pt.limit} limit makes the controller run at ${f(real, 1)}% here. `
+          : `The controller gives the ${asked}% you asked for. `}
+        {pt.duty > 0 && pt.supply > 0
+          ? `So ${f(pt.supply, 1)} A from the battery becomes ${f(pt.stator, 1)} A in ${each}, ${f(pt.stator / pt.supply, 2)} times as much at ${f(pt.motorV, 2)} V instead of ${f(pt.busV, 2)} V: the same trade a gearbox makes, volts for amps instead of speed for torque. `
+          : ''}
+        {pt.stator > 0 && `${f(heat, 0)} W turns into heat in the windings (I² R)${p.batteryR > 0 ? ` and ${f(pt.battery * pt.battery * p.batteryR, 0)} W in the battery and wires` : ''}.`}
+        {v.rpm === 0 && pt.torque > 0 ? ' At stall nothing moves, so no power comes out.' : ''}
+      </p>
     </div>
   )
 }

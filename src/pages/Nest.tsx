@@ -399,17 +399,21 @@ export default function Nest() {
   const usedPath = (u: UsedArea) => `M${u.poly.map((q) => `${q[0]} ${q[1]}`).join('L')}Z`
 
   const paths = useMemo(() => new Map(rows.filter((r) => r.shape).map((r) => [r.key, pathOf(r.shape!.ents)])), [rows])
+  // The tint follows the outline as one closed shape; the lines go on top of it unfilled. Filling the
+  // lines themselves tinted each arc on its own, a sliver between the curve and its chord.
+  const fills = useMemo(() => new Map(rows.filter((r) => r.shape).map((r) => [r.key, `M${r.shape!.poly.map((q) => `${q[0].toFixed(2)} ${q[1].toFixed(2)}`).join('L')}Z`])), [rows])
   const hulls = rows.filter((r) => r.shape && !r.shape.exact && picked.has(r.key))
 
   const summary = () => {
     if (!result) return null
     const used = Math.round((result.partArea / (length * width)) * 100)
-    const usedEnd = Math.max(0, ...blocked.flat().map((q) => q[0]))
-    const left = length - margin - Math.max(result.extent, usedEnd)
+    // Rows fill up from one long edge, so what's left is a strip the plate's full length.
+    const usedTop = Math.max(0, ...blocked.flat().map((q) => q[1]))
+    const left = width - Math.max(result.extent, usedTop)
     return [
       missingCount ? `${result.placed.length} of ${resultTotal} parts fit` : `All ${resultTotal} ${resultTotal === 1 ? 'part fits' : 'parts fit'}`,
       `${used}% of the plate used`,
-      left > 20 ? `${fmtMm(left)} mm free at the end` : '',
+      left >= 50 ? `a ${fmtMm(length)} × ${fmtMm(left)} mm strip left` : '',
     ]
       .filter(Boolean)
       .join(' · ')
@@ -554,7 +558,10 @@ export default function Nest() {
                   ))}
                   {draft && <path d={`M${rect(draft[0], draft[1]).map((q) => `${q[0]} ${q[1]}`).join('L')}Z`} className="nest__used nest__used--new" />}
                   {result?.placed.map((p, i) => (
-                    <path key={i} d={paths.get(p.key)} transform={`translate(${p.x} ${p.y}) rotate(${p.angle})`} className="nest__part" />
+                    <g key={i} transform={`translate(${p.x} ${p.y}) rotate(${p.angle})`}>
+                      <path d={fills.get(p.key)} className="nest__fill" />
+                      <path d={paths.get(p.key)} className="nest__part" />
+                    </g>
                   ))}
                   {showOrder && order.length > 1 && <path d={`M0 0${order.map((i) => `L${centres[i][0]} ${centres[i][1]}`).join('')}`} className="nest__route" />}
                 </g>

@@ -2,8 +2,9 @@ import { polyArea, type P } from './dxf'
 
 // Nesting on a grid. Each part, turned to each allowed angle, becomes a mask of the grid cells
 // its outline (grown by half the gap) touches; the plate is a grid of taken and free cells. Parts go
-// in biggest first, each where its right edge ends up furthest left, so the free plate left over is
-// one clean strip at the far end. Then it reshuffles the order for as long as it's given and keeps
+// in biggest first, in rows along the plate's length: each where its top edge ends up lowest, then
+// furthest left. Long parts lie along the plate, and the free plate left over is one clean strip
+// the plate's full length along the far side. Then it reshuffles the order for as long as it's given and keeps
 // the best layout.
 //
 // Why a grid: it handles any shape, concave included, with no geometry edge cases, and the masks
@@ -48,7 +49,7 @@ export interface NestResult {
   missing: Record<string, number>
   /** Area of the placed parts, mm². */
   partArea: number
-  /** Where the furthest part ends along the length, mm from the plate's corner. */
+  /** Where the highest part ends across the width, mm from the plate's corner. */
   extent: number
   /** Layouts tried so far. */
   tries: number
@@ -65,8 +66,8 @@ interface Mask {
   row: Int32Array
   start: Int32Array
   len: Int32Array
-  /** The turned part's right edge, from its own origin. */
-  maxX: number
+  /** The turned part's top edge, from its own origin. */
+  maxY: number
 }
 
 /** The grid size: about 400k cells for the plate, never finer than 0.5 mm. */
@@ -160,7 +161,7 @@ export function makeMask(poly: P[], angle: number, res: number, grow: number): M
     row: Int32Array.from(runs, (r) => r[0]),
     start: Int32Array.from(runs, (r) => r[1]),
     len: Int32Array.from(runs, (r) => r[2]),
-    maxX,
+    maxY,
   }
 }
 
@@ -292,50 +293,50 @@ export function nest(items: NestItem[], o: NestOpts, onResult: (r: NestResult) =
 
   const run = (order: string[]): Layout => {
     const plate = new Plate(o, res, grow)
-    // A copy placed with its right edge at r means nothing of that part fit further left, and the
-    // plate only fills up, so the next copy starts looking at r. Infinity: no more copies fit.
-    const fromRight = new Map<string, number>()
+    // A copy placed with its top edge at t means nothing of that part fit lower, and the plate only
+    // fills up, so the next copy starts looking at t. Infinity: no more copies fit.
+    const fromTop = new Map<string, number>()
     const placed: Placed[] = []
     const missing: Record<string, number> = {}
     let partArea = 0
     let extent = 0
     for (const key of order) {
-      const lb = fromRight.get(key) ?? 0
+      const lb = fromTop.get(key) ?? 0
       if (lb === Infinity) {
         missing[key] = (missing[key] ?? 0) + 1
         continue
       }
       const ms = masks.get(key)!
-      let best: { right: number; gy: number; gx: number; a: number } | null = null
+      let best: { top: number; gy: number; gx: number; a: number } | null = null
       for (let a = 0; a < ms.length; a++) {
         const m = ms[a]
-        const xEnd = Math.min(plate.W - m.w, (best ? best.right : Infinity) - m.w)
-        const yEnd = plate.H - m.h
-        if (yEnd < 0) continue
+        const yEnd = Math.min(plate.H - m.h, (best ? best.top : Infinity) - m.h)
+        const xEnd = plate.W - m.w
+        if (xEnd < 0) continue
         let found = false
-        for (let gx = Math.max(0, lb - m.w); gx <= xEnd && !found; gx++) {
-          for (let gy = 0; gy <= yEnd; gy++) {
+        for (let gy = Math.max(0, lb - m.h); gy <= yEnd && !found; gy++) {
+          for (let gx = 0; gx <= xEnd; gx++) {
             if (!plate.fits(m, gx, gy)) continue
-            const right = gx + m.w
-            if (!best || right < best.right || (right === best.right && gy < best.gy)) best = { right, gy, gx, a }
+            const top = gy + m.h
+            if (!best || top < best.top || (top === best.top && gx < best.gx)) best = { top, gy, gx, a }
             found = true
             break
           }
         }
       }
       if (!best) {
-        fromRight.set(key, Infinity)
+        fromTop.set(key, Infinity)
         missing[key] = (missing[key] ?? 0) + 1
         continue
       }
       const m = ms[best.a]
       plate.take(m, best.gx, best.gy)
-      fromRight.set(key, best.right)
+      fromTop.set(key, best.top)
       const x = best.gx * res - m.ox
       const y = best.gy * res - m.oy
       placed.push({ key, angle: o.angles[best.a], x, y })
       partArea += areas.get(key)!
-      extent = Math.max(extent, x + m.maxX)
+      extent = Math.max(extent, y + m.maxY)
     }
     return { placed, missing, partArea, extent }
   }

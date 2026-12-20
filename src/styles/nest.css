@@ -188,9 +188,12 @@
   vector-effect: non-scaling-stroke;
 }
 
-.nest__part {
+.nest__fill {
   fill: var(--meaning-a-soft);
-  fill-rule: evenodd;
+}
+
+.nest__part {
+  fill: none;
   stroke: var(--meaning-a);
   stroke-width: 1;
   vector-effect: non-scaling-stroke;

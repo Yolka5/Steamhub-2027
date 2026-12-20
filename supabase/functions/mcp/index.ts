@@ -12,6 +12,7 @@
 // Deployed with verify_jwt off: discovery and the 401 that starts sign-in come before any token.
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4'
+import { DrawSay, drawPart, getDrawing, resetDrawing, undoDrawing } from './drawings.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
 const ANON = Deno.env.get('SUPABASE_ANON_KEY')!
@@ -645,6 +646,46 @@ const TOOLS: Record<string, Tool> = {
     },
   },
 
+  get_drawing: {
+    description:
+      "A part's workshop drawing as the workshop sees it now: the picture, its layout (views, places, scale, every dimension) and the part's geometry (each view's size, where its edges are, its holes and their callouts). Start here before changing a drawing, and read the knowledge article drawing-rules once per conversation.",
+    input: { part: str('Part number (like 3004) or part id.'), robot: ROBOT, facts: { type: 'boolean', description: 'Include the geometry. Default true; false when you already have it.' } },
+    required: ['part'],
+    run: async (me, a) => getDrawing(me, await findPart(me.db, a), a),
+  },
+
+  // ----- Change -----
+  draw_part: {
+    description:
+      "Lay out a part's drawing freehand and send it to the workshop: the views and where they sit, the scale, and every dimension, hole callout, leader and note (the layout format is in the knowledge article drawing-rules). You never write a number: each dimension points at edges of the part and Steamhub measures it; a place that isn't on the part is refused with the nearest edges. Returns the drawn sheet as a picture, the measured values and warnings (overlaps, off the sheet). Use preview: true until the picture is clean; without preview it goes live straight away, marked as made through Claude, and undo_drawing puts back the one before.",
+    input: {
+      part: str('Part number (like 3004) or part id.'),
+      robot: ROBOT,
+      layout: { type: 'object', description: 'The whole layout: { scale, views: [{ view, x, y, hidden?, section? }], dims: [...], special, iso?, qty? }. Start from the layout get_drawing gives.' },
+      why: str('One line on what you changed, for the part\'s history, like "Hole positions as ordinates from the left edge, dropped the top view."'),
+      preview: { type: 'boolean', description: 'Draw it and show it without saving.' },
+    },
+    required: ['part', 'layout'],
+    change: true,
+    run: async (me, a) => drawPart(me, await findPart(me.db, a), a),
+  },
+
+  undo_drawing: {
+    description: "Put back the part's drawing as it was before the last change made through Claude. Shows the result.",
+    input: { part: str('Part number or id.'), robot: ROBOT },
+    required: ['part'],
+    change: true,
+    run: async (me, a) => undoDrawing(me, await findPart(me.db, a)),
+  },
+
+  reset_drawing: {
+    description: "Go back to the engine's own drawing for a part, dropping any Claude layout. undo_drawing brings the layout back. Shows the result.",
+    input: { part: str('Part number or id.'), robot: ROBOT },
+    required: ['part'],
+    change: true,
+    run: async (me, a) => resetDrawing(me, await findPart(me.db, a)),
+  },
+
   // ----- Change -----
   set_part_status: {
     description:
@@ -948,8 +989,8 @@ async function callTool(me: Me, name: string, args: Any) {
     out = await t.run(me, args ?? {})
   } catch (e) {
     ok = false
-    err = e instanceof Say ? e.message : 'Steamhub had a problem with that. Try again, or tell Yoni.'
-    if (!(e instanceof Say)) console.error(name, e)
+    err = e instanceof Say || e instanceof DrawSay ? e.message : 'Steamhub had a problem with that. Try again, or tell Yoni.'
+    if (!(e instanceof Say || e instanceof DrawSay)) console.error(name, e)
   }
   await me.db.from('mcp_calls').insert({ user_id: me.id, tool: name, args: args ?? null, ok, error: err, client_id: me.clientId })
   if (!ok) return { content: [{ type: 'text', text: err }], isError: true }

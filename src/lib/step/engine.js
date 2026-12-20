@@ -1051,7 +1051,7 @@ function renderView(svg, pv, D, s, ox, oy, hiddenOn) {
   // sort dims so shorter ones are nearer the part
   const sorted = D.dims.slice().sort((a, b) => Math.abs(a.b - a.a) - Math.abs(b.b - b.a));
   for (const d of sorted) {
-    const k = lev[d.side]++; const off = FIRST + k * LVL;
+    const k = lev[d.side]++; const off = d.off != null ? d.off : FIRST + k * LVL; // Steamhub: freehand layouts (free.js) set their own offset
     if (d.t === 'h') {
       const xa = ox + (d.a - x0) * s, xb = ox + (d.b - x0) * s, yr = oy + (d.ref - y0) * s;
       const yl = d.side === 'top' ? Y1 + off : Y0 - off;
@@ -1111,6 +1111,16 @@ function renderView(svg, pv, D, s, ox, oy, hiddenOn) {
   const ls = D.leaders.slice().sort((a, b) => b.c[0] - a.c[0]);
   for (const l of ls) {
     const cx = ox + (l.c[0] - x0) * s, cy = oy + (l.c[1] - y0) * s, r = l.r * s;
+    // Steamhub: a freehand layout (free.js) can put the text where it wants, in sheet mm.
+    if (l.at) {
+      const [tx, ty] = l.at; const right = tx >= cx;
+      const ang = Math.atan2(ty - cy, tx - cx); const sx = cx + Math.cos(ang) * r, sy = cy + Math.sin(ang) * r;
+      const tw = textW(l.text, 3) + 1, ex = right ? tx + tw : tx - tw;
+      svg.line(sx, sy, tx, ty, 0.18); svg.line(tx, ty, ex, ty, 0.18);
+      if (r > 0) svg.arrow(sx, sy, sx - tx, sy - ty);
+      svg.text(Math.min(tx, ex) + 0.5, ty + 0.8, l.text, 3);
+      continue;
+    }
     const ty = Y1 + (topDims ? FIRST + (topDims - 1) * LVL + 4 : 2) + 2 + row * 5.5; row++;
     const ang = Math.atan2(ty - cy, (X1 + 6) - cx);
     const sx = cx + Math.cos(ang) * r, sy = cy + Math.sin(ang) * r;
@@ -2058,4 +2068,6 @@ function clusterInstances(sc, diag) {
 export { StepFile, readAssembly, partGeometry, partFrame, toFrame, tubeWall, VIEWS, isoView, projectView, holeFeatures, V, makeDrawing, computeViews, numberCandidates, classifyPart,
   buildPDF, buildPDFz, buildZip, buildProject, itemDrawing, itemDXF, bomCSV, bomRows, numberParts, prepareCustom, applyMethod, autoMethod, isCustomName,
   safeName, fmt, METHODS, CLS_METHOD, SCALES, scaleText, Svg, textW, buildScene, renderScene, sceneToSVG, findJoints, jointHardware, buildSequence,
-  setHardwareStock, HW, TOOLS, wrapText };
+  setHardwareStock, HW, TOOLS, wrapText,
+  // Steamhub: what the freehand layouts (free.js) draw with
+  drawSheet, renderView, viewMargins, layoutGroup, planDrawing, axialBores, shaftProfile, holeLabel, REGIONS, SHEET };

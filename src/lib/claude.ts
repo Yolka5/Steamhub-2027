@@ -213,7 +213,8 @@ export async function changeDrawing(p: Part, ctx: Ctx, request: string) {
   if (!p.geometry_path || !canDraw(p)) return { error: 'This part has no drawing to change.' }
   const sheet = await partCandidates(p, ctx)
   const now = await partDrawing(p, ctx)
-  const cur = aiFor(p)
+  // A freehand layout (made through the connector) has no engine picks: the box starts from the engine's.
+  const cur = aiFor(p)?.free ? null : aiFor(p)
   const on = cur ? new Set(cur.keep) : null
   const [image, current] = await Promise.all([svgToPng(sheet.svg, 1600), svgToPng(now.svg, 1400)])
   return ai<{ choice: AiDrawing; reply: string; done: 'all' | 'some' | 'none' }>({

@@ -232,3 +232,20 @@ export function describeDiff(pin: LabParams, now: LabParams): string[] {
   if (pin.supplyOn !== now.supplyOn) out.push(pin.supplyOn ? `supply limit ${pin.supplyLimit} A` : 'no supply limit')
   return [...new Set(out)]
 }
+
+/**
+ * Motor speed where the current limit lets go: below it the controller cuts its duty to hold the
+ * limit, above it the motor gets the full percent output you asked for. Exact, from the stator
+ * current formula solved for speed: n = Kv (D Vb - I (R + N D² Rb)), with I the tighter of the
+ * stator limit and the supply limit seen in the motor (supply limit / D). Null if no limit bites.
+ */
+export function limitKnee(p: LabParams): { rpm: number; kind: 'stator' | 'supply'; stator: number } | null {
+  const c = labConsts(p)
+  const stator = p.statorOn ? p.statorLimit : Infinity
+  const supply = p.supplyOn ? p.supplyLimit / p.duty : Infinity
+  const i = Math.min(stator, supply)
+  if (!Number.isFinite(i)) return null
+  const rpm = c.kv * (p.duty * p.batteryV - i * (c.r + p.motors * p.duty * p.duty * p.batteryR))
+  if (!(rpm > 0)) return null
+  return { rpm, kind: stator <= supply ? 'stator' : 'supply', stator: i }
+}

@@ -19,6 +19,8 @@ export interface Series {
   /** Starts hidden. The legend can turn it on. */
   off?: boolean
   dashed?: boolean
+  /** Its points don't line up with the other lines' points (a curve with its own x values), so it draws but stays out of the tooltip. */
+  ownX?: boolean
 }
 
 interface Props {
@@ -160,7 +162,7 @@ export function LineChart({ series, xLabel, xLog, height = 320, fmtX = compact, 
   })()
 
   // Hover snaps to the nearest drawn x of the first line that is on; lines share their x values.
-  const base = shown[0]?.points ?? []
+  const base = (shown.find((s) => !s.ownX) ?? shown[0])?.points ?? []
   const onMove = (e: React.PointerEvent) => {
     const svg = ref.current
     if (!svg || !geo) return
@@ -336,7 +338,7 @@ export function LineChart({ series, xLabel, xLog, height = 320, fmtX = compact, 
               <line className="chart__cross" x1={fx(hx)} x2={fx(hx)} y1={pad.t} y2={plotB} />
               {shown.map((s) => {
                 const p = s.points[hover!]
-                if (!p || !finite(p, xLog)) return null
+                if (s.ownX || !p || !finite(p, xLog)) return null
                 return <circle key={`d${s.name}`} className="chart__dot" cx={fx(p[0])} cy={axisOf(s).fy(yOf(s, p[1]))} r={4.5} fill={`var(--series-${s.slot})`} />
               })}
             </g>
@@ -349,7 +351,7 @@ export function LineChart({ series, xLabel, xLog, height = 320, fmtX = compact, 
             </div>
             {shown.map((s) => {
               const p = s.points[hover!]
-              if (!p || !finite(p, xLog)) return null
+              if (s.ownX || !p || !finite(p, xLog)) return null
               return (
                 <div key={s.name} className="chart__tip-row num">
                   <span className="chart__key" style={{ ['--key' as string]: `var(--series-${s.slot})` }} />

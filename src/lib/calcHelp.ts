@@ -132,6 +132,8 @@ export const HELP = {
   labEff: 'Share of power that makes it through the gearbox. About 90 to 95% per stage of spur gears.',
   labMotors: 'Motors driving the same gearbox. They add torque at the output, and they all pull from the same battery, so more motors means more sag.',
   labView: 'At the motor: one motor, at its own shaft. At the output: every motor together, after the gearbox.',
+  labXAxis: 'Speed: the usual motor curve. Battery current: what each amp from the battery buys you, the way the supply limit sees it. Stator current: torque is a straight line against it at any duty cycle, because stator current is torque.',
+  labPoint: 'Follows one point from the battery to the output. The controller step changes volts and amps but not watts, like a gearbox changes speed and torque but not watts. The motor step is where power turns into heat.',
   labPins: 'Pinned curves stay on the chart, dashed, while you change things. Pick which line they show.',
 } as const
 

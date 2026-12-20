@@ -238,6 +238,8 @@ async function driveToken() {
 }
 
 const FOLDER = 'application/vnd.google-apps.folder'
+/** The team's prototypes folder in Drive. Always looked in, even before Drive's search lists it as shared. */
+const DRIVE_HOME = Deno.env.get('DRIVE_PROTOTYPES') ?? '1_14MJkkVTks0tlDJSGACJfLPPVNCpxL8'
 
 async function drive(path: string, params: Record<string, string> = {}) {
   const u = new URL(`https://www.googleapis.com/drive/v3/${path}`)
@@ -272,6 +274,21 @@ async function driveFolder(s: string) {
   if (m) return m[1]
   const safe = s.replace(/['\\]/g, ' ').trim()
   const hits = await driveList(`mimeType='${FOLDER}' and name contains '${safe}' and trashed=false`)
+  if (!hits.length) {
+    // Drive's search can lag behind a fresh share: look through the prototypes folder itself.
+    const want = safe.toLowerCase()
+    const seek = async (id: string, depth: number): Promise<string | null> => {
+      const subs = await driveList(`'${id}' in parents and mimeType='${FOLDER}' and trashed=false`)
+      const hit = subs.find((f) => f.name.toLowerCase().includes(want))
+      if (hit) return hit.id
+      if (depth < 3) for (const d of subs) { const r = await seek(d.id, depth + 1); if (r) return r }
+      return null
+    }
+    const meta = await drive(`files/${DRIVE_HOME}`, { fields: 'name' }).then((r) => r.json()).catch(() => null)
+    if (meta?.name?.toLowerCase().includes(want)) return DRIVE_HOME
+    const found = await seek(DRIVE_HOME, 0).catch(() => null)
+    if (found) return found
+  }
   if (!hits.length) throw new Say(`No Drive folder called "${s}" is shared with Steamhub. Call drive_tests with no folder to see the ones that are.`)
   return hits[0].id
 }
@@ -285,6 +302,8 @@ function shotOf(f: DFile) {
     : f.mimeType.startsWith('image/') ? 'picture'
     : f.mimeType.startsWith('application/vnd.google-apps.') ? 'doc'
     : 'file'
+  // Phone files carry a date and time, not a shot number: "WhatsApp Video 2026-10-18 at 21.29.31.mp4".
+  if (/\d{4}-\d{2}-\d{2}/.test(n) || /\d{1,2}\.\d{2}\.\d{2}/.test(n)) return { kind, shot: null }
   const range = /(\d+)\s*-\s*(\d+)/.exec(n)
   const one = /(\d+)(?=\.\w+$)/.exec(n)
   return { kind, shot: range ? `${range[1]}-${range[2]}` : one ? one[1] : null }
@@ -512,8 +531,16 @@ const TOOLS: Record<string, Tool> = {
     input: { folder: str('Drive folder link, id or name. Leave out to list the shared folders.') },
     run: async (_me, a) => {
       if (!a.folder) {
-        const shared = await driveList(`mimeType='${FOLDER}' and sharedWithMe and trashed=false`)
-        return { folders: shared.map((f) => ({ id: f.id, name: f.name, link: f.webViewLink })) }
+        const [shared, home] = await Promise.all([
+          driveList(`mimeType='${FOLDER}' and sharedWithMe and trashed=false`),
+          driveList(`'${DRIVE_HOME}' in parents and mimeType='${FOLDER}' and trashed=false`).catch(() => [] as DFile[]),
+        ])
+        const homeMeta = await drive(`files/${DRIVE_HOME}`, { fields: 'id, name, webViewLink' }).then((r) => r.json()).catch(() => null)
+        const seen = new Set<string>()
+        const folders = [...(homeMeta ? [homeMeta] : []), ...home, ...shared]
+          .filter((f: Any) => !seen.has(f.id) && seen.add(f.id))
+          .map((f: Any) => ({ id: f.id, name: f.name, link: f.webViewLink, ...(f.id === DRIVE_HOME ? { home: true } : {}) }))
+        return { folders, note: 'The prototypes folder (home) holds a folder per season and project; open one with drive_tests.' }
       }
       const root = await driveFolder(String(a.folder))
       const meta = await (await drive(`files/${root}`, { fields: 'id, name, webViewLink' })).json()
@@ -556,7 +583,7 @@ const TOOLS: Record<string, Tool> = {
 
   drive_files: {
     description:
-      'Open files from the Drive test folders by id (from drive_tests): graph and spread pictures come back as images, Google Docs and Sheets as text. Up to 8 at a time. Not videos.',
+      'Open files from the Drive test folders by id (from drive_tests): graph and spread pictures come back as images; Google Docs and Sheets, Excel (.xlsx) and Word (.docx) files as text. Up to 8 at a time. Not videos.',
     input: { ids: { type: 'array', items: { type: 'string' }, description: 'Drive file ids, up to 8.' } },
     required: ['ids'],
     run: async (_me, a) => {
@@ -574,6 +601,19 @@ const TOOLS: Record<string, Tool> = {
         } else if (f.mimeType === 'application/vnd.google-apps.document' || f.mimeType === 'application/vnd.google-apps.spreadsheet') {
           const as = f.mimeType.endsWith('document') ? 'text/plain' : 'text/csv'
           const text = await (await drive(`files/${id}/export`, { mimeType: as })).text()
+          content.push({ type: 'text', text: `${f.name}:\n«${clip(text, 40000)}»` })
+        } else if (/spreadsheetml|ms-excel|wordprocessingml/.test(f.mimeType) || /\.(xlsx|xls|docx)$/i.test(f.name)) {
+          if (Number(f.size ?? 0) > 10_000_000) { content.push({ type: 'text', text: `${f.name}: too big to read (over 10 MB).` }); continue }
+          const buf = await (await drive(`files/${id}`, { alt: 'media' })).arrayBuffer()
+          let text = ''
+          if (/wordprocessingml/.test(f.mimeType) || /\.docx$/i.test(f.name)) {
+            const mammoth: Any = await import('npm:mammoth@1.8.0')
+            text = (await (mammoth.default ?? mammoth).extractRawText({ arrayBuffer: buf })).value
+          } else {
+            const XLSX: Any = await import('npm:xlsx@0.18.5')
+            const wb = (XLSX.default ?? XLSX).read(new Uint8Array(buf), { type: 'array' })
+            text = wb.SheetNames.map((n: string) => `== Sheet: ${n} ==\n${(XLSX.default ?? XLSX).utils.sheet_to_csv(wb.Sheets[n], { blankrows: false })}`).join('\n\n')
+          }
           content.push({ type: 'text', text: `${f.name}:\n«${clip(text, 40000)}»` })
         } else if (f.mimeType.startsWith('text/')) {
           content.push({ type: 'text', text: `${f.name}:\n«${clip(await (await drive(`files/${id}`, { alt: 'media' })).text(), 40000)}»` })

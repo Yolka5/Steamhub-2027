@@ -303,7 +303,7 @@ For the mentor, when he explains:
 
 - New ideas go: rounds of questions with suggested answers, then pictures, then a clickable demo (in the gitignored `Creations/` folder), then the plan in an .md, then building phase by phase. Don't jump to code.
 - UI words in English; Hebrew only in the Handbook. Design follows the ttm-design skill (Use pages: quiet buttons, the interface takes no colour, sentence case, no em dashes).
-- When a piece of work is finished and checked (build passes, tried in a browser), commit, push and merge it to main so it goes live, without asking. Pushing main deploys live (Vercel).
+- Commit and push only when Yoni asks (usually end of day). Pushing main deploys live.
 - Live data is real. Test records may be added on live but must be removed after, and real stock is never touched.
 - Load the claude-api skill before writing any Claude code.
 - Related plans: SERVER.md (workshop PC and WD My Cloud), ONSHAPE.md, STEAMLAB.md, DRAWING_TRAINING.md, PLAN.md.

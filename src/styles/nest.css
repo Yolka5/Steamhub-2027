@@ -305,3 +305,27 @@
     order: -1;
   }
 }
+
+.nest__photo {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.nest__photo img,
+.nest__photo-add {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 8px;
+  object-fit: cover;
+  flex: none;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  cursor: pointer;
+}
+.nest__photo-add input {
+  display: none;
+}
+.nest__photo p {
+  margin: 0;
+}

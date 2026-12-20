@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from './Icon'
+import { NumField } from './NumField'
 import { StockRender } from './StockRender'
 import type { Piece } from '../lib/stock'
 import { LoadError, Sheet, useToast } from './ui'
@@ -16,7 +17,12 @@ import {
   localNextCode,
   MATERIALS,
   plateArea,
+  leftText,
+  plateLeft,
+  plateSides,
   setPlatePhoto,
+  setPlateUsed,
+  spotsOutside,
   setPlateState,
   STATE_WORD,
   tText,
@@ -82,7 +88,7 @@ export function PlateRows({ list, setPlates }: { list: Plate[]; setPlates: Dispa
                     {Number(p.length)} × {Number(p.width)}
                   </strong>
                   <span className="soft small">
-                    {tText(p.thickness)} mm {p.material} · {plateArea(p).toFixed(2)} m²
+                    {tText(p.thickness)} mm {p.material} · {leftText(p) ?? `${plateArea(p).toFixed(2)} m²`}
                     {p.state !== 'available' && p.updated_by_name ? ` · ${p.updated_by_name}, ${ago(p.updated_at)}` : ''}
                   </span>
                   {p.notes && <span className="soft small">{p.notes}</span>}
@@ -224,6 +230,8 @@ export function PlateSheet({
         {STATE_WORD[plate.state]}
         {plate.updated_by_name ? ` · ${plate.updated_by_name}, ${ago(plate.updated_at)}` : ''}
       </p>
+
+      {plate.state === 'partly_used' && <PlateLeftForm plate={plate} onSaved={(p) => onChanged([p])} />}
 
       <PlateNumber plate={plate} onChanged={onChanged} who={who} toast={toast} />
 
@@ -506,5 +514,57 @@ export function AddPlate({
         </section>
       )}
     </form>
+  )
+}
+
+/**
+ * For a partly used plate: type the clean piece that's left, measured from the plate's corner, and
+ * everything outside it is saved as cut. Nest parts then lays out inside it, and the part pages
+ * count the plate by that piece. Shows the piece already known when there is one.
+ */
+export function PlateLeftForm({ plate, onSaved }: { plate: Plate; onSaved: (p: Plate) => void }) {
+  const toast = useToast()
+  const who = useWho()
+  const [L, W] = plateSides(plate)
+  const known = plateLeft(plate)
+  const [a, setA] = useState(known?.[0] ?? 0)
+  const [b, setB] = useState(known?.[1] ?? 0)
+  const [busy, setBusy] = useState(false)
+  const name = plate.code ?? `${L} × ${W}`
+
+  const save = async () => {
+    if (busy) return
+    if (!who) return toast('Sign in to save it on the plate.')
+    const x = Math.max(a, b)
+    const y = Math.min(a, b)
+    if (!(x > 0 && y > 0)) return toast('Type the length and width of the clean piece.')
+    if (x > L || y > W) return toast(`That's bigger than ${name} itself (${L} × ${W}).`)
+    const before = plate.used
+    setBusy(true)
+    const res = await setPlateUsed(plate.id, spotsOutside(L, W, x, y, who.name), who)
+    setBusy(false)
+    if (res.error || !res.data) return toast(res.error ?? 'Saving failed')
+    onSaved(res.data)
+    toast(`${name}: ${x} × ${y} left.`, {
+      undo: async () => {
+        const r = await setPlateUsed(plate.id, before, who)
+        if (r.data) onSaved(r.data)
+      },
+    })
+  }
+
+  return (
+    <div className="plate-left">
+      <p className="small">
+        {known ? `The biggest clean piece left is ${known[0]} × ${known[1]} mm.` : 'How big is the clean piece left?'} Measure it from a corner of the plate.
+      </p>
+      <div className="plate-left__row">
+        <NumField label="Length" unit="mm" value={a} min={0} onChange={setA} />
+        <NumField label="Width" unit="mm" value={b} min={0} onChange={setB} />
+        <button type="button" className="q-btn" onClick={save}>
+          {busy ? 'Saving' : known ? 'Change it' : 'Save'}
+        </button>
+      </div>
+    </div>
   )
 }

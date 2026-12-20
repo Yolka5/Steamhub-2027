@@ -10,7 +10,8 @@ import { fileSafe, fmtMm, partName, plateThickness, saveFile } from '../lib/mfg'
 import { cutSequence, outline, parseDxf, polyArea, routeOrder, tessellate, writeDxf, type Ent, type P } from '../lib/nest/dxf'
 import { placePoly, type NestItem, type NestResult } from '../lib/nest/engine'
 import type { NestMsg } from '../lib/nest/worker'
-import { cutNest, plateMaterialOf, setPlateUsed, STATE_WORD, tText, useEndMills, usePlates, type UsedArea } from '../lib/plates'
+import { PlateLeftForm } from '../components/PlateStock'
+import { biggestPiece, cutNest, plateMaterialOf, setPlatePhoto, setPlateUsed, STATE_WORD, tText, useEndMills, usePlates, type UsedArea } from '../lib/plates'
 import { useTasks } from '../lib/useTasks'
 
 // Nest parts on a plate (/cnc/nest). Pick a plate, or type the size of an offcut, pick the parts,
@@ -84,7 +85,7 @@ const pathOf = (ents: Ent[]) =>
 export default function Nest() {
   const [params] = useSearchParams()
   const { tasks, loading } = useTasks()
-  const { plates } = usePlates()
+  const { plates, setPlates } = usePlates()
   const { mills } = useEndMills()
   const toast = useToast()
   const who = useWho()
@@ -112,6 +113,8 @@ export default function Nest() {
   const [draft, setDraft] = useState<[P, P] | null>(null)
   const [showOrder, setShowOrder] = useState(false)
   const [busy, setBusy] = useState(false)
+  /** Downloaded: ask whether this came off the plate, and how much is left. */
+  const [asked, setAsked] = useState(false)
   const svg = useRef<SVGSVGElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
@@ -177,6 +180,7 @@ export default function Nest() {
     worker.current?.terminate()
     worker.current = null
     setFailed(null)
+    setAsked(false)
     if (!ready) {
       setResult(null)
       setRunning(false)
@@ -275,7 +279,7 @@ export default function Nest() {
     if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files)
   }
 
-  const missing = result ? Object.entries(result.missing).filter(([, n]) => n > 0) : []
+  const missing = useMemo(() => (result ? Object.entries(result.missing).filter(([, n]) => n > 0) : []), [result])
   const missingCount = missing.reduce((s, [, n]) => s + n, 0)
 
   const download = () => {
@@ -289,6 +293,7 @@ export default function Nest() {
     )
     const name = `Nest ${plate?.code ?? `${fmtMm(length)}x${fmtMm(width)}`} ${new Date().toISOString().slice(0, 10)}`
     saveFile(`${fileSafe(name)}.dxf`, text, 'application/dxf')
+    setAsked(true)
   }
 
   const nestRest = () => {
@@ -311,6 +316,55 @@ export default function Nest() {
   }, [order])
 
   const plateName = plate ? (plate.code ?? `Plate ${fmtMm(length)} × ${fmtMm(width)}`) : ''
+
+  // After a download: the biggest clean piece the plate would have left, and which parts still
+  // waiting to be cut would fit in it. Keeps half the gap off each cut part, like the layout does.
+  const leftover = useMemo(() => {
+    if (!result?.placed.length) return null
+    const b = biggestPiece(length, width, [...blocked, ...placedPolys] as [number, number][][], Math.max(1, gap / 2))
+    return b ? ([Math.max(b.w, b.h), Math.min(b.w, b.h)].map(Math.floor) as [number, number]) : ([0, 0] as [number, number])
+  }, [result, length, width, blocked, placedPolys, gap])
+  const stillFit = useMemo(() => {
+    if (!asked || !leftover || leftover[1] < 20) return []
+    const fits = (d: number[]) => {
+      const [a, b] = d.slice().sort((x, y) => y - x)
+      return a + 2 * margin <= leftover[0] && b + 2 * margin <= leftover[1]
+    }
+    const names: string[] = []
+    for (const [k] of missing) {
+      const r = byKey.get(k)
+      if (!r?.shape) continue
+      const xs = r.shape.poly.map((q) => q[0])
+      const ys = r.shape.poly.map((q) => q[1])
+      if (fits([Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)])) names.push(r.no || r.name)
+    }
+    for (const p of parts) {
+      if (picked.has(`part:${p.id}`)) continue
+      if (fits(p.size.map(Number).sort((x, y) => y - x).slice(0, 2))) names.push(String(p.part_no))
+    }
+    return [...new Set(names)]
+  }, [asked, leftover, missing, byKey, parts, picked, margin])
+  const listText = (xs: string[]) => {
+    if (xs.length <= 4) return xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]
+    return `${xs.slice(0, 3).join(', ')} and ${xs.length - 3} more`
+  }
+  const askText = () => {
+    if (!leftover) return ''
+    const [a, b] = leftover
+    const piece = a >= 50 && b >= 50 ? `The biggest clean piece left is ${a} × ${b} mm` : `Nothing bigger than ${a} × ${b} mm is left clean`
+    const more = stillFit.length ? `, and ${listText(stillFit)} would still fit in it` : ''
+    return `Did this come off ${plateName}? ${piece}${more}. Is all of the plate used up?`
+  }
+
+  const shoot = async (file: File | undefined) => {
+    if (!file || !plate) return
+    if (!who) return toast('Sign in to add a photo.')
+    toast('Uploading photo')
+    const res = await setPlatePhoto(plate.id, file, who)
+    if (res.error || !res.data) return toast(`Photo failed: ${res.error}`)
+    setPlates((cur) => cur.map((x) => (x.id === plate.id ? { ...x, photo_url: res.data!.photo_url } : x)))
+    toast('Photo saved')
+  }
 
   const markCut = async (state: 'partly_used' | 'gone') => {
     if (!plate || !result?.placed.length || busy) return
@@ -407,13 +461,10 @@ export default function Nest() {
   const summary = () => {
     if (!result) return null
     const used = Math.round((result.partArea / (length * width)) * 100)
-    // Rows fill up from one long edge, so what's left is a strip the plate's full length.
-    const usedTop = Math.max(0, ...blocked.flat().map((q) => q[1]))
-    const left = width - Math.max(result.extent, usedTop)
     return [
       missingCount ? `${result.placed.length} of ${resultTotal} parts fit` : `All ${resultTotal} ${resultTotal === 1 ? 'part fits' : 'parts fit'}`,
       `${used}% of the plate used`,
-      left >= 50 ? `a ${fmtMm(length)} × ${fmtMm(left)} mm strip left` : '',
+      leftover && leftover[1] >= 50 ? `a ${leftover[0]} × ${leftover[1]} mm piece left` : '',
     ]
       .filter(Boolean)
       .join(' · ')
@@ -436,7 +487,27 @@ export default function Nest() {
               <NumField label="Width" unit="mm" value={width} min={0} onChange={(n) => (setWidth(n), setPlateId(''))} />
               <NumField label="Thickness" unit="mm" value={thick} min={0} onChange={(n) => (setThick(n), setPlateId(''), setMaterial(null))} />
             </div>
-            {plate?.state === 'partly_used' && !savedUsed.length && !marks.length && <p className="help help--always">Partly used, and nobody marked where yet. Drag on the plate to mark what's already cut.</p>}
+            {plate && (
+              <div className="nest__photo">
+                {plate.photo_url ? (
+                  <a href={plate.photo_url} target="_blank" rel="noreferrer" aria-label={`Photo of ${plateName}`}>
+                    <img src={plate.photo_url} alt="" loading="lazy" onError={(e) => (e.currentTarget.style.visibility = 'hidden')} />
+                  </a>
+                ) : (
+                  <label className="nest__photo-add" aria-label={`Take a photo of ${plateName}`}>
+                    <input type="file" accept="image/*" capture="environment" onChange={(e) => shoot(e.target.files?.[0])} />
+                    <Icon name="camera" size={18} />
+                  </label>
+                )}
+                <p className="soft small">{plate.photo_url ? `Find ${plateName} on the shelf by its photo.` : `No photo of ${plateName} yet. A photo helps find it on the shelf.`}</p>
+              </div>
+            )}
+            {plate?.state === 'partly_used' && !savedUsed.length && !marks.length && (
+              <>
+                <p className="help help--always">Partly used, and nobody marked where yet. Type the clean piece that's left, or drag on the plate to mark what's already cut.</p>
+                <PlateLeftForm plate={plate} onSaved={(p) => setPlates((cur) => cur.map((x) => (x.id === p.id ? p : x)))} />
+              </>
+            )}
             {savedUsed.length > 0 && <p className="help help--always">The grey spots were cut before. The layout goes around them.</p>}
           </section>
 
@@ -630,22 +701,25 @@ export default function Nest() {
           )}
           {hulls.length > 0 && <p className="soft small">{hulls.map((r) => r.no || r.name).join(', ')}: the outline didn't close, so the layout keeps a little extra room around {hulls.length === 1 ? 'it' : 'them'}.</p>}
 
-          {result && result.placed.length > 0 && !running && (
-            <div className="nest__after">
+          {asked && result && result.placed.length > 0 && (
+            <div className="nest__after" role="status">
               {plate ? (
                 <>
-                  <p className="nest__after-text">Once it's cut, how much of {plateName} is left?</p>
+                  <p className="nest__after-text">{askText()}</p>
                   <div className="nest__after-btns">
                     <button type="button" className="q-btn" onClick={() => markCut('partly_used')}>
-                      Some left
+                      No, some is left
                     </button>
                     <button type="button" className="q-btn" onClick={() => markCut('gone')}>
-                      Used up
+                      Yes, used up
+                    </button>
+                    <button type="button" className="q-btn" onClick={() => setAsked(false)}>
+                      Not cut yet
                     </button>
                   </div>
                 </>
               ) : (
-                <p className="soft small">Pick the plate from stock to mark it after cutting, so Plates stays right and the next layout goes around what was cut.</p>
+                <p className="soft small">This size was typed, so there's no plate to mark. Pick the plate from stock next time, so Plates stays right and the next layout goes around what was cut.</p>
               )}
             </div>
           )}

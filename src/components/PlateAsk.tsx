@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { useWho } from '../lib/auth'
 import { plateThickness, type Part } from '../lib/mfg'
-import { cutFromPlate, fitGroups, plateArea, plateMaterialOf, platesAt, tText, type Plate, type PlateState } from '../lib/plates'
+import { cutFromPlate, fitGroups, plateArea, plateLeft, plateMaterialOf, platesAt, tText, type Plate, type PlateState } from '../lib/plates'
 import { Sheet, useToast } from './ui'
 
 // Done on a CNC part asks which plate it came from, so Plates stays right without anyone
@@ -64,7 +64,7 @@ export function usePlateAsk() {
                     {pl.length} × {pl.width}
                   </strong>{' '}
                   <span className="soft">
-                    {pl.state === 'partly_used' ? 'partly used' : `${plateArea(pl).toFixed(2)} m²`}
+                    {pl.state === 'partly_used' ? (plateLeft(pl) ? `partly used, ${plateLeft(pl)!.join(' × ')} left` : 'partly used') : `${plateArea(pl).toFixed(2)} m²`}
                     {n > 1 ? ` · ${n} like it` : ''}
                   </span>
                 </span>

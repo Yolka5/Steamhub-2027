@@ -914,6 +914,16 @@
   object-fit: contain;
   border-radius: 8px;
 }
+.plate-left {
+  display: grid;
+  gap: 0.5rem;
+}
+.plate-left__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 0.5rem;
+  align-items: end;
+}
 .plates-attach .form {
   margin-top: 0.5rem;
 }

@@ -6,7 +6,7 @@ import { reservePiece } from '../lib/actions'
 import { useWho } from '../lib/auth'
 import { loadGeometry } from '../lib/drawing'
 import { barDims, bentThickness, hexDims, stockLength, updatePart, type Part, type Subsystem } from '../lib/mfg'
-import { cutFromPlate, fitGroups, plateArea, plateMaterialOf, STATE_WORD, tText, usePlates, type PlateState } from '../lib/plates'
+import { cutFromPlate, fitGroups, plateArea, plateLeft, plateMaterialOf, STATE_WORD, tText, usePlates, type PlateState } from '../lib/plates'
 import { tubeWall } from '../lib/step/engine'
 import { findMatches, sizeLabel, type Query } from '../lib/stock'
 import { useStore } from '../lib/store'
@@ -114,7 +114,7 @@ function PlatePick({ part, onPart }: { part: Part; onPart: (p: Part) => void }) 
                   {pl.length} × {pl.width}
                 </strong>{' '}
                 <span className="soft">
-                  {pl.state === 'partly_used' ? 'partly used, may have enough' : `${plateArea(pl).toFixed(2)} m²`}
+                  {pl.state === 'partly_used' ? (plateLeft(pl) ? `partly used, ${plateLeft(pl)!.join(' × ')} left` : 'partly used, may have enough') : `${plateArea(pl).toFixed(2)} m²`}
                   {n > 1 ? ` · ${n} like it` : ''}
                 </span>
               </span>

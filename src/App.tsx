@@ -14,6 +14,7 @@ import { useAuth } from './lib/auth'
 import { switchTheme } from './lib/motion'
 import Home from './pages/Home'
 import CncHome from './pages/CncHome'
+import Nest from './pages/Nest'
 import Stock from './pages/Stock'
 import PiecePage from './pages/Piece'
 import AddStock from './pages/AddStock'
@@ -403,6 +404,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home key={homeReload} />} />
             <Route path="/cnc" element={<CncHome title="CNC Dashboard" />} />
+            <Route path="/cnc/nest" element={<Nest />} />
             <Route path="/stock" element={<Stock />} />
             <Route path="/stock/add" element={<AddStock />} />
             <Route path="/stock/photos" element={<NeedsPhoto />} />

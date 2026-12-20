@@ -44,6 +44,15 @@
   --on-meaning: #ffffff;
   --focus: #fe6a00;
 
+  /* Plate materials, only on plate cards: aluminum steel blue, polycarb teal, wood brown.
+     The strong one is for text and the stripe, the soft one for the card. */
+  --mat-al: #3f6489;
+  --mat-al-soft: #e5edf5;
+  --mat-pc: #1b7178;
+  --mat-pc-soft: #dcf1f1;
+  --mat-wd: #84532a;
+  --mat-wd-soft: #f4e8da;
+
   --radius-control: 10px;
   --radius-panel: 16px;
   --radius-shell: 24px;
@@ -75,6 +84,12 @@
   --meaning-c: #ff7d6b;
   --meaning-c-soft: #351a16;
   --on-meaning: #0c0c0c;
+  --mat-al: #a3bfdd;
+  --mat-al-soft: #1b2530;
+  --mat-pc: #86d3d6;
+  --mat-pc-soft: #12292a;
+  --mat-wd: #ddb07e;
+  --mat-wd-soft: #2c2015;
 }
 
 *,

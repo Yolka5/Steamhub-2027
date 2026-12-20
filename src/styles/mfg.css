@@ -772,11 +772,46 @@
   width: fit-content;
 }
 
+.plate-mats {
+  display: grid;
+  gap: 1.25rem;
+  margin: 1.25rem 0 0.5rem;
+}
+.plate-mat__head {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
 .plate-sums {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
   gap: 0.5rem;
-  margin: 1rem 0 0.5rem;
+}
+
+/* Colour per material: a soft card and a stripe down its left edge, the heading in the strong one. */
+.plate-mats[data-colors] .plate-mat[data-mat='al'] {
+  --mat: var(--mat-al);
+  --mat-soft: var(--mat-al-soft);
+}
+.plate-mats[data-colors] .plate-mat[data-mat='pc'] {
+  --mat: var(--mat-pc);
+  --mat-soft: var(--mat-pc-soft);
+}
+.plate-mats[data-colors] .plate-mat[data-mat='wd'] {
+  --mat: var(--mat-wd);
+  --mat-soft: var(--mat-wd-soft);
+}
+.plate-mats[data-colors] .plate-mat[data-mat] .plate-mat__head {
+  color: var(--mat);
+}
+.plate-mats[data-colors] .plate-mat[data-mat] .plate-sum {
+  background: var(--mat-soft);
+  box-shadow: inset 4px 0 0 var(--mat);
+}
+.plate-mats[data-colors] .plate-mat[data-mat] .plate-sum[aria-pressed='true'] {
+  box-shadow:
+    inset 4px 0 0 var(--mat),
+    inset 0 0 0 1.5px var(--mat);
 }
 
 .plate-sum {

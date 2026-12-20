@@ -8,6 +8,14 @@ import { codeMatches, codeQuery, MATERIALS, plateArea, tText, usePlates, useShee
 // added, like tube stock. Found by number, or by material, thickness and size. The CNC team taps
 // Partly used or Gone after a cut. A photo of each plate is optional, taken straight from the camera.
 
+/** Aluminum, polycarb, wood first, in that order; anything else after, by name. */
+const matRank = (m: string) => {
+  const i = MATERIALS.indexOf(m as never)
+  return i < 0 ? MATERIALS.length : i
+}
+/** The colour key for a material: al, pc, wd, or none. */
+const matKey = (m: string) => (/^alu/i.test(m) ? 'al' : /^poly/i.test(m) ? 'pc' : /^wood/i.test(m) ? 'wd' : undefined)
+
 export default function Plates() {
   const { plates, loading, error, setPlates, reload } = usePlates()
   const { setting } = useSheetSetting()
@@ -41,8 +49,18 @@ export default function Plates() {
       s.m2 += plateArea(p) * (p.state === 'partly_used' ? 0.5 : 1)
       by.set(k, s)
     }
-    return [...by.values()].sort((a, b) => MATERIALS.indexOf(a.mat as never) - MATERIALS.indexOf(b.mat as never) || a.t - b.t)
+    return [...by.values()].sort((a, b) => matRank(a.mat) - matRank(b.mat) || a.t - b.t)
   }, [inMaterial])
+  // One row per material: aluminum, polycarb, wood, then anything else.
+  const rows = useMemo(() => {
+    const out: { mat: string; sums: typeof sums; m2: number }[] = []
+    for (const s of sums) {
+      const row = out.find((r) => r.mat === s.mat) ?? (out.push({ mat: s.mat, sums: [], m2: 0 }), out[out.length - 1])
+      row.sums.push(s)
+      row.m2 += s.m2
+    }
+    return out
+  }, [sums])
 
   // A number typed in the search finds that plate wherever it is, gone ones too.
   const cq = codeQuery(search)
@@ -51,7 +69,7 @@ export default function Plates() {
     : inMaterial
         .filter((p) => !t || p.thickness === Number(t))
         .filter((p) => showGone || p.state !== 'gone')
-        .sort((a, b) => a.thickness - b.thickness || plateArea(a) - plateArea(b) || (a.code ?? '').localeCompare(b.code ?? ''))
+        .sort((a, b) => matRank(a.material) - matRank(b.material) || a.thickness - b.thickness || plateArea(a) - plateArea(b) || (a.code ?? '').localeCompare(b.code ?? ''))
 
   const low = setting?.low_m2 ?? 0.5
 
@@ -103,32 +121,41 @@ export default function Plates() {
       ) : (
         <>
           {!cq && (
-            <div className="plate-sums">
-              {sums.map((s) => (
-                <button
-                  key={`${s.mat}|${s.t}`}
-                  type="button"
-                  className="plate-sum"
-                  aria-pressed={t === String(s.t) && (!material || material === s.mat)}
-                  onClick={() => {
-                    const next = new URLSearchParams(params)
-                    if (t === String(s.t)) next.delete('t')
-                    else {
-                      next.set('t', String(s.t))
-                      if (materials.length > 1) next.set('mat', s.mat)
-                    }
-                    setParams(next, { replace: true })
-                  }}
-                >
-                  <span className="plate-sum__t num">{tText(s.t)} mm</span>
-                  {!material && materials.length > 1 && <span className="small strong">{s.mat}</span>}
-                  <span className="soft small num">
-                    {s.n} {s.n === 1 ? 'plate' : 'plates'}
-                    {s.partly ? `, ${s.partly} partly used` : ''}
-                  </span>
-                  <span className="plate-sum__m2 num">{s.m2.toFixed(2)} m²</span>
-                  {s.m2 < low && <span className="tag tag--reserved">Low stock</span>}
-                </button>
+            <div className="plate-mats" data-colors="">
+              {rows.map((r) => (
+                <section key={r.mat} className="plate-mat" data-mat={matKey(r.mat)}>
+                  <h2 className="plate-mat__head">
+                    {r.mat}
+                    <span className="soft small num"> · {r.m2.toFixed(2)} m²</span>
+                  </h2>
+                  <div className="plate-sums">
+                    {r.sums.map((s) => (
+                      <button
+                        key={`${s.mat}|${s.t}`}
+                        type="button"
+                        className="plate-sum"
+                        aria-pressed={t === String(s.t) && (!material || material === s.mat)}
+                        onClick={() => {
+                          const next = new URLSearchParams(params)
+                          if (t === String(s.t) && material === s.mat) next.delete('t')
+                          else {
+                            next.set('t', String(s.t))
+                            if (materials.length > 1) next.set('mat', s.mat)
+                          }
+                          setParams(next, { replace: true })
+                        }}
+                      >
+                        <span className="plate-sum__t num">{tText(s.t)} mm</span>
+                        <span className="soft small num">
+                          {s.n} {s.n === 1 ? 'plate' : 'plates'}
+                          {s.partly ? `, ${s.partly} partly used` : ''}
+                        </span>
+                        <span className="plate-sum__m2 num">{s.m2.toFixed(2)} m²</span>
+                        {s.m2 < low && <span className="tag tag--reserved">Low stock</span>}
+                      </button>
+                    ))}
+                  </div>
+                </section>
               ))}
             </div>
           )}

@@ -519,6 +519,16 @@ export function notInSheet(plates: Plate[]): { remove: Plate[]; add: Plate[] } {
   }
 }
 
+/** Fixes a plate's material, size or notes (a typo, a wrong measurement). */
+export async function editPlate(
+  id: string,
+  patch: Pick<Plate, 'material' | 'thickness' | 'length' | 'width' | 'notes'>,
+  who: { userId: string; name: string },
+): Promise<{ data?: Plate; error?: string }> {
+  const { data, error } = await supabase.from('plates').update({ ...patch, ...stamp(who) }).eq('id', id).select().single()
+  return error ? { error: error.message } : { data: plateRow(data as Plate) }
+}
+
 /** Saves the spots already cut out of a plate (marked by hand on Nest parts). */
 export async function setPlateUsed(id: string, used: UsedArea[], who: { userId: string; name: string }): Promise<{ data?: Plate; error?: string }> {
   const { data, error } = await supabase.from('plates').update({ used, ...stamp(who) }).eq('id', id).select().single()

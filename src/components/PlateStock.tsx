@@ -11,6 +11,7 @@ import { ago } from '../lib/mfg'
 import {
   addPlate,
   deletePlate,
+  editPlate,
   normalCode,
   renamePlate,
   swapPlateCodes,
@@ -234,6 +235,8 @@ export function PlateSheet({
       {plate.state === 'partly_used' && <PlateLeftForm plate={plate} onSaved={(p) => onChanged([p])} />}
 
       <PlateNumber plate={plate} onChanged={onChanged} who={who} toast={toast} />
+
+      <PlateEdit plate={plate} onChanged={onChanged} />
 
       <div className="plate-sheet__delete">
         {confirm ? (
@@ -566,5 +569,97 @@ export function PlateLeftForm({ plate, onSaved }: { plate: Plate; onSaved: (p: P
         </button>
       </div>
     </div>
+  )
+}
+
+/** Fix a plate's material, thickness, size or notes. Undo puts the old values back. */
+function PlateEdit({ plate, onChanged }: { plate: Plate; onChanged: (rows: Plate[]) => void }) {
+  const toast = useToast()
+  const who = useWho()
+  const [open, setOpen] = useState(false)
+  const [material, setMaterial] = useState(plate.material)
+  const [thickness, setThickness] = useState(String(plate.thickness))
+  const [length, setLength] = useState(String(plate.length))
+  const [width, setWidth] = useState(String(plate.width))
+  const [notes, setNotes] = useState(plate.notes ?? '')
+  const [busy, setBusy] = useState(false)
+  const name = plate.code ?? `${Number(plate.length)} × ${Number(plate.width)}`
+
+  if (!open)
+    return (
+      <button type="button" className="q-btn" onClick={() => setOpen(true)}>
+        Edit plate
+      </button>
+    )
+
+  const save = async () => {
+    if (busy) return
+    if (!who) return toast('Sign in to edit the plate.')
+    const t = Number(thickness.replace(',', '.'))
+    const l = Number(length.replace(',', '.'))
+    const w = Number(width.replace(',', '.'))
+    if (!(t > 0) || !(l > 0) || !(w > 0)) return toast('Type the thickness, length and width in mm.')
+    const before = { material: plate.material, thickness: plate.thickness, length: plate.length, width: plate.width, notes: plate.notes }
+    setBusy(true)
+    const res = await editPlate(plate.id, { material, thickness: t, length: l, width: w, notes: notes.trim() || null }, who)
+    setBusy(false)
+    if (res.error || !res.data) return toast(res.error ?? 'Saving failed')
+    onChanged([res.data])
+    setOpen(false)
+    const sized = l !== plate.length || w !== plate.width || t !== plate.thickness || material !== plate.material
+    toast(plate.source === 'sheet' && sized ? `${name} saved. Change it in the Google Sheet too, or the next sync puts the old size back.` : `${name} saved`, {
+      undo: async () => {
+        const r = await editPlate(plate.id, before, who)
+        if (r.data) onChanged([r.data])
+        else if (r.error) toast(r.error)
+      },
+    })
+  }
+
+  return (
+    <form
+      className="form plate-edit"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <div className="picks picks--seg" role="radiogroup" aria-label="Material">
+        {[...new Set([...MATERIALS, plate.material])].map((m) => (
+          <button key={m} type="button" role="radio" className="pick" aria-checked={material === m} onClick={() => setMaterial(m)}>
+            {m}
+          </button>
+        ))}
+      </div>
+      <div className="dims">
+        <label className="ctl">
+          <span className="ctl__name">Thickness (mm)</span>
+          <input className="field num" inputMode="decimal" value={thickness} onChange={(e) => setThickness(e.target.value)} />
+        </label>
+        <label className="ctl">
+          <span className="ctl__name">Length</span>
+          <input className="field num" inputMode="decimal" value={length} onChange={(e) => setLength(e.target.value)} />
+        </label>
+        <label className="ctl">
+          <span className="ctl__name">Width</span>
+          <input className="field num" inputMode="decimal" value={width} onChange={(e) => setWidth(e.target.value)} />
+        </label>
+      </div>
+      <label className="ctl">
+        <span className="ctl__name">
+          Notes <span className="soft">optional</span>
+        </span>
+        <input className="field" value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Scratched on one side, bent corner…" />
+      </label>
+      {plate.source === 'sheet' && <p className="soft small">This plate came from the Google Sheet. A new size needs changing there too, or the next sync puts the old one back.</p>}
+      <div className="piece-edit__actions">
+        <button type="submit" className="q-btn q-btn--main">
+          {busy ? 'Saving' : 'Save'}
+        </button>
+        <button type="button" className="q-btn" onClick={() => setOpen(false)}>
+          Cancel
+        </button>
+      </div>
+    </form>
   )
 }

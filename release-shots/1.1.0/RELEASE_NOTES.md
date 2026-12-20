@@ -2,7 +2,7 @@
 
 Steamhub is the tool hub I built for **FRC 1577 Steampunk**: stock, manufacturing, prototypes, the calendar, the workshop, calculators and the handbook, in one place, built around how the team actually works.
 
-This release is everything that changed since 1.0.2, a month of feedback from the team using it for real. The big ones: a **Pit** section for competitions, **Steamhub inside Claude** through a connector, **Changes** for review fixes, Claude helping with **drawings**, the **Catalog and COTS shelf**, and a **Motor lab** in the calculator. Plus a long list of fixes from things you reported.
+This release is everything that changed since 1.0.2, a month of feedback from the team using it for real. The big ones: a **Pit** section for competitions, **Steamhub inside Claude** through a connector, **Claude drawing parts** through that connector, **Changes** for review fixes, Claude helping with **drawings**, the **Catalog and COTS shelf**, and a **Motor lab** in the calculator. Plus a long list of fixes from things you reported.
 
 <br>
 
@@ -37,7 +37,7 @@ A new section for competition days. It pulls live data from **The Blue Alliance,
 You can now add Steamhub to your own Claude as a connector. Claude then works **as you, with exactly your rights**: it can look things up and make changes for you, and everything it changes is marked as done through Claude.
 
 - Ask things like *"what are my tasks today?"*, *"what's left on the intake?"*, *"mark 3004 done"*, *"write today's update from what I did"*.
-- 23 tools: parts, subsystems, tasks, the calendar, stock (find, reserve, release), prototypes and their Drive test folders, daily updates, notes and a **work log**.
+- 27 tools: parts, subsystems, tasks, the calendar, stock (find, reserve, release), prototypes and their Drive test folders, daily updates, notes, a **work log**, and **drawings** (see below).
 - The **work log** is the team's shared memory: at the end of a session Claude writes down everything that was done and decided, in full, so the next person's Claude knows it too.
 - Anything that can't easily be undone, Claude asks before doing.
 - How to add it is on the **Tools** page, with the address and a Copy button. Needs a paid Claude seat.
@@ -76,6 +76,25 @@ After a design review there's always a list of fixes ("plate 3001 from 5 mm to 3
 <br>
 
 <img src="https://raw.githubusercontent.com/yolka5/steamhub-2027/main/release-shots/1.1.0/part-lathe.webp" alt="A part page with Claude drawing and Change the drawing" width="1280" />
+
+<br>
+<br>
+
+## Claude makes the drawings, through the connector
+
+This is how we'll make and change drawings during the season. With Steamhub added to your Claude, you can ask it things like *"lay out the drawing for 3004"* or *"put the hole positions as ordinates from the left edge and drop the top view"*, and it draws the part itself.
+
+- **Freehand.** Claude decides which views go on the sheet, where each one sits, the scale, and every dimension, hole callout, leader and note.
+- **Claude never writes a number.** Every dimension points at a real edge or hole on the part, and Steamhub measures it from the STEP geometry. If Claude points somewhere that isn't on the part, nothing is saved. So a made-up size can never reach the workshop.
+- **Claude sees what it drew.** After every change Steamhub draws the sheet and sends it back as a picture, with warnings if anything overlaps, sits on the title block or runs off the page. Claude can preview as many times as it needs before saving.
+- **Live, with undo.** A saved drawing goes straight to the workshop, marked "Drawn by Claude" and logged in the part's history with who asked and why. *"Undo that"* puts back the one before, and *"go back to the engine's drawing"* starts over.
+- **Every drawn part:** Lathe, Mill, CNC, Gerong and Bend. CNC drawings still start minimal.
+- **The team's drawing rules** live in Steamhub as a knowledge article, along with the mentor's notes from drawing training. Every Claude reads them before drawing, and mentors can edit them on the site.
+- It runs on your own Claude seat, so no API costs. The **Change the drawing** box on the part page stays, for anyone without a seat.
+
+<br>
+
+<img src="https://raw.githubusercontent.com/yolka5/steamhub-2027/main/release-shots/1.1.0/drawn-by-claude.webp" alt="A part drawn by Claude through the connector" width="1280" />
 
 <br>
 <br>
@@ -198,7 +217,7 @@ Things worth trying this week:
 
 1. Add Steamhub to your Claude (Tools page) and ask it what's on your plate.
 2. After your next review, type the fixes into your subsystem's **Changes** while you talk.
-3. Open a Lathe part and ask **Change the drawing** for something. Tell me when it gets it wrong.
+3. Ask your Claude to lay out the drawing for a Lathe part, then ask it to change something. Tell me when it gets it wrong.
 4. Play with **Motor lab** on the motor your mechanism uses.
 
 Found something broken or annoying? Tell me directly, or write it in your group's daily update. Screenshots help a lot.

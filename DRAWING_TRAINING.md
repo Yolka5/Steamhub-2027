@@ -176,3 +176,56 @@ to change the drawing live, so we can do changes fast."
 - `claude` function v13, feature `drawing_edit`, effort low, cap 300 a day per person.
 - Migration `20261206113619_drawing_edits.sql` (live).
 - Tested on a real Lathe part (then restored): "put the 17 below the side view and add the bore" moved the 17 and said the bore was already shown. About 15 seconds and $0.026 a change. Undo worked.
+
+## Claude draws through the connector (2026-12-20, built)
+
+Yoni: "in the season we will use claude and the mcp to make and change drawings in steamhub, so we
+need to build a system that lets claude build the drawings, not with just the script, with the mcp".
+
+Decided (round 1, 2026-12-20):
+
+| # | Question | Answer |
+|---|---|---|
+| 1 | How much control | **Full freehand**: views, where they sit, scale, every dimension, callout, leader and note |
+| 2 | Goes live? | **Live, with undo**: straight to the workshop, logged as through Claude, `undo_drawing` puts it back |
+| 3 | Which parts | **Every drawn part**: Lathe, Mill, CNC, Gerong, Bend. CNC still starts minimal |
+| 4 | The website's Change the drawing box | **Kept**, for people without a seat |
+
+How it works:
+
+- **Freehand, but every number is measured.** Claude never writes a size. A dimension points at
+  places on the part (an x or y in a view, a point on a circle), `src/lib/step/free.js` snaps each one
+  to the real geometry (0.3 mm) and measures it. A place that isn't on the part is refused with the
+  nearest edges, so a drawing can't carry a made-up number.
+- **Claude sees what it made.** The connector draws the sheet with the same engine the website uses
+  and sends it back as a PNG (resvg-wasm and the DejaVu font, read from the npm registry once per
+  cold start), with the measured values and warnings: views, callouts, text, the 3D view and the
+  quantity overlapping each other, the title block, the notes, or running off the sheet.
+- **Tools** (`supabase/functions/mcp/drawings.ts`): `get_drawing` (picture, current layout, geometry:
+  each view's size, x and y of its edges, holes with callouts, plus the mentor's live notes),
+  `draw_part` (whole layout, `preview` draws without saving), `undo_drawing`, `reset_drawing`.
+  No Claude API calls: the thinking is on the person's seat.
+- **Rules** are the knowledge article `drawing-rules` (the layout format plus what a good drawing has,
+  taken from `DRAW_SYSTEM`). Mentors edit it in Steamhub.
+- **Stored** as `parts.ai_drawing` with `free` (the layout as drawn), `by`, `why`, `model: 'connector'`.
+  `aiFor()` in `drawing.ts` draws it on the part page ("Drawn by Claude"), in PDFs and for the workshop.
+  A layout that stops drawing (an engine change) falls back to the engine's drawing.
+- **History:** every change is a part event `drawing_changed` (via claude) and a `drawing_edits` row
+  with `before` (what was there), which is what `undo_drawing` puts back. The website box's own
+  changes have no `before`; undo from the connector says so.
+- **The website box on a freehand drawing** starts from the engine's dimensions (it can only pick
+  engine candidates). The part page says so under a freehand drawing.
+- `get_drawing` turns the engine's drawing into a layout (`engineLayout`), so Claude starts from what
+  the engine made. Plate bearing notes come over as a diameter with the note as suffix.
+- Migration `20261220095311_connector_drawings_rules.sql`: `drawing_edits.before` and `via`, members
+  insert their own edits, members read live lessons, the `drawing-rules` article.
+  (`20261220095237_connector_drawings` is an empty one recorded by mistake.)
+
+Tested 2026-12-20: free.js on demo plates and spacers (snapping, refusals, overlaps caught, the engine
+layout redrawn the same); the tool code in Deno against a fake database (get, preview, refuse, save,
+read back, undo twice, reset, bought refused, PNG made); the part page drawing a freehand layout.
+**Not tested:** a real signed-in Claude using the tools on a live part. First thing to try.
+
+Next: use it on real parts for a week, then tune `drawing-rules` from what goes wrong. Ideas not
+built: dimensions between two features in different views, chamfer and thread symbols, a section on
+any view, rotating a view.

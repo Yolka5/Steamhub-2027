@@ -9,7 +9,8 @@ A living plan for making Claude a working member of the team, connected to Steam
 ## Status
 
 - **Phase:** **the connector (Way 2) is built and live on the server (2026-12-11)**; waiting on one dashboard switch and a push before anyone can add it in Claude.
-- **Last updated:** 2026-12-16.
+- **Last updated:** 2026-12-20.
+- **Drawings through the connector (2026-12-20, built and deployed):** `get_drawing`, `draw_part`, `undo_drawing`, `reset_drawing`. Claude lays out drawings freehand, Steamhub measures every number and sends the sheet back as a picture. See DRAWING_TRAINING.md, "Claude draws through the connector". Tools now 27.
 - **Connector URL:** `https://pzsxenrkaiolqulgxlcr.supabase.co/functions/v1/mcp` (edge function `mcp`, deployed; source in `supabase/functions/mcp/index.ts`, uncommitted).
 - **How it signs in:** OAuth through Supabase Auth's own OAuth server. Claude finds it from the function's protected-resource metadata; the person approves on Steamhub's page `/oauth/consent` (`src/pages/OAuthConsent.tsx`). The function then queries with that person's token, so the database rules (RLS) are exactly the website's: Claude can do only what that person can.
 - **Tools (23):** read: whoami, search, get_part, get_subsystem, my_work, list_tasks, calendar, find_stock, get_prototype, drive_tests, drive_files, day_summary, read_work_log, read_knowledge. Change: set_part_status, save_conclusions, add_note, create_task, update_task, write_update, reserve_stock, release_stock, log_work.
@@ -63,6 +64,7 @@ A mentor uses AI heavily at his job. He built an extension that lets Claude work
 | 2026-12-03 | Steamhub is the shared memory between everyone's Claude (each seat's own memory is private; see The shared brain). |
 | 2026-12-03 | **No skill.** The know-how (drawing rules, conventions, logging rules) lives in a knowledge section inside Steamhub; the connector serves it, and calculations run in Steamhub as connector tools. |
 | 2026-12-03 | **No detail may be lost to summarizing.** Details are stored on the thing they belong to as they happen, plus full session logs; summaries are only a way in. |
+| 2026-12-20 | Drawings are made and changed by Claude **through the connector**, freehand (Yoni picked full freehand over engine-only dimensions). Live with undo, every drawn part, the website box stays. Every number is measured by Steamhub from the geometry. |
 
 ---
 
@@ -303,7 +305,21 @@ For the mentor, when he explains:
 
 - New ideas go: rounds of questions with suggested answers, then pictures, then a clickable demo (in the gitignored `Creations/` folder), then the plan in an .md, then building phase by phase. Don't jump to code.
 - UI words in English; Hebrew only in the Handbook. Design follows the ttm-design skill (Use pages: quiet buttons, the interface takes no colour, sentence case, no em dashes).
-- When a piece of work is finished and checked (build passes, tried in a browser), commit, push and merge it to main so it goes live, without asking. Pushing main deploys live (Vercel).
+- Commit and push only when Yoni asks (usually end of day). Pushing main deploys live.
 - Live data is real. Test records may be added on live but must be removed after, and real stock is never touched.
 - Load the claude-api skill before writing any Claude code.
 - Related plans: SERVER.md (workshop PC and WD My Cloud), ONSHAPE.md, STEAMLAB.md, DRAWING_TRAINING.md, PLAN.md.
+
+## Deploying the connector
+
+The `mcp` function imports the drawing engine from `src/lib/step`, outside the functions folder. It
+is deployed as a one-line `index.ts` that imports `supabase/functions/mcp/index.ts` from the public
+GitHub repo **at a commit**:
+
+```ts
+import 'https://raw.githubusercontent.com/yolka5/steamhub-2027/<commit>/supabase/functions/mcp/index.ts'
+```
+
+Supabase bundles it at deploy time, so the live function is exactly that commit. To deploy a change:
+push it, then deploy that one line with the new commit (verify_jwt off). Never deploy from an
+unpushed commit: the import would fail.

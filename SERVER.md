@@ -268,5 +268,5 @@ CLAUDE_IN_STEAMHUB.md (Claude as a team member, the Steamhub connector). Two ove
 - New ideas go: rounds of questions with suggested answers, then pictures, then a clickable demo (in the gitignored `Creations/` folder), then the plan in an .md, then building phase by phase. Don't jump to code.
 - Explain things plainly; Yoni asks "how does it work" and wants the why.
 - UI words in English; Hebrew only in the Handbook. Design follows the ttm-design skill.
-- When a piece of work is finished and checked (build passes, tried in a browser), commit, push and merge it to main so it goes live, without asking. Pushing main deploys live (Vercel). Say when the deploy is done.
+- Commit and push only when Yoni asks. Pushing main deploys live.
 - Live data is real: test records must be removed after; never touch real stock.

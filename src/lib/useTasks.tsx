@@ -140,12 +140,16 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
       // A lead starting someone else's part starts it for them.
       const maker = p.assignee_id && p.assignee_id !== who.userId && !shared ? { id: p.assignee_id, name: nameOf(p.assignee_id) } : await pick(p)
       if (maker === null) return hold(p.id, false)
+      // CNC: which plate goes on the machine, checked before cutting. Closing it doesn't start.
+      const plate = await plateAsk.choose(p)
+      if (plate === null) return hold(p.id, false)
       const res = await claimPart(p, who, maker)
       if (res.error) {
         hold(p.id, false)
         return toast(res.error)
       }
       if (res.data) put(res.data)
+      if (res.data) await plateAsk.link(res.data, plate, put)
       toast(maker ? `${p.part_no} started by ${maker.name.split(' ')[0]}` : `${p.part_no} is yours`)
       // Start turns into Done in the same spot, so it rests a moment: a double tap on Start
       // used to finish the part.

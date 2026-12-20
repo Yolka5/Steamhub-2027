@@ -194,6 +194,8 @@ export interface Part {
   geometry_path: string | null
   step_path: string | null
   own_pdf_path: string | null
+  /** A DXF attached by hand; used instead of the one made from the STEP. Missing until the migration runs. */
+  own_dxf_path?: string | null
   /** From the last Onshape sync (ONSHAPE.md). Missing until the migration runs or the part is matched. */
   os_part_id?: string | null
   os_href?: string | null

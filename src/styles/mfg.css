@@ -1672,6 +1672,25 @@ span.wish-row__pic {
   justify-self: start;
 }
 
+.plate-ask__row > .num {
+  flex: 1;
+}
+.plate-ask__photo {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 6px;
+  object-fit: cover;
+  flex: none;
+}
+.plate-ask__end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.part__attach {
+  cursor: pointer;
+}
+
 /* Cards a step up from the page, as in a person's list. */
 .cnc .task {
   background: var(--surface-1);

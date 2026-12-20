@@ -4,7 +4,7 @@ import { Icon, type IconName } from '../components/Icon'
 import { TaskCard, TaskMenu } from '../components/TaskCard'
 import { CncRoomNow } from '../components/WorkshopNow'
 import { LoadError, useToast } from '../components/ui'
-import { canDraw, saveDxfAs } from '../lib/drawing'
+import { canDxf, saveDxfAs } from '../lib/drawing'
 import { doneRecently, fmtMm, plateThickness, type Part } from '../lib/mfg'
 import { platesFor, usePlates, type Plate } from '../lib/plates'
 import { subLabel, useTaskActions, useTaskRules, useTasks } from '../lib/useTasks'
@@ -82,7 +82,7 @@ export default function CncHome({ title = 'CNC' }: { title?: string }) {
   const fits = (p: Part, list: Plate[]) => platesFor(list, p.size.map(Number)).length > 0
 
   const zip = async (key: string, title: string, parts: Part[]) => {
-    const drawable = parts.filter(canDraw)
+    const drawable = parts.filter(canDxf)
     if (!drawable.length) return toast('No geometry saved for these parts. Drop the STEP again on the subsystem page.')
     if (zipping) return
     setZipping(key)
@@ -95,7 +95,7 @@ export default function CncHome({ title = 'CNC' }: { title?: string }) {
   }
 
   const dxfButton = (p: Part) =>
-    canDraw(p) ? (
+    canDxf(p) ? (
       <button type="button" className="icon-btn cnc__dxf" aria-label={`DXF for ${p.part_no}`} title="DXF" onClick={() => zip(p.id, String(p.part_no), [p])}>
         <Icon name="download" />
       </button>

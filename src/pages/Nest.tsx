@@ -5,7 +5,7 @@ import { NumField } from '../components/NumField'
 import { Select, type Option } from '../components/Select'
 import { useToast } from '../components/ui'
 import { useWho } from '../lib/auth'
-import { canDraw, partDxfText } from '../lib/drawing'
+import { canDxf, partDxfText } from '../lib/drawing'
 import { fileSafe, fmtMm, partName, plateThickness, saveFile } from '../lib/mfg'
 import { cutSequence, outline, parseDxf, polyArea, routeOrder, tessellate, writeDxf, type Ent, type P } from '../lib/nest/dxf'
 import { placePoly, type NestItem, type NestResult } from '../lib/nest/engine'
@@ -123,7 +123,7 @@ export default function Nest() {
   // Parts ready to cut on the CNC, at the plate's thickness and in its material when those are known.
   const parts = useMemo(() => {
     return tasks
-      .filter((p) => p.machine === 'CNC' && (p.status === 'todo' || p.status === 'doing') && canDraw(p))
+      .filter((p) => (p.status === 'todo' || p.status === 'doing') && canDxf(p))
       .filter((p) => !thick || Math.abs(plateThickness(p.size.map(Number)) - thick) <= 0.2)
       .filter((p) => {
         const m = plateMaterialOf(p.material)

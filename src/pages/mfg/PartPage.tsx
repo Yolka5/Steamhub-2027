@@ -12,7 +12,7 @@ import { useClaimAs, usePickPerson } from '../../components/WhoPicker'
 import { usePlateAsk } from '../../components/PlateAsk'
 import { NOTE, useNames, useTaskRules } from '../../lib/useTasks'
 import { useNote } from '../../components/NoteSheet'
-import { aiFor, canDraw, claudeDraws, partDrawing, saveDxf, savePdf, saveStep, type AiDrawing, type Ctx } from '../../lib/drawing'
+import { aiFor, attachDxf, canDraw, canDxf, claudeDraws, partDrawing, saveDxf, savePdf, saveStep, setOwnDxf, type AiDrawing, type Ctx } from '../../lib/drawing'
 import { changeDrawing, drawPart } from '../../lib/claude'
 import {
   ago,
@@ -131,6 +131,8 @@ const WORDS: Record<string, string> = {
   keep: 'Kept after a CAD change',
   edited: 'Edited',
   drawing_changed: 'Drawing changed',
+  dxf_attached: 'DXF attached by hand',
+  dxf_removed: 'Back to the DXF from the STEP',
   assigned: 'Handed out',
   unassigned: 'Unassigned',
   gave_back: 'Given back',
@@ -286,6 +288,40 @@ export default function PartPage() {
     setBusy(null)
   }
 
+  // A DXF attached by hand wins over the one made from the STEP, everywhere a DXF is made.
+  const ownDxf = async (f: File | undefined) => {
+    if (!f || busyRef.current) return
+    if (!who) return toast('Sign in to attach a DXF.')
+    busyRef.current = true
+    setBusy('attach')
+    const before = part.own_dxf_path ?? null
+    const res = await attachDxf(part, f, who)
+    busyRef.current = false
+    setBusy(null)
+    if (res.error || !res.data) return toast(res.error ?? 'Attaching failed')
+    setPart(res.data)
+    toast(`${f.name} attached. The DXF, CNC Home and Nest parts use it now.`, {
+      undo: async () => {
+        const r = await setOwnDxf(res.data!, before, who)
+        if (r.data) setPart(r.data)
+        else if (r.error) toast(r.error)
+      },
+    })
+  }
+  const dropOwnDxf = async () => {
+    if (!who || !part.own_dxf_path || busyRef.current) return
+    const before = part.own_dxf_path
+    const res = await setOwnDxf(part, null, who)
+    if (res.error || !res.data) return toast(res.error ?? 'Saving failed')
+    setPart(res.data)
+    toast(canDraw(part) ? 'Back to the DXF made from the STEP.' : 'Attached DXF removed.', {
+      undo: async () => {
+        const r = await setOwnDxf(res.data!, before, who)
+        if (r.data) setPart(r.data)
+      },
+    })
+  }
+
   const bought = part.machine === 'Bought'
   const status = async (s: PartStatus, msg: string) => {
     if (!who) return
@@ -315,7 +351,11 @@ export default function PartPage() {
     // A lead starting someone else's part starts it for them.
     const maker = part.assignee_id && part.assignee_id !== who.userId && !shared ? { id: part.assignee_id, name: nameOf(part.assignee_id) } : await pickMaker(part)
     if (maker === null) return
-    act(() => claimPart(part, who, maker), maker ? `Started by ${maker.name.split(' ')[0]}` : 'It’s yours')
+    // CNC: which plate goes on the machine, checked before cutting. Closing it doesn't start.
+    const plate = await plateAsk.choose(part)
+    if (plate === null) return
+    const ok = await act(() => claimPart(part, who, maker), maker ? `Started by ${maker.name.split(' ')[0]}` : 'It’s yours')
+    if (typeof ok === 'object') await plateAsk.link(ok, plate, setPart)
   }
 
   let main: { label: string; run: () => void } | null = null
@@ -543,9 +583,20 @@ export default function PartPage() {
                 <Icon name="download" size={18} /> {busy === 'pdf' ? 'Drawing' : 'Drawing PDF'}
               </button>
             )}
-            {canDraw(part) && part.machine === 'CNC' && (
+            {canDxf(part) && (
               <button type="button" className="q-btn" onClick={() => file('dxf')}>
-                <Icon name="download" size={18} /> DXF
+                <Icon name="download" size={18} /> {part.own_dxf_path ? 'Attached DXF' : 'DXF'}
+              </button>
+            )}
+            {part.machine === 'CNC' && part.status !== 'cancelled' && (
+              <label className="q-btn part__attach">
+                <input type="file" accept=".dxf" hidden onChange={(e) => (ownDxf(e.target.files?.[0]), (e.target.value = ''))} />
+                <Icon name="upload" size={18} /> {busy === 'attach' ? 'Attaching' : part.own_dxf_path ? 'Replace the DXF' : 'Attach a DXF'}
+              </label>
+            )}
+            {part.own_dxf_path && (
+              <button type="button" className="q-btn" onClick={dropOwnDxf}>
+                {canDraw(part) ? 'Use the DXF from the STEP' : 'Remove the DXF'}
               </button>
             )}
             {part.step_path && (
@@ -554,6 +605,7 @@ export default function PartPage() {
               </button>
             )}
           </div>
+          {part.own_dxf_path && <p className="soft small">The DXF was attached by hand. Downloads, CNC Home and Nest parts use it instead of the one made from the STEP.</p>}
         </div>
 
         <div className="part__side">

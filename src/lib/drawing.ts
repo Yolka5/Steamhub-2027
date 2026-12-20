@@ -1,7 +1,9 @@
 import { buildPDFz, buildZip, classifyPart, computeViews, makeDrawing, numberCandidates, Svg, type Candidate, type DrawChoice, type Framed, type Info, type TitleBlock } from './step/engine'
 import { plateDxf } from './step/dxf'
 import { makeFreeDrawing, type FreeSpec } from './step/free'
-import { download, fileSafe, gunzip, partName, partNo, saveFile, type Part, type Robot, type Subsystem } from './mfg'
+import { download, fileSafe, gunzip, logPart, partName, partNo, saveFile, updatePart, type Part, type Robot, type Subsystem, type Who } from './mfg'
+import { parseDxf } from './nest/dxf'
+import { supabase } from './supabase'
 
 // Drawings are built in the browser from each part's small geometry file, so the title block
 // (material, maker) is always current and a phone never has to parse a whole assembly.
@@ -218,9 +220,39 @@ export async function savePdf(parts: Part[], ctx: Ctx, onProgress?: (done: numbe
   saveFile(`${fileSafe(name)}.pdf`, bytes, 'application/pdf')
 }
 
+/** A CNC part has a DXF: one attached by hand, or one made from its STEP. */
+export const canDxf = (p: Part) => p.machine === 'CNC' && (!!p.own_dxf_path || canDraw(p))
+
+/** The part's DXF: the one attached by hand when there is one, else made from the STEP. */
 export async function partDxfText(p: Part) {
+  if (p.own_dxf_path) return (await download('parts', p.own_dxf_path)).text()
   const G = await loadGeometry(p.geometry_path!)
   return plateDxf(G)
+}
+
+/**
+ * Attaches a DXF to a part by hand, for when the one made from the STEP is wrong or there's no
+ * STEP at all. Checked first: it has to hold lines. The old file stays in storage, so undo works.
+ */
+export async function attachDxf(p: Part, file: File, who: Who): Promise<{ data?: Part; error?: string }> {
+  if (!/\.dxf$/i.test(file.name)) return { error: `${file.name} isn't a DXF.` }
+  const text = await file.text()
+  if (!parseDxf(text).ents.length) return { error: `No lines found in ${file.name}. Save it again as a DXF (R12 or newer) and try once more.` }
+  const path = `own-dxf/${p.id}/${Date.now()}.dxf`
+  const up = await supabase.storage.from('parts').upload(path, new Blob([text], { type: 'application/dxf' }))
+  if (up.error) return { error: `Upload failed: ${up.error.message}` }
+  const res = await updatePart(p.id, { own_dxf_path: path })
+  if (res.error) return { error: res.error }
+  await logPart(p.id, 'dxf_attached', who, { file: file.name })
+  return { data: res.data }
+}
+
+/** Back to the DXF made from the STEP (or to a DXF attached before). */
+export async function setOwnDxf(p: Part, path: string | null, who: Who): Promise<{ data?: Part; error?: string }> {
+  const res = await updatePart(p.id, { own_dxf_path: path })
+  if (res.error) return { error: res.error }
+  await logPart(p.id, path ? 'dxf_attached' : 'dxf_removed', who)
+  return { data: res.data }
 }
 
 export async function saveDxf(parts: Part[], ctx: Ctx) {

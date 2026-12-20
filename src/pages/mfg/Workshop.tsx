@@ -80,6 +80,12 @@ export default function Workshop() {
         running.current.delete(p.id)
         return
       }
+      // CNC: which plate goes on the machine, checked before cutting. Closing it doesn't start.
+      const plate = start ? await plateAsk.choose(p) : undefined
+      if (plate === null) {
+        running.current.delete(p.id)
+        return
+      }
       hold(p.id, true)
       const res = start ? await claimPart(p, who, maker) : await setStatus(p, 'done', who)
       running.current.delete(p.id)
@@ -88,6 +94,7 @@ export default function Workshop() {
         return toast(res.error)
       }
       if (res.data) put(res.data)
+      if (start && res.data) await plateAsk.link(res.data, plate, put)
       if (start) {
         toast(maker ? `${p.part_no} started by ${maker.name.split(' ')[0]}` : `${p.part_no} is yours`)
         // Start turns into Done in the same spot, so the button rests a moment first: a double

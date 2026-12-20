@@ -24,6 +24,7 @@ import {
   type SwerveRatio,
   type Motor,
 } from './calc'
+import { inView, labConsts, labFreeRpm, labPoint, type LabParams, type LabView } from './motorLab'
 import { drillDepth, tapMaterial, threadDepth, threadsInWall, type TapMaterial, type Thread } from './threads'
 import { area, KERF, KINDS, type CutPlan, type Kind, type Match, type Piece, type Query } from './stock'
 
@@ -800,4 +801,75 @@ export function motorsWorking(motors: Motor[], V: number): Line[] {
     )
   })
   return out
+}
+
+// ---------- Motor lab ----------
+
+/** The lab's curve, worked at one motor speed with this screen's numbers. */
+export function labWorking(p: LabParams, view: LabView, rpmInView: number): Line[] {
+  const c = labConsts(p)
+  const n = view === 'output' ? rpmInView * p.ratio : rpmInView
+  const pt = labPoint(p, n)
+  const v = inView(p, pt, view)
+  const top = labFreeRpm(p)
+  const N = p.motors
+  const Rb = sub('R', 'batt')
+  const Vb = sub('V', 'batt')
+  const lines: Line[] = []
+  lines.push(
+    p.custom
+      ? { what: 'Motor constants, typed by hand', calc: tex`${Kv} = ${w(c.kv, 1)}${u('RPM/V')}, \quad ${Kt} = ${w(c.kt, 5)}${u('Nm/A')}, \quad R = ${w(c.r, 4)}\,\Omega` }
+      : {
+          what: 'Motor constants',
+          formula: tex`R = \frac{V_\text{sheet}}{${Is}}, \quad ${Kv} = \frac{${Nf}}{V_\text{sheet} - ${If} R}, \quad ${Kt} = \frac{${Ts}}{${Is} - ${If}}`,
+          calc: tex`R = \frac{${p.datasheetV}}{${p.stallCurrent}} = ${w(c.r, 4)}\,\Omega, \quad ${Kv} = ${w(c.kv, 1)}${u('RPM/V')}, \quad ${Kt} = \frac{${p.stallTorque}}{${p.stallCurrent} - ${p.freeCurrent}} = ${w(c.kt, 5)}${u('Nm/A')}`,
+          why: 'From the datasheet. These belong to the motor, so the battery and the limits never change them.',
+        },
+    {
+      what: 'Free speed',
+      formula: tex`${Nf} = ${Kv}\,\big(D\,${Vb} - ${If}\,(R + N D^2 ${Rb})\big)`,
+      calc: tex`${Nf} = ${w(c.kv, 1)} \times \big(${w(p.duty, 2)} \times ${p.batteryV} - ${p.freeCurrent} \times (${w(c.r, 4)} + ${N} \times ${w(p.duty, 2)}^2 \times ${p.batteryR})\big) = ${w(top, 0)}${u('RPM')}`,
+      why: 'D is percent output. The motor still draws its free current at free speed, and that current drops a little voltage in the motor and the battery.',
+    },
+    `Worked at ${w(n, 0)} RPM at the motor:`,
+    {
+      what: 'Stator current with no limit',
+      formula: tex`I = \frac{D\,${Vb} - n / ${Kv}}{R + N D^2 ${Rb}}`,
+      calc: tex`I = \frac{${w(p.duty, 2)} \times ${p.batteryV} - ${w(n, 0)} / ${w(c.kv, 1)}}{${w(c.r, 4)} + ${N} \times ${w(p.duty, 2)}^2 \times ${p.batteryR}} = ${w(statorNoLimit(p, n), 1)}${u('A')}`,
+      why: 'n / Kv is the back-EMF: the faster it spins, the more voltage it pushes back, the less current flows. The N D² R_batt part is the battery sagging under every motor, seen through the controller.',
+    },
+  )
+  if (pt.limit)
+    lines.push({
+      what: pt.limit === 'stator' ? 'Stator limit bites' : 'Supply limit bites',
+      formula: pt.limit === 'stator' ? tex`I \le I_\text{stator limit}` : tex`D\,I \le I_\text{supply limit}`,
+      calc: tex`D_\text{real} = ${w(pt.duty, 3)}, \quad I = ${w(pt.stator, 1)}${u('A')}`,
+      why: 'The controller lowers its duty below what you asked for until the current fits. That flattens the torque at low speed.',
+    })
+  lines.push(
+    { what: 'Supply current per motor', formula: tex`I_\text{supply} = D\,I`, calc: tex`I_\text{supply} = ${w(pt.duty, 3)} \times ${w(pt.stator, 1)} = ${w(pt.supply, 1)}${u('A')}`, why: 'The controller trades voltage for current: the battery side sees less current than the windings at part duty.' },
+    { what: 'Battery voltage after sag', formula: tex`V_\text{bus} = ${Vb} - N\,I_\text{supply}\,${Rb}`, calc: tex`V_\text{bus} = ${p.batteryV} - ${N} \times ${w(pt.supply, 1)} \times ${p.batteryR} = ${w(pt.busV, 2)}${u('V')}` },
+    { what: 'Torque per motor', formula: tex`T = ${Kt}\,(I - ${If})`, calc: tex`T = ${w(c.kt, 5)} \times (${w(pt.stator, 1)} - ${p.freeCurrent}) = ${w(pt.torque, 3)}${u('Nm')}` },
+  )
+  if (view === 'output')
+    lines.push({
+      what: 'At the output shaft',
+      formula: tex`T_\text{out} = T\,N\,i\,\eta, \quad n_\text{out} = \frac{n}{i}`,
+      calc: tex`T_\text{out} = ${w(pt.torque, 3)} \times ${N} \times ${w(p.ratio, 2)} \times ${p.efficiency} = ${w(v.torque, 2)}${u('Nm')}, \quad n_\text{out} = ${w(v.rpm, 0)}${u('RPM')}`,
+    })
+  lines.push(
+    { what: 'Power', formula: tex`P = \frac{2\pi\,T\,n}{60}`, calc: tex`P = \frac{2\pi \times ${w(v.torque, 3)} \times ${w(v.rpm, 0)}}{60} = ${w(v.power, 0)}${u('W')}` },
+    {
+      what: 'Efficiency',
+      formula: tex`\eta_\text{total} = \frac{P_\text{out}}{${Vb}\,N\,I_\text{supply}}`,
+      calc: tex`\eta_\text{total} = ${w(v.efficiency * 100, 1)}\%`,
+      why: `Counts the power taken from the battery${view === 'motor' ? ` for all ${N} motor${N > 1 ? 's' : ''}` : ''}, so losses in the windings, the wires and the gearbox all show up here.`,
+    },
+  )
+  return lines
+}
+
+function statorNoLimit(p: LabParams, n: number) {
+  const c = labConsts(p)
+  return Math.max(0, (p.duty * p.batteryV - n / c.kv) / (c.r + p.motors * p.duty * p.duty * p.batteryR))
 }

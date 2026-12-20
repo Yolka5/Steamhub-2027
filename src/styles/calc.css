@@ -1077,3 +1077,55 @@ input.mech__name:focus {
   background: var(--meaning-a-soft);
   color: var(--ink);
 }
+
+/* ----- Motor lab ----- */
+.lab-wide {
+  grid-column: 1 / -1;
+}
+
+/* A limit's checkbox with its amps field under it, one per column. */
+.lab-limit {
+  display: grid;
+  align-content: start;
+  gap: 0.25rem;
+}
+
+.lab-resets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.lab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.lab-stats {
+  margin-bottom: 0.5rem;
+}
+
+.lab-pinmetric {
+  margin-bottom: 0.75rem;
+  overflow-x: auto;
+}
+
+.lab-pin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-control);
+}
+
+.lab-pin__acts {
+  display: flex;
+  gap: 1rem;
+}

@@ -40,6 +40,7 @@ const TABS: Rows = [
   ['Robot', 'The main tab: the budget, five sets, and every mechanism.'],
   ['Swerve', 'The SDS MK5n drive. It compares the three gear ratios and feeds the Robot tab.'],
   ['Motor curves', 'One mechanism: what the motor does at every RPM, plus a table to compare gear ratios.'],
+  ['Motor lab', 'A sandbox for one motor: change every parameter, the battery, percent output, current limits and gearing, and pin curves to compare. Nothing is saved.'],
   ['Voltage map', 'One motor at several voltages: torque at every speed, and what a battery current from 1 to 40 A gives at each voltage.'],
   ['Motors', 'Motor datasheet numbers. Edit them or add a motor.'],
   ['Center distance', 'Belts, chain and gears: the center distance for real belt and chain sizes.'],

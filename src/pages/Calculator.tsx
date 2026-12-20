@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import { ExplainProvider } from '../lib/explain'
 import { useCalcRobot } from '../lib/useCalcRobot'
 import { GuideTab } from './calc/GuideTab'
+import { MotorLabTab } from './calc/MotorLabTab'
 import { CurvesTab, MotorsTab, SwerveTab, VoltageTab } from './calc/OtherTabs'
 import { RobotTab } from './calc/RobotTab'
 import { CenterTab, SheetTab } from './calc/ShopTabs'
@@ -13,6 +14,7 @@ const TABS = [
   { id: 'robot', label: 'Robot' },
   { id: 'swerve', label: 'Swerve' },
   { id: 'curves', label: 'Motor curves' },
+  { id: 'lab', label: 'Motor lab' },
   { id: 'voltage', label: 'Voltage map' },
   { id: 'motors', label: 'Motors' },
   { id: 'center', label: 'Center distance' },
@@ -92,6 +94,7 @@ export default function Calculator() {
         {tab === 'robot' && <RobotTab robot={calc.robot} update={calc.update} />}
         {tab === 'swerve' && <SwerveTab robot={calc.robot} update={calc.update} />}
         {tab === 'curves' && <CurvesTab robot={calc.robot} initial={params.get('m')} />}
+        {tab === 'lab' && <MotorLabTab />}
         {tab === 'voltage' && <VoltageTab robot={calc.robot} />}
         {tab === 'motors' && <MotorsTab robot={calc.robot} update={calc.update} />}
         {tab === 'center' && <CenterTab />}

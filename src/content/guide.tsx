@@ -916,7 +916,7 @@ export const CHAPTERS: Chapter[] = [
             The <A to="/calculators">calculator</A> has the team robot’s mechanisms. Your changes stay a draft until you press Save to team robot.
           </>
         ),
-        how: [<>The tabs: Robot, Swerve, Motor curves, Voltage map, Motors, and more.</>, <>One card per mechanism, with its gear ratio and status.</>],
+        how: [<>The tabs: Robot, Swerve, Motor curves, Motor lab, Voltage map, Motors, and more.</>, <>One card per mechanism, with its gear ratio and status.</>],
         shot: { name: 'tools-calc', alt: 'The calculator on a laptop: the tabs marked 1 and a mechanism card marked 2.' },
       },
       {

@@ -110,6 +110,29 @@ export const HELP = {
 
   // Motors
   motorsIntro: 'Edit the values or add a motor. Torque in Nm, current in A, speed in RPM.',
+
+  // Motor lab
+  labIntro: 'A sandbox for one motor. Change anything and the curve follows. Nothing here is saved or changes the team robot. Pin a curve to keep it on the chart while you change something.',
+  labMotor: 'Fills in the datasheet numbers for that motor. You can still change every one of them.',
+  labFreeRpm: 'Speed with nothing on the shaft, at the datasheet voltage.',
+  labStallTorque: 'Torque with the shaft held still, at the datasheet voltage. The most torque the motor can make.',
+  labStallCurrent: 'Current with the shaft held still. Sets the winding resistance: R = datasheet voltage / stall current.',
+  labFreeCurrent: 'Current with nothing on the shaft. It goes into friction inside the motor and makes no torque.',
+  labSheetV: 'The voltage the datasheet was measured at. 12 V for every FRC motor.',
+  labCustom: 'Off: Kv, Kt and R are worked out from the datasheet, like every other tab. On: type them yourself to see what each one does on its own.',
+  labKv: 'Speed per volt. Higher Kv means more speed and less torque per amp. Sets the back-EMF: at n RPM the motor pushes back n / Kv volts.',
+  labKt: 'Torque per amp of stator current, above the free current. Higher Kt means more torque for the same current.',
+  labR: 'Resistance of the windings. It decides the stall current (V / R) and turns current into heat.',
+  labBatteryV: 'Battery voltage before any load. A fresh FRC battery rests around 12.5 to 13 V.',
+  labBatteryR: 'Resistance of the whole path: battery, wires, PDH and breaker. Under load it makes the voltage sag. An FRC battery alone is roughly 0.01 to 0.02 Ω, so 0.02 Ω for the whole path is a fair start. Check a real number with a battery analyser.',
+  labDuty: 'Percent output, motor.set(0.5) is 50%. The motor controller switches the battery on and off very fast (PWM), so the motor sees that share of the voltage. The PDH does not do this, it just carries the power.',
+  labStator: 'Caps the current in the motor windings, so caps torque. Protects the motor and stops wheel slip. The torque line goes flat at low speed until back-EMF brings the current under the limit. Phoenix 6 default for a Kraken: 120 A.',
+  labSupply: 'Caps the current the controller pulls from the battery. It only bites at higher speeds and outputs, because at low duty the battery side current is much smaller than the stator current. Phoenix 6 default: 70 A. The lower limit after a second at the limit is left out here.',
+  labRatio: 'Gear reduction. 10 means the output turns 10 times slower and 10 times stronger. Only matters on the output view.',
+  labEff: 'Share of power that makes it through the gearbox. About 90 to 95% per stage of spur gears.',
+  labMotors: 'Motors driving the same gearbox. They add torque at the output, and they all pull from the same battery, so more motors means more sag.',
+  labView: 'At the motor: one motor, at its own shaft. At the output: every motor together, after the gearbox.',
+  labPins: 'Pinned curves stay on the chart, dashed, while you change things. Pick which line they show.',
 } as const
 
 export type HelpKey = keyof typeof HELP
@@ -127,4 +150,5 @@ export const STATUS_HELP: Record<string, string> = {
   TIGHT: 'Over your duty cycle limit at this speed, but the motor can still reach it.',
   'TOO FAST': 'The motor cannot reach that speed even at full voltage.',
   'ACCEL TOO HIGH': 'You asked for more acceleration than the motors or the tires can give.',
+
 }

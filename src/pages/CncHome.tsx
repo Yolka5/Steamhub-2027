@@ -104,6 +104,7 @@ export default function CncHome({ title = 'CNC' }: { title?: string }) {
   const summary = [`${toCut} to cut`, running.length ? `${running.length} on the machine` : '', doneToday.length ? `${doneToday.length} done today` : ''].filter(Boolean).join(' · ')
   const available = plates.filter((pl) => pl.state !== 'gone').length
   const tiles: { to: string; label: string; hint: string; icon: IconName }[] = [
+    { to: '/cnc/nest', label: 'Nest parts', hint: 'Lay parts out on a plate', icon: 'cut' },
     { to: '/stock/plates', label: 'Plates', hint: `${available} in stock`, icon: 'stock' },
     { to: '/stock/end-mills', label: 'End mills', hint: 'By flutes and size', icon: 'wrench' },
     { to: '/manufacturing?m=CNC', label: 'All CNC parts', hint: 'With filters and done ones', icon: 'gear' },
@@ -163,7 +164,12 @@ export default function CncHome({ title = 'CNC' }: { title?: string }) {
                           )}
                         </span>
                         {stock && stock.length === 0 && <span className="tag tag--warn">No {fmtMm(g.thickness!)} mm plate in stock</span>}
-                        <button type="button" className="q-btn q-btn--small mfg-group__print" onClick={() => zip(g.key, g.title, g.parts)}>
+                        {g.thickness != null && (
+                          <Link to={`/cnc/nest?t=${g.thickness}&m=${encodeURIComponent(g.key.split('|')[0])}&all=1`} className="q-btn q-btn--small mfg-group__print">
+                            <Icon name="cut" size={18} /> Nest
+                          </Link>
+                        )}
+                        <button type="button" className="q-btn q-btn--small" onClick={() => zip(g.key, g.title, g.parts)}>
                           <Icon name="download" size={18} /> {zipping === g.key ? 'Writing DXFs' : `DXF${g.parts.length > 1 ? ` (${g.parts.length})` : ''}`}
                         </button>
                       </div>

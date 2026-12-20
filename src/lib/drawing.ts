@@ -1,5 +1,6 @@
 import { buildPDFz, buildZip, classifyPart, computeViews, makeDrawing, numberCandidates, Svg, type Candidate, type DrawChoice, type Framed, type Info, type TitleBlock } from './step/engine'
 import { plateDxf } from './step/dxf'
+import { makeFreeDrawing, type FreeSpec } from './step/free'
 import { download, fileSafe, gunzip, partName, partNo, saveFile, type Part, type Robot, type Subsystem } from './mfg'
 
 // Drawings are built in the browser from each part's small geometry file, so the title block
@@ -40,6 +41,13 @@ export interface AiDrawing extends DrawChoice {
   machine?: string
   /** Changes asked for on the part page, oldest first (Change the drawing). */
   edits?: DrawEdit[]
+  /**
+   * A freehand layout Claude made through the connector (free.js): its own views, places, scale
+   * and dimensions, every number measured from the geometry. When set, `keep` and `sides` are unused.
+   */
+  free?: FreeSpec
+  /** Who had it drawn, for a freehand layout ("Dana, through Claude"). */
+  by?: string
 }
 export interface DrawEdit {
   text: string
@@ -51,7 +59,7 @@ export interface DrawEdit {
 /** Lathe and Mill parts get Claude drawings; CNC stays minimal and prints get none. */
 export const claudeDraws = (machine: string) => machine === 'Lathe' || machine === 'Mill'
 /** A stored choice still fits: same geometry file, so the candidate ids mean the same dimensions. */
-export const aiFits = (a: AiDrawing | null | undefined, geometryPath: string | null | undefined): a is AiDrawing => !!a && !!geometryPath && a.geometry === geometryPath && a.keep?.length > 0
+export const aiFits = (a: AiDrawing | null | undefined, geometryPath: string | null | undefined): a is AiDrawing => !!a && !!geometryPath && a.geometry === geometryPath && (a.keep?.length > 0 || !!a.free)
 /**
  * The layout a part is drawn with, when it has one that still fits: same geometry, and made for the
  * part's machine. Layouts from before `machine` was stored were all Lathe or Mill.
@@ -106,6 +114,15 @@ export async function partDrawing(p: Part, ctx: Ctx, opts: { engine?: boolean } 
 }
 
 function chosen(G: Framed, info: Info, tb: TitleBlock, ai: AiDrawing) {
+  if (ai.free) {
+    // A layout that no longer draws (a changed engine) falls back to the engine's own drawing.
+    try {
+      return makeFreeDrawing(G, info, tb, ai.free)
+    } catch (e) {
+      console.warn('Freehand layout did not draw', e)
+      return makeDrawing(G, info, tb, computeViews(G, info))
+    }
+  }
   return makeDrawing(G, info, { ...tb, special: ai.note || undefined }, computeViews(G, info, { choice: ai }))
 }
 

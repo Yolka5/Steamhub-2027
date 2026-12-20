@@ -1,0 +1,307 @@
+/* Nest parts (/cnc/nest). Tool mode: controls on the left, the plate on the right. The parts are
+   the only colour, since they're the content. */
+
+.nest__lead {
+  max-width: 44rem;
+  margin: -0.5rem 0 1.5rem;
+}
+
+.nest__grid {
+  display: grid;
+  grid-template-columns: minmax(18rem, 24rem) minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+}
+
+.nest__side {
+  display: grid;
+  gap: 1.75rem;
+}
+
+.nest__block {
+  display: grid;
+  gap: 0.75rem;
+  border-radius: var(--radius-panel);
+  transition: background 150ms ease;
+}
+
+.nest__block[data-drag] {
+  background: var(--surface-1);
+  outline: 2px dashed var(--surface-3);
+  outline-offset: 0.5rem;
+}
+
+.nest__h {
+  font-size: 1.35rem;
+}
+
+.nest__h-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.nest__size {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.nest__size--two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.nest__list {
+  display: grid;
+  gap: 0.15rem;
+  max-height: 26rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.nest__row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+}
+
+.nest__pick {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.5rem;
+}
+
+.nest__box {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--surface-0);
+  background: var(--surface-0);
+  border: 1.5px solid var(--surface-3);
+  border-radius: 6px;
+}
+
+.nest__pick[aria-checked='true'] .nest__box {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.nest__no {
+  flex: none;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.nest__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nest__qty {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.1rem;
+}
+
+.nest__qty .num {
+  min-width: 1.5rem;
+  text-align: center;
+}
+
+.nest__step {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 1.15rem;
+  color: var(--ink-soft);
+}
+
+.nest__drop {
+  margin: -0.4rem 0 0;
+  text-align: center;
+}
+
+.nest__turn {
+  justify-self: start;
+}
+
+.nest__turn + .help {
+  margin-top: -0.4rem;
+}
+
+.nest__stage {
+  position: sticky;
+  top: 1rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.nest__status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+
+.nest__summary {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: 500;
+}
+
+.nest__state {
+  margin: 0;
+}
+
+.nest__view {
+  padding: 1rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-panel);
+}
+
+.nest__svg {
+  display: block;
+  user-select: none;
+  -webkit-user-select: none;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+}
+
+.nest__plate {
+  fill: var(--surface-2);
+}
+
+.nest__margin {
+  fill: none;
+  stroke: var(--surface-3);
+  stroke-dasharray: 4 4;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.nest__fill {
+  fill: var(--meaning-a-soft);
+}
+
+.nest__part {
+  fill: none;
+  stroke: var(--meaning-a);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.nest__label {
+  fill: var(--meaning-a);
+  font-weight: 600;
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+
+.nest__empty {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 1;
+}
+
+.nest__missing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.nest__missing-text {
+  margin: 0;
+}
+
+.nest__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.nest__svg[data-marking] {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Spots already cut out of the plate. Grey, since they're plate, not parts. */
+.nest__used {
+  fill: var(--surface-3);
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Marked by hand and not saved on the plate yet. */
+.nest__used--new {
+  fill: color-mix(in srgb, var(--surface-3) 70%, transparent);
+  stroke-dasharray: 5 4;
+}
+
+.nest__route {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.nest__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: -0.25rem;
+}
+
+.nest__order-btn {
+  margin-left: auto;
+}
+
+.nest__mark-help,
+.nest__order {
+  margin: -0.5rem 0 0;
+}
+
+.nest__after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-panel);
+}
+
+.nest__after-text {
+  margin: 0;
+}
+
+.nest__after-btns {
+  display: flex;
+  gap: 0.5rem;
+}
+
+@media (max-width: 52rem) {
+  .nest__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .nest__stage {
+    position: static;
+    order: -1;
+  }
+}

@@ -495,7 +495,7 @@ export default function PartPage() {
                 <>
                   <div className="picks picks--seg" role="radiogroup" aria-label="Which drawing">
                     <button type="button" role="radio" className="pick" aria-checked={!engineView} onClick={() => setEngineView(false)}>
-                      {ai.edits?.length ? 'Changed' : "Claude's layout"}
+                      {ai.free ? 'Drawn by Claude' : ai.edits?.length ? 'Changed' : "Claude's layout"}
                     </button>
                     <button type="button" role="radio" className="pick" aria-checked={engineView} onClick={() => setEngineView(true)}>
                       Engine's
@@ -795,6 +795,11 @@ function ChangeDrawing({ part, ctx, onChange }: { part: Part; ctx: Ctx; onChange
           </button>
         )}
       </div>
+      {cur?.free && !reply && (
+        <p className="draw-change__reply soft">
+          {cur.by ? `${cur.by} had Claude draw this` : 'Claude drew this'} through the connector. A change here starts again from the engine's dimensions; ask in Claude to keep this layout.
+        </p>
+      )}
       {reply && <p className={reply.done === 'none' ? 'draw-change__reply soft' : 'draw-change__reply'}>{reply.text}</p>}
       {edits.length > 0 && (
         <details className="draw-change__log">

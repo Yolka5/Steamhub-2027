@@ -24,6 +24,17 @@ export interface Plate {
   photo_url: string | null
   updated_by_name: string | null
   updated_at: string
+  /** Spots already cut out of it (Nest parts), so the next layout goes around them. */
+  used: UsedArea[]
+}
+
+/** One spot cut out of a plate: an outline in mm from its corner, x along the long side. */
+export interface UsedArea {
+  poly: [number, number][]
+  /** Part numbers cut there; empty for a spot marked by hand. */
+  parts: string[]
+  at: string
+  by: string
 }
 
 export interface EndMill {
@@ -85,7 +96,7 @@ export async function addPlate(row: Partial<Plate>, code: string): Promise<{ pla
   }
   if (res.error) return { error: res.error.message }
   const p = res.data as Plate
-  return { plate: { ...p, thickness: Number(p.thickness), length: Number(p.length), width: Number(p.width) } }
+  return { plate: plateRow(p) }
 }
 
 /**
@@ -99,6 +110,9 @@ export function normalCode(text: string, current: string | null): string | null 
   const prefix = q.prefix ?? current?.match(/^[A-Z]+/)?.[0] ?? null
   return prefix ? `${prefix}${String(q.n).padStart(2, '0')}` : null
 }
+
+/** Numbers come back from Postgres numeric as strings; used is missing before its migration. */
+export const plateRow = (p: Plate): Plate => ({ ...p, thickness: Number(p.thickness), length: Number(p.length), width: Number(p.width), used: Array.isArray(p.used) ? p.used : [] })
 
 const stamp = (who: { userId: string; name: string }) => ({ updated_by: who.userId, updated_by_name: who.name, updated_at: new Date().toISOString() })
 
@@ -157,7 +171,7 @@ export function usePlates() {
   const [error, setError] = useState<string | null>(null)
   const reload = useCallback(async () => {
     const { data, error } = await selectAll<Plate>(() => supabase.from('plates').select('*').order('thickness').order('length', { ascending: false }).order('id'))
-    if (data) setPlates(data.map((p) => ({ ...p, thickness: Number(p.thickness), length: Number(p.length), width: Number(p.width) })))
+    if (data) setPlates(data.map(plateRow))
     setError(error?.message ?? null)
     setLoading(false)
   }, [])
@@ -244,7 +258,7 @@ export function fitGroups(plates: Plate[], size: number[], material?: string | n
 /** Plates of this thickness that aren't gone, fresh from the database. */
 export async function platesAt(thickness: number): Promise<Plate[]> {
   const { data } = await supabase.from('plates').select('*').neq('state', 'gone').gte('thickness', thickness - 0.2).lte('thickness', thickness + 0.2)
-  return ((data as Plate[] | null) ?? []).map((p) => ({ ...p, thickness: Number(p.thickness), length: Number(p.length), width: Number(p.width) }))
+  return ((data as Plate[] | null) ?? []).map(plateRow)
 }
 
 /**
@@ -317,5 +331,43 @@ export function notInSheet(plates: Plate[]): { remove: Plate[]; add: Plate[] } {
   return {
     remove: plates.filter((p) => p.source === 'sheet' && p.state === 'gone'),
     add: plates.filter((p) => p.source !== 'sheet' && p.state !== 'gone'),
+  }
+}
+
+/** Saves the spots already cut out of a plate (marked by hand on Nest parts). */
+export async function setPlateUsed(id: string, used: UsedArea[], who: { userId: string; name: string }): Promise<{ data?: Plate; error?: string }> {
+  const { data, error } = await supabase.from('plates').update({ used, ...stamp(who) }).eq('id', id).select().single()
+  return error ? { error: error.message } : { data: plateRow(data as Plate) }
+}
+
+/**
+ * A nest was cut from this plate: the plate becomes Partly used (keeping where the parts came out,
+ * so the next layout goes around them) or Gone, and each Steamhub part on it remembers the plate.
+ * `undo` puts all of it back.
+ */
+export async function cutNest(
+  plate: Plate,
+  state: Exclude<PlateState, 'available'>,
+  cut: UsedArea[],
+  parts: { id: string; plate_id: string | null }[],
+  who: Who,
+): Promise<{ plate?: Plate; error?: string; undo?: () => Promise<string | null> }> {
+  const before = { state: plate.state, used: plate.used }
+  const used = state === 'gone' ? [] : [...plate.used, ...cut]
+  const { data, error } = await supabase.from('plates').update({ state, used, ...stamp(who) }).eq('id', plate.id).select().single()
+  if (error) return { error: error.message }
+  const linked: { id: string; plate_id: string | null }[] = []
+  for (const p of parts) {
+    const r = await updatePart(p.id, { plate_id: plate.id })
+    if (r.error) return { plate: plateRow(data as Plate), error: `The plate is marked, but part links stopped: ${r.error}` }
+    linked.push(p)
+  }
+  return {
+    plate: plateRow(data as Plate),
+    undo: async () => {
+      const r = await supabase.from('plates').update({ ...before, ...stamp(who) }).eq('id', plate.id)
+      for (const p of linked) await updatePart(p.id, { plate_id: p.plate_id })
+      return r.error?.message ?? null
+    },
   }
 }

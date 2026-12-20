@@ -30,6 +30,8 @@ export interface NestOpts {
   /** How long to keep looking for a better layout after the first one. */
   timeMs: number
   seed?: number
+  /** Spots already cut out of the plate, mm from its corner. Parts keep the gap from them too. */
+  blocked?: P[][]
 }
 
 export interface Placed {
@@ -162,24 +164,75 @@ export function makeMask(poly: P[], angle: number, res: number, grow: number): M
   }
 }
 
+/** Marks every plate cell some point of which is inside the outline or within `grow` of it. */
+function markPoly(g: Uint8Array, W: number, H: number, res: number, pts: P[], grow: number) {
+  const n = pts.length
+  if (n < 3) return
+  const xs: number[] = []
+  for (let j = 0; j < H; j++) {
+    const yc = (j + 0.5) * res
+    xs.length = 0
+    for (let i = 0, k = n - 1; i < n; k = i++) {
+      const [x1, y1] = pts[k]
+      const [x2, y2] = pts[i]
+      if (y1 <= yc !== y2 <= yc) xs.push(x1 + ((yc - y1) * (x2 - x1)) / (y2 - y1))
+    }
+    xs.sort((a, b) => a - b)
+    for (let q = 0; q + 1 < xs.length; q += 2) {
+      const i0 = Math.max(0, Math.ceil(xs[q] / res - 0.5))
+      const i1 = Math.min(W - 1, Math.floor(xs[q + 1] / res - 0.5))
+      for (let i = i0; i <= i1; i++) g[j * W + i] = 1
+    }
+  }
+  const R = grow + res * Math.SQRT1_2
+  for (let i = 0, k = n - 1; i < n; k = i++) {
+    const [ax, ay] = pts[k]
+    const [bx, by] = pts[i]
+    const dx = bx - ax
+    const dy = by - ay
+    const L2 = dx * dx + dy * dy || 1e-12
+    const i0 = Math.max(0, Math.floor((Math.min(ax, bx) - R) / res))
+    const i1 = Math.min(W - 1, Math.ceil((Math.max(ax, bx) + R) / res))
+    const j0 = Math.max(0, Math.floor((Math.min(ay, by) - R) / res))
+    const j1 = Math.min(H - 1, Math.ceil((Math.max(ay, by) + R) / res))
+    for (let j = j0; j <= j1; j++) {
+      const py = (j + 0.5) * res
+      for (let ii = i0; ii <= i1; ii++) {
+        if (g[j * W + ii]) continue
+        const px = (ii + 0.5) * res
+        const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2))
+        const ex = ax + t * dx - px
+        const ey = ay + t * dy - py
+        if (ex * ex + ey * ey <= R * R) g[j * W + ii] = 1
+      }
+    }
+  }
+}
+
 class Plate {
   W: number
   H: number
   /** free[y*W+x]: how many free cells in a row from x rightwards, 0 when x is taken. */
   free: Int32Array
   constructor(o: NestOpts, res: number, grow: number) {
-    this.W = Math.floor(o.length / res)
-    this.H = Math.floor(o.width / res)
-    this.free = new Int32Array(this.W * this.H)
+    const W = (this.W = Math.floor(o.length / res))
+    const H = (this.H = Math.floor(o.width / res))
+    this.free = new Int32Array(W * H)
+    const taken = new Uint8Array(W * H)
     // The grown outline may come within margin - grow of the edge; a cell has to fit wholly inside.
     const lo = Math.max(0, o.margin - grow)
-    for (let y = 0; y < this.H; y++) {
-      const yIn = y * res >= lo && (y + 1) * res <= o.width - lo
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        const ok = y * res >= lo && (y + 1) * res <= o.width - lo && x * res >= lo && (x + 1) * res <= o.length - lo
+        if (!ok) taken[y * W + x] = 1
+      }
+    // Spots already cut: the same rule as a part's mask, so a part keeps the whole gap from them.
+    for (const poly of o.blocked ?? []) markPoly(taken, W, H, res, poly, grow)
+    for (let y = 0; y < H; y++) {
       let run = 0
-      for (let x = this.W - 1; x >= 0; x--) {
-        const ok = yIn && x * res >= lo && (x + 1) * res <= o.length - lo
-        run = ok ? run + 1 : 0
-        this.free[y * this.W + x] = run
+      for (let x = W - 1; x >= 0; x--) {
+        run = taken[y * W + x] ? 0 : run + 1
+        this.free[y * W + x] = run
       }
     }
   }

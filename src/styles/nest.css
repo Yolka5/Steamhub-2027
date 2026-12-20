@@ -169,6 +169,8 @@
 
 .nest__svg {
   display: block;
+  user-select: none;
+  -webkit-user-select: none;
   width: 100%;
   height: auto;
   max-height: 70vh;
@@ -225,6 +227,69 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
+}
+
+.nest__svg[data-marking] {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* Spots already cut out of the plate. Grey, since they're plate, not parts. */
+.nest__used {
+  fill: var(--surface-3);
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Marked by hand and not saved on the plate yet. */
+.nest__used--new {
+  fill: color-mix(in srgb, var(--surface-3) 70%, transparent);
+  stroke-dasharray: 5 4;
+}
+
+.nest__route {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.nest__tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: -0.25rem;
+}
+
+.nest__order-btn {
+  margin-left: auto;
+}
+
+.nest__mark-help,
+.nest__order {
+  margin: -0.5rem 0 0;
+}
+
+.nest__after {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-panel);
+}
+
+.nest__after-text {
+  margin: 0;
+}
+
+.nest__after-btns {
+  display: flex;
+  gap: 0.5rem;
 }
 
 @media (max-width: 52rem) {

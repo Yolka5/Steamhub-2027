@@ -1,26 +1,31 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { NumField } from '../components/NumField'
 import { Select, type Option } from '../components/Select'
 import { useToast } from '../components/ui'
+import { useWho } from '../lib/auth'
 import { canDraw, partDxfText } from '../lib/drawing'
 import { fileSafe, fmtMm, partName, plateThickness, saveFile } from '../lib/mfg'
-import { outline, parseDxf, polyArea, tessellate, writeDxf, type Ent, type P } from '../lib/nest/dxf'
-import type { NestItem, NestResult } from '../lib/nest/engine'
+import { cutSequence, outline, parseDxf, polyArea, routeOrder, tessellate, writeDxf, type Ent, type P } from '../lib/nest/dxf'
+import { placePoly, type NestItem, type NestResult } from '../lib/nest/engine'
 import type { NestMsg } from '../lib/nest/worker'
-import { plateMaterialOf, STATE_WORD, tText, useEndMills, usePlates } from '../lib/plates'
+import { cutNest, plateMaterialOf, setPlateUsed, STATE_WORD, tText, useEndMills, usePlates, type UsedArea } from '../lib/plates'
 import { useTasks } from '../lib/useTasks'
 
 // Nest parts on a plate (/cnc/nest). Pick a plate, or type the size of an offcut, pick the parts,
 // and the layout updates on its own: the first one in a moment, then better ones for a few seconds.
-// Download gives one DXF of the whole plate, origin at its corner, ready for Estlcam.
+// Download gives one DXF of the whole plate, origin at its corner, ready for Estlcam, written in
+// cut order. A plate remembers the spots already cut out of it (marked here, or by hand on the
+// preview), and the next layout on it goes around them.
 
 interface Shape {
   ents: Ent[]
   poly: P[]
   /** False when the outline didn't close and the convex hull stands in for it. */
   exact: boolean
+  /** The lines in cut order: pockets, holes, outline. */
+  seq: Ent[]
 }
 
 interface LooseFile {
@@ -47,8 +52,25 @@ function shapeOf(text: string): Shape | string {
   if (!ents.length) return 'No lines in this DXF.'
   const o = outline(ents)
   if (!o) return "Couldn't find an outline in this DXF."
-  return { ents, poly: o.poly, exact: o.exact }
+  return { ents, poly: o.poly, exact: o.exact, seq: cutSequence(ents, o.poly) }
 }
+
+const r1 = (v: number) => Math.round(v * 10) / 10
+const centre = (poly: P[]): P => {
+  let x = 0
+  let y = 0
+  for (const p of poly) {
+    x += p[0]
+    y += p[1]
+  }
+  return [x / poly.length, y / poly.length]
+}
+const rect = (a: P, b: P): P[] => [
+  [Math.min(a[0], b[0]), Math.min(a[1], b[1])],
+  [Math.max(a[0], b[0]), Math.min(a[1], b[1])],
+  [Math.max(a[0], b[0]), Math.max(a[1], b[1])],
+  [Math.min(a[0], b[0]), Math.max(a[1], b[1])],
+]
 
 const pathOf = (ents: Ent[]) =>
   ents
@@ -65,6 +87,7 @@ export default function Nest() {
   const { plates } = usePlates()
   const { mills } = useEndMills()
   const toast = useToast()
+  const who = useWho()
 
   const [plateId, setPlateId] = useState('')
   const [length, setLength] = useState(0)
@@ -78,9 +101,18 @@ export default function Nest() {
   const [files, setFiles] = useState<LooseFile[]>([])
   const [shapes, setShapes] = useState<Map<string, Shape | string>>(new Map())
   const [result, setResult] = useState<NestResult | null>(null)
+  /** How many parts the shown layout was made for: the list can change while a new one is found. */
+  const [resultTotal, setResultTotal] = useState(0)
   const [running, setRunning] = useState(false)
   const [failed, setFailed] = useState<string | null>(null)
   const [drag, setDrag] = useState(false)
+  // Spots marked by hand on the preview, not saved on the plate yet.
+  const [marks, setMarks] = useState<UsedArea[]>([])
+  const [marking, setMarking] = useState(false)
+  const [draft, setDraft] = useState<[P, P] | null>(null)
+  const [showOrder, setShowOrder] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const svg = useRef<SVGSVGElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
 
   const plate = plates.find((p) => p.id === plateId) ?? null
@@ -139,6 +171,8 @@ export default function Nest() {
   const job = useRef(0)
   const angles = anyAngle ? ANY : RIGHT
   const ready = length > 0 && width > 0 && items.length > 0
+  const savedUsed = useMemo(() => plate?.used ?? [], [plate])
+  const blocked = useMemo(() => [...savedUsed, ...marks].map((u) => u.poly), [savedUsed, marks])
   useEffect(() => {
     worker.current?.terminate()
     worker.current = null
@@ -149,6 +183,7 @@ export default function Nest() {
       return
     }
     setRunning(true)
+    const want = items.reduce((n, it) => n + it.qty, 0)
     const t = window.setTimeout(() => {
       const id = ++job.current
       const w = new Worker(new URL('../lib/nest/worker.ts', import.meta.url), { type: 'module' })
@@ -161,21 +196,23 @@ export default function Nest() {
           return
         }
         setResult(e.data.result)
+        setResultTotal(want)
         if (e.data.result.final) {
           setRunning(false)
           w.terminate()
         }
       }
-      w.postMessage({ id, items, opts: { length, width, gap, margin, angles, timeMs: SEARCH_MS } })
+      w.postMessage({ id, items, opts: { length, width, gap, margin, angles, timeMs: SEARCH_MS, blocked } })
     }, 350)
     return () => window.clearTimeout(t)
     // angles is one of two constants, so anyAngle stands for it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, items, length, width, gap, margin, anyAngle])
+  }, [ready, items, length, width, gap, margin, anyAngle, blocked])
   useEffect(() => () => worker.current?.terminate(), [])
 
   const pickPlate = (id: string) => {
     setPlateId(id)
+    setMarks([])
     const pl = plates.find((p) => p.id === id)
     if (!pl) return
     setLength(Math.max(pl.length, pl.width))
@@ -240,14 +277,14 @@ export default function Nest() {
 
   const missing = result ? Object.entries(result.missing).filter(([, n]) => n > 0) : []
   const missingCount = missing.reduce((s, [, n]) => s + n, 0)
-  const total = items.reduce((s, it) => s + it.qty, 0)
 
   const download = () => {
     if (!result?.placed.length) return toast(!length || !width ? 'Pick a plate first.' : !items.length ? 'Pick the parts first.' : 'Nothing fits on this plate yet.')
     const text = writeDxf(
-      result.placed.map((p) => {
+      order.map((i) => {
+        const p = result.placed[i]
         const r = byKey.get(p.key)!
-        return { ents: r.shape!.ents, angle: p.angle, x: p.x, y: p.y, layer: r.no || r.name }
+        return { ents: r.shape!.seq, angle: p.angle, x: p.x, y: p.y, layer: r.no || r.name }
       }),
     )
     const name = `Nest ${plate?.code ?? `${fmtMm(length)}x${fmtMm(width)}`} ${new Date().toISOString().slice(0, 10)}`
@@ -257,10 +294,109 @@ export default function Nest() {
   const nestRest = () => {
     setPicked(new Map(missing))
     setPlateId('')
+    setMarks([])
     setLength(0)
     setWidth(0)
     toast('Pick the next plate for the parts that are left.')
   }
+
+  // Where each placed part ends up (plate mm, y up), and the order to cut them in.
+  const placedPolys = useMemo(() => (result?.placed ?? []).map((p) => placePoly(byKey.get(p.key)?.shape?.poly ?? [], p)), [result, byKey])
+  const centres = useMemo(() => placedPolys.map((P) => (P.length ? centre(P) : ([0, 0] as P))), [placedPolys])
+  const order = useMemo(() => routeOrder(centres), [centres])
+  const step = useMemo(() => {
+    const m = new Map<number, number>()
+    order.forEach((i, n) => m.set(i, n + 1))
+    return m
+  }, [order])
+
+  const plateName = plate ? (plate.code ?? `Plate ${fmtMm(length)} × ${fmtMm(width)}`) : ''
+
+  const markCut = async (state: 'partly_used' | 'gone') => {
+    if (!plate || !result?.placed.length || busy) return
+    if (!who) return toast('Sign in to mark the plate.')
+    setBusy(true)
+    const at = new Date().toISOString()
+    const cut: UsedArea[] = [
+      ...marks,
+      ...result.placed.map((p, i) => ({ poly: placedPolys[i].map(([x, y]) => [r1(x), r1(y)] as [number, number]), parts: [byKey.get(p.key)?.no || byKey.get(p.key)?.name || ''], at, by: who.name })),
+    ]
+    const ids = [...new Set(result.placed.filter((p) => p.key.startsWith('part:')).map((p) => p.key.slice(5)))]
+    const linkParts = ids.map((id) => ({ id, plate_id: tasks.find((t) => t.id === id)?.plate_id ?? null }))
+    const keep = picked
+    const res = await cutNest(plate, state, cut, linkParts, who)
+    setBusy(false)
+    if (res.error && !res.plate) return toast(res.error)
+    // What's left to cut is what didn't fit; the plate now keeps the spots that were cut.
+    setResult(null)
+    setPicked(new Map(missing))
+    setMarks([])
+    if (state === 'gone') {
+      setPlateId('')
+      setLength(0)
+      setWidth(0)
+    }
+    const linked = ids.length ? ` ${ids.length} ${ids.length === 1 ? 'part' : 'parts'} linked to it.` : ''
+    toast(res.error ?? `${plateName} marked ${state === 'gone' ? 'gone' : 'partly used'}.${linked}`, {
+      undo: async () => {
+        const err = await res.undo?.()
+        setPicked(keep)
+        if (state === 'gone') pickPlate(plate.id)
+        if (err) toast(err)
+      },
+    })
+  }
+
+  const saveMarks = async () => {
+    if (!plate || !marks.length || busy) return
+    if (!who) return toast('Sign in to save it on the plate.')
+    setBusy(true)
+    const res = await setPlateUsed(plate.id, [...savedUsed, ...marks], who)
+    setBusy(false)
+    if (res.error) return toast(res.error)
+    const before = savedUsed
+    setMarks([])
+    toast(`Saved on ${plateName}.`, { undo: () => void setPlateUsed(plate.id, before, who) })
+  }
+
+  const clearSaved = async () => {
+    if (!plate || !savedUsed.length || busy || !who) return
+    setBusy(true)
+    const before = savedUsed
+    const res = await setPlateUsed(plate.id, [], who)
+    setBusy(false)
+    if (res.error) return toast(res.error)
+    toast(`Cleared the cut spots on ${plateName}.`, { undo: () => void setPlateUsed(plate.id, before, who) })
+  }
+
+  // Marking a used spot: drag a box on the preview. SVG y runs down, the plate's runs up.
+  const toPlate = (e: PointerEvent): P | null => {
+    const el = svg.current
+    const m = el?.getScreenCTM()
+    if (!el || !m) return null
+    const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse())
+    return [Math.max(0, Math.min(length, pt.x)), Math.max(0, Math.min(width, width - pt.y))]
+  }
+  const down = (e: PointerEvent<SVGSVGElement>) => {
+    if (!marking) return
+    const p = toPlate(e)
+    if (!p) return
+    e.currentTarget.setPointerCapture(e.pointerId)
+    setDraft([p, p])
+  }
+  const move = (e: PointerEvent<SVGSVGElement>) => {
+    if (!draft) return
+    const p = toPlate(e)
+    if (p) setDraft([draft[0], p])
+  }
+  const up = () => {
+    if (!draft) return
+    const [a, b] = draft
+    setDraft(null)
+    if (Math.abs(a[0] - b[0]) < 5 || Math.abs(a[1] - b[1]) < 5) return
+    setMarks((m) => [...m, { poly: rect(a, b).map(([x, y]) => [r1(x), r1(y)] as [number, number]), parts: [], at: new Date().toISOString(), by: who?.name ?? '' }])
+  }
+  const usedPath = (u: UsedArea) => `M${u.poly.map((q) => `${q[0]} ${q[1]}`).join('L')}Z`
 
   const paths = useMemo(() => new Map(rows.filter((r) => r.shape).map((r) => [r.key, pathOf(r.shape!.ents)])), [rows])
   const hulls = rows.filter((r) => r.shape && !r.shape.exact && picked.has(r.key))
@@ -268,9 +404,10 @@ export default function Nest() {
   const summary = () => {
     if (!result) return null
     const used = Math.round((result.partArea / (length * width)) * 100)
-    const left = length - margin - result.extent
+    const usedEnd = Math.max(0, ...blocked.flat().map((q) => q[0]))
+    const left = length - margin - Math.max(result.extent, usedEnd)
     return [
-      missingCount ? `${result.placed.length} of ${total} parts fit` : `All ${total} ${total === 1 ? 'part fits' : 'parts fit'}`,
+      missingCount ? `${result.placed.length} of ${resultTotal} parts fit` : `All ${resultTotal} ${resultTotal === 1 ? 'part fits' : 'parts fit'}`,
       `${used}% of the plate used`,
       left > 20 ? `${fmtMm(left)} mm free at the end` : '',
     ]
@@ -295,7 +432,8 @@ export default function Nest() {
               <NumField label="Width" unit="mm" value={width} min={0} onChange={(n) => (setWidth(n), setPlateId(''))} />
               <NumField label="Thickness" unit="mm" value={thick} min={0} onChange={(n) => (setThick(n), setPlateId(''), setMaterial(null))} />
             </div>
-            {plate?.state === 'partly_used' && <p className="help help--always">Partly used: change the size to what's left of it.</p>}
+            {plate?.state === 'partly_used' && !savedUsed.length && !marks.length && <p className="help help--always">Partly used, and nobody marked where yet. Drag on the plate to mark what's already cut.</p>}
+            {savedUsed.length > 0 && <p className="help help--always">The grey spots were cut before. The layout goes around them.</p>}
           </section>
 
           <section className="nest__block" onDragOver={(e) => (e.preventDefault(), setDrag(true))} onDragLeave={() => setDrag(false)} onDrop={onDrop} data-drag={drag || undefined}>
@@ -393,33 +531,42 @@ export default function Nest() {
 
           <div className="nest__view">
             {length > 0 && width > 0 ? (
-              <svg viewBox={`${-length * 0.01} ${-length * 0.01} ${length * 1.02} ${width + length * 0.02}`} className="nest__svg" role="img" aria-label={summary() ?? 'Empty plate'}>
+              <svg
+                ref={svg}
+                viewBox={`${-length * 0.01} ${-length * 0.01} ${length * 1.02} ${width + length * 0.02}`}
+                className="nest__svg"
+                data-marking={marking || undefined}
+                role="img"
+                aria-label={summary() ?? 'Empty plate'}
+                onPointerDown={down}
+                onPointerMove={move}
+                onPointerUp={up}
+                onPointerCancel={() => setDraft(null)}
+              >
                 <rect x={0} y={0} width={length} height={width} rx={Math.min(6, width / 20)} className="nest__plate" />
                 {margin > 0 && margin * 2 < Math.min(length, width) && <rect x={margin} y={margin} width={length - 2 * margin} height={width - 2 * margin} className="nest__margin" />}
                 <g transform={`translate(0 ${width}) scale(1 -1)`}>
+                  {savedUsed.map((u, i) => (
+                    <path key={`s${i}`} d={usedPath(u)} className="nest__used" />
+                  ))}
+                  {marks.map((u, i) => (
+                    <path key={`m${i}`} d={usedPath(u)} className="nest__used nest__used--new" />
+                  ))}
+                  {draft && <path d={`M${rect(draft[0], draft[1]).map((q) => `${q[0]} ${q[1]}`).join('L')}Z`} className="nest__used nest__used--new" />}
                   {result?.placed.map((p, i) => (
                     <path key={i} d={paths.get(p.key)} transform={`translate(${p.x} ${p.y}) rotate(${p.angle})`} className="nest__part" />
                   ))}
+                  {showOrder && order.length > 1 && <path d={`M0 0${order.map((i) => `L${centres[i][0]} ${centres[i][1]}`).join('')}`} className="nest__route" />}
                 </g>
                 {result?.placed.map((p, i) => {
                   const r = byKey.get(p.key)
-                  if (!r?.shape || !r.no) return null
-                  const poly = r.shape.poly
-                  const c = Math.cos((p.angle * Math.PI) / 180)
-                  const s = Math.sin((p.angle * Math.PI) / 180)
-                  let cx = 0
-                  let cy = 0
-                  for (const [x, y] of poly) {
-                    cx += x
-                    cy += y
-                  }
-                  cx /= poly.length
-                  cy /= poly.length
-                  const size = Math.sqrt(Math.abs(polyArea(poly))) / 5
-                  if (size < length / 120) return null
+                  if (!r?.shape || (!r.no && !showOrder)) return null
+                  const size = Math.sqrt(Math.abs(polyArea(r.shape.poly))) / 5
+                  if (size < length / 120 && !showOrder) return null
+                  const [x, y] = centres[i]
                   return (
-                    <text key={i} x={cx * c - cy * s + p.x} y={width - (cx * s + cy * c + p.y)} className="nest__label num" fontSize={Math.min(size, length / 40)}>
-                      {r.no}
+                    <text key={i} x={x} y={width - y} className="nest__label num" fontSize={Math.max(length / 90, Math.min(size, length / 40))}>
+                      {showOrder ? `${step.get(i)}${r.no ? ` · ${r.no}` : ''}` : r.no}
                     </text>
                   )
                 })}
@@ -428,6 +575,40 @@ export default function Nest() {
               <div className="nest__empty soft">The plate shows here.</div>
             )}
           </div>
+
+          {length > 0 && width > 0 && (
+            <div className="nest__tools">
+              <button type="button" className="q-btn q-btn--small" aria-pressed={marking} onClick={() => setMarking(!marking)}>
+                {marking ? 'Done marking' : 'Mark a used spot'}
+              </button>
+              {marks.length > 0 && (
+                <button type="button" className="q-btn q-btn--small" onClick={() => setMarks([])}>
+                  Clear marks
+                </button>
+              )}
+              {marks.length > 0 && plate && (
+                <button type="button" className="q-btn q-btn--small" onClick={saveMarks}>
+                  Save on {plateName}
+                </button>
+              )}
+              {savedUsed.length > 0 && !marks.length && (
+                <button type="button" className="q-btn q-btn--small" onClick={clearSaved}>
+                  Clear the cut spots
+                </button>
+              )}
+              {result && result.placed.length > 1 && (
+                <button type="button" className="q-btn q-btn--small nest__order-btn" aria-pressed={showOrder} onClick={() => setShowOrder(!showOrder)}>
+                  {showOrder ? 'Hide cut order' : 'Show cut order'}
+                </button>
+              )}
+            </div>
+          )}
+          {marking && <p className="help help--always nest__mark-help">Drag a box over each spot that's already cut. The layout goes around it.</p>}
+          {showOrder && result && result.placed.length > 1 && (
+            <p className="soft small num nest__order">
+              Cut order, nearest first from the corner: {order.map((i, n) => `${n + 1}. ${byKey.get(result.placed[i].key)?.no || byKey.get(result.placed[i].key)?.name}`).join('  ')}. Inside each part: pockets, then holes, then the outline. The DXF lists them in this order.
+            </p>
+          )}
 
           {missing.length > 0 && !running && (
             <div className="nest__missing">
@@ -441,6 +622,26 @@ export default function Nest() {
             </div>
           )}
           {hulls.length > 0 && <p className="soft small">{hulls.map((r) => r.no || r.name).join(', ')}: the outline didn't close, so the layout keeps a little extra room around {hulls.length === 1 ? 'it' : 'them'}.</p>}
+
+          {result && result.placed.length > 0 && !running && (
+            <div className="nest__after">
+              {plate ? (
+                <>
+                  <p className="nest__after-text">Once it's cut, how much of {plateName} is left?</p>
+                  <div className="nest__after-btns">
+                    <button type="button" className="q-btn" onClick={() => markCut('partly_used')}>
+                      Some left
+                    </button>
+                    <button type="button" className="q-btn" onClick={() => markCut('gone')}>
+                      Used up
+                    </button>
+                  </div>
+                </>
+              ) : (
+                <p className="soft small">Pick the plate from stock to mark it after cutting, so Plates stays right and the next layout goes around what was cut.</p>
+              )}
+            </div>
+          )}
 
           <div className="nest__actions">
             <button type="button" className="q-btn q-btn--main" onClick={download}>

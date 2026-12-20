@@ -358,3 +358,56 @@ export function writeDxf(parts: Placement[]): string {
   out.push('0', 'ENDSEC', '0', 'EOF')
   return out.join('\n')
 }
+
+function distToPoly(p: P, poly: P[]) {
+  let d = Infinity
+  for (let i = 0, k = poly.length - 1; i < poly.length; k = i++) {
+    const [ax, ay] = poly[k]
+    const [bx, by] = poly[i]
+    const dx = bx - ax
+    const dy = by - ay
+    const t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / (dx * dx + dy * dy || 1e-12)))
+    d = Math.min(d, Math.hypot(ax + t * dx - p[0], ay + t * dy - p[1]))
+  }
+  return d
+}
+
+/**
+ * A part's lines in the order to cut them: pockets, then holes, then the outline last, so the part
+ * is still held by the plate while its inside is cut. Pockets go deepest last, since a shallow
+ * pocket's floor is where a deeper one starts.
+ */
+export function cutSequence(ents: Ent[], outer: P[]): Ent[] {
+  const depth = (e: Ent) => Number(/POCKET(?:_BACK)?_([\d_]+)mm/.exec(e.layer ?? '')?.[1]?.replace('_', '.') ?? 0)
+  const pockets = ents.filter((e) => e.layer?.startsWith('POCKET')).sort((a, b) => depth(a) - depth(b))
+  const rest = ents.filter((e) => !e.layer?.startsWith('POCKET'))
+  const onOuter = (e: Ent) => {
+    const L = tessellate(e)
+    return distToPoly(L[Math.floor(L.length / 2)], outer) < 0.1
+  }
+  const outside = rest.filter(onOuter)
+  const inside = rest.filter((e) => !outside.includes(e))
+  return [...pockets, ...inside, ...outside]
+}
+
+/** The order to visit parts in: nearest next, from the plate's corner. Indexes into `at`. */
+export function routeOrder(at: P[]): number[] {
+  const left = new Set(at.map((_, i) => i))
+  const out: number[] = []
+  let cur: P = [0, 0]
+  while (left.size) {
+    let best = -1
+    let bd = Infinity
+    for (const i of left) {
+      const d = Math.hypot(at[i][0] - cur[0], at[i][1] - cur[1])
+      if (d < bd) {
+        bd = d
+        best = i
+      }
+    }
+    out.push(best)
+    left.delete(best)
+    cur = at[best]
+  }
+  return out
+}

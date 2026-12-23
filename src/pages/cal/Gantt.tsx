@@ -40,6 +40,7 @@ import { putRows, type Cal } from '../../lib/useCal'
 import type { Profile } from '../../lib/mfg'
 import { usePhone, useTall } from '../../lib/usePhone'
 import { inSections, type BoardFilter } from './Board'
+import { Indicator } from '../../components/Indicator'
 
 // Phases and tasks on a timeline. Each group's row holds its phase bars with the progress inside;
 // its tasks fold out under it. On computers and the workshop screen: drag a bar to move it, drag
@@ -110,7 +111,7 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
     }
   }
 
-  const mine = useMemo(() => new Set(cal.owners.filter((o) => o.user_id === who?.userId).map((o) => o.task_id)), [cal.owners, who])
+  const mine = useMemo(() => new Set(cal.owners.filter((o) => o.user_id === (filter.person ?? who?.userId)).map((o) => o.task_id)), [cal.owners, who, filter.person])
   const groups = useMemo(() => [...cal.groups].filter((g) => inSections(filter, g.team)).sort(groupOrder), [cal.groups, filter])
 
   const tasksOf = (gid: string) =>
@@ -372,6 +373,7 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
     <div className="gantt" style={{ '--day': `${day}px`, '--row': `${ROW}px`, '--label': `${LABEL}px` } as CSSProperties}>
       <div className="gantt__bar">
         <div className="picks picks--seg" role="radiogroup" aria-label="Zoom">
+          <Indicator />
           {(['week', 'month', 'season'] as Zoom[]).map((z) => (
             <button key={z} type="button" role="radio" className="pick" aria-checked={zoom === z} onClick={() => setZoom(z)}>
               {z === 'week' ? 'Days' : z === 'month' ? 'Weeks' : 'Season'}

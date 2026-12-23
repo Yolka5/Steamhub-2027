@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Poster, ValueInput } from '../../components/proto'
-import { useBusy, useToast } from '../../components/ui'
+import { Sheet, useBusy, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
 import {
   addLibItems,
@@ -17,7 +17,9 @@ import {
   RESULT_WORD,
   RESULTS,
   saveTest,
+  scopeOf,
   shown,
+  subLabel,
   useLibrary,
   usePrototype,
   useSeasons,
@@ -25,6 +27,9 @@ import {
   type Result,
   type Value,
 } from '../../lib/proto'
+import { Indicator } from '../../components/Indicator'
+import { isoDay, toDate, todayIso } from '../../lib/cal'
+import { ParamForm } from './Params'
 
 // Logging a test, phone first: film, the values are already there from the last test, change the
 // one you changed, tap how it went, save. A test takes as many videos as you like (two angles,
@@ -54,6 +59,9 @@ export default function TestForm() {
   /** Videos the test already has that are marked to go when it's saved. */
   const [removing, setRemoving] = useState<Clip[]>([])
   const [busy, guard] = useBusy()
+  /** The day it ran, for a test logged later. */
+  const [day, setDay] = useState('')
+  const [adding, setAdding] = useState(false)
 
   // Fill once the tests are in: the test being edited, or the last test's values for a new one.
   useEffect(() => {
@@ -67,6 +75,7 @@ export default function TestForm() {
       setScore(existing.score)
       setMeasure(existing.measure_value != null ? String(existing.measure_value) : '')
       setNote(existing.note)
+      setDay(isoDay(new Date(existing.at)))
     }
     setReady(true)
   }, [ready, loading, testsLoading, base, existing, testId])
@@ -105,6 +114,10 @@ export default function TestForm() {
     }
     // Values of parameters that were deleted since stay as they were on an edited test.
     if (existing) for (const [k, v] of Object.entries(existing.values)) if (!params.some((d) => d.id === k)) clean[k] = v
+    // Only a day that was changed: the time of day stays.
+    const was = existing ? new Date(existing.at) : new Date()
+    const at = day && day !== isoDay(was) ? toDate(day) : null
+    at?.setHours(was.getHours(), was.getMinutes(), was.getSeconds())
     const m = measure.trim().replace(',', '.')
     const res = await saveTest(
       proto,
@@ -115,6 +128,7 @@ export default function TestForm() {
         measure_name: measureName.trim(),
         measure_value: m && Number.isFinite(Number(m)) ? Number(m) : null,
         note: note.trim(),
+        ...(at ? { at: at.toISOString() } : {}),
       },
       { remove: removing, addLinks },
       who,
@@ -210,6 +224,9 @@ export default function TestForm() {
             <ValueInput key={d.id} def={d} value={values[d.id]} onChange={(v) => setValues((s) => ({ ...s, [d.id]: v }))} changed={!existing && changed(d.id)} />
           ))}
           <div className="chips">
+            <button type="button" className="chip" onClick={() => setAdding(true)}>
+              + New parameter
+            </button>
             {!paramsLoading && libSuggestions(library, params)
               .slice(0, params.length ? 4 : 8)
               .map((item) => (
@@ -228,7 +245,7 @@ export default function TestForm() {
           </div>
           {params.length > 0 && (
             <p className="soft small">
-              More parameters, units and choices on the <Link to={`/prototypes/${proto.id}`}>prototype page</Link>.
+              Units, choices and order are on the <Link to={`/prototypes/${proto.id}`}>prototype page</Link>.
             </p>
           )}
         </section>
@@ -236,6 +253,7 @@ export default function TestForm() {
         <section className="pt-form__group">
           <h2 className="pt-form__title">How it went</h2>
           <div className="picks picks--seg pt-result" role="radiogroup" aria-label="Result">
+            <Indicator />
             {RESULTS.map((r) => (
               <button key={r} type="button" role="radio" className="pick" data-result={r} aria-checked={result === r} onClick={() => setResult(result === r ? null : r)}>
                 {RESULT_WORD[r]}
@@ -245,6 +263,7 @@ export default function TestForm() {
           <div className="ctl">
             <span className="ctl__name">Score (optional)</span>
             <div className="picks picks--seg" role="radiogroup" aria-label="Score">
+              <Indicator />
               {[1, 2, 3, 4, 5].map((s) => (
                 <button key={s} type="button" role="radio" className="pick num" aria-checked={score === s} onClick={() => setScore(score === s ? null : s)}>
                   {s}
@@ -266,12 +285,21 @@ export default function TestForm() {
             <span className="ctl__name">Note</span>
             <textarea className="field" dir="auto" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Jammed once when the ball came in at an angle" />
           </label>
+          <label className="ctl">
+            <span className="ctl__name">Day it ran</span>
+            <input className="field field--inline num" type="date" max={todayIso()} value={day || todayIso()} onChange={(e) => setDay(e.target.value)} />
+          </label>
         </section>
 
         <button type="submit" className="q-btn q-btn--main q-btn--big q-btn--wide pt-save">
           {busy ? 'Saving' : 'Save test'}
         </button>
       </form>
+
+      {/* Outside the test's own form; what's typed there stays. */}
+      <Sheet open={adding} onClose={() => setAdding(false)} title="New parameter">
+        {adding && <ParamForm proto={proto} def={null} params={params} subName={scopeOf(proto) === 'none' ? null : subLabel(scopeOf(proto), subsystemsOf(proto.season))} onDone={() => setAdding(false)} />}
+      </Sheet>
     </div>
   )
 }

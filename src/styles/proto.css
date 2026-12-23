@@ -664,7 +664,7 @@
   color: var(--ink);
 }
 
-.pt-checks li[data-done] .check span {
+.pt-checks li[data-done] .pt-edit {
   color: var(--ink-soft);
   text-decoration: line-through;
 }
@@ -1308,3 +1308,523 @@
   gap: 0.4rem;
 }
 
+
+/* ===== Experiment (PROTO_DRIVE.md): answer, chart, results by setting, proof, every try ===== */
+.ex {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.ex-card {
+  min-width: 0;
+  padding: 1rem 1.1rem 1.1rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-panel);
+}
+
+.ex-card .section__title {
+  margin-top: 0;
+}
+
+.ex-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+
+@media (max-width: 900px) {
+  .ex-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ex-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1rem;
+  align-items: center;
+}
+
+.ex-stages {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  background: var(--surface-2);
+  border-radius: var(--radius-pill);
+}
+
+.ex-stages span {
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radius-pill);
+}
+
+.ex-stages span[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+  background: var(--surface-0);
+}
+
+.ex-answer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: center;
+}
+
+.ex-answer p {
+  margin: 0 0 0.4rem;
+  max-width: 60ch;
+}
+
+.ex-big {
+  font-size: clamp(1.75rem, 4vw, 2.5rem);
+  font-weight: 650;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+
+.ex-big small {
+  margin-left: 0.35rem;
+  font-size: 0.45em;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.ex-chart {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  font-size: 12px;
+}
+
+.ex-chart text {
+  fill: var(--ink-soft);
+}
+
+.ex-grid {
+  stroke: var(--line);
+}
+
+.ex-zone {
+  fill: var(--meaning-b-soft);
+}
+
+.ex-chart .ex-zone-t {
+  fill: var(--meaning-b);
+  font-weight: 600;
+}
+
+.ex-chart .ex-fail-t {
+  fill: var(--meaning-c);
+}
+
+.ex-target {
+  stroke: var(--meaning-c);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 5;
+}
+
+.ex-chart .ex-target-t {
+  fill: var(--meaning-c);
+  font-weight: 600;
+}
+
+.ex-avg {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.ex-chart .ex-avg-t {
+  fill: var(--ink);
+  font-weight: 600;
+}
+
+.ex-mark {
+  cursor: pointer;
+  outline: none;
+}
+
+.ex-ring {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.ex-mark.is-sel .ex-ring,
+.ex-mark:focus-visible .ex-ring {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ex-mark:hover .ex-ring {
+    opacity: 0.4;
+  }
+}
+
+.ex-dot {
+  fill: #2a78d6;
+  stroke: #2a78d6;
+  stroke-width: 2;
+}
+
+.ex-dot--hollow {
+  fill: var(--surface-0);
+}
+
+.ex-x {
+  stroke: var(--meaning-c);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.ex-x--partly {
+  stroke: var(--meaning-a);
+}
+
+.ex-tip {
+  position: fixed;
+  z-index: 50;
+  max-width: 18rem;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.8125rem;
+  color: var(--surface-0);
+  pointer-events: none;
+  background: var(--ink);
+  border-radius: 8px;
+}
+
+.ex-note {
+  margin: 0.5rem 0 0;
+}
+
+.ex-flat {
+  margin: 0;
+  max-width: 60ch;
+}
+
+.ex-player {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ex-novideo {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  text-align: center;
+  background: var(--surface-2);
+  border-radius: var(--radius-control);
+}
+
+.ex-tl {
+  position: relative;
+  height: 44px;
+  margin: 0.25rem 0.5rem 0;
+}
+
+.ex-tl__bar {
+  position: absolute;
+  top: 18px;
+  right: 0;
+  left: 0;
+  height: 4px;
+  background: var(--surface-3);
+  border-radius: 2px;
+}
+
+.ex-tl__win {
+  position: absolute;
+  top: 16px;
+  height: 8px;
+  background: #2a78d6;
+  border-radius: 4px;
+}
+
+.ex-tl__lab {
+  position: absolute;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  color: var(--ink-soft);
+  transform: translateX(-50%);
+}
+
+.ex-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.35rem 1rem;
+  margin: 0.75rem 0 0;
+  font-size: 0.9375rem;
+}
+
+.ex-facts dt {
+  color: var(--ink-soft);
+}
+
+.ex-facts dd {
+  margin: 0;
+}
+
+.ex-ml {
+  margin-left: 0.4rem;
+}
+
+.ex-by {
+  margin: 0.6rem 0 0;
+}
+
+.ex-tablewrap {
+  overflow-x: auto;
+}
+
+.ex-table {
+  width: 100%;
+  font-size: 0.9375rem;
+  border-collapse: collapse;
+}
+
+.ex-table th {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: left;
+  color: var(--ink-soft);
+}
+
+.ex-table th,
+.ex-table td {
+  padding: 0.45rem 0.6rem;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line);
+}
+
+.ex-table td:nth-last-child(2) {
+  white-space: normal;
+}
+
+.ex-table .n {
+  text-align: right;
+}
+
+.ex-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.75rem 0;
+}
+
+.ex-chip {
+  padding: 0.3rem 0.75rem;
+  font: inherit;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+  background: var(--surface-2);
+  border: 0;
+  border-radius: var(--radius-pill);
+  transition: background 120ms ease, transform 120ms ease;
+}
+
+.ex-chip:active {
+  transform: scale(0.97);
+}
+
+.ex-chip[aria-pressed='true'] {
+  color: var(--surface-0);
+  background: var(--ink);
+}
+
+.ex-proof {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  align-items: baseline;
+}
+
+.ex-proofnum {
+  font-size: 2rem;
+  font-weight: 650;
+  line-height: 1.1;
+}
+
+.ex-meter {
+  position: relative;
+  height: 10px;
+  margin: 1rem 0 2.5rem;
+  background: var(--surface-3);
+  border-radius: 5px;
+}
+
+.ex-meter__fill {
+  height: 100%;
+  background: #2a78d6;
+  border-radius: 5px;
+  transition: width 220ms var(--ease-out);
+}
+
+.ex-meter__tg,
+.ex-meter__lb {
+  position: absolute;
+  top: -4px;
+  width: 2px;
+  height: 18px;
+  background: var(--meaning-c);
+}
+
+.ex-meter__lb {
+  width: 4px;
+  background: var(--ink);
+  border-radius: 2px;
+  transition: left 220ms var(--ease-out);
+}
+
+.ex-meter__tag {
+  position: absolute;
+  top: 18px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.ex-meter__tag--tg {
+  color: var(--meaning-c);
+}
+
+.ex-meter__tag--lb {
+  top: 34px;
+  color: var(--ink);
+}
+
+.ex-seg {
+  margin-bottom: 0.5rem;
+}
+
+.ex-rows {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.ex-rows button {
+  display: grid;
+  grid-template-columns: 2rem 6.5rem 8rem 5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  transition: background 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ex-rows button:hover {
+    background: var(--surface-2);
+  }
+}
+
+.ex-rows button[aria-current='true'] {
+  background: var(--surface-2);
+}
+
+.ex-rng {
+  text-align: right;
+}
+
+.ex-what {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 640px) {
+  .ex-rows button {
+    grid-template-columns: 1.5rem auto 1fr auto;
+  }
+
+  .ex-what {
+    grid-column: 2 / -1;
+  }
+}
+
+.ex-plan {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.ex-plan h3 {
+  margin: 0 0 0.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.ex-plan p,
+.ex-plan ol {
+  margin: 0;
+}
+
+.ex-plan ol {
+  padding-left: 1.2rem;
+}
+
+.ex-claude {
+  padding: 0.75rem 1rem;
+  background: var(--surface-0);
+  border-left: 3px solid var(--ink-soft);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+}
+
+.ex-claude p {
+  margin: 0 0 0.6rem;
+  max-width: 70ch;
+}
+
+.ex-claude p:last-child {
+  margin-bottom: 0;
+}
+
+/* A line of a checklist or pros and cons: tap the words to change them. */
+.pt-edit {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.25rem;
+  padding: 0.35rem 0.5rem;
+  margin-inline-start: -0.5rem;
+  border: 0;
+  border-radius: var(--r-sm, 8px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+@media (hover: hover) {
+  .pt-edit:hover {
+    background: var(--surface-2);
+  }
+}
+.pt-edit__field {
+  flex: 1;
+  min-width: 0;
+}
+.pt-checks li {
+  gap: 0.75rem;
+}
+.pt-tests__head > .section__title {
+  margin-inline-end: auto;
+}

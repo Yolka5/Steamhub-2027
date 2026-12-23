@@ -5,6 +5,7 @@ import { countedMs, firstName, lastUsedBy, loadRuns, machineView, MAP_MACHINES, 
 import { CNC_ROOM } from '../lib/cncRoom'
 import { ROOM } from '../lib/workshopRoom'
 import { WorkshopMap } from './WorkshopMap'
+import { Indicator } from './Indicator'
 
 // The map slides in over the Workshop list (WORKSHOP_MAP.md, phase 3). It always opens closed.
 // Ways out: Close, Escape, a click on the dimmed list, or dragging the grabber or header right.
@@ -117,6 +118,7 @@ export function WorkshopPanel({ open, onClose, parts, onDone, onShow }: Props) {
         <div className="wpanel__head" {...dragProps(false)}>
           <h2 className="wpanel__title">Workshop</h2>
           <div className="picks picks--seg" role="tablist" aria-label="View">
+            <Indicator />
             {(['now', 'history'] as const).map((t) => (
               <button key={t} type="button" role="tab" className="pick" aria-selected={tab === t} onClick={() => setTab(t)}>
                 {t === 'now' ? 'Now' : 'History'}

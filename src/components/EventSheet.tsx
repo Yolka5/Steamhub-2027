@@ -32,7 +32,9 @@ import {
   type CalEvent,
   type EventKind,
 } from '../lib/cal'
+import { deleteLater } from '../lib/later'
 import { applyRow, putRows, type Cal } from '../lib/useCal'
+import { Indicator } from './Indicator'
 
 // Meetings, competitions, deadlines. ?event=new&on=2026-11-14 adds one; ?event=<id>&on=<day>
 // opens one (the day says which time a repeating event was tapped, for "Skip this day").
@@ -43,22 +45,31 @@ export function EventSheetHost({ cal }: { cal: Cal }) {
   const [params, setParams] = useSearchParams()
   const id = params.get('event')
   const on = params.get('on')
+  // Duplicate: the new event starts as this one, and nothing is saved until Add event.
+  const like = id === 'new' && params.get('like') ? cal.events.find((e) => e.id === params.get('like')) : undefined
   const ev = id && id !== 'new' ? cal.events.find((e) => e.id === id) : undefined
   const close = () => {
     const next = new URLSearchParams(params)
     next.delete('event')
     next.delete('on')
+    next.delete('like')
+    setParams(next, { replace: true })
+  }
+  const duplicate = (from: CalEvent) => {
+    const next = new URLSearchParams(params)
+    next.set('event', 'new')
+    next.set('like', from.id)
     setParams(next, { replace: true })
   }
   const missing = !!id && id !== 'new' && !cal.loading && !ev
   return (
-    <Sheet open={!!id} onClose={close} title={id === 'new' ? 'New event' : missing ? 'Event not found' : 'Event'}>
+    <Sheet open={!!id} onClose={close} title={like ? `New event, like ${like.title}` : id === 'new' ? 'New event' : missing ? 'Event not found' : 'Event'}>
       {missing ? (
         <p className="soft">This event was deleted.</p>
       ) : ev?.source === 'google' ? (
         <GoogleEvent key={id} ev={ev} cal={cal} />
       ) : id === 'new' || ev ? (
-        <EventForm key={id} ev={ev} on={on} cal={cal} onDone={close} />
+        <EventForm key={`${id}${like?.id ?? ''}`} ev={ev} like={like} on={on} cal={cal} onDone={close} onDuplicate={duplicate} />
       ) : (
         <p className="soft">Loading</p>
       )}
@@ -221,6 +232,7 @@ function GoogleEvent({ ev, cal }: { ev: CalEvent; cal: Cal }) {
       <div className="ctl">
         <span className="ctl__name">Kind</span>
         <div className="picks picks--seg cal-event__kinds" role="radiogroup" aria-label="Kind">
+          <Indicator />
           {EVENT_KINDS.map((k) => (
             <button key={k} type="button" role="radio" className="pick" aria-checked={ev.kind === k} onClick={() => ev.kind !== k && save({ kind: k, kind_by_hand: true })}>
               {EVENT_WORD[k]}
@@ -249,24 +261,25 @@ const at = (day: string, time: string) => {
   return d.toISOString()
 }
 
-function EventForm({ ev, on, cal, onDone }: { ev?: CalEvent; on: string | null; cal: Cal; onDone: () => void }) {
+function EventForm({ ev, like, on, cal, onDone, onDuplicate }: { ev?: CalEvent; like?: CalEvent; on: string | null; cal: Cal; onDone: () => void; onDuplicate: (from: CalEvent) => void }) {
   const who = useWho()
   const toast = useToast()
   const [busy, run] = useBusy()
   const [confirm, setConfirm] = useState(false)
   const { people } = usePeople()
-  const [title, setTitle] = useState(ev?.title ?? '')
-  const [kind, setKind] = useState<EventKind>(ev?.kind ?? 'other')
-  const [group, setGroup] = useState(ev?.group_id ?? '')
-  const [day, setDay] = useState(ev ? isoDay(new Date(ev.starts_at)) : (on ?? todayIso()))
-  const [endDay, setEndDay] = useState(ev?.ends_at ? isoDay(new Date(ev.ends_at)) : (on ?? todayIso()))
-  const [allDay, setAllDay] = useState(ev?.all_day ?? false)
-  const [start, setStart] = useState(ev ? hhmm(ev.starts_at) : '16:00')
-  const [end, setEnd] = useState(ev?.ends_at ? hhmm(ev.ends_at) : '20:00')
-  const [repeat, setRepeat] = useState<number[]>(ev?.repeat_days ?? [])
-  const [until, setUntil] = useState(ev?.repeat_until ?? '')
-  const [reminders, setReminders] = useState<number[]>(ev?.reminders ?? [])
-  const [notes, setNotes] = useState(ev?.notes ?? '')
+  const was = ev ?? like
+  const [title, setTitle] = useState(was?.title ?? '')
+  const [kind, setKind] = useState<EventKind>(was?.kind ?? 'other')
+  const [group, setGroup] = useState(was?.group_id ?? '')
+  const [day, setDay] = useState(was ? isoDay(new Date(was.starts_at)) : (on ?? todayIso()))
+  const [endDay, setEndDay] = useState(was?.ends_at ? isoDay(new Date(was.ends_at)) : (on ?? todayIso()))
+  const [allDay, setAllDay] = useState(was?.all_day ?? false)
+  const [start, setStart] = useState(was ? hhmm(was.starts_at) : '16:00')
+  const [end, setEnd] = useState(was?.ends_at ? hhmm(was.ends_at) : '20:00')
+  const [repeat, setRepeat] = useState<number[]>(was?.repeat_days ?? [])
+  const [until, setUntil] = useState(was?.repeat_until ?? '')
+  const [reminders, setReminders] = useState<number[]>(was?.reminders ?? [])
+  const [notes, setNotes] = useState(was?.notes ?? '')
 
   const save = () =>
     run(async () => {
@@ -313,15 +326,22 @@ function EventForm({ ev, on, cal, onDone }: { ev?: CalEvent; on: string | null; 
       onDone()
     })
 
-  const remove = () =>
+  /** A skipped day of a weekly event, back on. */
+  const bringBack = (d: string) =>
     run(async () => {
-      if (!ev) return
-      const res = await deleteEvent(ev.id)
+      if (!who || !ev) return
+      const res = await saveEvent({ ...ev, skip_days: ev.skip_days.filter((x) => x !== d) }, who, ev.id)
       if (res.error) return toast(res.error)
-      applyRow('events', 'delete', ev)
-      toast(`${ev.title} deleted`)
-      onDone()
+      putRows('events', [res.data!])
+      toast(`${ev.title} is back on ${longDay(d)}`)
     })
+
+  const remove = () => {
+    if (!ev) return
+    const undo = deleteLater([ev.id], () => deleteEvent(ev.id), { gone: () => applyRow('events', 'delete', ev), failed: toast })
+    onDone()
+    toast(`${ev.title} deleted`, { undo: () => toast(undo() ? `${ev.title} is back` : 'Already deleted') })
+  }
 
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v])
 
@@ -340,6 +360,7 @@ function EventForm({ ev, on, cal, onDone }: { ev?: CalEvent; on: string | null; 
       </label>
 
       <div className="picks picks--seg cal-event__kinds" role="radiogroup" aria-label="Kind">
+        <Indicator />
         {EVENT_KINDS.map((k) => (
           <button key={k} type="button" role="radio" className="pick" aria-checked={kind === k} onClick={() => setKind(k)}>
             {EVENT_WORD[k]}
@@ -394,6 +415,22 @@ function EventForm({ ev, on, cal, onDone }: { ev?: CalEvent; on: string | null; 
         )}
       </div>
 
+      {ev && ev.skip_days.length > 0 && (
+        <div className="ctl">
+          <span className="ctl__name">Skipped days</span>
+          <ul className="cal-skips">
+            {[...ev.skip_days].sort().map((d) => (
+              <li key={d}>
+                <span className="num">{longDay(d)}</span>
+                <button type="button" className="q-btn q-btn--small" disabled={busy} onClick={() => bringBack(d)}>
+                  Bring back
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <ForPicker value={group} onChange={setGroup} cal={cal} title={title} />
 
       <Reminders value={reminders} onChange={setReminders} group={group} />
@@ -421,6 +458,11 @@ function EventForm({ ev, on, cal, onDone }: { ev?: CalEvent; on: string | null; 
               Skip {longDay(on)}
             </button>
           ) : null}
+          {!confirm && (
+            <button type="button" className="q-btn" onClick={() => onDuplicate(ev)}>
+              <Icon name="copy" size={18} /> Duplicate
+            </button>
+          )}
           {confirm ? (
             <>
               <button type="button" className="q-btn" onClick={() => setConfirm(false)}>
@@ -431,8 +473,8 @@ function EventForm({ ev, on, cal, onDone }: { ev?: CalEvent; on: string | null; 
               </button>
             </>
           ) : (
-            <button type="button" className="q-btn" onClick={() => setConfirm(true)}>
-              Delete
+            <button type="button" className="q-btn" onClick={() => (ev.repeat_days?.length ? setConfirm(true) : remove())}>
+              <Icon name="trash" size={18} /> Delete
             </button>
           )}
         </div>

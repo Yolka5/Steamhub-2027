@@ -501,7 +501,7 @@ export default function App() {
         )}
         {!tall && <MoreSheet open={moreOpen} items={more} onClose={closeMore} />}
       </div>
-      <Palette open={paletteOpen} animated={paletteAnim} initial={paletteText} onClose={() => setPaletteOpen(false)} />
+      <Palette open={paletteOpen} animated={paletteAnim} initial={paletteText} steamlab={!!steamlab} onClose={() => setPaletteOpen(false)} />
     </ToastProvider>
     </PaletteContext.Provider>
   )

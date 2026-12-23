@@ -1002,10 +1002,14 @@ function drawSheet(svg, tb) {
   svg.line(X(957), Y(541), X(957), Y(578), 0.25); svg.line(X(1036), Y(628), X(1036), Y(bot), 0.25);
   const lab = (px, py, s) => svg.text(X(px), Y(py), s, 2.4);
   svg.text(X(1236), Y(531), tb.team || 'STEAMPUNK 1577', 4.0, 'end');
-  lab(962, 556, 'SUBSYSTEM:'); svg.text(X(1110), Y(566), tb.subsystem || '', 4.0, 'middle');
+  lab(962, 556, 'SUBSYSTEM:'); svg.text(X(1110), Y(566), tb.subsystem || '', fitSize(tb.subsystem, 4.0, 62), 'middle');
   svg.text(X(1053), Y(608), tb.name || '', fitSize(tb.name, 4.0, 88), 'middle');
-  lab(862, 644, 'PART NO.'); svg.text(X(946), Y(684), tb.partNo || '', 4.4, 'middle');
-  lab(1041, 644, 'VERSION:'); svg.text(X(1104), Y(676), tb.version || '', 4.4, 'middle');
+  lab(862, 644, 'PART NO.'); svg.text(X(946), Y(684), tb.partNo || '', fitSize(tb.partNo, 4.4, 38), 'middle');
+  lab(1041, 644, 'VERSION:'); {
+    // Steamhub: a long robot name centres in its box and shrinks to fit, instead of running over the part number
+    const long = textW(tb.version || '', 4.4) > 28;
+    svg.text(X(long ? 1143 : 1104), Y(676), tb.version || '', fitSize(tb.version, 4.4, 46), 'middle');
+  }
   lab(860, 728, 'MATERIAL:'); svg.text(X(958), Y(748), tb.material || '', fitSize(tb.material, 4.2, 34), 'middle');
   lab(1041, 728, 'TOLERANCE:'); svg.text(X(1170), Y(744), tb.tolerance || '', 4.0, 'middle');
   lab(860, 775, 'SCALE:'); svg.text(X(936), Y(803), tb.scale || '', 7.0, 'middle');
@@ -1108,7 +1112,18 @@ function renderView(svg, pv, D, s, ox, oy, hiddenOn) {
   // leaders: text rows stacked above the view, to the right
   const topDims = D.dims.filter(d => d.side === 'top').length;
   let row = 0;
-  const ls = D.leaders.slice().sort((a, b) => b.c[0] - a.c[0]);
+  // Steamhub: circles on one centre (a bore in a turned part) fan out, the largest lowest and flattest,
+  // so no leader runs through another circle's arrow and every diameter reads as its own circle's.
+  const rings = [];
+  for (const l of D.leaders) {
+    if (l.at) continue;
+    const g = l.r > 0 && rings.find(q => q[0].r > 0 && Math.hypot(q[0].c[0] - l.c[0], q[0].c[1] - l.c[1]) < 0.02);
+    if (g) g.push(l); else rings.push([l]);
+  }
+  for (const g of rings) g.sort((a, b) => b.r - a.r);
+  const fan = new Map();
+  for (const g of rings) if (g.length > 1) g.forEach((l, i) => fan.set(l, (50 + 30 * i / (g.length - 1)) * Math.PI / 180));
+  const ls = D.leaders.filter(l => l.at).concat(rings.sort((a, b) => b[0].c[0] - a[0].c[0]).flat());
   for (const l of ls) {
     const cx = ox + (l.c[0] - x0) * s, cy = oy + (l.c[1] - y0) * s, r = l.r * s;
     // Steamhub: a freehand layout (free.js) can put the text where it wants, in sheet mm.
@@ -1122,9 +1137,9 @@ function renderView(svg, pv, D, s, ox, oy, hiddenOn) {
       continue;
     }
     const ty = Y1 + (topDims ? FIRST + (topDims - 1) * LVL + 4 : 2) + 2 + row * 5.5; row++;
-    const ang = Math.atan2(ty - cy, (X1 + 6) - cx);
+    const ang = fan.get(l) ?? Math.atan2(ty - cy, (X1 + 6) - cx);
     const sx = cx + Math.cos(ang) * r, sy = cy + Math.sin(ang) * r;
-    const tx = Math.max(cx + 4, Math.min(X1 + 4, cx + (ty - cy) * 0.6));
+    const tx = fan.has(l) ? cx + (ty - cy) / Math.tan(ang) : Math.max(cx + 4, Math.min(X1 + 4, cx + (ty - cy) * 0.6));
     svg.line(sx, sy, tx, ty, 0.18); svg.line(tx, ty, tx + textW(l.text, 3) + 1, ty, 0.18);
     if (r > 0) svg.arrow(sx, sy, sx - tx, sy - ty);
     svg.text(tx + 0.5, ty + 0.8, l.text, 3);

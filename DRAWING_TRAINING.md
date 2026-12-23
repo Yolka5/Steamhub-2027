@@ -157,6 +157,15 @@ ends on the other circle. A fillet inside a bore is drawn hidden. Works on the s
 re-upload. `ENGINE_VERSION` is now `2026-12-06`, so reviewed examples show up under Engine updates
 for a re-check.
 
+## Engine 2026-12-22: labels on turned parts (not pushed yet)
+
+Two generator bugs from the Onshape work. Circles on one centre had their diameter labels swapped:
+the leaders now fan out, 50° to 80°, the largest circle lowest, so each label points at its own
+circle. And long subsystem, part and robot names shrink to fit the title block. Checked on 6 turned
+parts of the sample intake, before and after. `ENGINE_VERSION` is `2026-12-22`, so reviewed examples
+show up under Engine updates for a re-check. The live connector bundles the older engine until `mcp`
+is deployed again.
+
 ## Change the drawing (2026-12-06, built and live)
 
 Yoni: "after the engine makes the drawings ... there needs to be a place to send changes to Claude

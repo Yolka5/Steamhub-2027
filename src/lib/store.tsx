@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { selectAll, supabase } from './supabase'
 import { useAuth } from './auth'
+import { staying, useLeaving } from './later'
 import { useReloadOnReturn } from './useReturn'
 import type { Material, Piece } from './stock'
 
@@ -16,13 +17,17 @@ interface Store {
   error: string | null
   byId: (id: string) => Piece | undefined
   upsertLocal: (p: Piece) => void
+  removeLocal: (id: string) => void
   reload: () => Promise<void>
 }
 
 const StoreContext = createContext<Store | null>(null)
 
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [pieces, setPieces] = useState<Piece[]>([])
+  const [all, setPieces] = useState<Piece[]>([])
+  const leaving = useLeaving()
+  // Pieces just deleted are out of every list while Undo is still up.
+  const pieces = useMemo(() => staying(all, leaving), [all, leaving])
   const [materials, setMaterials] = useState<Material[]>([])
   const [locations, setLocations] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
@@ -92,6 +97,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           next[i] = row
           return next
         }),
+      removeLocal: (id) => setPieces((list) => list.filter((x) => x.id !== id)),
       reload,
     }
   }, [pieces, materials, locations, loading, error, reload])

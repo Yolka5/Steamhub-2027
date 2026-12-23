@@ -7,6 +7,7 @@ import { LoadError, Sheet, useBusy, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
 import { ago } from '../../lib/mfg'
 import { createPrototype, keyLines, paramsOf, scopeColumns, scopeOf, STATUS_WORD, STATUSES, subLabel, subOptions, usePrototypes, useSeasons, type Prototype, type ProtoStatus, type ProtoSub, type Test } from '../../lib/proto'
+import { Indicator } from '../../components/Indicator'
 
 // Every prototype of the season, grouped by subsystem. Filters live in the URL.
 
@@ -30,8 +31,10 @@ export default function Prototypes() {
     setQ(n, { replace: true })
   }
 
+  const find = (q.get('q') ?? '').trim().toLowerCase()
   const shown = prototypes.filter(
     (p) =>
+      (!find || [p.name, p.concept, subLabel(scopeOf(p), subs)].some((x) => x.toLowerCase().includes(find))) &&
       (status ? p.status === status : showDropped || p.status !== 'dropped') &&
       (subFilter == null || scopeOf(p) === subFilter),
   )
@@ -56,6 +59,9 @@ export default function Prototypes() {
       </div>
 
       <div className="mfg-filters">
+        {prototypes.length > 1 && (
+          <input className="field mfg-find" type="search" placeholder="Name, idea or subsystem" aria-label="Search the prototypes" value={q.get('q') ?? ''} onChange={(e) => set('q', e.target.value)} />
+        )}
         {seasons.length > 1 && (
           <Select className="field--inline" value={String(season)} onChange={(v) => set('season', v === String(current) ? null : v)} options={seasons.map((s) => ({ value: String(s), label: `${s} season` }))} />
         )}
@@ -66,6 +72,7 @@ export default function Prototypes() {
           options={[{ value: '', label: 'All subsystems' }, ...subOptions(subs), { value: 'none', label: 'No subsystem yet' }]}
         />
         <div className="picks picks--seg picks--wrap" role="radiogroup" aria-label="Status">
+          <Indicator />
           {[null, ...STATUSES.filter((s) => s !== 'dropped')].map((s) => (
             <button key={s ?? 'all'} type="button" role="radio" className="pick" aria-checked={status === s} onClick={() => set('status', s)}>
               {s ? STATUS_WORD[s] : 'All'}

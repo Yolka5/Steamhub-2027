@@ -10,7 +10,9 @@ import { addDays, canEditUpdate, openDatePicker, firstName, isoDay, groupOrder, 
 import { usePeople } from '../../lib/useMfg'
 import { putRows, useCal } from '../../lib/useCal'
 import { DoneChanges } from '../../components/Changes'
+import { DeleteUpdate } from '../../components/DeleteUpdate'
 import { doneOn } from '../../lib/changes'
+import { Indicator } from '../../components/Indicator'
 
 // The end of the day: one text box, one Send. Usually the lead's, but anyone can write a group's
 // update when the lead is away. It's filed under the group (not a phase: small phase updates are
@@ -111,6 +113,7 @@ export default function UpdatePage() {
       <div className="cal-update__who">
         {led.length > 1 ? (
           <div className="picks picks--seg" role="radiogroup" aria-label="Group">
+            <Indicator />
             {led.map((g) => {
               const sent = cal.updates.some((u) => u.group_id === g.id && u.day === day)
               return (
@@ -177,6 +180,11 @@ export default function UpdatePage() {
           <button type="submit" className="q-btn q-btn--main q-btn--wide">
             {busy ? 'Sending' : existing ? 'Save the change' : 'Send update'}
           </button>
+          {existing && (
+            <div className="cal-event__more">
+              <DeleteUpdate update={existing} group={group.name} onDone={() => navigate(`/calendar/g/${group.id}`)} />
+            </div>
+          )}
           {yesterday && (
             <div className="cal-update__last">
               <span className="soft small">Update before, {longDay(yesterday.day)}</span>

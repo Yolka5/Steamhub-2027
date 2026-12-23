@@ -284,6 +284,19 @@ a.tcol__name:hover {
 .page:has(> .tbar) {
   padding-bottom: 6rem;
 }
+/* Pick several in Stock: two menus and two buttons on one line, two lines on a phone. */
+.tbar:has(> .select) {
+  max-width: 40rem;
+}
+.tbar > .select {
+  flex: 1 1 8rem;
+  width: auto;
+  min-height: 2.5rem;
+}
+.tbar:has(> .select) > .tbar__count {
+  flex: none;
+  padding-right: 0.4rem;
+}
 .tbar__count {
   flex: 1;
   padding-left: 0.4rem;

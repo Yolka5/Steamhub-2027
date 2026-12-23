@@ -561,6 +561,11 @@ input.mech__name:focus {
   white-space: normal;
 }
 
+.ctable--wrap th {
+  white-space: normal;
+  vertical-align: bottom;
+}
+
 .ctable th {
   font-weight: 600;
   color: var(--ink-soft);

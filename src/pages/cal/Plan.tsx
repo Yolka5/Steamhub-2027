@@ -19,7 +19,7 @@ export function Plan({ cal, linked, filter, people }: { cal: Cal; linked: Map<st
   const who = useWho()
   const today = todayIso()
   const nameOf = (id: string | null) => people.find((p) => p.id === id)?.name ?? null
-  const mine = useMemo(() => new Set(cal.owners.filter((o) => o.user_id === who?.userId).map((o) => o.task_id)), [cal.owners, who])
+  const mine = useMemo(() => new Set(cal.owners.filter((o) => o.user_id === (filter.person ?? who?.userId)).map((o) => o.task_id)), [cal.owners, who, filter.person])
 
   // Competitions in the next 8 weeks.
   const coming = useMemo(() => {

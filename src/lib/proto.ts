@@ -13,7 +13,7 @@ import { isWs, putWorkshop, removeStored, signWorkshop, workshopReady, WORKSHOP_
 export const MAX_SECONDS = 90
 
 export type ProtoStatus = 'idea' | 'building' | 'testing' | 'chosen' | 'dropped'
-export type Result = 'worked' | 'partly' | 'failed'
+export type Result = 'worked' | 'partly' | 'failed' | 'not_run'
 export type ParamKind = 'number' | 'text' | 'choice' | 'bool'
 export type BlockKind = 'notes' | 'photos' | 'checklist' | 'proscons' | 'links' | 'calc' | 'stock' | 'chart' | 'table'
 export type Value = string | number | boolean | null
@@ -23,8 +23,8 @@ export const STATUS_WORD: Record<ProtoStatus, string> = { idea: 'Idea', building
 export const STATUS_TAG: Record<ProtoStatus, string> = { idea: 'tag tag--design', building: 'tag', testing: 'tag tag--reserved', chosen: 'tag tag--ok', dropped: 'tag tag--gone' }
 
 export const RESULTS: Result[] = ['worked', 'partly', 'failed']
-export const RESULT_WORD: Record<Result, string> = { worked: 'Worked', partly: 'Partly', failed: 'Failed' }
-export const RESULT_TAG: Record<Result, string> = { worked: 'tag tag--ok', partly: 'tag tag--reserved', failed: 'tag tag--bad' }
+export const RESULT_WORD: Record<Result, string> = { worked: 'Worked', partly: 'Partly', failed: 'Failed', not_run: 'Not run' }
+export const RESULT_TAG: Record<Result, string> = { worked: 'tag tag--ok', partly: 'tag tag--reserved', failed: 'tag tag--bad', not_run: 'tag tag--gone' }
 
 export const BLOCK_WORD: Record<BlockKind, { name: string; what: string }> = {
   notes: { name: 'Notes', what: 'Free text' },
@@ -803,6 +803,8 @@ export interface TestInput {
   measure_name: string
   measure_value: number | null
   note: string
+  /** Only when the day was changed by hand. */
+  at?: string
 }
 
 /** Videos taken off a test and links added to it in the form. Files picked go through queueVideo. */
@@ -852,6 +854,66 @@ export async function saveTest(
     if (p.status === 'idea' || p.status === 'building') await updatePrototype(p.id, { status: 'testing' })
     await notify(followers, 'proto_test', `${who.name} added test ${n} to ${p.name}`, `/prototypes/${p.id}#test-${n}`, who.userId)
     return { data: data as Test }
+  }
+  return { error: 'Someone else is saving tests right now. Try again.' }
+}
+
+/**
+ * Moves a test, logged under the wrong prototype, to another one (2026-12-23): next free number
+ * there, videos and result as they are. Values follow their parameter: the same shared one, or
+ * the one with the same name, and a parameter the other prototype doesn't have goes along with it.
+ */
+export async function moveTest(t: Test, from: Prototype, to: Prototype, fromParams: ParamDef[]): Promise<Res<Test> & { undo?: () => Promise<{ error?: string }> }> {
+  const defsOfTo = async () => {
+    const own = `prototype_id.eq.${to.id}`
+    const { data, error } = await supabase
+      .from('param_defs')
+      .select('*')
+      .or(scopeOf(to) !== 'none' ? `${own},and(prototype_id.is.null,${scopeFilter(to)})` : own)
+    return { defs: (data ?? []) as ParamDef[], error: error?.message }
+  }
+  const before = await defsOfTo()
+  if (before.error) return { error: before.error }
+  const low = (d: ParamDef) => d.name.toLowerCase()
+  const has = (defs: ParamDef[], d: ParamDef) => defs.find((x) => x.id === d.id) ?? defs.find((x) => low(x) === low(d))
+  const used = fromParams.filter((d) => t.values[d.id] !== undefined && t.values[d.id] !== null && t.values[d.id] !== '')
+  const missing = used.filter((d) => !has(before.defs, d))
+  let defs = before.defs
+  if (missing.length) {
+    const res = await addLibItems(to, [defsToItem(missing, 'moved')], before.defs, undefined, true)
+    if (res.error) return { error: res.error }
+    const now = await defsOfTo()
+    if (now.error) return { error: now.error }
+    defs = now.defs
+  }
+  const values: Record<string, Value> = { ...t.values }
+  for (const d of used) {
+    const x = has(defs, d)
+    if (!x || x.id === d.id) continue
+    delete values[d.id]
+    values[x.id] = t.values[d.id]
+  }
+  const files = clipFiles(clipsOf(t))
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const { data: last } = await supabase.from('prototype_tests').select('n').eq('prototype_id', to.id).order('n', { ascending: false }).limit(1)
+    const n = (last?.[0]?.n ?? 0) + 1
+    const { data, error } = await supabase.from('prototype_tests').update({ prototype_id: to.id, n, values }).eq('id', t.id).select().maybeSingle()
+    if (error?.code === '23505') continue
+    if (error) return { error: error.message }
+    if (!data) return { error: 'This test was deleted.' }
+    await fixCover(from.id, files)
+    if (!to.cover_path && t.poster_path) await updatePrototype(to.id, { cover_path: t.poster_path })
+    if (to.status === 'idea' || to.status === 'building') await updatePrototype(to.id, { status: 'testing' })
+    const undo = async () => {
+      const back = await supabase.from('prototype_tests').update({ prototype_id: from.id, n: t.n, values: t.values }).eq('id', t.id)
+      if (back.error) return { error: back.error.code === '23505' ? `There's a new test ${t.n} there already` : back.error.message }
+      await updatePrototype(from.id, { cover_path: from.cover_path })
+      await updatePrototype(to.id, { cover_path: to.cover_path, status: to.status })
+      const added = defs.filter((d) => !before.defs.some((b) => b.id === d.id)).map((d) => d.id)
+      if (added.length) await supabase.from('param_defs').delete().in('id', added)
+      return {}
+    }
+    return { data: data as Test, undo }
   }
   return { error: 'Someone else is saving tests right now. Try again.' }
 }

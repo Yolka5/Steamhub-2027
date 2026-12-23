@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { useOpenTask } from '../../components/cal'
@@ -51,7 +51,9 @@ const readFolded = (): string[] => {
 export interface BoardFilter {
   /** Section keys to show; empty shows them all. */
   sections: string[]
+  /** Only one person's tasks: `person`, or mine without it. */
   mine: boolean
+  person?: string | null
   done: boolean
 }
 
@@ -90,7 +92,7 @@ export function Board({ cal, linked, filter, people, big }: { cal: Cal; linked: 
   // Released parts, for CNC and Workshop.
   const { tasks: boardParts } = useTasks()
 
-  const mineIds = useMemo(() => new Set(cal.owners.filter((o) => o.user_id === who?.userId).map((o) => o.task_id)), [cal.owners, who])
+  const mineIds = useMemo(() => new Set(cal.owners.filter((o) => o.user_id === (filter.person ?? who?.userId)).map((o) => o.task_id)), [cal.owners, who, filter.person])
 
   const groups = useMemo(() => {
     return [...cal.groups]
@@ -114,8 +116,8 @@ export function Board({ cal, linked, filter, people, big }: { cal: Cal; linked: 
   if (!groups.length)
     return (
       <div className="mfg-empty">
-        <p className="empty">{filter.mine ? 'Nothing of yours open.' : 'No groups for this filter.'}</p>
-        <p className="soft">{filter.mine ? 'Tasks you own show up here. Show everyone’s to pick one up.' : 'Groups are made from the sections and V1’s subsystems.'}</p>
+        <p className="empty">{filter.person ? `${firstName(nameOf(filter.person)) || 'They'} has no tasks here.` : filter.mine ? 'Nothing of yours open.' : 'No groups for this filter.'}</p>
+        <p className="soft">{filter.person ? 'Tasks they own show up here.' : filter.mine ? 'Tasks you own show up here. Show everyone’s to pick one up.' : 'Groups are made from the sections and V1’s subsystems.'}</p>
       </div>
     )
 
@@ -350,12 +352,15 @@ export function QuickAdd({
   autoFocus?: boolean
   onAdded?: (title: string) => void
 }) {
+  const input = useRef<HTMLInputElement>(null)
   const who = useWho()
   const toast = useToast()
   const openTask = useOpenTask()
   const [open, setOpen] = useState(!compact)
   const [text, setText] = useState('')
   const [focused, setFocused] = useState(false)
+  /** The one just added, with a way into it for owners, waits and subtasks. */
+  const [last, setLast] = useState<{ id: string; title: string } | null>(null)
   const [busy, run] = useBusy()
   const active = people.filter((p) => !p.banned && !p.shared)
   const q = parseQuick(text, active)
@@ -371,8 +376,9 @@ export function QuickAdd({
       for (const user_id of q.owners) putRows('task_owners', [{ task_id: res.data!.id, user_id }])
       setText('')
       onAdded?.(res.data!.title)
-      // Straight into the task, for owners, waits and subtasks.
-      openTask(res.data!.id)
+      // Ready for the next one: a meeting's list goes in line after line.
+      input.current?.focus()
+      setLast({ id: res.data!.id, title: res.data!.title })
     })
 
   if (!open)
@@ -398,6 +404,7 @@ export function QuickAdd({
     >
       <div className="cal-quick__row">
         <input
+          ref={input}
           className="field"
           autoFocus={autoFocus ?? compact}
           // Inside a sheet, the sheet hands focus to this field (not its close button).
@@ -409,6 +416,7 @@ export function QuickAdd({
           onKeyDown={(e) => {
             if (e.key === 'Escape' && compact) {
               setText('')
+              setLast(null)
               setOpen(false)
             }
           }}
@@ -420,6 +428,22 @@ export function QuickAdd({
           {busy ? 'Adding' : 'Add'}
         </button>
       </div>
+      {last && !text && (
+        <p className="small cal-quick__last">
+          <Icon name="check" size={16} />
+          <span className="cal-quick__added" dir="auto">
+            {last.title}
+          </span>
+          <button type="button" className="text-btn" onClick={() => openTask(last.id)}>
+            Open
+          </button>
+          {compact && (
+            <button type="button" className="text-btn" onClick={() => (setLast(null), setOpen(false))}>
+              Done adding
+            </button>
+          )}
+        </p>
+      )}
       {/* How to type it, only while typing, so a page of groups isn't a page of hints. */}
       {(focused || chips.length > 0) && (
       <p className="soft small cal-quick__hint">

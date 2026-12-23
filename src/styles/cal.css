@@ -2035,6 +2035,10 @@
   gap: 0.75rem;
 }
 
+.imp > p {
+  margin: 0;
+}
+
 .imp__status {
   display: flex;
   align-items: center;
@@ -4553,4 +4557,38 @@ button.chg__main {
 .chg-done__list li::marker {
   content: '✓  ';
   color: var(--meaning-b);
+}
+
+/* The task just added, under the add line. */
+.cal-quick__last {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+.cal-quick__last .icon,
+.cal-quick__last svg {
+  color: var(--green);
+  flex: none;
+}
+.cal-quick__added {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Days a weekly event skips, each with a way back. */
+.cal-skips {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cal-skips li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
 }

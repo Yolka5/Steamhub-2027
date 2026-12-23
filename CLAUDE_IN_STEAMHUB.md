@@ -312,6 +312,11 @@ For the mentor, when he explains:
 
 ## Deploying the connector
 
+**Since 2026-12-22 the live one was bundled straight from this PC:** `npx supabase functions deploy mcp
+--project-ref pzsxenrkaiolqulgxlcr --no-verify-jwt`. It packs the files as they are on disk, so
+unpushed work goes live too: deploy right after a push so GitHub and the live function match. The
+older way, below, still works for rolling back to a commit (the last one deployed so was `748a299`).
+
 The `mcp` function imports the drawing engine from `src/lib/step`, outside the functions folder. It
 is deployed as a one-line `index.ts` that imports `supabase/functions/mcp/index.ts` from the public
 GitHub repo **at a commit**:

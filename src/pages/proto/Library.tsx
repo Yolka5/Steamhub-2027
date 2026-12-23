@@ -3,6 +3,7 @@ import { Icon } from '../../components/Icon'
 import { Select } from '../../components/Select'
 import { LoadError, Sheet, useBusy, useToast } from '../../components/ui'
 import { deleteLibItem, saveLibItem, useLibrary, type LibField, type LibItem, type ParamKind } from '../../lib/proto'
+import { Indicator } from '../../components/Indicator'
 
 // The team's parameter library: the + buttons on a prototype, and what each new subsystem's
 // prototypes start with. Edited here, so changing a default never needs code.
@@ -150,6 +151,7 @@ function ItemForm({ item, position, onDone }: { item: LibItem | null; position: 
               )}
             </div>
             <div className="picks picks--seg picks--wrap" role="radiogroup" aria-label="Kind">
+              <Indicator />
               {KINDS.map((k) => (
                 <button key={k.value} type="button" role="radio" className="pick" aria-checked={f.kind === k.value} onClick={() => set(i, { kind: k.value })}>
                   {k.label}

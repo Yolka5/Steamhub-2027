@@ -4,10 +4,13 @@ import { Icon } from './Icon'
 import { NumField } from './NumField'
 import { StockRender } from './StockRender'
 import type { Piece } from '../lib/stock'
+import { Select } from './Select'
 import { LoadError, Sheet, useToast } from './ui'
 import { uploadPhoto } from '../lib/actions'
 import { useWho } from '../lib/auth'
+import { deleteLater } from '../lib/later'
 import { ago } from '../lib/mfg'
+import { useStore } from '../lib/store'
 import {
   addPlate,
   deletePlate,
@@ -31,6 +34,7 @@ import {
   type Plate,
   type PlateState,
 } from '../lib/plates'
+import { Indicator } from './Indicator'
 
 // CNC plates, shared by the Plates page and Stock's Plates button: the same plates, the same rows,
 // the same Add plate form. A plate lives once, in the plates table, with the number written on it.
@@ -90,11 +94,13 @@ export function PlateRows({ list, setPlates }: { list: Plate[]; setPlates: Dispa
                   </strong>
                   <span className="soft small">
                     {tText(p.thickness)} mm {p.material} · {leftText(p) ?? `${plateArea(p).toFixed(2)} m²`}
+                    {p.location ? ` · ${p.location}` : ''}
                     {p.state !== 'available' && p.updated_by_name ? ` · ${p.updated_by_name}, ${ago(p.updated_at)}` : ''}
                   </span>
                   {p.notes && <span className="soft small">{p.notes}</span>}
                 </button>
                 <span className="picks picks--seg row__end" role="radiogroup" aria-label="State">
+                  <Indicator />
                   {STATES.map((s) => (
                     <button key={s} type="button" role="radio" className="pick" aria-checked={p.state === s} onClick={() => change(p, s)}>
                       {STATE_WORD[s]}
@@ -117,9 +123,11 @@ export function PlateRows({ list, setPlates }: { list: Plate[]; setPlates: Dispa
               await shoot(viewing, file)
               setViewing(null)
             }}
-            onDeleted={() => {
-              setPlates((cur) => cur.filter((x) => x.id !== viewing.id))
+            onDelete={() => {
+              const [id, name] = [viewing.id, viewing.code ?? 'The plate']
+              const undo = deleteLater([id], () => deletePlate(id), { gone: () => setPlates((cur) => cur.filter((x) => x.id !== id)), failed: toast })
               setViewing(null)
+              toast(`${name} deleted`, { undo: () => toast(undo() ? `${name} is back` : `${name} was already deleted`) })
             }}
             onChanged={(rows) => {
               setPlates((cur) => cur.map((x) => rows.find((r) => r.id === x.id) ?? x))
@@ -194,28 +202,26 @@ export function PlateStock({ thickness, length, width, tol }: { thickness?: numb
 export function PlateSheet({
   plate,
   onPhoto,
-  onDeleted,
+  onDelete,
   onChanged,
 }: {
   plate: Plate
   onPhoto: (file: File | undefined) => void
-  onDeleted: () => void
+  onDelete: () => void
   onChanged: (rows: Plate[]) => void
 }) {
   const toast = useToast()
   const who = useWho()
   const [confirm, setConfirm] = useState(false)
-  const [busy, setBusy] = useState(false)
   const name = plate.code ?? `${Number(plate.length)} × ${Number(plate.width)}`
 
-  const remove = async () => {
-    if (busy) return
-    setBusy(true)
-    const res = await deletePlate(plate.id)
-    setBusy(false)
-    if (res.error) return toast(res.error)
-    toast(`${name} deleted`)
-    onDeleted()
+  const setPhoto = async (url: string | null, done: string) => {
+    if (!who) return
+    const was = plate.photo_url
+    const res = await editPlate(plate.id, { photo_url: url }, who)
+    if (res.error || !res.data) return toast(res.error ?? 'Not saved')
+    onChanged([res.data])
+    toast(done, url ? undefined : { undo: () => void setPhoto(was, 'Photo back') })
   }
 
   return (
@@ -226,9 +232,15 @@ export function PlateSheet({
         <Icon name="camera" size={22} />
         <span>{plate.photo_url ? 'New photo' : 'Add a photo'}</span>
       </label>
+      {plate.photo_url && (
+        <button type="button" className="text-btn" onClick={() => setPhoto(null, 'Photo removed')}>
+          Remove photo
+        </button>
+      )}
       <p className={plate.notes ? undefined : 'soft'}>{plate.notes || 'No notes.'}</p>
       <p className="soft small">
         {STATE_WORD[plate.state]}
+        {plate.location ? ` · ${plate.location}` : ''}
         {plate.updated_by_name ? ` · ${plate.updated_by_name}, ${ago(plate.updated_at)}` : ''}
       </p>
 
@@ -247,8 +259,8 @@ export function PlateSheet({
                 : `Only for a plate that shouldn't be listed at all. A used-up plate is Gone instead.`}
             </p>
             <div className="piece-edit__actions">
-              <button type="button" className="q-btn q-btn--danger" disabled={busy} onClick={remove}>
-                {busy ? 'Deleting' : `Delete ${name} for good`}
+              <button type="button" className="q-btn q-btn--danger" onClick={onDelete}>
+                Delete {name}
               </button>
               <button type="button" className="q-btn" onClick={() => setConfirm(false)}>
                 Cancel
@@ -262,6 +274,18 @@ export function PlateSheet({
         )}
       </div>
     </div>
+  )
+}
+
+/** Where the plate stands: the same places as the pieces, so both are found the same way. */
+function PlacePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const { locations } = useStore()
+  const all = value && !locations.includes(value) ? [value, ...locations] : locations
+  return (
+    <label className="ctl">
+      <span className="ctl__name">Place</span>
+      <Select label="Place" value={value} onChange={onChange} options={[{ value: '', label: 'Not set' }, ...all.map((l) => ({ value: l, label: l }))]} />
+    </label>
   )
 }
 
@@ -350,7 +374,7 @@ function PlateNumber({
 
 /**
  * One plate at a time, like Add stock: the button shows the number it will get, and after saving
- * the number to write on the plate stays up. Material, thickness and new/used carry over to the next
+ * the number to write on the plate stays up. Material, thickness, place and new/used carry over to the next
  * plate; size and photo start empty.
  */
 export function AddPlate({
@@ -374,6 +398,7 @@ export function AddPlate({
   const [length, setLength] = useState('')
   const [width, setWidth] = useState('')
   const [notes, setNotes] = useState('')
+  const [place, setPlace] = useState('')
   const [photo, setPhoto] = useState<File | null>(null)
   const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo])
   useEffect(() => () => void (photoUrl && URL.revokeObjectURL(photoUrl)), [photoUrl])
@@ -405,6 +430,7 @@ export function AddPlate({
           source: 'manual',
           photo_url,
           notes: notes.trim() || null,
+          location: place || null,
           updated_by: who.userId,
           updated_by_name: who.name,
         } as Partial<Plate>,
@@ -444,6 +470,7 @@ export function AddPlate({
       }}
     >
       <div className="picks picks--seg" role="radiogroup" aria-label="Material">
+        <Indicator />
         {MATERIALS.map((m) => (
           <button key={m} type="button" role="radio" className="pick" aria-checked={material === m} onClick={() => setMaterial(m)}>
             {m}
@@ -451,6 +478,7 @@ export function AddPlate({
         ))}
       </div>
       <div className="picks picks--seg" role="radiogroup" aria-label="New or used">
+        <Indicator />
         {[false, true].map((u) => (
           <button key={String(u)} type="button" role="radio" className="pick" aria-checked={used === u} onClick={() => setUsed(u)}>
             {u ? 'Already used' : 'New'}
@@ -478,6 +506,7 @@ export function AddPlate({
           {photo ? 'Retake photo' : 'Add a photo'} <span className="soft">optional</span>
         </span>
       </label>
+      <PlacePick value={place} onChange={setPlace} />
       <label className="ctl">
         <span className="ctl__name">
           Notes <span className="soft">optional</span>
@@ -572,7 +601,7 @@ export function PlateLeftForm({ plate, onSaved }: { plate: Plate; onSaved: (p: P
   )
 }
 
-/** Fix a plate's material, thickness, size or notes. Undo puts the old values back. */
+/** Fix a plate's material, thickness, size, place or notes. Undo puts the old values back. */
 function PlateEdit({ plate, onChanged }: { plate: Plate; onChanged: (rows: Plate[]) => void }) {
   const toast = useToast()
   const who = useWho()
@@ -582,6 +611,7 @@ function PlateEdit({ plate, onChanged }: { plate: Plate; onChanged: (rows: Plate
   const [length, setLength] = useState(String(plate.length))
   const [width, setWidth] = useState(String(plate.width))
   const [notes, setNotes] = useState(plate.notes ?? '')
+  const [place, setPlace] = useState(plate.location ?? '')
   const [busy, setBusy] = useState(false)
   const name = plate.code ?? `${Number(plate.length)} × ${Number(plate.width)}`
 
@@ -599,9 +629,9 @@ function PlateEdit({ plate, onChanged }: { plate: Plate; onChanged: (rows: Plate
     const l = Number(length.replace(',', '.'))
     const w = Number(width.replace(',', '.'))
     if (!(t > 0) || !(l > 0) || !(w > 0)) return toast('Type the thickness, length and width in mm.')
-    const before = { material: plate.material, thickness: plate.thickness, length: plate.length, width: plate.width, notes: plate.notes }
+    const before = { material: plate.material, thickness: plate.thickness, length: plate.length, width: plate.width, notes: plate.notes, location: plate.location ?? null }
     setBusy(true)
-    const res = await editPlate(plate.id, { material, thickness: t, length: l, width: w, notes: notes.trim() || null }, who)
+    const res = await editPlate(plate.id, { material, thickness: t, length: l, width: w, notes: notes.trim() || null, location: place || null }, who)
     setBusy(false)
     if (res.error || !res.data) return toast(res.error ?? 'Saving failed')
     onChanged([res.data])
@@ -645,6 +675,7 @@ function PlateEdit({ plate, onChanged }: { plate: Plate; onChanged: (rows: Plate
           <input className="field num" inputMode="decimal" value={width} onChange={(e) => setWidth(e.target.value)} />
         </label>
       </div>
+      <PlacePick value={place} onChange={setPlace} />
       <label className="ctl">
         <span className="ctl__name">
           Notes <span className="soft">optional</span>

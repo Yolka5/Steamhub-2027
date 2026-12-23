@@ -3,6 +3,7 @@ import { ensureSeason, setSections, type CalComment, type CalEvent, type CalGrou
 import type { Change, ChangeReview } from './changes'
 import { selectAll, supabase } from './supabase'
 import { useReloadOnReturn } from './useReturn'
+import { staying, useLeaving } from './later'
 
 // The Calendar's data for one season, loaded once and shared by every Calendar screen, so
 // switching between Board, Calendar and Gantt is instant. Realtime keeps it in step with
@@ -183,16 +184,27 @@ export function useCal(season: number | null) {
   const reload = useCallback(() => (season != null ? load(season) : undefined), [season])
   useReloadOnReturn(reload)
 
+  // Deleted a moment ago, with Undo still up: gone from every screen, not yet from the database.
+  const leaving = useLeaving()
+
   return useMemo(() => {
-    const taskIds = new Set(s.tasks.map((t) => t.id))
+    const phases = staying(s.phases, leaving)
+    // A deleted phase's tasks stay in the group, like the database leaves them.
+    const tasks = staying(s.tasks, leaving).map((t) => (t.phase_id && leaving.has(t.phase_id) ? { ...t, phase_id: null } : t))
+    const taskIds = new Set(tasks.map((t) => t.id))
     return {
       ...s,
+      phases,
+      tasks,
+      events: staying(s.events, leaving),
+      comments: staying(s.comments, leaving),
+      updates: staying(s.updates, leaving),
       loading: s.loading || s.season !== season,
       owners: s.owners.filter((o) => taskIds.has(o.task_id)),
       waits: s.waits.filter((w) => taskIds.has(w.task_id) && taskIds.has(w.waits_for_id)),
       reload,
     }
-  }, [s, season, reload])
+  }, [s, season, reload, leaving])
 }
 
 export type Cal = ReturnType<typeof useCal>

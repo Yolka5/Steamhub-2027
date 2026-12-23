@@ -7,10 +7,11 @@ import { MfgTabs } from '../../components/mfg'
 import { Select } from '../../components/Select'
 import { TaskCard, TaskMenu } from '../../components/TaskCard'
 import { LoadError } from '../../components/ui'
-import { MADE, doneRecently, isOpen, type Machine, type Part } from '../../lib/mfg'
+import { MADE, doneRecently, isOpen, partHit, type Machine, type Part } from '../../lib/mfg'
 import { listOf, subLabel, useTaskActions, useTaskRules, useTasks } from '../../lib/useTasks'
 import { usePhone } from '../../lib/usePhone'
 import { supabase } from '../../lib/supabase'
+import { Indicator } from '../../components/Indicator'
 
 // The board: Unassigned first, then a column per person with parts, in the lead's order. The
 // workshop PC shows this; the lead hands out parts here (WORKSHOP_TASKS.md).
@@ -35,6 +36,8 @@ export default function Board() {
   const [params, setParams] = useSearchParams()
   const machine = (params.get('m') as Machine | null) ?? null
   const subId = params.get('s')
+  const find = params.get('q') ?? ''
+  const urgentOnly = params.get('u') === '1'
   const phone = usePhone()
   const { tasks, robots, live, people, loading, error, reload, put } = useTasks()
   const rules = useTaskRules()
@@ -58,7 +61,7 @@ export default function Board() {
     setParams(next, { replace: true })
   }
 
-  const shown = useMemo(() => tasks.filter((p) => (!machine || p.machine === machine) && (!subId || p.subsystem_id === subId)), [tasks, machine, subId])
+  const shown = useMemo(() => tasks.filter((p) => (!machine || p.machine === machine) && (!subId || p.subsystem_id === subId) && (!urgentOnly || p.urgent) && partHit(p, find, `${live.get(p.subsystem_id)?.number} ${live.get(p.subsystem_id)?.name}`)), [tasks, machine, subId, urgentOnly, find, live])
   const multi = new Set([...live.values()].map((s) => s.robot_id)).size > 1
   const subText = (p: Part) => {
     const s = live.get(p.subsystem_id)
@@ -248,6 +251,7 @@ export default function Board() {
   const filters = (
     <div className="mfg-filters">
       <div className="picks picks--seg" role="radiogroup" aria-label="Machine">
+        <Indicator />
         {[null, ...MADE].map((m) => (
           <button key={m ?? 'all'} type="button" role="radio" className="pick" aria-checked={machine === m} onClick={() => set('m', m)}>
             {m ?? 'All'}
@@ -266,7 +270,11 @@ export default function Board() {
           ]}
         />
       </div>
-      {rules.canAssign && !selecting && (
+      <label className="check">
+        <input type="checkbox" checked={urgentOnly} onChange={(e) => set('u', e.target.checked ? '1' : null)} />
+        Only urgent
+      </label>
+      {rules.canAssign && !selecting && !phone && (
         <button type="button" className="q-btn" onClick={() => setSelecting(true)}>
           <Icon name="people" /> Hand out
         </button>
@@ -283,11 +291,12 @@ export default function Board() {
         </div>
       </div>
       <YourPartsLink tasks={tasks} />
+      <input className="field mfg-find" type="search" placeholder="Part number, name or material" aria-label="Search the parts" value={find} onChange={(e) => set('q', e.target.value || null)} />
 
       {phone ? (
         <details className="finder__more mfg-filters-fold">
           <summary>
-            Filters <span className="soft">{[machine ?? 'All machines', subId ? (live.get(subId)?.name ?? 'One subsystem') : 'All subsystems'].join(' · ')}</span>
+            Filters <span className="soft">{[machine ?? 'All machines', subId ? (live.get(subId)?.name ?? 'One subsystem') : 'All subsystems', ...(urgentOnly ? ['only urgent'] : [])].join(' · ')}</span>
           </summary>
           {filters}
         </details>
@@ -310,9 +319,12 @@ export default function Board() {
           <p className="empty">Nothing to make yet.</p>
           <p className="soft">Parts show up here once someone releases them from their subsystem page.</p>
         </div>
+      ) : (find || urgentOnly) && !columns.some((c) => c.open.length || c.done.length) ? (
+        <p className="empty">No parts like that on the board.</p>
       ) : phone ? (
         <>
           <div className="picks tboard__tabs" role="tablist" aria-label="People">
+            <Indicator />
             {columns.map((c) => (
               <button key={c.id ?? 'none'} type="button" role="tab" className="pick" aria-selected={current === c} onClick={() => setTab(c.id)}>
                 {c.id ? c.name.split(' ')[0] : c.name} <span className="soft num">{c.open.length}</span>

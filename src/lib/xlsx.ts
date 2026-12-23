@@ -115,6 +115,8 @@ export interface Sheet {
   rows: Cell[][]
   /** Column widths in characters. */
   widths?: number[]
+  /** Filter arrows on the header row. */
+  filter?: boolean
 }
 
 const CRC_TABLE = (() => {
@@ -201,11 +203,12 @@ function sheetXml(s: Sheet) {
   const cols = s.widths?.length
     ? `<cols>${s.widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
     : ''
+  const filter = s.filter && s.rows.length > 1 ? `<autoFilter ref="A1:${colName(s.rows[0].length - 1)}${s.rows.length}"/>` : ''
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
-    `${cols}<sheetData>${rows}</sheetData></worksheet>`
+    `${cols}<sheetData>${rows}</sheetData>${filter}</worksheet>`
   )
 }
 

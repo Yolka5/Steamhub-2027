@@ -827,10 +827,10 @@ export const CHAPTERS: Chapter[] = [
       },
       {
         title: 'Changes from a review',
-        body: 'Small fixes a mentor asks for, like a plate thickness or a hole to move. Too small for a task, so they get a checklist on the group.',
+        body: 'Small fixes a mentor asks for, like a plate thickness or a hole to move. Too small for a task, so they get a checklist next to the group’s work.',
         how: [
           <>
-            Open your group, then <B>Changes</B> (a tab on a phone).
+            A subsystem’s <B>Changes</B> are on its page in Manufacturing, under Robots. Any other group has them on its Calendar page (a tab on a phone).
           </>,
           <>
             Press <B>New review</B> and name it, like CDR with Omer. Type each change as the mentor goes over the CAD: <K>Enter</K> adds the next one. Pasting a list makes one change per line.
@@ -838,13 +838,14 @@ export const CHAPTERS: Chapter[] = [
           <>Tick a change when it’s done. A part number in it, like 3001, links to the part. Tap a change to fix its text, add a photo, or make it a Calendar task.</>,
         ],
         tip: 'Changes you finish today show under your daily update, so there’s no need to type them again.',
+        shot: { name: 'changes', alt: 'Intake’s changes on a phone: the list marked 1, New review marked 2 and a change’s tick box marked 3.' },
       },
       {
         title: 'Import a meeting summary',
         body: 'Claude reads the meeting doc and gives each group its changes. Nothing is saved until you check it.',
         how: [
           <>
-            On any Changes tab, press <B>Import meeting</B>.
+            Next to any Changes list, press <B>Import meeting</B>.
           </>,
           <>Pick the doc from Google Drive, paste its link, choose a .docx file, or paste the text.</>,
           <>
@@ -852,6 +853,7 @@ export const CHAPTERS: Chapter[] = [
           </>,
         ],
         tip: 'Importing the same doc again only adds what’s new.',
+        shot: { name: 'changes-import', alt: 'Import meeting on a phone: Import meeting marked 1 and the ways to give the doc marked 2.' },
       },
     ],
   },

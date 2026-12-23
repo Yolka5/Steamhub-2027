@@ -64,7 +64,7 @@ export default function Summary() {
         <p className="soft">Loading</p>
       ) : mine.length === 0 ? (
         <div className="mfg-empty">
-          <p>No prototypes for {subLabel(subNo, subs)} this season.</p>
+          <p>{subNo === 'none' ? 'No prototypes yet this season.' : `No prototypes for ${subLabel(subNo, subs)} this season.`}</p>
           <Link to="/prototypes" className="q-btn">
             All prototypes
           </Link>

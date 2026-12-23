@@ -1,7 +1,7 @@
 import { numIn } from '../lib/units'
 import { UnitInput } from './UnitInput'
 import { useState } from 'react'
-import { cutPiece } from '../lib/actions'
+import { cutPiece, putBack } from '../lib/actions'
 import { useAuth } from '../lib/auth'
 import { KERF, sizeLabel, type Piece } from '../lib/stock'
 import { useStore } from '../lib/store'
@@ -12,7 +12,7 @@ import { Sheet, useBusy, useToast } from './ui'
 
 export function CutSheet({ piece, onClose }: { piece: Piece | null; onClose: () => void }) {
   const { userId, name } = useAuth()
-  const { upsertLocal } = useStore()
+  const { upsertLocal, reload } = useStore()
   const toast = useToast()
   const [text, setText] = useState('')
   const [busy, run] = useBusy()
@@ -36,9 +36,20 @@ export function CutSheet({ piece, onClose }: { piece: Piece | null; onClose: () 
       setError(null)
       const res = await cutPiece(piece, final, { userId, name })
       if (res.error) return setError(res.error)
-      upsertLocal(res.piece!)
-      toast(`${piece.id} cut`)
-      setDone({ id: piece.id, leftover: res.leftover! })
+      const [before, after, who] = [piece, res.piece!, { userId, name }]
+      upsertLocal(after)
+      setDone({ id: after.id, leftover: res.leftover! })
+      // The wrong length typed: the piece goes back to how it was, reservation and all.
+      toast(`${after.id} cut`, {
+        undo: async () => {
+          const back = await putBack(before, after, who)
+          if (back.error) return toast(back.error)
+          upsertLocal(back.piece!)
+          if (back.gone) reload()
+          setDone(null)
+          toast(`Not cut. ${back.piece!.id} is ${back.piece!.length} mm again.`)
+        },
+      })
     })
 
   return (
@@ -72,6 +83,7 @@ export function CutSheet({ piece, onClose }: { piece: Piece | null; onClose: () 
             <p className="soft num">
               {sizeLabel(piece)} · {piece.length} mm{piece.reserved_for ? ` · for ${piece.reserved_for}` : ''}
             </p>
+            {(piece.qty ?? 1) > 1 && <p className="soft small">One of the {piece.qty} comes off the stack and gets its own ID.</p>}
             <label className="ctl">
               <span className="ctl__name">Final length from the drawing (mm)</span>
               <UnitInput
@@ -86,7 +98,7 @@ export function CutSheet({ piece, onClose }: { piece: Piece | null; onClose: () 
               {leftover == null
                 ? `${KERF} mm is taken off for the saw cut.`
                 : leftover > 0
-                  ? `${leftover} mm goes back to stock as ${piece.id} (after ${KERF} mm for the saw cut).`
+                  ? `${leftover} mm goes back to stock${(piece.qty ?? 1) > 1 ? '' : ` as ${piece.id}`} (after ${KERF} mm for the saw cut).`
                   : 'Nothing left over, so the piece is marked used.'}
             </p>
             {text.trim() !== '' && !valid && <p className="error">That's longer than the piece.</p>}

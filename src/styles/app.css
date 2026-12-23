@@ -1215,6 +1215,8 @@ dialog {
 /* ===== Home: season ===== */
 /* Countdown: full width, digits big and orange, info to the side. */
 .countdown {
+  /* The digits size to this card, not the window, so all four numbers stay on one line. */
+  container-type: inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(14rem, 20rem);
   align-items: center;
@@ -1228,7 +1230,7 @@ dialog {
 .countdown__units {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem clamp(1rem, 3.5vw, 3rem);
+  gap: 0.5rem clamp(0.75rem, 2.75vw, 2.25rem);
 }
 
 .countdown__unit {
@@ -1263,7 +1265,7 @@ dialog {
 .roll {
   display: flex;
   font-family: var(--font-display);
-  font-size: clamp(2.6rem, 7vw, 5.25rem);
+  font-size: clamp(2.6rem, 6cqi, 5.25rem);
   line-height: 1;
 }
 
@@ -1285,7 +1287,7 @@ dialog {
   text-align: center;
 }
 
-@media (max-width: 899px) {
+@media (max-width: 1099px) {
   :root:not(.tall) .countdown {
     grid-template-columns: 1fr;
   }
@@ -1642,20 +1644,34 @@ dialog {
 }
 
 .places__list {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
+  display: grid;
+  gap: 0.15rem;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.places__chip {
-  display: inline-flex;
+.places__row {
+  display: flex;
   align-items: center;
-  gap: 0.25rem;
-  padding-right: 0.35rem;
-  cursor: default;
+  gap: 0.15rem;
+}
+
+.places__name {
+  flex: 1;
+  min-height: 2.5rem;
+  padding: 0 0.5rem;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.places__name:hover {
+  background: var(--surface-1);
 }
 
 .places__x {
@@ -1847,6 +1863,83 @@ dialog {
 /* Stock as a table: same results as the cards, no photos. */
 .stock-table td {
   vertical-align: middle;
+}
+
+/* A header that sorts: it stays plain text until pointed at. */
+.th-sort {
+  display: inline-flex;
+  gap: 0.25rem;
+  min-height: 2rem;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: inherit;
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.th-sort:hover,
+[aria-sort] > .th-sort {
+  color: var(--ink);
+}
+
+/* Picking several cards: the tick sits on the drawing. */
+.card {
+  position: relative;
+}
+
+.card[data-picked] {
+  background: var(--surface-2);
+}
+
+.card__pick {
+  position: absolute;
+  top: 0.4rem;
+  left: 0.4rem;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  background: var(--surface-0);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+}
+
+.card__pick input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--ink);
+}
+
+.finder__filters .select {
+  width: auto;
+  max-width: 100%;
+}
+
+/* Printing a page like the cut list: only the list, black on white. */
+@media print {
+  body:has(.cut-page) {
+    color: #000;
+    background: #fff;
+  }
+
+  body:has(.cut-page) :is(.rail, .side, .tabbar, .topbar, .toast, .app-status, .back, .no-print) {
+    display: none !important;
+  }
+
+  body:has(.cut-page) .app {
+    display: block;
+  }
+
+  .cut-page .row {
+    color: #000;
+    background: none;
+    border-bottom: 1px solid #999;
+    border-radius: 0;
+  }
 }
 
 .stock-table td:first-child a {

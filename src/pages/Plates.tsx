@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { AddPlate, PlateRows } from '../components/PlateStock'
 import { LoadError, Sheet } from '../components/ui'
 import { codeMatches, codeQuery, MATERIALS, plateArea, tText, usePlates, useSheetSetting } from '../lib/plates'
+import { Indicator } from '../components/Indicator'
 
 // CNC plate stock. Every plate has a number written on it (AL07, PC02, WD13), given when it's
 // added, like tube stock. Found by number, or by material, thickness and size. The CNC team taps
@@ -101,6 +102,7 @@ export default function Plates() {
 
       {!cq && materials.length > 1 && (
         <div className="picks picks--seg plates-mat" role="radiogroup" aria-label="Material">
+          <Indicator />
           {[null, ...materials].map((m) => (
             <button key={m ?? 'all'} type="button" role="radio" className="pick" aria-checked={material === m} onClick={() => set('mat', m)}>
               {m ?? 'All'}

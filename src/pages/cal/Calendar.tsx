@@ -6,9 +6,10 @@ import { PhaseEditorHost } from '../../components/CalPhase'
 import { CommentsHost } from '../../components/Comments'
 import { EventSheetHost } from '../../components/EventSheet'
 import { TaskSheetHost } from '../../components/TaskSheet'
+import { Select } from '../../components/Select'
 import { LoadError } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
-import { sectionColor, sectionName, secStyle, todayIso } from '../../lib/cal'
+import { firstName, sectionColor, sectionName, secStyle, todayIso } from '../../lib/cal'
 import { useLinked, useSuggestNotify } from '../../lib/calLinked'
 import { supabase } from '../../lib/supabase'
 import { useCal } from '../../lib/useCal'
@@ -18,6 +19,7 @@ import { Board } from './Board'
 import { Gantt } from './Gantt'
 import { MonthView } from './MonthView'
 import { Plan } from './Plan'
+import { Indicator } from '../../components/Indicator'
 
 // The Calendar: Board, Calendar and Gantt over the same tasks. View and filters live in the URL,
 // so a link shows the same screen to everyone.
@@ -39,7 +41,19 @@ export default function CalendarPage() {
     const next = sections.includes(k) ? sections.filter((x) => x !== k) : [...sections, k]
     set('team', next.length ? next.join(',') : null)
   }
-  const mine = params.get('mine') === '1'
+  // One person's tasks: ?mine=1, or anyone's with ?who=<id>.
+  const asked = params.get('who')
+  const person = asked && asked !== userId ? asked : null
+  const mine = params.get('mine') === '1' || !!asked
+  const show = (id: string | null) => {
+    const next = new URLSearchParams(params)
+    next.delete('mine')
+    next.delete('who')
+    if (id === userId) next.set('mine', '1')
+    else if (id) next.set('who', id)
+    setParams(next, { replace: true })
+  }
+  const personName = firstName(people.find((p) => p.id === person)?.name)
   const done = params.get('done') === '1'
   // Big view for meetings: read-only phases in large type. Stays on for this screen until Exit.
   const [big, setBigState] = useState(() => {
@@ -89,13 +103,22 @@ export default function CalendarPage() {
         </Link>
       </div>
       <div className="picks picks--seg" role="radiogroup" aria-label="Whose">
-        <button type="button" role="radio" className="pick" aria-checked={!mine} onClick={() => set('mine', null)}>
+        <Indicator />
+        <button type="button" role="radio" className="pick" aria-checked={!mine} onClick={() => show(null)}>
           Everyone
         </button>
-        <button type="button" role="radio" className="pick" aria-checked={mine} onClick={() => set('mine', '1')}>
+        <button type="button" role="radio" className="pick" aria-checked={mine && !person} onClick={() => show(userId)}>
           Mine
         </button>
       </div>
+      <Select
+        className="field--inline"
+        label="One person's tasks"
+        placeholder="Someone else"
+        value={person ?? ''}
+        onChange={(v) => show(v || null)}
+        options={[...(person ? [{ value: '', label: 'Everyone' }] : []), ...people.filter((p) => !p.banned && !p.shared && p.id !== userId).map((p) => ({ value: p.id, label: p.name }))]}
+      />
       {view === 'board' && (
         <label className="check">
           <input type="checkbox" checked={done} onChange={(e) => set('done', e.target.checked ? '1' : null)} />
@@ -180,7 +203,7 @@ export default function CalendarPage() {
       {phone ? (
         <details className="finder__more mfg-filters-fold">
           <summary>
-            Filters <span className="soft">{[sections.length ? sections.map(sectionName).join(' + ') : 'All sections', mine ? 'mine' : 'everyone', done && view === 'board' ? 'with done' : ''].filter(Boolean).join(' · ')}</span>
+            Filters <span className="soft">{[sections.length ? sections.map(sectionName).join(' + ') : 'All sections', personName || (mine ? 'mine' : 'everyone'), done && view === 'board' ? 'with done' : ''].filter(Boolean).join(' · ')}</span>
           </summary>
           {filters}
         </details>
@@ -193,11 +216,11 @@ export default function CalendarPage() {
       ) : cal.loading ? (
         <p className="soft">Loading</p>
       ) : view === 'calendar' ? (
-        <MonthView cal={cal} filter={{ sections, mine, done }} people={people} />
+        <MonthView cal={cal} filter={{ sections, mine, person, done }} people={people} />
       ) : view === 'gantt' ? (
-        phone ? <Plan cal={cal} linked={linked} filter={{ sections, mine, done }} people={people} /> : <Gantt cal={cal} linked={linked} filter={{ sections, mine, done }} people={people} />
+        phone ? <Plan cal={cal} linked={linked} filter={{ sections, mine, person, done }} people={people} /> : <Gantt cal={cal} linked={linked} filter={{ sections, mine, person, done }} people={people} />
       ) : (
-        <Board cal={cal} linked={linked} filter={{ sections, mine, done }} people={people} />
+        <Board cal={cal} linked={linked} filter={{ sections, mine, person, done }} people={people} />
       )}
 
       <TaskSheetHost cal={cal} />

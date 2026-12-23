@@ -32,3 +32,6 @@ dist-ssr
 /night_machine(1)/
 /Steampunk Logo.png
 demo-shots/
+
+# Written by the Supabase command line, about this machine only
+supabase/.temp/

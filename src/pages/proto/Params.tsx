@@ -28,6 +28,7 @@ import {
   type Prototype,
   type Value,
 } from '../../lib/proto'
+import { Indicator } from '../../components/Indicator'
 
 // The parameters panel on a prototype. Shared ones belong to the subsystem, so every prototype of
 // it shows the same names and lines up in Compare. Own ones belong to this prototype only.
@@ -146,7 +147,7 @@ export function ParamsPanel({ proto, params, current, subName }: { proto: Protot
   )
 }
 
-function ParamForm({ proto, def, params, subName, onDone }: { proto: Prototype; def: ParamDef | null; params: ParamDef[]; subName: string | null; onDone: () => void }) {
+export function ParamForm({ proto, def, params, subName, onDone }: { proto: Prototype; def: ParamDef | null; params: ParamDef[]; subName: string | null; onDone: () => void }) {
   const toast = useToast()
   const hasSub = proto.subsystem_number != null || !!proto.project_sub
   const [name, setName] = useState(def?.name ?? '')
@@ -189,12 +190,17 @@ function ParamForm({ proto, def, params, subName, onDone }: { proto: Prototype; 
   const move = async (dir: -1 | 1) => {
     if (!def) return
     const group = params.filter((d) => !!d.prototype_id === !!def.prototype_id)
+    // From the list as it is now: `def` is how it was when the window opened, before earlier moves.
     const i = group.findIndex((d) => d.id === def.id)
     const other = group[i + dir]
-    if (!other) return
-    await Promise.all([updateParam(def.id, { position: other.position }), updateParam(other.id, { position: def.position })])
-    onDone()
+    if (!other) return toast(dir < 0 ? 'Already first' : 'Already last')
+    const res = await Promise.all([updateParam(def.id, { position: other.position }), updateParam(other.id, { position: group[i].position })])
+    const why = res.find((r) => r.error)?.error
+    if (why) toast(why)
   }
+
+  const line = params.filter((d) => !!d.prototype_id === !!def?.prototype_id)
+  const place = line.findIndex((d) => d.id === def?.id) + 1
 
   return (
     <form
@@ -219,6 +225,7 @@ function ParamForm({ proto, def, params, subName, onDone }: { proto: Prototype; 
       <div className="ctl">
         <span className="ctl__name">Kind</span>
         <div className="picks picks--seg" role="radiogroup" aria-label="Kind">
+          <Indicator />
           {KINDS.map((k) => (
             <button key={k.value} type="button" role="radio" className="pick" aria-checked={kind === k.value} onClick={() => setKind(k.value)}>
               {k.label}
@@ -278,6 +285,11 @@ function ParamForm({ proto, def, params, subName, onDone }: { proto: Prototype; 
           <button type="button" className="q-btn q-btn--small" onClick={() => move(1)}>
             <Icon name="down" size={18} /> Move down
           </button>
+          {place > 0 && (
+            <span className="soft small num" role="status">
+              {place} of {line.length}
+            </span>
+          )}
           {confirm ? (
             <button
               type="button"

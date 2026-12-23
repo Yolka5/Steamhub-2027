@@ -8,6 +8,7 @@ import { f, pct, Seg, StatusTag, type Update } from './shared'
 import { Select } from '../../components/Select'
 import { Working } from '../../components/Working'
 import { curvesWorking, motorsWorking, swerveWorking, voltageWorking } from '../../lib/workings'
+import { Indicator } from '../../components/Indicator'
 
 // ---------- Swerve ----------
 
@@ -233,6 +234,7 @@ export function CurvesTab({ robot, initial }: { robot: Robot; initial?: string |
       <div className="curves__out">
         <NumField help={HELP.curveDuty} label="Motor output" unit="%" value={pctOut} min={5} max={100} step={5} whole onChange={(v) => setDuty(Math.min(1, Math.max(0.05, v / 100)))} />
         <div className="picks picks--seg" role="radiogroup" aria-label="Motor output">
+          <Indicator />
           {[25, 50, 75, 100].map((p) => (
             <button key={p} type="button" role="radio" className="pick num" aria-checked={pctOut === p} onClick={() => setDuty(p / 100)}>
               {p}%

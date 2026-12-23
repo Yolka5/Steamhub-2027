@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Photo } from '../components/PieceCard'
 import { useBusy, useToast } from '../components/ui'
-import { reservePiece } from '../lib/actions'
+import { releasePiece, reservePiece } from '../lib/actions'
 import { useWho } from '../lib/auth'
 import { KERF, fitsSection, parseLengths, parseQuery, planCuts, sizeLabel, type Piece } from '../lib/stock'
 import { useStore } from '../lib/store'
@@ -15,14 +15,38 @@ import { count } from '../lib/words'
 // Every length a mechanism needs, matched to the fewest pieces in one go. The query lives in the
 // URL, so a cut list can be shared with whoever is going to the saw.
 
+/** What was reserved, kept on this device so the list is still here after a walk to the saw. */
+interface Reserved {
+  ids: string[]
+  cuts: number[][]
+  for: string
+  size: string
+}
+const KEY = 'cut-reserved'
+const saved = (): Reserved | null => {
+  try {
+    return JSON.parse(localStorage.getItem(KEY) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
 export default function CutList() {
   const [params, setParams] = useSearchParams()
-  const { pieces, upsertLocal } = useStore()
+  const { pieces, byId, loading, upsertLocal } = useStore()
   const who = useWho()
   const toast = useToast()
   const [busy, run] = useBusy()
   // After Reserve, the list shows what was reserved, so a second tap can't take a second set.
-  const [reserved, setReserved] = useState<{ pieces: Piece[]; plans: number[][]; for: string } | null>(null)
+  const [reserved, setReserved] = useState<Reserved | null>(saved)
+  useEffect(() => {
+    try {
+      if (reserved) localStorage.setItem(KEY, JSON.stringify(reserved))
+      else localStorage.removeItem(KEY)
+    } catch {
+      /* private mode: the list lives for this visit only */
+    }
+  }, [reserved])
 
   const size = params.get('size') ?? ''
   const lengthsText = params.get('len') ?? ''
@@ -31,7 +55,6 @@ export default function CutList() {
     if (v) next.set(k, v)
     else next.delete(k)
     setParams(next, { replace: true })
-    setReserved(null)
   }
 
   // This field is only ever a size, so a single number ("12", "25.4") is the size, not a length.
@@ -63,17 +86,47 @@ export default function CutList() {
         cuts.push(plan.cuts)
       }
     }
-    setReserved({ pieces: got, plans: cuts, for: forWhat })
+    if (!got.length) return toast('Someone took these pieces a moment ago. Look at the new plan.')
+    setReserved({ ids: got.map((p) => p.id), cuts, for: forWhat, size })
     if (got.length < result.plans.length) toast(`${got.length} of ${result.plans.length} reserved. Someone took the rest.`)
   }
 
+  // Only the ones still waiting: a piece already cut or taken by someone else isn't ours to release.
+  const held = (reserved?.ids ?? []).map((id) => byId(id)).filter((p): p is Piece => p?.status === 'reserved' && (p.reserved_for ?? '') === (reserved?.for ?? ''))
+  const releaseAll = () =>
+    run(async () => {
+      if (!who || !reserved) return
+      const was = reserved
+      const back: Piece[] = []
+      let why = ''
+      for (const p of held) {
+        const res = await releasePiece(p.id, who)
+        if (res.piece) {
+          upsertLocal(res.piece)
+          back.push(p)
+        } else why = res.error ?? ''
+      }
+      if (why) return toast(`${count(back.length, 'piece')} released, then it stopped: ${why}`)
+      setReserved(null)
+      toast(`${count(back.length, 'piece')} released`, {
+        undo: async () => {
+          for (const p of back) {
+            const res = await reservePiece(p.id, who, p.reserved_for ?? '', p.planned_length, p.subsystem_id ?? null)
+            if (res.piece) upsertLocal(res.piece)
+            else toast(res.error!)
+          }
+          setReserved(was)
+        },
+      })
+    })
+
   return (
-    <div className="page">
+    <div className="page cut-page">
       <div className="page__head">
         <h1 className="page__title">Cut list</h1>
       </div>
 
-      <div className="cut-inputs">
+      {!reserved && <div className="cut-inputs">
         <label className="ctl">
           <span className="ctl__name">Size</span>
           <input className="field field--big num" placeholder="20x40x1, round 20/16 or rod 12" value={size} onChange={(e) => set('size', e.target.value)} />
@@ -82,31 +135,45 @@ export default function CutList() {
           <span className="ctl__name">Lengths in mm, with a count if you need more than one</span>
           <input className="field field--big num" placeholder="700 x4, 350 x2, 120" value={lengthsText} onChange={(e) => set('len', e.target.value)} />
         </label>
-      </div>
+      </div>}
 
       {reserved ? (
         <section className="section">
           <h2 className="section__title">
-            Reserved {reserved.pieces.length} {reserved.pieces.length === 1 ? 'piece' : 'pieces'}
+            Reserved {count(reserved.ids.length, 'piece')}
             {reserved.for ? ` for ${reserved.for}` : ''}
           </h2>
           <ul className="rows">
-            {reserved.pieces.map((p, i) => (
-              <li key={p.id}>
-                <Link to={`/stock/${p.id}`} className="row">
-                  <span className="num strong">{p.id}</span>
-                  <span className="num soft">
-                    {sizeLabel(p)} · {p.length} mm{p.location ? ` · ${p.location}` : ''}
-                  </span>
-                  <span className="row__end num">Cut {reserved.plans[i].join(', ')}</span>
-                </Link>
-              </li>
-            ))}
+            {reserved.ids.map((id, i) => {
+              const p = byId(id)
+              return (
+                <li key={id}>
+                  <Link to={`/stock/${id}`} className="row">
+                    <span className="num strong">{id}</span>
+                    <span className="num soft">
+                      {p ? `${sizeLabel(p)} · ${p.length} mm${p.location ? ` · ${p.location}` : ''}` : loading ? '' : 'Not in stock any more'}
+                    </span>
+                    {p && !held.includes(p) && <span className="tag">{p.status === 'used' ? 'Used' : p.status === 'available' ? 'Back in stock' : 'Reserved for something else'}</span>}
+                    <span className="row__end num">Cut {reserved.cuts[i].join(', ')}</span>
+                  </Link>
+                </li>
+              )
+            })}
           </ul>
           <p className="soft small">Each piece gets cut on its own page, or from its part in Manufacturing.</p>
-          <button type="button" className="q-btn" onClick={() => setReserved(null)}>
-            Plan another cut list
-          </button>
+          <div className="page__actions no-print">
+            <button type="button" className="q-btn" onClick={() => window.print()}>
+              Print
+            </button>
+            {held.length > 0 && (
+              <button type="button" className="q-btn" onClick={releaseAll}>
+                {busy ? 'Releasing' : held.length === 1 ? 'Release it' : `Release all ${held.length}`}
+              </button>
+            )}
+            <button type="button" className="q-btn" onClick={() => setReserved(null)}>
+              Plan another cut list
+            </button>
+          </div>
         </section>
       ) : (
         q.a != null &&

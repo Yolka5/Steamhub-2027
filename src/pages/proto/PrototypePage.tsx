@@ -15,6 +15,7 @@ import {
   fmtValue,
   keyLines,
   leadOf,
+  moveTest,
   RESULT_WORD,
   saveLayout,
   scopeColumns,
@@ -35,15 +36,21 @@ import {
   type ProtoSub,
   type Test,
 } from '../../lib/proto'
+import { deleteLater, staying, useLeaving } from '../../lib/later'
 import { usePeople } from '../../lib/useMfg'
+import { hasExperiment } from '../../lib/experiment'
 import { Blocks } from './Blocks'
+import { Experiment } from './Experiment'
 import { ParamsPanel } from './Params'
+import { Indicator } from '../../components/Indicator'
 
 // One prototype: what it is, every test as video + parameters + result, and its blocks.
 
 export default function PrototypePage() {
   const { id = '' } = useParams()
-  const { proto, loading, error, tests, blocks, setBlocks, params } = usePrototype(id)
+  const { proto, loading, error, tests: allTests, blocks, setBlocks, params, reload } = usePrototype(id)
+  const leaving = useLeaving()
+  const tests = staying(allTests, leaving)
   const { subsystemsOf } = useSeasons()
   const { nameOf } = usePeople()
   const { isAdmin, userId } = useAuth()
@@ -53,12 +60,14 @@ export default function PrototypePage() {
   const [statusAsk, setStatusAsk] = useState<ProtoStatus | null>(null)
   const [editing, setEditing] = useState(false)
   const [duping, setDuping] = useState(false)
+  const [cards, setCards] = useState(false)
   const siblings = usePrototypes(proto?.season ?? null)
 
   // Jump to a test from a notification link (#test-4) once the tests are in.
   useEffect(() => {
     const h = window.location.hash
     if (!h.startsWith('#test-') || !tests.length) return
+    setCards(true)
     const t = window.setTimeout(() => document.getElementById(h.slice(1))?.scrollIntoView({ block: 'start' }), 80)
     return () => window.clearTimeout(t)
   }, [tests.length])
@@ -76,6 +85,9 @@ export default function PrototypePage() {
   const lead = leadOf(proto, subs)
   const canDelete = isAdmin || lead === userId || proto.created_by === userId
   const leads = [sub?.lead_id ?? null]
+  const exp = hasExperiment(proto, tests)
+
+  const excel = async () => (await import('../../lib/testsExport')).saveTestsFile(proto, tests, params)
 
   const pickStatus = async (s: ProtoStatus) => {
     if (s === proto.status) return
@@ -125,6 +137,7 @@ export default function PrototypePage() {
       </div>
 
       <div className="picks picks--seg picks--wrap pt-status" role="radiogroup" aria-label="Status">
+        <Indicator />
         {STATUSES.map((s) => (
           <button key={s} type="button" role="radio" className="pick" aria-checked={proto.status === s} onClick={() => pickStatus(s)}>
             {STATUS_WORD[s]}
@@ -134,6 +147,20 @@ export default function PrototypePage() {
 
       <div className="pt-layout">
         <div className="pt-main">
+          {exp && <Experiment proto={proto} tests={tests} params={params} leadName={nameOf(lead) || null} />}
+
+          {exp && !cards ? (
+            <p className="soft small">
+              <button type="button" className="text-btn" onClick={() => setCards(true)}>
+                Show the {tests.length} test cards
+              </button>{' '}
+              to edit videos and values one by one, or{' '}
+              <button type="button" className="text-btn" onClick={excel}>
+                save them to Excel
+              </button>
+              .
+            </p>
+          ) : (
           <section>
             <div className="pt-tests__head">
               <h2 className="section__title">Tests</h2>
@@ -141,6 +168,11 @@ export default function PrototypePage() {
                 <Link to={`/prototypes/${proto.id}/compare`} className="q-btn q-btn--small">
                   <Icon name="compare" size={18} /> Compare tests
                 </Link>
+              )}
+              {newest.length > 0 && (
+                <button type="button" className="q-btn q-btn--small" onClick={excel}>
+                  <Icon name="download" size={18} /> Excel
+                </button>
               )}
             </div>
             {newest.length === 0 ? (
@@ -153,11 +185,12 @@ export default function PrototypePage() {
             ) : (
               <div className="pt-tests">
                 {newest.map((t) => (
-                  <TestCard key={t.id} proto={proto} test={t} tests={tests} params={params} canDelete={isAdmin || t.by_id === userId || lead === userId} />
+                  <TestCard key={t.id} others={siblings.prototypes.filter((p) => p.id !== proto.id)} subs={subs} onMoved={reload} proto={proto} test={t} tests={tests} params={params} canDelete={isAdmin || t.by_id === userId || lead === userId} />
                 ))}
               </div>
             )}
           </section>
+          )}
 
           <Blocks proto={proto} blocks={blocks} setBlocks={setBlocks} tests={tests} params={params} />
 
@@ -368,10 +401,28 @@ function EditDetails({
   )
 }
 
-function TestCard({ proto, test, tests, params, canDelete }: { proto: Prototype; test: Test; tests: Test[]; params: ParamDef[]; canDelete: boolean }) {
+function TestCard({
+  proto,
+  test,
+  tests,
+  params,
+  canDelete,
+  others,
+  subs,
+  onMoved,
+}: {
+  proto: Prototype
+  test: Test
+  tests: Test[]
+  params: ParamDef[]
+  canDelete: boolean
+  others: Prototype[]
+  subs: ProtoSub[]
+  onMoved: () => unknown
+}) {
   const toast = useToast()
   const [open, setOpen] = useState(false)
-  const [confirm, setConfirm] = useState(false)
+  const [moving, setMoving] = useState(false)
   const [sharing, setSharing] = useState<number | null>(null)
   const changes = changedSince(test, tests, params)
   const changedIds = new Set(changes.map((c) => c.def.id))
@@ -410,11 +461,33 @@ function TestCard({ proto, test, tests, params, canDelete }: { proto: Prototype;
     }
   }
 
+  const remove = () => {
+    const undo = deleteLater([test.id], () => deleteTest(test), { gone: onMoved, failed: toast })
+    toast(`Test ${test.n} deleted`, { undo: () => toast(undo() ? `Test ${test.n} is back` : 'Already deleted') })
+  }
+  const move = async (toId: string) => {
+    const to = others.find((p) => p.id === toId)
+    if (!to) return
+    setMoving(false)
+    setOpen(false)
+    const res = await moveTest(test, proto, to, params)
+    if (res.error) return toast(res.error)
+    onMoved()
+    toast(`Now test ${res.data!.n} of ${to.name}`, {
+      undo: async () => {
+        const back = await res.undo!()
+        onMoved()
+        toast(back.error ?? `Back here as test ${test.n}`)
+      },
+    })
+  }
+
   return (
     <article id={`test-${test.n}`} className="pt-test">
       {clip && <TestVideo test={test} params={params} clip={clip} />}
       {many && (
         <div className="picks picks--seg picks--wrap pt-clips" role="radiogroup" aria-label="Videos of this test">
+          <Indicator />
           {clips.map((c, i) => (
             <button key={c.path ?? c.link ?? i} type="button" role="radio" className="pick num" aria-checked={c === clip} onClick={() => setPick(i)}>
               Video {i + 1}
@@ -485,27 +558,30 @@ function TestCard({ proto, test, tests, params, canDelete }: { proto: Prototype;
           </button>
         )}
         {canDelete && (
-          <button type="button" className="icon-btn" aria-label="More" aria-expanded={open} onClick={() => (setOpen(!open), setConfirm(false))}>
+          <button type="button" className="icon-btn" aria-label="More" aria-expanded={open} onClick={() => (setOpen(!open), setMoving(false))}>
             <Icon name="more" />
           </button>
         )}
-        {open &&
-          (confirm ? (
-            <button
-              type="button"
-              className="q-btn q-btn--small q-btn--danger"
-              onClick={async () => {
-                const res = await deleteTest(test)
-                if (res.error) toast(res.error)
-              }}
-            >
-              Delete test {test.n}
-            </button>
-          ) : (
-            <button type="button" className="q-btn q-btn--small" onClick={() => setConfirm(true)}>
-              <Icon name="trash" size={18} /> Delete
-            </button>
-          ))}
+        {open && others.length > 0 && !moving && (
+          <button type="button" className="q-btn q-btn--small" onClick={() => setMoving(true)}>
+            Move to another prototype
+          </button>
+        )}
+        {open && moving && (
+          <Select
+            className="field--inline"
+            label="Move the test to"
+            placeholder="Move it to…"
+            value=""
+            onChange={move}
+            options={others.map((p) => ({ value: p.id, label: p.name, group: scopeOf(p) === 'none' ? 'No subsystem yet' : subLabel(scopeOf(p), subs) }))}
+          />
+        )}
+        {open && (
+          <button type="button" className="q-btn q-btn--small" onClick={remove}>
+            <Icon name="trash" size={18} /> Delete
+          </button>
+        )}
       </div>
     </article>
   )

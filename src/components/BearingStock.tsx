@@ -1,8 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
+import { CountField } from './CountField'
 import { Icon } from './Icon'
 import { BearingRender } from './BearingRender'
 import { LoadError, Sheet, useToast } from './ui'
 import { useWho } from '../lib/auth'
+import { deleteLater } from '../lib/later'
 import {
   askToBuy,
   deleteBearing,
@@ -19,6 +21,7 @@ import {
   type Bearing,
   type KnownBearing,
 } from '../lib/bearings'
+import { Indicator } from './Indicator'
 
 // Stock's Bearings button: every kind of bearing with its count. + and − change the count at once,
 // a row under its minimum shows Low and can go on the Wishlist, and a tap on the size opens it.
@@ -62,8 +65,7 @@ export function BearingStock({ bore, od, tol }: { bore?: number; od?: number; to
 
   const buy = async (b: Bearing) => {
     if (!who) return
-    const res = await askToBuy(b, who)
-    toast(res.error ?? `On the Wishlist: ${res.qty} × ${res.item}`)
+    toast((await askToBuy(b, who)).said)
   }
 
   return (
@@ -118,9 +120,7 @@ export function BearingStock({ bore, od, tol }: { bore?: number; od?: number; to
                 <button type="button" className="q-btn q-btn--small" aria-label={`One less ${sizeOf(b)}`} onClick={() => bump(b, -1)}>
                   −
                 </button>
-                <span className="num strong mill-qty__n" data-zero={b.qty === 0 || undefined}>
-                  {b.qty}
-                </span>
+                <CountField value={b.qty} label={`How many ${sizeOf(b)}`} onChange={(n) => bump(b, n - b.qty)} />
                 <button type="button" className="q-btn q-btn--small" aria-label={`One more ${sizeOf(b)}`} onClick={() => bump(b, 1)}>
                   +
                 </button>
@@ -274,14 +274,23 @@ function BearingForm({
     }
   }
 
-  const remove = async () => {
-    if (!b || busy) return
-    setBusy(true)
-    const res = await deleteBearing(b.id)
-    setBusy(false)
-    if (res.error) return toast(res.error)
-    onDeleted(b.id)
-    toast(`${sizeOf(b)} deleted`)
+  const remove = () => {
+    if (!b) return
+    const undo = deleteLater([b.id], () => deleteBearing(b.id), { gone: () => onDeleted(b.id), failed: toast })
+    toast(`${sizeOf(b)} deleted`, { undo: () => toast(undo() ? `${sizeOf(b)} is back` : `${sizeOf(b)} was already deleted`) })
+    onDone()
+  }
+
+  const dropPhoto = async () => {
+    if (!b?.photo_url || !who) return
+    const was = b.photo_url
+    const put = async (url: string | null, done: string, undo?: () => void) => {
+      const res = await saveBearing(b.id, { photo_url: url }, who)
+      if (res.error || !res.bearing) return toast(res.error ?? 'Not saved')
+      onSaved(res.bearing)
+      toast(done, { undo })
+    }
+    await put(null, 'Photo removed', () => void put(was, 'Photo back'))
     onDone()
   }
 
@@ -328,6 +337,7 @@ function BearingForm({
       </div>
       <p className="soft small">mm, or inches with a " (3/8", 1-1/8").{bore && od ? ` Reads as ${mmText(bore)} × ${mmText(od)} mm.` : ''}</p>
       <div className="picks picks--seg" role="radiogroup" aria-label="Flange">
+        <Indicator />
         {[false, true].map((f) => (
           <button key={String(f)} type="button" role="radio" className="pick" aria-checked={flanged === f} onClick={() => setFlanged(f)}>
             {f ? 'Flanged' : 'No flange'}
@@ -335,6 +345,7 @@ function BearingForm({
         ))}
       </div>
       <div className="picks picks--seg" role="radiogroup" aria-label="Bore shape">
+        <Indicator />
         {[false, true].map((h) => (
           <button key={String(h)} type="button" role="radio" className="pick" aria-checked={hex === h} onClick={() => setHex(h)}>
             {h ? 'Hex bore' : 'Round bore'}
@@ -414,6 +425,11 @@ function BearingForm({
               {photo || b?.photo_url ? 'New photo' : 'Add a photo'} <span className="soft">optional</span>
             </span>
           </label>
+          {b?.photo_url && !photo && (
+            <button type="button" className="text-btn" onClick={dropPhoto}>
+              Remove photo
+            </button>
+          )}
         </>
       )}
 
@@ -425,8 +441,8 @@ function BearingForm({
         <div className="plate-sheet__delete">
           {confirm ? (
             <div className="piece-edit__actions">
-              <button type="button" className="q-btn q-btn--danger" disabled={busy} onClick={remove}>
-                Delete {sizeOf(b)} for good
+              <button type="button" className="q-btn q-btn--danger" onClick={remove}>
+                Delete {sizeOf(b)}
               </button>
               <button type="button" className="q-btn" onClick={() => setConfirm(false)}>
                 Cancel

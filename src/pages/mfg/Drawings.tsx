@@ -28,6 +28,7 @@ import {
   type Upload,
   type Verdict,
 } from '../../lib/training'
+import { Indicator } from '../../components/Indicator'
 
 // Drawing training (DRAWING_TRAINING.md). Admin only. Upload STEP assemblies that never reach the
 // workshop, correct each drawing, and teach Claude's upload check. Keys on Review: ← → move,
@@ -85,6 +86,7 @@ export default function DrawingsPage() {
         <Link className="q-btn q-btn--small" to="/manufacturing/label">Label parts</Link>
       </header>
       <div className="picks picks--seg picks--wrap dtrain__tabs" role="tablist">
+        <Indicator />
         {([
           ['upload', 'Upload'],
           ['review', `Review${todo ? ` · ${todo} left` : ''}`],
@@ -256,9 +258,10 @@ function ReviewTab({ examples, reviews, uploads, reload }: { examples: Example[]
   return (
     <>
       <div className="dtrain__bar">
-        <div className="chips">
+        <div className="picks picks--seg" role="tablist" aria-label="Which drawings">
+          <Indicator />
           {FILTERS.map(([f, label]) => (
-            <button key={f} type="button" className="chip" aria-pressed={filter === f} onClick={() => { setAt(null); setSeen(new Set()); setFilter(f) }}>
+            <button key={f} type="button" role="tab" className="pick" aria-selected={filter === f} onClick={() => { setAt(null); setSeen(new Set()); setFilter(f) }}>
               {label} <span className="num soft">{f === 'all' ? examples.length : f === 'bought' ? examples.filter((e) => !e.custom).length : examples.filter((e) => e.status === f).length}</span>
             </button>
           ))}
@@ -494,6 +497,7 @@ function ReviewOne({ e, from, prev, who, go, saved, toast, canBack, canNext }: O
           <div className="dtrain__pick">
             <span className="soft">Made / bought</span>
             <div className="picks picks--seg" role="radiogroup">
+              <Indicator />
               {(['made', 'bought'] as const).map((m) => (
                 <button key={m} type="button" role="radio" className="pick" aria-checked={made === m} onClick={() => setMadeTo(m)}>
                   {m === 'made' ? 'Made' : 'Bought'}{engineMade === m && made !== m ? ' (engine)' : ''}
@@ -577,6 +581,7 @@ function ReviewOne({ e, from, prev, who, go, saved, toast, canBack, canNext }: O
                   <span className="dtrain__kind">{f.kind}</span>
                   <p>{f.text}</p>
                   <div className="picks picks--seg" role="radiogroup">
+                    <Indicator />
                     <button type="button" role="radio" className="pick" aria-checked={cm[f.text] === true} onClick={() => setCm((c) => ({ ...c, [f.text]: true }))}>✓ Right</button>
                     <button type="button" role="radio" className="pick" aria-checked={cm[f.text] === false} onClick={() => setCm((c) => ({ ...c, [f.text]: false }))}>✗ Wrong</button>
                   </div>
@@ -1053,6 +1058,7 @@ function ClaudeTab({ examples, reload }: { examples: Example[]; reload: () => Pr
         )}
       </div>
       <div className="picks picks--seg picks--wrap" role="radiogroup" aria-label="Show">
+        <Indicator />
         {AI_FILTERS.map(([k, label]) => (
           <button key={k} type="button" role="radio" className="pick" aria-checked={filter === k} onClick={() => (setFilter(k), setI(0))}>
             {label}

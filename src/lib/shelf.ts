@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { staying, useLeaving } from './later'
 import { supabase } from './supabase'
 import { useReloadOnReturn } from './useReturn'
 import type { CotsItem } from './cots'
@@ -191,7 +192,9 @@ export function specsText(kind: ShelfKind, s: Specs): string {
 // ---------- The shelf ----------
 
 export function useShelf() {
-  const [items, setItems] = useState<ShelfItem[]>([])
+  const [all, setItems] = useState<ShelfItem[]>([])
+  const leaving = useLeaving()
+  const items = useMemo(() => staying(all, leaving), [all, leaving])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const reload = useCallback(async () => {

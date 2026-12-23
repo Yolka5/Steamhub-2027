@@ -981,6 +981,23 @@
   text-align: center;
 }
 
+/* A count you can type: looks like the number until you're in it. */
+input.mill-qty__n {
+  width: 3.25rem;
+  min-height: 2.5rem;
+  padding: 0;
+  font-family: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+}
+
+input.mill-qty__n:hover,
+input.mill-qty__n:focus {
+  background: var(--surface-2);
+}
+
 .mill-qty__n[data-zero] {
   color: var(--meaning-c);
 }
@@ -1105,7 +1122,7 @@ span.wish-row__pic {
 }
 
 .mfg-filters__sub {
-  width: min(100%, 16rem);
+  max-width: min(100%, 16rem);
 }
 
 /* ===== Subsystem: bolts and guide links ===== */
@@ -1912,6 +1929,10 @@ span.wish-row__pic {
   margin-top: 1.5rem;
 }
 
+.os-section + .mfg-bar-head {
+  margin-top: 1.75rem;
+}
+
 .rw {
   display: grid;
   gap: 1.1rem;
@@ -2039,17 +2060,19 @@ span.wish-row__pic {
   margin-bottom: 1rem;
 }
 
-.dtrain .chip[aria-pressed='true'],
-.dtrain .picks--seg .pick[aria-checked='true'] {
+.dtrain .chip[aria-pressed='true'] {
   color: var(--on-main);
   background: var(--main);
   border-color: var(--main);
 }
 
-.dtrain .pick[aria-selected='true'] {
-  color: var(--ink);
-  background: var(--surface-2);
-  font-weight: 600;
+/* The engine's pick is orange, like the chips beside it; the orange pill slides. */
+.dtrain .picks--seg[role='radiogroup'] > .indicator {
+  background: var(--main);
+}
+
+.dtrain .picks--seg .pick[aria-checked='true'] {
+  color: var(--on-main);
 }
 
 .dtrain .chip {
@@ -2901,3 +2924,40 @@ span.wish-row__pic {
   gap: 0.25rem;
 }
 
+
+/* Search over the workshop list, the board and a subsystem's parts. */
+.mfg-find {
+  max-width: 26rem;
+  margin-bottom: 0.75rem;
+}
+.sp-sort .mfg-find {
+  flex: 1 1 14rem;
+  margin-bottom: 0;
+}
+.sp-sort__end {
+  margin-inline-start: auto;
+}
+.wish-bar__find {
+  flex: 1 1 12rem;
+  max-width: 20rem;
+}
+.wish-group__all {
+  font: inherit;
+}
+.wish-row__tick {
+  flex: none;
+}
+
+.part__edit {
+  display: inline-grid;
+  width: 2rem;
+  height: 2rem;
+  min-height: 0;
+  vertical-align: middle;
+  color: var(--ink-soft);
+}
+.stock-pick__btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

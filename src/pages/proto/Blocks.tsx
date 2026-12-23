@@ -361,6 +361,42 @@ function AddLine({ placeholder, onAdd, label = 'Add' }: { placeholder: string; o
   )
 }
 
+/** Text that opens for editing with a tap. Enter or tapping away saves, Esc leaves it as it was. */
+function EditLine({ text, onSave }: { text: string; onSave: (t: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null)
+  if (draft == null)
+    return (
+      <button type="button" className="pt-edit" dir="auto" title="Edit" onClick={() => setDraft(text)}>
+        {text}
+      </button>
+    )
+  const done = () => {
+    const t = draft.trim()
+    if (t && t !== text) onSave(t)
+    setDraft(null)
+  }
+  return (
+    <input
+      className="field pt-edit__field"
+      dir="auto"
+      autoFocus
+      aria-label="Edit the line"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value)}
+      onBlur={done}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          done()
+        } else if (e.key === 'Escape') {
+          e.stopPropagation()
+          setDraft(null)
+        }
+      }}
+    />
+  )
+}
+
 function Checklist({ block, save }: { block: Block; save: Save }) {
   const [items, change] = useData<Item[]>(block, 'items', [], save)
   const left = items.filter((i) => !i.done).length
@@ -370,10 +406,10 @@ function Checklist({ block, save }: { block: Block; save: Save }) {
       <ul className="pt-checks">
         {items.map((it) => (
           <li key={it.id} data-done={it.done || undefined}>
-            <label className="check">
-              <input type="checkbox" checked={!!it.done} onChange={() => change(items.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x)))} />
-              <span dir="auto">{it.text}</span>
+            <label className="check pt-tick">
+              <input type="checkbox" checked={!!it.done} aria-label={it.text} onChange={() => change(items.map((x) => (x.id === it.id ? { ...x, done: !x.done } : x)))} />
             </label>
+            <EditLine text={it.text} onSave={(text) => change(items.map((x) => (x.id === it.id ? { ...x, text } : x)))} />
             <button type="button" className="icon-btn pt-x" aria-label={`Remove ${it.text}`} onClick={() => change(items.filter((x) => x.id !== it.id))}>
               <Icon name="close" size={16} />
             </button>
@@ -393,7 +429,7 @@ function ProsCons({ block, save }: { block: Block; save: Save }) {
       <ul className="pt-pc__list">
         {lists[k].map((it) => (
           <li key={it.id}>
-            <span dir="auto">{it.text}</span>
+            <EditLine text={it.text} onSave={(text) => change({ ...lists, [k]: lists[k].map((x) => (x.id === it.id ? { ...x, text } : x)) })} />
             <button type="button" className="icon-btn pt-x" aria-label={`Remove ${it.text}`} onClick={() => change({ ...lists, [k]: lists[k].filter((x) => x.id !== it.id) })}>
               <Icon name="close" size={16} />
             </button>
@@ -417,54 +453,85 @@ interface LinkItem {
   label: string
 }
 
+/** A typed link, with https added, or null when it isn't one. */
+const cleanUrl = (typed: string) => {
+  const u = /^https?:\/\//i.test(typed.trim()) ? typed.trim() : `https://${typed.trim()}`
+  return URL.canParse(u) ? u : null
+}
+
+function LinkForm({ from, cta, onSave, onCancel }: { from?: LinkItem; cta: string; onSave: (l: { url: string; label: string }) => void; onCancel?: () => void }) {
+  const [url, setUrl] = useState(from?.url ?? '')
+  const [label, setLabel] = useState(from?.label ?? '')
+  const toast = useToast()
+  return (
+    <form
+      className="pt-addline pt-addline--two"
+      onSubmit={(e) => {
+        e.preventDefault()
+        if (!url.trim()) return
+        const u = cleanUrl(url)
+        if (!u) return toast("That doesn't look like a link")
+        onSave({ url: u, label: label.trim() })
+        setUrl('')
+        setLabel('')
+      }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape' && onCancel) {
+          e.stopPropagation()
+          onCancel()
+        }
+      }}
+    >
+      <input className="field" value={url} autoFocus={!!from} onChange={(e) => setUrl(e.target.value)} placeholder="cad.onshape.com/documents/…" aria-label="Link" inputMode="url" />
+      <input className="field" dir="auto" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name (optional)" aria-label="Name" />
+      <button type="submit" className="q-btn q-btn--small">
+        {cta}
+      </button>
+    </form>
+  )
+}
+
 function Links({ block, save }: { block: Block; save: Save }) {
   const [links, change] = useData<LinkItem[]>(block, 'links', [], save)
-  const [url, setUrl] = useState('')
-  const [label, setLabel] = useState('')
-  const toast = useToast()
+  const [editing, setEditing] = useState<string | null>(null)
   return (
     <div className="pt-list">
       {links.length > 0 && (
         <ul className="rows">
-          {links.map((l) => (
-            <li key={l.id} className="pt-linkrow">
-              <a className="row" href={l.url} target="_blank" rel="noopener noreferrer">
-                <Icon name="link" size={18} />
-                <span className="row__main">
-                  <span dir="auto">{l.label || hostOf(l.url)}</span>
-                  <span className="soft small">{hostOf(l.url)} ↗</span>
-                </span>
-              </a>
-              <button type="button" className="icon-btn pt-x" aria-label={`Remove ${l.label || hostOf(l.url)}`} onClick={() => change(links.filter((x) => x.id !== l.id))}>
-                <Icon name="close" size={16} />
-              </button>
-            </li>
-          ))}
+          {links.map((l) =>
+            editing === l.id ? (
+              <li key={l.id}>
+                <LinkForm
+                  from={l}
+                  cta="Save"
+                  onCancel={() => setEditing(null)}
+                  onSave={(v) => {
+                    change(links.map((x) => (x.id === l.id ? { ...x, ...v } : x)))
+                    setEditing(null)
+                  }}
+                />
+              </li>
+            ) : (
+              <li key={l.id} className="pt-linkrow">
+                <a className="row" href={l.url} target="_blank" rel="noopener noreferrer">
+                  <Icon name="link" size={18} />
+                  <span className="row__main">
+                    <span dir="auto">{l.label || hostOf(l.url)}</span>
+                    <span className="soft small">{hostOf(l.url)} ↗</span>
+                  </span>
+                </a>
+                <button type="button" className="icon-btn pt-x" aria-label={`Edit ${l.label || hostOf(l.url)}`} onClick={() => setEditing(l.id)}>
+                  <Icon name="edit" size={16} />
+                </button>
+                <button type="button" className="icon-btn pt-x" aria-label={`Remove ${l.label || hostOf(l.url)}`} onClick={() => change(links.filter((x) => x.id !== l.id))}>
+                  <Icon name="close" size={16} />
+                </button>
+              </li>
+            ),
+          )}
         </ul>
       )}
-      <form
-        className="pt-addline pt-addline--two"
-        onSubmit={(e) => {
-          e.preventDefault()
-          let u = url.trim()
-          if (!u) return
-          if (!/^https?:\/\//i.test(u)) u = `https://${u}`
-          try {
-            new URL(u)
-          } catch {
-            return toast("That doesn't look like a link")
-          }
-          change([...links, { id: uid(), url: u, label: label.trim() }])
-          setUrl('')
-          setLabel('')
-        }}
-      >
-        <input className="field" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="cad.onshape.com/documents/…" inputMode="url" />
-        <input className="field" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Name (optional)" />
-        <button type="submit" className="q-btn q-btn--small">
-          Add
-        </button>
-      </form>
+      <LinkForm cta="Add" onSave={(v) => change([...links, { id: uid(), ...v }])} />
     </div>
   )
 }

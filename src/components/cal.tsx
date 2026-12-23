@@ -7,6 +7,7 @@ import { useSeasons } from '../lib/proto'
 import { usePhone } from '../lib/usePhone'
 import { putRows, type Cal } from '../lib/useCal'
 import { useToast } from './ui'
+import { Indicator } from './Indicator'
 
 // Small shared parts of the Calendar pages.
 
@@ -24,13 +25,14 @@ export function CalTabs() {
   const view = pathname === '/calendar' ? (params.get('view') ?? 'board') : pathname === '/calendar/summary' ? 'summary' : ''
   const keep = (v: string) => {
     const next = new URLSearchParams()
-    for (const k of ['team', 'mine', 'done']) if (params.get(k)) next.set(k, params.get(k)!)
+    for (const k of ['team', 'mine', 'who', 'done']) if (params.get(k)) next.set(k, params.get(k)!)
     if (v !== 'board') next.set('view', v)
     const q = next.toString()
     return `/calendar${q ? `?${q}` : ''}`
   }
   return (
     <nav className="picks picks--seg cal-tabs" aria-label="Calendar views">
+      <Indicator />
       <Link to={keep('board')} className="pick" aria-current={view === 'board' ? 'page' : undefined}>
         Board
       </Link>

@@ -7,11 +7,14 @@ import { findChapters } from '../pages/Handbook'
 import { OUR_TOOLS, OUTSIDE_TOOLS } from '../pages/Tools'
 import { selectAll, supabase } from '../lib/supabase'
 import { partName, type Part } from '../lib/mfg'
+import type { Bearing } from '../lib/bearings'
+import { dayLabel, EVENT_WORD, isoDay, type CalEvent } from '../lib/cal'
+import type { Plate } from '../lib/plates'
 import { changesPath } from '../lib/changes'
 import { cotsName, searchCots, type CotsItem } from '../lib/cots'
 
 /** A part as Ctrl K needs it: enough to find it by number or name and say where it belongs. */
-type FoundPart = Pick<Part, 'id' | 'part_no' | 'name' | 'cls' | 'size' | 'machine' | 'status'> & {
+type FoundPart = Pick<Part, 'id' | 'part_no' | 'name' | 'shown_name' | 'cls' | 'size' | 'machine' | 'status'> & {
   sub: { number: number; name: string; robot: { name: string; archived: boolean } | null } | null
 }
 
@@ -38,6 +41,9 @@ const PAGES: Item[] = [
   { key: 'p-make', label: 'Manufacturing: what to make', to: '/manufacturing', keywords: 'workshop make parts drawings cnc lathe print' },
   { key: 'p-robots', label: 'Robots and subsystems', to: '/manufacturing/robots', keywords: 'step upload bom subsystem mechanism' },
   { key: 'p-cnc', label: 'CNC Dashboard: parts to cut, by plate', to: '/cnc', keywords: 'cnc router dxf cut plate' },
+  { key: 'p-board', label: 'Manufacturing board: who makes what', to: '/manufacturing/board', keywords: 'board assign tasks people lead workshop' },
+  { key: 'p-screws', label: 'Screws', to: '/manufacturing/screws', keywords: 'screw bolt nut m5 10-32 fastener' },
+  { key: 'p-nest', label: 'Nest: lay parts out on a plate', to: '/cnc/nest', keywords: 'nest nesting layout sheet cnc dxf' },
   { key: 'p-plates', label: 'Plates: CNC plate stock', to: '/stock/plates', keywords: 'plate sheet aluminum polycarb cnc' },
   { key: 'p-mills', label: 'End mills', to: '/stock/end-mills', keywords: 'end mill cutter flute cnc' },
   { key: 'p-wish', label: 'Wishlist: parts to buy', to: '/manufacturing/wishlist', keywords: 'buy order missing uri' },
@@ -68,7 +74,10 @@ const PAGES: Item[] = [
   { key: 'p-sources', label: 'FRC information sources', to: '/handbook/sources', keywords: 'מקורות מידע tba chief delphi' },
 ]
 
-export function Palette({ open, animated, initial = '', onClose }: { open: boolean; animated: boolean; initial?: string; onClose: () => void }) {
+/** Only for the people SteamLab is open to. */
+const STEAMLAB_PAGE: Item = { key: 'p-steamlab', label: 'SteamLab', to: '/steamlab', keywords: 'rooms schedule recap timeline' }
+
+export function Palette({ open, animated, initial = '', steamlab, onClose }: { open: boolean; animated: boolean; initial?: string; steamlab?: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -85,6 +94,9 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
   const [calGroups, setCalGroups] = useState<{ id: string; name: string; season: number }[]>([])
   const [changes, setChanges] = useState<{ id: string; text: string; status: string; group: { id: string; name: string; season: number } | null }[]>([])
   const [protos, setProtos] = useState<{ id: string; name: string; concept: string; season: number; subsystem_number: number | null }[]>([])
+  const [plates, setPlates] = useState<Pick<Plate, 'id' | 'code' | 'material' | 'thickness' | 'length' | 'width' | 'state'>[]>([])
+  const [bearings, setBearings] = useState<Pick<Bearing, 'id' | 'name' | 'size_text' | 'bore' | 'od' | 'flanged' | 'qty'>[]>([])
+  const [events, setEvents] = useState<Pick<CalEvent, 'id' | 'title' | 'kind' | 'starts_at' | 'repeat_days'>[]>([])
   // The vendors' catalog is too big to load: it's searched as you type, from 3 letters.
   const [cots, setCots] = useState<{ q: string; items: CotsItem[] }>({ q: '', items: [] })
   useEffect(() => {
@@ -121,11 +133,30 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
       .select('id, name, season')
       .order('season', { ascending: false })
       .then(({ data }) => setCalGroups(data ?? []))
+    supabase
+      .from('plates')
+      .select('id, code, material, thickness, length, width, state')
+      .neq('state', 'gone')
+      .order('code')
+      .then(({ data }) => setPlates(data ?? []))
+    supabase
+      .from('bearings')
+      .select('id, name, size_text, bore, od, flanged, qty')
+      .order('bore')
+      .then(({ data }) => setBearings(data ?? []))
+    // The coming ones and the last two months, newest first; weekly ones whenever they began.
+    supabase
+      .from('events')
+      .select('id, title, kind, starts_at, repeat_days')
+      .or(`starts_at.gte.${new Date(Date.now() - 60 * 86_400_000).toISOString()},repeat_days.not.is.null`)
+      .order('starts_at')
+      .limit(500)
+      .then(({ data }) => setEvents(data ?? []))
     // Parts of the robots being built, so "3004" or "side plate" jumps to the part and its drawing.
     selectAll<FoundPart>(() =>
       supabase
         .from('parts')
-        .select('id, part_no, name, cls, size, machine, status, sub:subsystems(number, name, robot:robots(name, archived))')
+        .select('*, sub:subsystems(number, name, robot:robots(name, archived))')
         .neq('status', 'cancelled')
         .order('part_no')
         .order('id'),
@@ -147,7 +178,7 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
   const items = useMemo<Item[]>(() => {
     const t = text.trim().toLowerCase()
     const hit = (i: Item) => i.label.toLowerCase().includes(t) || !!i.keywords?.toLowerCase().includes(t)
-    const pages = PAGES.filter((p) => !t || hit(p))
+    const pages = (steamlab ? [...PAGES, STEAMLAB_PAGE] : PAGES).filter((p) => !t || hit(p))
     if (!t) return pages
     const seen = new Set(pages.map((p) => p.to))
     const tools: Item[] = [...OUR_TOOLS, ...OUTSIDE_TOOLS]
@@ -213,6 +244,42 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
         hint: [p.sub ? `${p.sub.number} ${p.sub.name}` : '', robots.size > 1 ? p.sub?.robot?.name : '', p.machine].filter(Boolean).join(' · '),
         to: `/manufacturing/p/${p.id}`,
       }))
+    // A plate by the number written on it, or its material and thickness: "pc 5" or "polycarb 5".
+    const words = t.split(/\s+/)
+    const plateHits: Item[] =
+      t.length < 2
+        ? []
+        : plates
+            .filter((p) => (p.code && p.code.toLowerCase().startsWith(t.replace(/\s/g, ''))) || (t.length >= 3 && words.every((w) => (/^[\d.]+(mm)?$/.test(w) ? parseFloat(w) === Number(p.thickness) : p.material.toLowerCase().includes(w)))))
+            .slice(0, 5)
+            .map((p) => ({
+              key: `pl-${p.id}`,
+              label: `${p.code ? `${p.code}  ` : ''}${p.material} ${p.thickness} mm`,
+              hint: `Plate, ${p.length} × ${p.width}`,
+              to: p.code ? `/stock/plates?q=${encodeURIComponent(p.code)}` : `/stock/plates?mat=${encodeURIComponent(p.material)}&t=${p.thickness}`,
+            }))
+    // Bearings by name (R8, 6801), by size, or by the word.
+    const bearingHits: Item[] =
+      t.length < 2
+        ? []
+        : bearings
+            .filter((b) => [b.name, b.size_text, `${b.bore}x${b.od}`, `${b.bore} x ${b.od}`, `${b.flanged ? 'flanged ' : ''}bearing ${b.name ?? ''} ${b.size_text ?? ''}`].some((x) => x?.toLowerCase().includes(t)))
+            .slice(0, 5)
+            .map((b) => ({
+              key: `br-${b.id}`,
+              label: `${b.name ? `${b.name}  ` : ''}${b.size_text || `${b.bore} × ${b.od} mm`}`,
+              hint: `${b.flanged ? 'Flanged bearing' : 'Bearing'}, ${b.qty} in stock`,
+              to: `/stock?k=bearing&inner=${b.bore}&a=${b.od}`,
+            }))
+    const today = new Date().toISOString()
+    const eventHits: Item[] =
+      t.length < 2
+        ? []
+        : events
+            .filter((e) => e.title.toLowerCase().includes(t))
+            .sort((a, b) => Number(a.starts_at < today && !a.repeat_days) - Number(b.starts_at < today && !b.repeat_days))
+            .slice(0, 5)
+            .map((e) => ({ key: `ev-${e.id}`, label: e.title, hint: `${EVENT_WORD[e.kind]}, ${e.repeat_days?.length ? 'every week' : dayLabel(isoDay(new Date(e.starts_at)))}`, to: `/calendar?view=calendar&event=${e.id}` }))
     const catalog: Item[] =
       cots.q === text.trim() && cots.items.length
         ? [
@@ -226,9 +293,9 @@ export function Palette({ open, animated, initial = '', onClose }: { open: boole
           ]
         : []
     // A typed number is far more likely a part than a stock length, so parts go first then.
-    if (isNo) return [...found, ...threads, ...stock, ...prototypes, ...calItems, ...pages, ...tools, ...chapters]
-    return [...threads, ...stock, ...found, ...calItems, ...prototypes, ...catalog, ...pages, ...tools, ...chapters]
-  }, [text, pieces, protos, parts, tasks, calGroups, cots, changes])
+    if (isNo) return [...found, ...threads, ...stock, ...bearingHits, ...plateHits, ...prototypes, ...calItems, ...eventHits, ...pages, ...tools, ...chapters]
+    return [...threads, ...plateHits, ...stock, ...bearingHits, ...found, ...calItems, ...eventHits, ...prototypes, ...catalog, ...pages, ...tools, ...chapters]
+  }, [text, pieces, protos, parts, tasks, calGroups, cots, changes, plates, bearings, events, steamlab])
 
   const go = (item?: Item) => {
     if (!item) return

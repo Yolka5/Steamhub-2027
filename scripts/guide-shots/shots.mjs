@@ -454,6 +454,20 @@ export const SHOTS = [
     act: click('[aria-label="Calendar views"] >> text=Gantt', 1200),
     marks: [{ sel: '.gantt__phase >> nth=0' }, { sel: '.gantt__today' }],
   },
+  {
+    name: 'changes',
+    path: (ids) => `/manufacturing/s/${ids.sub(3)}`,
+    css: NO_BARS,
+    height: 740,
+    act: (page) => scrollTo(page, 'h2:has-text("Changes")', 24),
+    marks: [{ sel: 'h2:has-text("Changes")' }, { sel: tap('New review') }, { sel: '.chg__tick >> nth=0' }],
+  },
+  {
+    name: 'changes-import',
+    path: '/calendar/changes/import',
+    height: 540,
+    marks: [{ sel: 'h1:has-text("Import meeting")' }, { sel: '.imp-src' }],
+  },
 
   // ----- Search -----
   {

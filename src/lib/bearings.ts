@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { supabase } from './supabase'
 import { useReloadOnReturn } from './useReturn'
 import { uploadPhoto } from './actions'
+import { staying, useLeaving } from './later'
+import { askToBuyOnce } from './wish'
 
 // Bearing stock: one row per kind of bearing, counted. Shown in Stock under the Bearings button.
 // Sizes are mm; size_text keeps how the team writes it (3/8" x 7/8"). Any member can change counts.
@@ -112,7 +114,9 @@ const num = (b: Bearing): Bearing => ({
 })
 
 export function useBearings() {
-  const [bearings, setBearings] = useState<Bearing[]>([])
+  const [all, setBearings] = useState<Bearing[]>([])
+  const leaving = useLeaving()
+  const bearings = useMemo(() => staying(all, leaving), [all, leaving])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const reload = useCallback(async () => {
@@ -161,8 +165,4 @@ export async function setBearingPhoto(id: string, file: File, who: Who) {
   return error ? { error: error.message } : { url: up.url }
 }
 
-export async function askToBuy(b: Bearing, who: Who) {
-  const { item, qty } = buyLine(b)
-  const { error } = await supabase.from('wishlist').insert({ item, qty, asked_by: who.userId, asked_by_name: who.name })
-  return error ? { error: error.message } : { item, qty }
-}
+export const askToBuy = (b: Bearing, who: Who) => askToBuyOnce(buyLine(b), who)

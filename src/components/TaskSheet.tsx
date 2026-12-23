@@ -38,8 +38,10 @@ import {
 import { partName, type Part } from '../lib/mfg'
 import { usePrototypes } from '../lib/proto'
 import { supabase } from '../lib/supabase'
+import { deleteLater } from '../lib/later'
 import { applyRow, putRows, type Cal } from '../lib/useCal'
 import { usePeople } from '../lib/useMfg'
+import { Indicator } from './Indicator'
 
 // The task, on one screen with no tabs: name, group and list, status, priority, dates, owners,
 // waits for, link, subtasks, notes, comments. Every field saves on its own. A sheet from the bottom
@@ -109,7 +111,6 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
   const [title, setTitle] = useState(task.title)
   const [notes, setNotes] = useState(task.notes)
   const [sub, setSub] = useState('')
-  const [confirm, setConfirm] = useState(false)
   const [busy, run] = useBusy()
   useEffect(() => setTitle(task.title), [task.title])
   useEffect(() => setNotes(task.notes), [task.notes])
@@ -250,14 +251,36 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
     }
   }
 
-  const remove = () =>
+  // Gone at once, really deleted when Undo is: owners, waits and comments come back with it.
+  const remove = () => {
+    const ids = [task.id, ...subs.map((s) => s.id)]
+    const undo = deleteLater(ids, () => deleteTask(task.id), {
+      gone: () => [...subs, task].forEach((t) => applyRow('tasks', 'delete', t)),
+      failed: toast,
+    })
+    open(null)
+    toast(`${task.title} deleted${subs.length ? `, with ${subs.length} ${subs.length === 1 ? 'subtask' : 'subtasks'}` : ''}`, {
+      undo: () => toast(undo() ? `${task.title} is back` : 'Already deleted'),
+    })
+  }
+
+  /** The same work again: same group, dates, owners and subtasks, all still to do. */
+  const duplicate = () =>
     run(async () => {
-      const res = await deleteTask(task.id)
+      if (!who) return
+      const again = { priority: task.priority, notes: task.notes, starts_on: task.starts_on, due_on: task.due_on, prototype_id: task.prototype_id, part_id: task.part_id }
+      const res = await createTask({ group_id: task.group_id, phase_id: task.phase_id, parent_id: task.parent_id, list_id: task.list_id, title: `${task.title} (copy)`, ...again }, owners, who)
       if (res.error) return toast(res.error)
-      applyRow('tasks', 'delete', task)
-      for (const s of subs) applyRow('tasks', 'delete', s)
-      toast(`${task.title} deleted`)
-      open(null)
+      const copy = res.data!
+      putRows('tasks', [copy])
+      putRows('task_owners', owners.map((user_id) => ({ task_id: copy.id, user_id })))
+      for (const s of subs) {
+        const r = await createTask({ group_id: s.group_id, phase_id: s.phase_id, parent_id: copy.id, title: s.title, sort: s.sort }, [], who)
+        if (r.error) toast(r.error)
+        else putRows('tasks', [r.data!])
+      }
+      toast('Copied. This is the copy.')
+      open(copy.id)
     })
 
   // Tasks it could wait for: the season's other open, top-level tasks, not ones that wait for it.
@@ -363,6 +386,7 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
         {!gh && <span className="tsheet__label">Priority</span>}
         {!gh && (
         <div className="picks picks--seg" role="radiogroup" aria-label="Priority">
+          <Indicator />
           {PRIORITIES.map((p) => (
             <button key={p} type="button" role="radio" className="pick" aria-checked={task.priority === p} onClick={() => save({ priority: p })}>
               {PRIORITY_WORD[p]}
@@ -529,19 +553,15 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
           {task.priority === 'high' && !isClosed(task.status) ? ' ' : ''}
         </span>
         {task.priority === 'high' && !isClosed(task.status) && <HighTag />}
-        {gh ? null : confirm ? (
+        {!gh && (
           <span className="tsheet__confirm">
-            <button type="button" className="q-btn" onClick={() => setConfirm(false)}>
-              Keep it
+            <button type="button" className="q-btn" onClick={duplicate}>
+              <Icon name="copy" size={18} /> Duplicate
             </button>
-            <button type="button" className="q-btn q-btn--danger" onClick={remove}>
-              {subs.length ? `Delete with ${subs.length} ${subs.length === 1 ? 'subtask' : 'subtasks'}` : 'Delete task'}
+            <button type="button" className="q-btn tsheet__delete" onClick={remove}>
+              <Icon name="trash" size={18} /> Delete
             </button>
           </span>
-        ) : (
-          <button type="button" className="q-btn tsheet__delete" onClick={() => setConfirm(true)}>
-            <Icon name="trash" size={18} /> Delete
-          </button>
         )}
       </div>
     </div>

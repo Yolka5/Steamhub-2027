@@ -98,7 +98,8 @@ function Menu({
 
   let lastGroup: string | undefined
   return (
-    <div ref={menuRef} id={id} className="menu-pop" role="listbox" popover="manual" data-anim={animate || undefined}>
+    // Inside a <label>, a click here would also press the label's own field, and the menu opened again.
+    <div ref={menuRef} onClick={(e) => e.preventDefault()} id={id} className="menu-pop" role="listbox" popover="manual" data-anim={animate || undefined}>
       {options.length === 0 && empty}
       {options.map((o, i) => {
         const head = o.group && o.group !== lastGroup ? o.group : null

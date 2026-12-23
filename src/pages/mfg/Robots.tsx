@@ -7,6 +7,7 @@ import { empty, useCounts } from '../../lib/counts'
 import { createRobot } from '../../lib/mfg'
 import { useRobots } from '../../lib/useMfg'
 import { Select } from '../../components/Select'
+import { Indicator } from '../../components/Indicator'
 
 // Every robot: V1, V2, prototypes. Each holds its own subsystems and parts.
 
@@ -132,6 +133,7 @@ function NewRobotForm({ robots, onClose }: { robots: { id: string; name: string 
       <div className="ctl">
         <span className="ctl__name">What it is</span>
         <div className="picks picks--seg" role="radiogroup" aria-label="What it is">
+          <Indicator />
           <button type="button" role="radio" className="pick" aria-checked={!offseason} onClick={() => setOffseason(false)}>
             Season robot
           </button>

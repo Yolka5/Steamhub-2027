@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Indicator } from '../../components/Indicator'
 import { LoadError, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
 import { loadGeometry } from '../../lib/drawing'
@@ -188,9 +189,10 @@ export default function LabelPage() {
       </header>
 
       <div className="label__bar">
-        <div className="chips" role="tablist">
+        <div className="picks picks--seg" role="tablist" aria-label="Which parts">
+          <Indicator />
           {(['todo', 'all', 'wrong'] as const).map((v) => (
-            <button key={v} type="button" className="chip" aria-pressed={show === v} onClick={() => setShow(v)}>
+            <button key={v} type="button" role="tab" className="pick" aria-selected={show === v} onClick={() => setShow(v)}>
               {v === 'todo' ? 'To do' : v === 'all' ? 'All' : 'Guess was wrong'}
             </button>
           ))}

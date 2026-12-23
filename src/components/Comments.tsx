@@ -21,6 +21,8 @@ import {
 import type { Profile } from '../lib/mfg'
 import { useSigned } from '../lib/proto'
 import { applyRow, putRows, type Cal } from '../lib/useCal'
+import { deleteLater } from '../lib/later'
+import { Indicator } from './Indicator'
 
 // Comments on anything in the Calendar: tasks (subtasks too), groups, lists, phases and events.
 // One table, one panel. Writing one is always the person's choice: a faint chip until there is one.
@@ -236,13 +238,10 @@ export function CommentThread({ cal, people, target, autoFocus, compact }: { cal
     return true
   }
 
-  const remove = async (n: CalComment) => {
-    applyRow('comments', 'delete', n)
-    const res = await deleteComment(n)
-    if (res.error) {
-      putRows('comments', [n])
-      toast(res.error)
-    } else toast('Comment deleted')
+  const remove = (n: CalComment) => {
+    const gone = [n, ...repliesOf(n.id)]
+    const undo = deleteLater(gone.map((x) => x.id), () => deleteComment(n), { gone: () => gone.forEach((x) => applyRow('comments', 'delete', x)), failed: toast })
+    toast(gone.length > 1 ? `Comment and ${gone.length - 1} ${gone.length === 2 ? 'reply' : 'replies'} deleted` : 'Comment deleted', { undo: () => toast(undo() ? 'Comment is back' : 'Already deleted') })
   }
 
   const follow = async (mode: Follow['mode'] | null) => {
@@ -370,6 +369,7 @@ export function CommentThread({ cal, people, target, autoFocus, compact }: { cal
       <div className="cal-thread__follow">
         <span className="soft small">You hear about it</span>
         <div className="picks picks--seg picks--small" role="radiogroup" aria-label="Notifications for you">
+          <Indicator />
           {(
             [
               [null, 'Usual'],

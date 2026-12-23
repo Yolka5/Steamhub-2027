@@ -1,17 +1,38 @@
 import { useLayoutEffect, useRef } from 'react'
 
+type Spot = { x: number; y: number; w: number; h: number; at: number }
+
+/** Where each group's fill last sat, so tabs that live on every page of a section
+ *  (Manufacturing's List | Board | Robots | Wishlist) slide on from there after the
+ *  page changes, instead of snapping. Keyed by the group's label and its options. */
+const last = new Map<string, Spot>()
+const REMEMBER_MS = 2000
+
+const keyOf = (parent: HTMLElement) => {
+  const label = parent.getAttribute('aria-label')
+  if (!label) return null
+  const names = [...parent.children].filter((c) => c.classList.contains('pick')).map((c) => c.textContent?.trim())
+  return `${label}|${names.join('|')}`
+}
+
 /**
  * A selection fill that slides to whichever sibling is selected, instead of jumping.
  * Drop it as the first child of a .picks group (or the tab bar). It watches the
  * aria attributes, so the group needs no extra wiring.
  */
-export function Indicator({ selector = '[aria-current="page"], [aria-checked="true"]' }: { selector?: string }) {
+export function Indicator({ selector = '[aria-current="page"], [aria-checked="true"], [aria-selected="true"]' }: { selector?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
 
   useLayoutEffect(() => {
     const el = ref.current
     const parent = el?.parentElement
     if (!el || !parent) return
+
+    const put = (s: Omit<Spot, 'at'>) => {
+      el.style.width = `${s.w}px`
+      el.style.height = `${s.h}px`
+      el.style.transform = `translate(${s.x}px, ${s.y}px)`
+    }
 
     const place = () => {
       const target = parent.querySelector<HTMLElement>(selector)
@@ -20,11 +41,22 @@ export function Indicator({ selector = '[aria-current="page"], [aria-checked="tr
         return
       }
       delete el.dataset.hidden
-      el.style.width = `${target.offsetWidth}px`
-      el.style.height = `${target.offsetHeight}px`
-      el.style.transform = `translate(${target.offsetLeft}px, ${target.offsetTop}px)`
-      // The first placement snaps; only later moves slide.
-      if (!el.dataset.ready) requestAnimationFrame(() => (el.dataset.ready = 'true'))
+      const spot = { x: target.offsetLeft, y: target.offsetTop, w: target.offsetWidth, h: target.offsetHeight }
+      const key = keyOf(parent)
+      if (!el.dataset.ready) {
+        const was = key ? last.get(key) : undefined
+        if (was && Date.now() - was.at < REMEMBER_MS && (was.x !== spot.x || was.y !== spot.y)) {
+          // Just remounted by a page change: start where the old fill was, then slide.
+          put(was)
+          el.dataset.ready = 'true'
+          void el.offsetWidth
+        } else {
+          // The first placement snaps; only later moves slide.
+          requestAnimationFrame(() => (el.dataset.ready = 'true'))
+        }
+      }
+      put(spot)
+      if (key) last.set(key, { ...spot, at: Date.now() })
     }
 
     place()
@@ -36,6 +68,10 @@ export function Indicator({ selector = '[aria-current="page"], [aria-checked="tr
     return () => {
       mo.disconnect()
       ro.disconnect()
+      const key = keyOf(parent)
+      // Stamp the time of leaving, so the next page's group knows it's a fresh hand-over.
+      const s = key ? last.get(key) : undefined
+      if (key && s) last.set(key, { ...s, at: Date.now() })
     }
   }, [selector])
 

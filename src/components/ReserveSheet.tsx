@@ -1,7 +1,7 @@
 import { numIn } from '../lib/units'
 import { UnitInput } from './UnitInput'
 import { useMemo, useState } from 'react'
-import { reservePiece } from '../lib/actions'
+import { editReservation, reservePiece } from '../lib/actions'
 import { useAuth } from '../lib/auth'
 import { sizeLabel, type Piece } from '../lib/stock'
 import { useStore } from '../lib/store'
@@ -9,19 +9,23 @@ import { useRobots } from '../lib/useMfg'
 import { Sheet, useBusy, useToast } from './ui'
 import { Combo, Select } from './Select'
 
+/** Reserve a piece, or with `edit` change who a reserved one is for and its length. Key it by piece. */
 export function ReserveSheet({
   piece,
   plannedLength,
+  edit = false,
   onClose,
 }: {
   piece: Piece | null
   plannedLength: number | null
+  edit?: boolean
   onClose: () => void
 }) {
   const { userId, name } = useAuth()
   const { pieces, upsertLocal } = useStore()
   const toast = useToast()
   const [forWhat, setForWhat] = useState(() => {
+    if (edit) return piece?.reserved_for ?? ''
     try {
       return localStorage.getItem('reserve-for') ?? ''
     } catch {
@@ -33,6 +37,7 @@ export function ReserveSheet({
   const { robots, subs } = useRobots()
   const active = robots.filter((r) => !r.archived)
   const [subId, setSubId] = useState(() => {
+    if (edit) return piece?.subsystem_id ?? ''
     try {
       return localStorage.getItem('reserve-sub') ?? ''
     } catch {
@@ -55,7 +60,22 @@ export function ReserveSheet({
     setError(null)
     const label = sub ? `${sub.number} ${sub.name}` : forWhat.trim()
     const planned = len ? (numIn(len, 'mm') ?? NaN) : null
-    const res = await reservePiece(piece.id, { userId, name }, label, planned != null && Number.isFinite(planned) && planned > 0 ? planned : null, sub?.id ?? null)
+    const length = planned != null && Number.isFinite(planned) && planned > 0 ? planned : null
+    if (edit) {
+      const before = piece
+      const res = await editReservation(piece.id, { userId, name }, label, length, sub?.id ?? null)
+      if (res.error) return setError(res.error)
+      upsertLocal(res.piece!)
+      toast('Reservation saved', {
+        undo: async () => {
+          const back = await editReservation(before.id, { userId, name }, before.reserved_for ?? '', before.planned_length, before.subsystem_id ?? null)
+          if (back.piece) upsertLocal(back.piece)
+          else toast(back.error!)
+        },
+      })
+      return onClose()
+    }
+    const res = await reservePiece(piece.id, { userId, name }, label, length, sub?.id ?? null)
     if (res.error) return setError(res.error)
     try {
       localStorage.setItem('reserve-for', forWhat.trim())
@@ -69,7 +89,7 @@ export function ReserveSheet({
   }
 
   return (
-    <Sheet open={!!piece} onClose={onClose} title={piece ? `Reserve ${piece.id}` : ''}>
+    <Sheet open={!!piece} onClose={onClose} title={piece ? (edit ? `${piece.id}'s reservation` : `Reserve ${piece.id}`) : ''}>
       {piece && (
         <form
           className="form"
@@ -108,7 +128,7 @@ export function ReserveSheet({
           <p className="soft small">The final length comes from the drawing when the part is made.</p>
           {error && <p className="error">{error}</p>}
           <button type="submit" className="q-btn q-btn--main q-btn--wide" disabled={busy}>
-            {busy ? 'Reserving' : `Reserve ${piece.id}`}
+            {edit ? (busy ? 'Saving' : 'Save') : busy ? 'Reserving' : `Reserve ${piece.id}`}
           </button>
         </form>
       )}

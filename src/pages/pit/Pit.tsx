@@ -10,6 +10,7 @@ import { CALL_TTL, PitStoreProvider, usePit } from '../../lib/pit/store'
 import { PitViewCtx, type PitView } from './parts'
 import { CallSheet, MatchSheet, TeamSheet } from './sheets'
 import { BatteriesView, ChecklistView, DebriefsView, MatchesView, PitsView, PlayoffsView, SettingsView, StandingsView } from './views'
+import { Indicator } from '../../components/Indicator'
 
 // The Pit (PIT.md): the team's dashboard at competitions. Ported from Tom Moyal's steampunk-pit
 // and rebuilt on Steamhub: our next match and when to queue, the robot checklist and batteries,
@@ -227,6 +228,7 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
       <div className="page__head pit-head">
         <h1 className="page__title">Pit</h1>
         <nav className="picks picks--seg pit-tabs" aria-label="Pit">
+          <Indicator />
           {tabs.map((t) => (
             <Link key={t.g} to={t.to} className="pick" aria-current={group === t.g ? 'page' : undefined}>
               {t.label}
@@ -274,6 +276,7 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
         </p>
         {sub && (
           <nav className="picks picks--seg pit-subtabs" aria-label="Section">
+            <Indicator />
             {sub.map((x) => (
               <Link key={x.to} to={x.to} className="pick" aria-current={pathname === x.to ? 'page' : undefined}>
                 {x.label}

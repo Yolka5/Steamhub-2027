@@ -20,6 +20,7 @@ import { usePhone } from '../../lib/usePhone'
 import { PartsList } from '../../components/CalParts'
 import { CNC_MACHINES, openParts, WORKSHOP_MACHINES } from '../../lib/calParts'
 import { useTasks } from '../../lib/useTasks'
+import { Indicator } from '../../components/Indicator'
 
 // One group: its lead, its phases in order (dates, progress, finish), its tasks and the history
 // of its daily updates, filterable by phase.
@@ -141,6 +142,7 @@ export default function GroupPage() {
 
       {phone && (
         <div className="picks picks--seg cal-parts" role="tablist" aria-label="Show">
+          <Indicator />
           {[
             ...(machines
               ? [['tasks', `Tasks${open.length ? ` ${open.length}` : ''}`], ['parts', `Parts${waiting.length ? ` ${waiting.length}` : ''}`]]

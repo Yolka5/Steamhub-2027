@@ -69,19 +69,78 @@ export async function releasePiece(id: string, who: Who) {
   return { piece: data as Piece }
 }
 
-export async function markUsed(id: string, who: Who) {
-  const { data, error } = await supabase.from('pieces').update({ status: 'used' }).eq('id', id).select().single()
+/** Changes who a reserved piece is for and how long it will be cut, without releasing it. */
+export async function editReservation(id: string, who: Who, forWhat: string, plannedLength: number | null, subsystemId: string | null) {
+  const patch = { reserved_for: forWhat || null, planned_length: plannedLength, subsystem_id: subsystemId }
+  const { data, error } = await supabase.from('pieces').update(patch).eq('id', id).eq('status', 'reserved').select().maybeSingle()
   if (error) return { error: error.message }
-  await log(id, 'used', who)
+  if (!data) return { error: "This piece isn't reserved any more." }
+  await log(id, 'edited', who, patch)
+  return { piece: data as Piece }
+}
+
+/** From a stack, one piece comes off under its own ID and is marked used; the stack keeps the rest. */
+export async function markUsed(stackId: string, who: Who) {
+  const one = await takeOne(stackId, who)
+  if (one.error || !one.id) return { error: one.error ?? 'Could not take one' }
+  const { data, error } = await supabase.from('pieces').update({ status: 'used' }).eq('id', one.id).select().single()
+  if (error) return { error: error.message }
+  await log(one.id, 'used', who)
+  return { piece: data as Piece }
+}
+
+/**
+ * Undo for a cut or Mark used: the piece goes back to how it was, unless someone changed it since.
+ * One that came off a stack goes back on it, and its own ID goes away.
+ */
+export async function putBack(before: Piece, after: Piece, who: Who): Promise<{ piece?: Piece; gone?: string; error?: string }> {
+  if (before.id !== after.id) {
+    const { data: stack } = await supabase.from('pieces').select('*').eq('id', before.id).maybeSingle()
+    if (stack && stack.status === 'available') {
+      const { data: gone, error } = await supabase.from('pieces').delete().eq('id', after.id).eq('status', after.status).eq('length', after.length).select('id')
+      if (error) return { error: error.message }
+      if (!gone?.length) return { error: `${after.id} changed since, so it stays as it is.` }
+      const { data, error: e2 } = await supabase.from('pieces').update({ qty: Number(stack.qty) + 1 }).eq('id', before.id).select().single()
+      if (e2) return { error: e2.message }
+      await log(before.id, 'undone', who)
+      return { piece: data as Piece, gone: after.id }
+    }
+  }
+  const { data, error } = await supabase
+    .from('pieces')
+    .update({
+      status: before.status,
+      length: before.length,
+      reserved_by: before.reserved_by,
+      reserved_by_name: before.reserved_by_name,
+      reserved_for: before.reserved_for,
+      planned_length: before.planned_length,
+      reserved_at: before.reserved_at,
+      subsystem_id: before.subsystem_id ?? null,
+      prototype_id: before.prototype_id ?? null,
+    })
+    .eq('id', after.id)
+    .eq('status', after.status)
+    .eq('length', after.length)
+    .select()
+    .maybeSingle()
+  if (error) return { error: error.message }
+  if (!data) return { error: `${after.id} changed since, so it stays as it is.` }
+  await log(after.id, 'undone', who)
   return { piece: data as Piece }
 }
 
 /**
  * The part is made: cut `final` mm off. Whatever is left (minus the saw kerf) goes back to
  * Available under the same ID, because nothing is ever thrown out. Only succeeds if the piece
- * still has the length the person saw, so a double tap can't cut it twice.
+ * still has the length the person saw, so a double tap can't cut it twice. Works on any piece,
+ * reserved or not: the piece returned may have a new ID when it came off a stack.
  */
-export async function cutPiece(piece: Piece, final: number, who: Who) {
+export async function cutPiece(stack: Piece, final: number, who: Who) {
+  // One of a stack: it comes off under its own ID first, and that one is cut.
+  const one = await takeOne(stack.id, who)
+  if (one.error || !one.id) return { error: one.error ?? 'Could not take one' }
+  const piece: Piece = one.id === stack.id ? stack : { ...stack, id: one.id, qty: 1 }
   const leftover = Math.round((piece.length - final - KERF) * 10) / 10
   const patch =
     leftover > 0

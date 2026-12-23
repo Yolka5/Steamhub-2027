@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { selectAll, supabase } from './supabase'
 import { useReloadOnReturn } from './useReturn'
 import { updatePart, type Part, type Who } from './mfg'
 import { uploadPhoto } from './actions'
+import { staying, useLeaving } from './later'
 
 // CNC plate stock and end mills. Plates have no labels; they're found by size. One row per
 // physical plate, so each can be Available, Partly used (someone cut from it, there may be enough
@@ -22,6 +23,8 @@ export interface Plate {
   source: 'sheet' | 'manual'
   notes: string | null
   photo_url: string | null
+  /** Where it stands, from the same places as the pieces. Missing before its migration. */
+  location?: string | null
   updated_by_name: string | null
   updated_at: string
   /** Spots already cut out of it (Nest parts), so the next layout goes around them. */
@@ -44,6 +47,8 @@ export interface EndMill {
   qty: number
   /** What the sheet said at the last sync; differs from qty when Steamhub changed it since. */
   sheet_qty: number | null
+  /** Low under this many; 0 when nobody asked to be told. */
+  min_qty?: number
 }
 
 export interface SheetSetting {
@@ -166,7 +171,9 @@ export const plateArea = (p: Pick<Plate, 'length' | 'width'>) => (p.length * p.w
 export const tText = (t: number) => String(+Number(t).toFixed(3))
 
 export function usePlates() {
-  const [plates, setPlates] = useState<Plate[]>([])
+  const [all, setPlates] = useState<Plate[]>([])
+  const leaving = useLeaving()
+  const plates = useMemo(() => staying(all, leaving), [all, leaving])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const reload = useCallback(async () => {
@@ -480,7 +487,9 @@ export async function setPlatePhoto(id: string, file: File, who: { userId: strin
 }
 
 export function useEndMills() {
-  const [mills, setMills] = useState<EndMill[]>([])
+  const [all, setMills] = useState<EndMill[]>([])
+  const leaving = useLeaving()
+  const mills = useMemo(() => staying(all, leaving), [all, leaving])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const reload = useCallback(async () => {
@@ -522,7 +531,7 @@ export function notInSheet(plates: Plate[]): { remove: Plate[]; add: Plate[] } {
 /** Fixes a plate's material, size or notes (a typo, a wrong measurement). */
 export async function editPlate(
   id: string,
-  patch: Pick<Plate, 'material' | 'thickness' | 'length' | 'width' | 'notes'>,
+  patch: Partial<Pick<Plate, 'material' | 'thickness' | 'length' | 'width' | 'notes' | 'location' | 'photo_url'>>,
   who: { userId: string; name: string },
 ): Promise<{ data?: Plate; error?: string }> {
   const { data, error } = await supabase.from('plates').update({ ...patch, ...stamp(who) }).eq('id', id).select().single()

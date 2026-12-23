@@ -22,6 +22,7 @@ import {
   type Test,
   type Value,
 } from '../lib/proto'
+import { Indicator } from './Indicator'
 
 // Shared parts of the Prototypes pages.
 
@@ -201,6 +202,7 @@ export function ValueInput({ def, value, onChange, changed }: { def: ParamDef; v
       <div className="ctl">
         {name}
         <div className="picks picks--seg" role="radiogroup" aria-label={def.name}>
+          <Indicator />
           {[true, false].map((b) => (
             <button key={String(b)} type="button" role="radio" className="pick" aria-checked={value === b} onClick={() => onChange(value === b ? null : b)}>
               {b ? 'Yes' : 'No'}
@@ -226,6 +228,7 @@ export function ValueInput({ def, value, onChange, changed }: { def: ParamDef; v
         <div className="ctl">
           {name}
           <div className="picks picks--seg picks--wrap" role="radiogroup" aria-label={def.name}>
+            <Indicator />
             {def.options.map((o) => (
               <button
                 key={o}
@@ -309,6 +312,7 @@ export function ValueInput({ def, value, onChange, changed }: { def: ParamDef; v
         {name}
         <div className="pt-sizes">
           <div className="picks picks--seg picks--wrap" role="radiogroup" aria-label={def.name}>
+            <Indicator />
             {def.options.map((o) => {
               const on = value != null && value !== '' && Number(value) === Number(o)
               return (

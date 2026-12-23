@@ -17,6 +17,7 @@ import { usePhone } from '../lib/usePhone'
 import { STALE_MS } from '../lib/workshopMap'
 import { ROOM } from '../lib/workshopRoom'
 import { count } from '../lib/words'
+import { Indicator } from '../components/Indicator'
 
 // SteamLab (STEAMLAB.md): a bird's-eye view for mentors and leads. Are we on schedule, where is
 // everyone, what happened, and Claude's recap of each day. Any day can be replayed on the
@@ -314,6 +315,7 @@ function Lab({ embedded = false }: { embedded?: boolean }) {
             <h2 className="section__title">Where everyone is</h2>
             {phone && (
               <div className="picks picks--seg" role="radiogroup" aria-label="Room">
+                <Indicator />
                 <button type="button" role="radio" className="pick" aria-checked={room === 'w'} onClick={() => setRoom('w')}>
                   Workshop
                 </button>
@@ -606,6 +608,7 @@ function RecapCard(props: {
         <>
           {shown.length > 1 && (
             <div className="picks picks--seg sl-recap__tabs" role="radiogroup" aria-label="Recap for">
+              <Indicator />
               {shown.map((s) => (
                 <button key={s} type="button" role="radio" className="pick" aria-checked={r.scope === s} onClick={() => props.setTab(s)}>
                   {s === 'team' ? 'Team' : props.nameOfSub(s) || 'Subsystem'}

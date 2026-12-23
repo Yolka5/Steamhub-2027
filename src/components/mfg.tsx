@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { PartThumb } from './PartThumb'
 import { partName, partNo, statusWord, type Part } from '../lib/mfg'
+import { Indicator } from './Indicator'
 
 // Small shared parts of the Manufacturing pages.
 
@@ -11,6 +12,7 @@ export function MfgTabs() {
   const tab = pathname.startsWith('/manufacturing/r') ? 'robots' : pathname === '/manufacturing/wishlist' ? 'wish' : pathname.startsWith('/manufacturing/board') ? 'board' : 'workshop'
   return (
     <nav className="picks picks--seg mfg-tabs" aria-label="Manufacturing">
+      <Indicator />
       <Link to="/manufacturing" className="pick" aria-current={tab === 'workshop' ? 'page' : undefined}>
         List
       </Link>

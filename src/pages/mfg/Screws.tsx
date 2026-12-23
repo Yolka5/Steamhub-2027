@@ -6,7 +6,9 @@ import { Sheet, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
 import { hardwareRows, JOINT_WORD, resToSvg, saveHardwareStock, useHardwareStock, type JointRow, type Stock } from '../../lib/guide'
 import { ago, fileSafe, fmtMm, saveFile, type CadScrew } from '../../lib/mfg'
+import { askToBuyOnce } from '../../lib/wish'
 import { useAnalysis, useHardwareState } from '../../lib/useAnalysis'
+import { Indicator } from '../../components/Indicator'
 
 // A subsystem's screws, in two parts:
 //  - In the CAD: every screw, nut, washer and rivet the assembly STEP has drawn. The import puts
@@ -75,7 +77,11 @@ export default function Screws() {
     saveFile(`${fileSafe(`${robot.name} ${sub.number} ${sub.name} screws`)}.csv`, lines.map((l) => l.map(q).join(',')).join('\r\n'), 'text/csv')
   }
 
-  const item = (key: string, name: string, line: string) => {
+  const buy = async (name: string, qty: number) => {
+    if (who) toast((await askToBuyOnce({ item: name, qty, subsystem_id: id }, who)).said)
+  }
+
+  const item = (key: string, name: string, line: string, need: number) => {
     const st = values[key] as { done?: boolean; by?: string } | undefined
     return (
       <li key={key} className="row hw-item" data-done={st?.done || undefined}>
@@ -86,6 +92,11 @@ export default function Screws() {
             {st?.done && st.by ? ` · collected by ${st.by}` : ''}
           </span>
         </span>
+        {!st?.done && (
+          <button type="button" className="q-btn q-btn--small" onClick={() => buy(name, need)}>
+            Ask to buy
+          </button>
+        )}
         <button type="button" className={`q-btn q-btn--small${st?.done ? ' hw-item__got' : ''}`} onClick={() => toggle(key)}>
           {st?.done && <Icon name="check" size={16} />} Got it
         </button>
@@ -138,7 +149,7 @@ export default function Screws() {
             In the CAD <span className="soft num">{cadTotal}</span>
           </h2>
           <p className="soft small sp-hint">Every screw, nut and washer drawn in the assembly, with 10% spare to take.</p>
-          <ul className="rows">{cad.map((x) => item(`item:cad:${x.name}`, x.name, `${x.qty} in the CAD, take ${take(x.qty)}`))}</ul>
+          <ul className="rows">{cad.map((x) => item(`item:cad:${x.name}`, x.name, `${x.qty} in the CAD, take ${take(x.qty)}`, take(x.qty)))}</ul>
         </section>
       )}
 
@@ -152,7 +163,7 @@ export default function Screws() {
                 From the holes <span className="soft num">{H.list.length}</span>
               </h2>
               <p className="soft small sp-hint">What the joints below need, plus 10% spare. Skip what's already in the CAD list above.</p>
-              <ul className="rows">{H.list.map((x) => item(`item:${x.name}`, x.name, `${x.qty} needed, take ${x.take}`))}</ul>
+              <ul className="rows">{H.list.map((x) => item(`item:${x.name}`, x.name, `${x.qty} needed, take ${x.take}`, x.take))}</ul>
             </section>
           )}
 
@@ -276,6 +287,7 @@ function StockForm({ stock, onDone }: { stock: Stock; onDone: () => void }) {
       <div className="ctl">
         <span className="ctl__name">Nuts</span>
         <div className="picks picks--seg" role="radiogroup" aria-label="Nuts">
+          <Indicator />
           {(['nylock', 'plain'] as const).map((k) => (
             <button key={k} type="button" role="radio" className="pick" aria-checked={nut === k} onClick={() => setNut(k)}>
               {k === 'nylock' ? 'Nylock' : 'Plain'}

@@ -3,18 +3,20 @@ import { UnitInput } from './UnitInput'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { deletePiece, updatePiece } from '../lib/actions'
+import { deleteLater } from '../lib/later'
 import { KINDS, KIND_ORDER, type Kind, type Piece } from '../lib/stock'
 import { useStore } from '../lib/store'
 import { useBusy, useToast } from './ui'
 import { Select } from './Select'
 import { SplinePick } from './SplinePick'
+import { Indicator } from './Indicator'
 
 const num = (s: string) => (s.trim() === '' ? null : (numIn(s, 'mm') ?? NaN))
 const str = (n: number | null) => (n == null ? '' : String(n))
 
-/** Fix anything about a piece: size, length, material, note. Deleting asks twice. */
+/** Fix anything about a piece: size, length, material, note. Deleting asks twice and can be undone. */
 export function PieceEditor({ piece, who, onDone }: { piece: Piece; who: { userId: string; name: string }; onDone: () => void }) {
-  const { materials, upsertLocal, reload } = useStore()
+  const { materials, upsertLocal, removeLocal } = useStore()
   const toast = useToast()
   const navigate = useNavigate()
   const [kind, setKind] = useState<Kind>(piece.kind)
@@ -55,12 +57,10 @@ export function PieceEditor({ piece, who, onDone }: { piece: Piece; who: { userI
     onDone()
   }
 
-  const remove = () => run(removeNow)
-  const removeNow = async () => {
-    const res = await deletePiece(piece.id)
-    if (res.error) return toast(res.error)
-    await reload()
-    toast(`${piece.id} deleted`)
+  const remove = () => {
+    const id = piece.id
+    const undo = deleteLater([id], () => deletePiece(id), { gone: () => removeLocal(id), failed: toast })
+    toast(`${id} deleted`, { undo: () => toast(undo() ? `${id} is back` : `${id} was already deleted`) })
     navigate('/stock')
   }
 
@@ -73,6 +73,7 @@ export function PieceEditor({ piece, who, onDone }: { piece: Piece; who: { userI
       }}
     >
       <div className="picks picks--seg picks--wrap" role="radiogroup" aria-label="Shape">
+        <Indicator />
         {KIND_ORDER.filter((k) => k !== 'round_rod').map((k) => (
           <button
             key={k}
@@ -122,7 +123,7 @@ export function PieceEditor({ piece, who, onDone }: { piece: Piece; who: { userI
         </button>
         {confirmDelete ? (
           <button type="button" className="q-btn q-btn--danger" disabled={busy} onClick={remove}>
-            Delete {piece.id} for good
+            Delete {piece.id}
           </button>
         ) : (
           <button type="button" className="text-btn text-btn--danger" onClick={() => setConfirmDelete(true)}>

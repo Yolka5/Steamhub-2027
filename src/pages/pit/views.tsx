@@ -27,6 +27,7 @@ import {
   useView,
 } from './parts'
 import { BatterySheet, DebriefSheet, PitSheet, ReadingSheet } from './sheets'
+import { Indicator } from '../../components/Indicator'
 
 // ---------- Matches ----------
 
@@ -124,6 +125,7 @@ export function ChecklistView() {
   return (
     <>
       <div className="picks picks--seg pit-seg" role="radiogroup" aria-label="Match">
+        <Indicator />
         {upcoming.map((x) => (
           <button
             key={x.key}
@@ -250,6 +252,7 @@ export function BatteriesView() {
                 ))}
               {b.status !== 'retired' && (
                 <div className="picks picks--seg batt__seg" role="radiogroup" aria-label={`${b.name} status`}>
+                  <Indicator />
                   {(
                     [
                       ['charging', 'Charging'],
@@ -796,6 +799,7 @@ export function SettingsView() {
         <p className="soft small">For the whole team. Keys for The Blue Alliance and Nexus stay on the server, so phones never see them.</p>
         {events && events.length > 0 && (
           <div className="picks picks--seg pit-seg" role="radiogroup" aria-label="Our events">
+            <Indicator />
             <button type="button" role="radio" className="pick" aria-checked={!eventKey || eventKey === 'demo'} onClick={() => setEventKey('')}>
               Demo event
             </button>
@@ -867,6 +871,7 @@ export function SettingsView() {
           <div className="ctl">
             <span className="ctl__name">Demo event stage to try</span>
             <div className="picks picks--seg" role="radiogroup" aria-label="Demo stage">
+              <Indicator />
               {(
                 [
                   ['quals', 'Qualifications'],

@@ -6,6 +6,7 @@ import { useWho } from '../../lib/auth'
 import { addDays, canEditUpdate, saveUpdate, todayIso, type CalGroup, type Phase } from '../../lib/cal'
 import { putRows, type Cal } from '../../lib/useCal'
 import { DoneChanges } from '../../components/Changes'
+import { DeleteUpdate } from '../../components/DeleteUpdate'
 import { doneOn } from '../../lib/changes'
 
 // Today's update, written right where the group's updates are read. Not sent yet: a box and
@@ -90,6 +91,7 @@ export function TodayUpdate({ group, phase, cal }: { group: CalGroup; phase: Pha
             Earlier day
           </Link>
         )}
+        {sent && <DeleteUpdate update={sent} group={group.name} />}
         <span className="cal-today__gap" />
         {sent && (
           <button

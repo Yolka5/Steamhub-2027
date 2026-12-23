@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { StockRender } from '../components/StockRender'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Icon } from '../components/Icon'
 import { Indicator } from '../components/Indicator'
 import { LocationsEditor } from '../components/LocationsEditor'
@@ -115,6 +115,18 @@ export default function AddStock() {
     if (p.material) setMaterial(p.material)
     lengthRef.current?.focus()
   }
+
+  // "Add another like this" on a piece: everything but the length, which is what differs.
+  const [params] = useSearchParams()
+  const like = pieces.find((p) => p.id === params.get('like'))
+  const copied = useRef(false)
+  useEffect(() => {
+    if (!like || copied.current) return
+    copied.current = true
+    pickRecent(like)
+    setLocation(like.location ?? '')
+    setNotes(like.notes ?? '')
+  }, [like])
 
   const fields = KINDS[kind].fields
   const problem = checkPiece(kind, dims, length)

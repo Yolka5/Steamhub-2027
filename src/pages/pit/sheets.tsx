@@ -8,6 +8,7 @@ import type { MatchPred } from '../../lib/pit/types'
 import { usePeople } from '../../lib/useMfg'
 import { EpaBars, QueueSteps, Spark, Src, pitOf, useView } from './parts'
 import { DebriefText } from './views'
+import { Indicator } from '../../components/Indicator'
 
 // The Pit's sheets: match and team cards, and the forms.
 
@@ -448,6 +449,7 @@ function DebriefForm({ m, onDone }: { m: PMatch; onDone: () => void }) {
       <div className="ctl">
         <span className="ctl__name">How did the robot do?</span>
         <div className="picks picks--seg" role="radiogroup" aria-label="Rating">
+          <Indicator />
           {[1, 2, 3, 4, 5].map((n) => (
             <button key={n} type="button" role="radio" className="pick" aria-checked={rating === n} onClick={() => setRating(rating === n ? null : n)}>
               {n}
@@ -739,6 +741,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
       <div className="ctl">
         <span className="ctl__name">Who</span>
         <div className="picks picks--seg" role="radiogroup" aria-label="Who">
+          <Indicator />
           <button type="button" role="radio" className="pick" aria-checked={!to} onClick={() => setTo(null)}>
             Everyone
           </button>
@@ -762,6 +765,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
       <div className="ctl">
         <span className="ctl__name">Why, if you want to say</span>
         <div className="picks picks--seg" role="radiogroup" aria-label="Reason">
+          <Indicator />
           {REASONS.map((r) => (
             <button key={r} type="button" role="radio" className="pick" aria-checked={reason === r} onClick={() => setReason(reason === r ? '' : r)}>
               {r}

@@ -52,14 +52,24 @@ export function PieceCard({
   leftover,
   main,
   onReserve,
+  picked,
+  onPick,
 }: {
   piece: Piece
   leftover: number | null
   main?: boolean
   onReserve?: (p: Piece) => void
+  /** While picking several: the whole card is one tick. */
+  picked?: boolean
+  onPick?: () => void
 }) {
   return (
-    <article className="card">
+    <article className="card" data-picked={picked || undefined}>
+      {onPick && (
+        <label className="card__pick">
+          <input type="checkbox" checked={!!picked} onChange={onPick} aria-label={`Pick ${piece.id}`} />
+        </label>
+      )}
       <Link to={`/stock/${piece.id}`} className="card__link card__visual" aria-label={`Open ${piece.id}`}>
         <StockRender piece={piece} />
         <PhotoInset piece={piece} />
@@ -88,7 +98,7 @@ export function PieceCard({
           {piece.location ? ` · ${piece.location}` : ''}
         </div>
         {piece.status === 'reserved' && piece.reserved_for && <div className="card__meta">For {piece.reserved_for}</div>}
-        {onReserve && piece.status === 'available' && (
+        {onReserve && !onPick && piece.status === 'available' && (
           <button type="button" className={`q-btn q-btn--wide ${main ? 'q-btn--main' : ''}`} onClick={() => onReserve(piece)}>
             Reserve
           </button>

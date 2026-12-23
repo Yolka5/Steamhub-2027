@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { Icon } from '../../components/Icon'
 import { MfgTabs, PartRow } from '../../components/mfg'
@@ -7,7 +7,7 @@ import { PrintSheet } from '../../components/PrintSheet'
 import { LoadError, useToast } from '../../components/ui'
 import { usePhone } from '../../lib/usePhone'
 import { useWho } from '../../lib/auth'
-import { claimPart, MADE, partName, setStatus, type Machine, type Part, type Robot, type Subsystem } from '../../lib/mfg'
+import { claimPart, MADE, partHit, type Machine, type Part, type Robot, type Subsystem } from '../../lib/mfg'
 import { useParts, useRobots } from '../../lib/useMfg'
 import { Select } from '../../components/Select'
 import { useClaimAs } from '../../components/WhoPicker'
@@ -15,7 +15,9 @@ import { WorkshopPanel } from '../../components/WorkshopPanel'
 import { machineView } from '../../lib/workshopMap'
 import { useNames, useTaskRules } from '../../lib/useTasks'
 import { YourPartsLink } from './Board'
+import { useFinish } from '../../components/FinishPart'
 import { usePlateAsk } from '../../components/PlateAsk'
+import { Indicator } from '../../components/Indicator'
 
 // What the workshop makes: every released part of every active robot, one list for everyone.
 // Grouped by subsystem, urgent first. Filters live in the URL so a link shows the same view.
@@ -35,6 +37,8 @@ export default function Workshop() {
   const machine = (params.get('m') as Machine | null) ?? null
   const subId = params.get('s')
   const showDone = params.get('done') === '1'
+  const find = params.get('q') ?? ''
+  const urgentOnly = params.get('u') === '1'
   // Assigned to: a person's id, "none" for unassigned, or nothing for everyone.
   const assignedTo = params.get('a')
   const rules = useTaskRules()
@@ -45,6 +49,7 @@ export default function Workshop() {
   const phone = usePhone()
   const { pick: pickMaker, picker } = useClaimAs()
   const plateAsk = usePlateAsk()
+  const { finish, sheet: finishSheet } = useFinish()
   // Rows that are saving, or that just started and are still settling (see `cool`).
   const [held, setHeld] = useState<Set<string>>(new Set())
   const running = useRef(new Set<string>())
@@ -60,14 +65,6 @@ export default function Workshop() {
   const quick = (p: Part) => {
     // Someone else's part: no Start or Done here, the row shows its status instead.
     if (!who || p.status === 'done' || !rules.canWork(p)) return undefined
-    // Done on a part with reserved stock also cuts the piece, which the part page shows.
-    if (p.status === 'doing' && p.piece_id) {
-      return (
-        <Link to={`/manufacturing/p/${p.id}`} className="q-btn q-btn--small mfg-row__act">
-          Done
-        </Link>
-      )
-    }
     const start = p.status === 'todo'
     const run = async () => {
       if (running.current.has(p.id)) return
@@ -87,30 +84,25 @@ export default function Workshop() {
         return
       }
       hold(p.id, true)
-      const res = start ? await claimPart(p, who, maker) : await setStatus(p, 'done', who)
+      if (!start) {
+        const saved = await finish(p, put)
+        running.current.delete(p.id)
+        hold(p.id, false)
+        if (saved) plateAsk.after(saved, put)
+        return
+      }
+      const res = await claimPart(p, who, maker)
       running.current.delete(p.id)
       if (res.error) {
         hold(p.id, false)
         return toast(res.error)
       }
       if (res.data) put(res.data)
-      if (start && res.data) await plateAsk.link(res.data, plate, put)
-      if (start) {
-        toast(maker ? `${p.part_no} started by ${maker.name.split(' ')[0]}` : `${p.part_no} is yours`)
-        // Start turns into Done in the same spot, so the button rests a moment first: a double
-        // tap on Start used to finish the part and drop it off the list.
-        window.setTimeout(() => hold(p.id, false), 1200)
-      } else {
-        hold(p.id, false)
-        toast(`${p.part_no} ${partName(p)} done`, {
-          undo: async () => {
-            const back = await setStatus(res.data!, 'doing', who)
-            if (back.error) return toast(back.error)
-            if (back.data) put(back.data)
-          },
-        })
-        if (res.data) plateAsk.after(res.data, put)
-      }
+      if (res.data) await plateAsk.link(res.data, plate, put)
+      toast(maker ? `${p.part_no} started by ${maker.name.split(' ')[0]}` : `${p.part_no} is yours`)
+      // Start turns into Done in the same spot, so the button rests a moment first: a double
+      // tap on Start used to finish the part and drop it off the list.
+      window.setTimeout(() => hold(p.id, false), 1200)
     }
     return (
       <button type="button" className="q-btn q-btn--small mfg-row__act" disabled={held.has(p.id)} onClick={run}>
@@ -138,6 +130,9 @@ export default function Workshop() {
       if (machine && p.machine !== machine) continue
       if (subId && p.subsystem_id !== subId) continue
       if (!showDone && p.status === 'done') continue
+      if (urgentOnly && !p.urgent) continue
+      const sub = subById.get(p.subsystem_id)!
+      if (!partHit(p, find, `${sub.number} ${sub.name}`)) continue
       if (assignedTo === 'none' && p.assignee_id) continue
       if (assignedTo && assignedTo !== 'none' && p.assignee_id !== assignedTo) continue
       by.set(p.subsystem_id, [...(by.get(p.subsystem_id) ?? []), p])
@@ -154,7 +149,7 @@ export default function Workshop() {
         }
       })
       .sort((a, b) => (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0) || a.robot.name.localeCompare(b.robot.name) || a.sub.number - b.sub.number)
-  }, [parts, robots, subs, machine, subId, showDone, assignedTo])
+  }, [parts, robots, subs, machine, subId, showDone, assignedTo, find, urgentOnly])
 
   // What the map shows: every released, made-in-house part of the active robots, whatever the
   // list's filters are.
@@ -177,32 +172,18 @@ export default function Workshop() {
     setMapOpen(false)
     handleRef.current?.focus({ preventScroll: true })
   }, [])
-  const navigate = useNavigate()
 
   /** Mark done from the map's "Forgot Done?" tag: the same Done as the row, with Undo. */
   const doneFromMap = async (p: Part) => {
-    if (!who) return
-    // Done with stock reserved also cuts the piece, which the part page does.
-    if (p.piece_id) return navigate(`/manufacturing/p/${p.id}`)
-    const res = await setStatus(p, 'done', who)
-    if (res.error) return toast(res.error)
-    if (res.data) put(res.data)
-    toast(`${p.part_no} ${partName(p)} done`, {
-      undo: async () => {
-        const back = await setStatus(res.data!, 'doing', who)
-        if (back.error) return toast(back.error)
-        if (back.data) put(back.data)
-      },
-    })
-    if (res.data) plateAsk.after(res.data, put)
+    const saved = await finish(p, put)
+    if (saved) plateAsk.after(saved, put)
   }
 
   /** "Show in list": close the map, clear the filters that would hide it, flash its row. */
   const showInList = (p: Part) => {
     setMapOpen(false)
     const next = new URLSearchParams(params)
-    next.delete('m')
-    next.delete('s')
+    for (const k of ['m', 's', 'q', 'u', 'a']) next.delete(k)
     if (p.status === 'done') next.set('done', '1')
     setParams(next, { replace: true })
     window.setTimeout(() => {
@@ -226,6 +207,7 @@ export default function Workshop() {
   const filters = (
     <div className="mfg-filters">
       <div className="picks picks--seg" role="radiogroup" aria-label="Machine">
+        <Indicator />
         {[null, ...MADE].map((m) => (
           <button key={m ?? 'all'} type="button" role="radio" className="pick" aria-checked={machine === m} onClick={() => set('m', m)}>
             {m ?? 'All'}
@@ -260,6 +242,10 @@ export default function Workshop() {
         <input type="checkbox" checked={showDone} onChange={(e) => set('done', e.target.checked ? '1' : null)} />
         Show done
       </label>
+      <label className="check">
+        <input type="checkbox" checked={urgentOnly} onChange={(e) => set('u', e.target.checked ? '1' : null)} />
+        Only urgent
+      </label>
     </div>
   )
 
@@ -278,6 +264,7 @@ export default function Workshop() {
       </div>
 
       <YourPartsLink tasks={parts} />
+      <input className="field mfg-find" type="search" placeholder="Part number, name or material" aria-label="Search the parts" value={find} onChange={(e) => set('q', e.target.value || null)} />
 
       {phone ? (
         // Phones fold the filters into one line, so the first parts show on the first screen.
@@ -290,6 +277,7 @@ export default function Workshop() {
                 subId ? (activeSubs.find((s) => s.id === subId)?.name ?? 'One subsystem') : 'All subsystems',
                 assignedTo ? (assignedTo === 'none' ? 'unassigned' : nameOf(assignedTo).split(' ')[0]) : '',
                 showDone ? 'with done' : '',
+                urgentOnly ? 'only urgent' : '',
               ]
                 .filter(Boolean)
                 .join(' · ')}
@@ -308,7 +296,7 @@ export default function Workshop() {
       ) : groups.length === 0 ? (
         <div className="mfg-empty">
           <p className="empty">{parts.length ? 'Nothing open for this filter.' : 'Nothing to make yet.'}</p>
-          <p className="soft">Parts show up here once someone releases them from their subsystem page.</p>
+          {!parts.length && <p className="soft">Parts show up here once someone releases them from their subsystem page.</p>}
           <Link to="/manufacturing/robots" className="q-btn">
             Robots and subsystems
           </Link>
@@ -359,6 +347,7 @@ export default function Workshop() {
       />
       {picker}
       {plateAsk.sheet}
+      {finishSheet}
 
       {!phone &&
         createPortal(

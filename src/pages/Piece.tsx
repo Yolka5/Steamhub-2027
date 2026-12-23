@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { CutSheet } from '../components/CutSheet'
 import { Icon } from '../components/Icon'
 import { Photo, StatusTag } from '../components/PieceCard'
 import { PieceEditor } from '../components/PieceEditor'
 import { ReserveSheet } from '../components/ReserveSheet'
 import { Copy, useBusy, useToast } from '../components/ui'
-import { markUsed, releasePiece, reservePiece, updatePiece, uploadPhoto } from '../lib/actions'
+import { markUsed, putBack, releasePiece, reservePiece, updatePiece, uploadPhoto } from '../lib/actions'
 import { useAuth } from '../lib/auth'
 import { KINDS, area, sizeLabel, weight } from '../lib/stock'
 import { useStore } from '../lib/store'
@@ -33,15 +33,18 @@ const WORDS: Record<string, string> = {
   cut: 'Cut',
   split: 'Taken off a stack',
   photo_copied: 'Photo copied from Drive',
+  undone: 'Undone',
 }
 
 export default function PiecePage() {
   const { id = '' } = useParams()
-  const { byId, densities, locations, loading, upsertLocal } = useStore()
+  const { byId, densities, locations, loading, upsertLocal, reload } = useStore()
+  const navigate = useNavigate()
   const { userId, name } = useAuth()
   const toast = useToast()
   const piece = byId(id.toUpperCase())
   const [reserving, setReserving] = useState(false)
+  const [changing, setChanging] = useState(false)
   const [cutting, setCutting] = useState(false)
   const [events, setEvents] = useState<Event[]>([])
   const [editing, setEditing] = useState(false)
@@ -95,6 +98,32 @@ export default function PiecePage() {
     )
   }
 
+  /** One off a stack gets its own ID, so say which one to take. */
+  const used = () =>
+    who &&
+    guard(async () => {
+      const before = piece
+      const res = await markUsed(before.id, who)
+      if (res.error) return toast(res.error)
+      const after = res.piece!
+      upsertLocal(after)
+      if (after.id !== before.id) reload()
+      toast(after.id === before.id ? `${after.id} marked used` : `One off the stack marked used, as ${after.id}`, {
+        undo: async () => {
+          const back = await putBack(before, after, who)
+          if (back.error) return toast(back.error)
+          upsertLocal(back.piece!)
+          if (back.gone) reload()
+          toast('Back as it was')
+        },
+      })
+    })
+
+  const setPhoto = (url: string | null, done: string) => {
+    const was = piece.photo_url
+    if (who) run(() => updatePiece(piece.id, { photo_url: url }, who), done, url ? undefined : () => setPhoto(was, 'Photo back'))
+  }
+
   return (
     <div className="page page--narrow">
       <div className="piece">
@@ -115,7 +144,7 @@ export default function PiecePage() {
             {(piece.qty ?? 1) > 1 && <span className="card__qty num"> × {piece.qty} pieces</span>}
           </p>
           {(piece.qty ?? 1) > 1 && piece.status === 'available' && (
-            <p className="soft small">A stack of {piece.qty} the same. Reserving takes one off and gives it its own ID.</p>
+            <p className="soft small">A stack of {piece.qty} the same. Reserving, cutting or using one takes it off and gives it its own ID.</p>
           )}
           <div className="piece__actions">
             {piece.status === 'available' && (
@@ -123,18 +152,20 @@ export default function PiecePage() {
                 Reserve
               </button>
             )}
+            {piece.status !== 'used' && who && (
+              <button type="button" className={`q-btn${piece.status === 'reserved' ? ' q-btn--main' : ''}`} onClick={() => setCutting(true)}>
+                Cut
+              </button>
+            )}
             {piece.status === 'reserved' && who && (
-              <>
-                <button type="button" className="q-btn q-btn--main" disabled={busy} onClick={() => setCutting(true)}>
-                  Cut
-                </button>
-                <button type="button" className="q-btn" disabled={busy} onClick={release}>
-                  Release
-                </button>
-                <button type="button" className="q-btn" disabled={busy} onClick={() => run(() => markUsed(piece.id, who), 'Marked used')}>
-                  Mark used
-                </button>
-              </>
+              <button type="button" className="q-btn" onClick={release}>
+                Release
+              </button>
+            )}
+            {piece.status !== 'used' && who && (
+              <button type="button" className="q-btn" onClick={used}>
+                Mark used
+              </button>
             )}
             {piece.status === 'used' && who && (
               <button type="button" className="q-btn" disabled={busy} onClick={() => run(() => releasePiece(piece.id, who), 'Back in stock')}>
@@ -163,6 +194,14 @@ export default function PiecePage() {
                   />
                   <Icon name="camera" size={18} /> {piece.photo_url ? 'New photo' : 'Add photo'}
                 </label>
+                {piece.photo_url && (
+                  <button type="button" className="q-btn" onClick={() => setPhoto(null, 'Photo removed')}>
+                    Remove photo
+                  </button>
+                )}
+                <button type="button" className="q-btn" onClick={() => navigate(`/stock/add?like=${piece.id}`)}>
+                  Add another like this
+                </button>
                 <button type="button" className="q-btn" aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
                   Edit details
                 </button>
@@ -198,7 +237,12 @@ export default function PiecePage() {
             {piece.status === 'reserved' && (
               <>
                 <dt>Reserved by</dt>
-                <dd>{piece.reserved_by_name}</dd>
+                <dd>
+                  {piece.reserved_by_name}{' '}
+                  <button type="button" className="text-btn" onClick={() => setChanging(true)}>
+                    Edit reservation
+                  </button>
+                </dd>
                 {piece.reserved_for && (
                   <>
                     <dt>For</dt>
@@ -255,6 +299,7 @@ export default function PiecePage() {
       )}
 
       <ReserveSheet piece={reserving ? piece : null} plannedLength={null} onClose={() => setReserving(false)} />
+      {changing && <ReserveSheet edit piece={piece} plannedLength={piece.planned_length} onClose={() => setChanging(false)} />}
       <CutSheet piece={cutting ? piece : null} onClose={() => setCutting(false)} />
     </div>
   )

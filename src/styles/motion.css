@@ -7,8 +7,11 @@
 /* ----- Sliding selection -----
    The indicator positions itself inside its group. The tab bar is already position: fixed,
    which works as the reference too, so it must not be listed here. */
-.picks:has(> .indicator) {
+/* :where() keeps this weak, so a group that is sticky (the Calendar's tabs on phones) stays sticky.
+   isolation keeps the options' z-index inside the group, so they never show through a bar over it. */
+:where(.picks:has(> .indicator)) {
   position: relative;
+  isolation: isolate;
 }
 
 .indicator {
@@ -44,6 +47,23 @@
 
 .picks:has(> .indicator) > .pick:is([aria-current='page'], [aria-checked='true'], [aria-selected='true']) {
   background: transparent;
+}
+
+/* A test's result keeps its meaning colour: the pill takes it, so the colour slides too. */
+.pt-result.picks.picks--seg:has(> .indicator) > .pick[aria-checked='true'] {
+  background: transparent;
+}
+.pt-result:has(> .pick[data-result='worked'][aria-checked='true']) > .indicator {
+  background: var(--meaning-b-soft);
+}
+.pt-result:has(> .pick[data-result='partly'][aria-checked='true']) > .indicator {
+  background: var(--meaning-a-soft);
+}
+.pt-result:has(> .pick[data-result='failed'][aria-checked='true']) > .indicator {
+  background: var(--meaning-c-soft);
+}
+.indicator[data-ready] {
+  transition-property: transform, width, height, opacity, background-color;
 }
 
 .tabbar > .tab {

@@ -175,8 +175,13 @@ export interface Part {
   subsystem_id: string
   part_no: number
   sig: string
+  /** What the CAD calls it: uploads and Onshape find the part by this. Show partName(p). */
   name: string
+  /** A name given in Steamhub, shown instead of the CAD's. */
+  shown_name?: string | null
   qty: number
+  /** The CAD's count, while qty was changed by hand. A new count in the CAD takes over again. */
+  cad_qty?: number | null
   machine: Machine
   material: string
   size: number[]
@@ -332,7 +337,8 @@ export const isDefaultName = (name: string) => /^\s*(part|body|solid)[\s_-]*\d+\
  * the workshop list never shows six different "Part 1"s. The stored name stays as it came from the
  * STEP, because a re-upload matches parts by that name.
  */
-export function partName(p: Pick<Part, 'name' | 'cls' | 'size'> & { part_no?: number; machine?: Machine; notes?: string | null }): string {
+export function partName(p: Pick<Part, 'name' | 'cls' | 'size'> & { part_no?: number; machine?: Machine; notes?: string | null; shown_name?: string | null }): string {
+  if (p.shown_name) return p.shown_name
   // "3035 - Wheels Shaft" numbered 3035 shows as "Wheels Shaft": the number is already beside it.
   if (p.part_no != null) {
     const m = /^\s*(\d{3,5})\s*[-–_. ]\s*(\S.*)$/.exec(p.name)
@@ -476,6 +482,57 @@ export async function releaseParts(parts: Part[], who: Who) {
     }
   }
   return res
+}
+
+/** Released too early: off the workshop's list again, back to In design. Only ones nobody started. */
+export async function takeBackParts(parts: Part[], who: Who): Promise<Res<Part[]>> {
+  const ids = parts.filter((p) => p.released_at && p.status === 'todo').map((p) => p.id)
+  if (!ids.length) return { data: [] }
+  // Whoever had it keeps it, so it lands back on their list when it's released again.
+  const { data, error } = await supabase.from('parts').update({ released_at: null }).in('id', ids).eq('status', 'todo').select()
+  if (error) return { error: error.message }
+  const back = data as Part[]
+  await logPart(back.map((p) => p.id), 'taken_back', who)
+  await tellPrevious(back, 'taken back to design', who)
+  return { data: back }
+}
+
+/** Undo for a change to parts: each gets these fields back as it had them. */
+export async function restoreParts(before: Part[], keys: (keyof Part)[], who: Who): Promise<Res<Part[]>> {
+  const results = await inBatches(before, (p) => updatePart(p.id, Object.fromEntries(keys.map((k) => [k, p[k] ?? null])) as Partial<Part>))
+  const data = results.flatMap((r) => (r.data ? [r.data] : []))
+  if (data.length) await logPart(data.map((p) => p.id), 'undone', who)
+  return { data, error: results.find((r) => r.error)?.error }
+}
+
+const HANDED: (keyof Part)[] = ['assignee_id', 'assigned_at', 'assigned_by', 'queue_pos']
+
+/** Undo for Hand out and Unassign: everyone gets back what they had, and hears if they lose a part. */
+export async function undoHandOut(before: Part[], after: Part[], who: Who) {
+  const res = await restoreParts(before, HANDED, who)
+  const lost = after.filter((a) => a.assignee_id && a.assignee_id !== before.find((b) => b.id === a.id)?.assignee_id)
+  await tellPrevious(lost, 'handed out by mistake', who)
+  return res
+}
+
+/** Undo for Give back. A person can only pick a part up by starting it, so a waiting one is started and set back. */
+export async function undoGiveBack(before: Part[], who: Who): Promise<Res<Part[]>> {
+  const results = await inBatches(before, async (p) => {
+    const mine = Object.fromEntries(HANDED.map((k) => [k, p[k]])) as Partial<Part>
+    const got = await updatePart(p.id, { ...mine, status: 'doing', maker_id: p.maker_id, maker_name: p.maker_name }, { status: 'todo' })
+    return got.error || p.status === 'doing' ? got : updatePart(p.id, { status: p.status })
+  })
+  const data = results.flatMap((r) => (r.data ? [r.data] : []))
+  if (data.length) await logPart(data.map((p) => p.id), 'undone', who)
+  return { data, error: results.find((r) => r.error)?.error }
+}
+
+/** Search on the workshop list and the board: every word in the number, name, material or `more`. */
+export function partHit(p: Part, find: string, more = '') {
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return true
+  const text = [p.part_no, partName(p), p.name, p.machine, p.material, more].join(' ').toLowerCase()
+  return words.every((w) => (/^\d+$/.test(w) ? String(p.part_no).includes(w) || text.includes(w) : text.includes(w)))
 }
 
 /** Who a part is credited to when it isn't the signed-in account (the shared workshop PC). */

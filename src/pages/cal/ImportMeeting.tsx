@@ -12,6 +12,7 @@ import { supabase } from '../../lib/supabase'
 import { putRows, useCal, type Cal } from '../../lib/useCal'
 import { usePeople } from '../../lib/useMfg'
 import { count } from '../../lib/words'
+import { Indicator } from '../../components/Indicator'
 
 // Import meeting (CHANGES.md): a meeting summary in, each group's changes out. Claude reads the doc
 // and sorts its changes by group; the person checks every line, can fix it, move it or drop it, and
@@ -175,6 +176,7 @@ function Pick({ cal, season, onRead }: { cal: Cal; season: number | null; onRead
     <>
       <p className="soft imp-lead">Claude reads the meeting summary and gives each group its changes. You check every line before anything is saved.</p>
       <div className="picks picks--seg imp-src" role="tablist" aria-label="Where the summary is">
+        <Indicator />
         {SOURCES.map(([k, label]) => (
           <button key={k} type="button" role="tab" className="pick" aria-selected={source === k} onClick={() => setSource(k)}>
             {label}

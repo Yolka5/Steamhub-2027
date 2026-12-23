@@ -9,6 +9,7 @@ import { HELP } from '../../lib/calcHelp'
 import { describeDiff, fromMotor, inView, labConsts, labCurve, labFreeRpm, labGrid, labPoint, labTop, limitKnee, ROBOT_SETUP, summarize, type LabParams, type LabRow, type LabView } from '../../lib/motorLab'
 import { labWorking } from '../../lib/workings'
 import { f, Seg, Stat } from './shared'
+import { Indicator } from '../../components/Indicator'
 
 // The motor lab: every input that moves a motor's curve, on one screen, in a sandbox.
 
@@ -180,6 +181,7 @@ export function MotorLabTab() {
           <NumField help={HELP.labBatteryR} label="Battery and wiring resistance" unit="Ω" value={p.batteryR} min={0} max={1} step={0.005} onChange={(v) => edit({ batteryR: v })} />
           <NumField help={HELP.labDuty} label="Percent output" unit="%" value={pctOut} min={1} max={100} step={5} whole onChange={(v) => edit({ duty: Math.min(1, Math.max(0.01, v / 100)) })} />
           <div className="picks picks--seg lab-wide" role="radiogroup" aria-label="Percent output">
+            <Indicator />
             {[25, 50, 75, 100].map((x) => (
               <button key={x} type="button" role="radio" className="pick num" aria-checked={pctOut === x} onClick={() => edit({ duty: x / 100 })}>
                 {x}%

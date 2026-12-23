@@ -173,7 +173,7 @@ async function afterParse(parsed: Parsed, steps: File[], sub: Subsystem, allExis
     const s = bySig.get(item.sig)
     if (s && !used.has(s.id)) {
       used.add(s.id)
-      return { item, part: s, kind: s.qty !== item.qty ? 'changed' : 'same' }
+      return { item, part: s, kind: cadCount(s) !== item.qty ? 'changed' : 'same' }
     }
     const n = (byName.get(item.name.trim().toLowerCase()) ?? []).find((p) => !used.has(p.id))
     if (n) {
@@ -284,13 +284,15 @@ async function afterParse(parsed: Parsed, steps: File[], sub: Subsystem, allExis
       if (f.step) patch.step_path = f.step
       if (part.status === 'cancelled') patch.status = 'todo'
       if (p.kind === 'changed') {
-        Object.assign(patch, { sig: p.item.sig, qty: p.item.qty, size: p.item.size.map((v) => Math.round(v * 100) / 100), cls: p.item.cls, bad: p.item.bad })
+        Object.assign(patch, { sig: p.item.sig, size: p.item.size.map((v) => Math.round(v * 100) / 100), cls: p.item.cls, bad: p.item.bad })
+        // A count changed by hand stays until the CAD's own count changes.
+        if (cadCount(part) !== p.item.qty) Object.assign(patch, { qty: p.item.qty, ...(part.cad_qty != null ? { cad_qty: null } : {}) })
         if (part.released_at) {
           patch.changed = true
           toLead.push(`${part.part_no} ${partName(part)}`)
           await notify([part.maker_id, part.assignee_id, sub.lead_id], 'part_changed', `${part.part_no} ${partName(part)} changed in CAD after it was released`, link(part.id), who.userId)
         }
-        await logPart(part.id, 'changed', who, { file: file.name, qty: p.item.qty !== part.qty ? [part.qty, p.item.qty] : undefined })
+        await logPart(part.id, 'changed', who, { file: file.name, qty: p.item.qty !== cadCount(part) ? [part.qty, p.item.qty] : undefined })
       }
       const { error } = await supabase.from('parts').update(patch).eq('id', part.id)
       if (error) errors.push(error.message)
@@ -367,6 +369,9 @@ async function saveScrews(subId: string, list: { name: string; qty: number }[], 
   const { error } = await supabase.from('hardware').upsert(rows)
   return error?.message ?? null
 }
+
+/** How many the CAD had last time, whatever was typed by hand since. */
+const cadCount = (p: Part) => p.cad_qty ?? p.qty
 
 /** The part number at the start of a CAD name: "3035 - Wheels Shaft", "3035_Bracket", "3035 Spacer". */
 export function cadNumber(name: string): number | null {

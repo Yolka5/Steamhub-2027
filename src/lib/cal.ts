@@ -1,4 +1,5 @@
 import { notify, type Who } from './mfg'
+import { settle } from './later'
 import { supabase } from './supabase'
 
 // Calendar model: groups, phases, tasks, daily updates and events. See CALENDAR.md.
@@ -707,7 +708,7 @@ export async function ensureSeason(season: number) {
 }
 
 export async function createTask(
-  input: Pick<Task, 'group_id' | 'title'> & Partial<Pick<Task, 'phase_id' | 'parent_id' | 'list_id' | 'starts_on' | 'due_on' | 'priority' | 'sort' | 'prototype_id' | 'part_id'>>,
+  input: Pick<Task, 'group_id' | 'title'> & Partial<Pick<Task, 'phase_id' | 'parent_id' | 'list_id' | 'starts_on' | 'due_on' | 'priority' | 'sort' | 'prototype_id' | 'part_id' | 'notes'>>,
   owners: string[],
   who: Who,
 ): Promise<Res<Task>> {
@@ -845,6 +846,8 @@ export async function saveUpdate(
   /** The changes the group finished that day (CHANGES.md), kept with the update. */
   changeIds: string[] = [],
 ): Promise<Res<Update>> {
+  // An update deleted a moment ago holds this group and day until Undo is gone.
+  await settle()
   const at = new Date().toISOString()
   const { data, error } = existing
     ? await supabase.from('cal_updates').update({ phase_id: phaseId, text, photos: photos.now, change_ids: changeIds, updated_at: at }).eq('id', existing.id).select().maybeSingle()

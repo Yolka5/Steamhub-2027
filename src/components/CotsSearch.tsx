@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { COTS_CATEGORIES, catLabel, cotsImage, cotsName, priceText, searchCots, useUsdRate, type CotsItem } from '../lib/cots'
+import { Indicator } from './Indicator'
 
 // Search the vendors' catalog: one box, category chips, and rows with picture, vendor, SKU and price
 // in USD and NIS. Used by the Catalog page, the wishlist's Add item and the upload's match fix.
@@ -88,6 +89,7 @@ export function CotsSearch({
         onChange={(e) => setQ(e.target.value)}
       />
       <div className="picks cots__cats" role="radiogroup" aria-label="Category">
+        <Indicator />
         {COTS_CATEGORIES.map((c) => (
           <button key={c.key} type="button" role="radio" className="pick" aria-checked={cat === c.key} onClick={() => setCat(cat === c.key ? null : c.key)}>
             {c.label}

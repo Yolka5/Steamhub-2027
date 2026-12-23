@@ -233,6 +233,8 @@ Small additions to existing pages, built with the ttm-design skill and the exist
 
 Each phase works end to end before the next starts.
 
+**The boxes below are behind the code.** Phases 0 to 3 were built and committed in c704b27; nobody ticked them item by item. Check the code, not the boxes. Phase 4 isn't started.
+
 ### Phase 0: proof on real documents (done 2026-11-14, 13 calls)
 - [x] Read the 2026 V2 intake and robot assemblies: bill of materials, mass properties, microversion, one STEP export.
 - [x] Results and the changes they forced are in "Phase 0 results" above.
@@ -314,7 +316,7 @@ The Claude work, through one gateway. Database and function are live; the app co
 What the test on the 48 intake parts showed:
 - The first prompt flagged 42 of 48 parts, nearly all for text overlapping in the title block. Steamhub prints the title block, so that's not the designer's to fix, and the prompt now ignores it (and the old CAD number at the start of a name).
 - With the second prompt, 6 of 14 re-checked parts were flagged, all real: turned steps and a cross hole with no dimensions, slots with no size, two diameter labels pointing at the wrong circles, and a 1 mm sheet set as the material of a lathe part.
-- **These point at the drawing generator as much as at the designer.** Steamhub draws the drawings, so "add the diameter" really means a note on the part or an uploaded drawing. The swapped diameter labels and the overlapping title-block text (with a long robot name) are generator bugs worth fixing.
+- **These point at the drawing generator as much as at the designer.** Steamhub draws the drawings, so "add the diameter" really means a note on the part or an uploaded drawing. The swapped diameter labels and the overlapping title-block text (with a long robot name) were generator bugs, fixed 2026-12-22 (see DRAWING_TRAINING.md).
 
 Not done:
 - CAD lines in the nightly SteamLab recap. It means redeploying the working recap function, so it waits for a moment when the next night's recap can be watched.

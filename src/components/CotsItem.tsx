@@ -7,6 +7,7 @@ import { catLabel, cotsImage, cotsName, ils, usd, useUsdRate, type CotsItem } fr
 import { supabase } from '../lib/supabase'
 import { addCotsToShelf, kindOfCots, shelfChange } from '../lib/shelf'
 import { useRobots } from '../lib/useMfg'
+import { Indicator } from './Indicator'
 
 // One catalog item: picture, price in USD and NIS, the store link, and Add to the wishlist.
 
@@ -225,6 +226,7 @@ export function AddCotsWish({ item, onDone }: { item: CotsItem; onDone: () => vo
       <div className="ctl">
         <span className="ctl__name">Priority</span>
         <div className="picks picks--seg" role="radiogroup" aria-label="Priority">
+          <Indicator />
           {PRIORITIES.map((p) => (
             <button key={p.key} type="button" role="radio" className="pick" aria-checked={priority === p.key} onClick={() => setPriority(p.key)}>
               {p.label}

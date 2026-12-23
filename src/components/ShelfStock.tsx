@@ -1,14 +1,18 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { CotsRow } from './CotsSearch'
+import { CountField } from './CountField'
 import { Select } from './Select'
 import { ShelfRender } from './ShelfRender'
 import { LoadError, Sheet, useBusy, useToast } from './ui'
 import { useAuth, useWho } from '../lib/auth'
 import { COTS_COLS, type CotsItem } from '../lib/cots'
 import { addCotsToShelf, inch, kindLabel, kindOfCots, SHELF_KINDS, shelfChange, specsOf, specsText, useShelf, type ShelfItem, type ShelfKind, type Specs } from '../lib/shelf'
+import { deleteLater } from '../lib/later'
 import { supabase } from '../lib/supabase'
+import { askToBuyOnce } from '../lib/wish'
 import { count } from '../lib/words'
+import { Indicator } from './Indicator'
 
 // Stock's COTS shelf: wheels, belts, pulleys, sprockets, pinions, motors, MAXPlanetary, counted.
 // Everything on it is picked from the vendors' catalog with chips (no typing), or is a 3D printed
@@ -23,7 +27,17 @@ export function ShelfStock() {
   const [open, setOpen] = useState<ShelfItem | null>(null)
 
   const kinds = SHELF_KINDS.filter((k) => items.some((i) => i.kind === k.key))
-  const list = items.filter((i) => !kind || i.kind === kind)
+  const [find, setFind] = useState('')
+  // Every word has to be somewhere in it: "36t htd" finds the 36 tooth HTD pulleys.
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean)
+  const list = items.filter((i) => {
+    if (kind && i.kind !== kind) return false
+    const text = `${i.name} ${kindLabel(i.kind)} ${specsText(i.kind, i.specs)} ${i.notes ?? ''}`.toLowerCase()
+    return words.every((w) => text.includes(w))
+  })
+  const buy = async (s: ShelfItem) => {
+    if (who) toast((await askToBuyOnce({ item: s.name, qty: Math.max(1, s.min_qty * 2 - s.qty), cots_key: s.cots_key }, who)).said)
+  }
   const low = list.filter((i) => i.min_qty > 0 && i.qty <= i.min_qty).length
 
   // Counts from the latest tap, so quick taps add up.
@@ -52,6 +66,7 @@ export function ShelfStock() {
       </div>
       {kinds.length > 1 && (
         <div className="picks shelf__kinds" role="radiogroup" aria-label="Kind">
+          <Indicator />
           <button type="button" role="radio" className="pick" aria-checked={!kind} onClick={() => setKind('')}>
             All
           </button>
@@ -62,6 +77,10 @@ export function ShelfStock() {
           ))}
         </div>
       )}
+      {items.length > 0 && (
+        <input className="field shelf__find" type="search" placeholder="Search the shelf" aria-label="Search the shelf" value={find} onChange={(e) => setFind(e.target.value)} />
+      )}
+      {items.length > 0 && !list.length && <p className="empty">Nothing on the shelf like that.</p>}
       {error && !items.length && <LoadError onRetry={reload} />}
       {!loading && !items.length && !error && <p className="empty">Nothing on the shelf yet. Add wheels, belts, pulleys and motors as you count them.</p>}
       <ul className="rows">
@@ -81,13 +100,16 @@ export function ShelfStock() {
                 <span className="soft small num">{[kindLabel(s.kind), specsText(s.kind, s.specs)].filter(Boolean).join(' · ')}</span>
               </button>
               <span className="row__end bearing-row__end">
+                {isLow && (
+                  <button type="button" className="q-btn q-btn--small" onClick={() => buy(s)}>
+                    Ask to buy
+                  </button>
+                )}
                 <span className="mill-qty">
                   <button type="button" className="q-btn q-btn--small" aria-label={`One less ${s.name}`} onClick={() => bump(s, -1)}>
                     −
                   </button>
-                  <span className="num strong mill-qty__n" data-zero={s.qty === 0 || undefined}>
-                    {s.qty}
-                  </span>
+                  <CountField value={s.qty} label={`How many ${s.name}`} onChange={(n) => bump(s, n - s.qty)} />
                   <button type="button" className="q-btn q-btn--small" aria-label={`One more ${s.name}`} onClick={() => bump(s, 1)}>
                     +
                   </button>
@@ -140,11 +162,11 @@ function ShelfDetails({ item, onDone }: { item: ShelfItem; onDone: () => void })
     const { error } = await supabase.from('shelf_items').update({ min_qty: v }).eq('id', item.id)
     if (error) toast(error.message)
   }
-  const remove = async () => {
+  const remove = () => {
     if (!armed) return setArmed(true)
-    const { error } = await supabase.from('shelf_items').delete().eq('id', item.id)
-    if (error) return toast(error.message)
-    toast('Removed from the shelf')
+    const go = async () => ({ error: (await supabase.from('shelf_items').delete().eq('id', item.id)).error?.message })
+    const undo = deleteLater([item.id], go, { failed: toast })
+    toast('Removed from the shelf', { undo: () => toast(undo() ? `${item.name} is back` : 'It was already removed') })
     onDone()
   }
   const WHY: Record<string, string> = { count: 'Counted', took: 'Taken', returned: 'Put back', arrived: 'Arrived', added: 'Added' }
@@ -332,6 +354,7 @@ function ShelfAdd({ start, onDone }: { start: ShelfKind; onDone: () => void }) {
   return (
     <div className="form shelf-add">
       <div className="picks" role="radiogroup" aria-label="Kind">
+        <Indicator />
         {SHELF_KINDS.filter((k) => k.key !== 'other').map((k) => (
           <button key={k.key} type="button" role="radio" className="pick" aria-checked={kind === k.key} onClick={() => setKind(k.key)}>
             {k.label}
@@ -360,6 +383,7 @@ function ShelfAdd({ start, onDone }: { start: ShelfKind; onDone: () => void }) {
               <div key={d.key} className="ctl">
                 <span className="ctl__name">{d.label}</span>
                 <div className="picks shelf-add__chips" role="radiogroup" aria-label={d.label}>
+                  <Indicator />
                   {values.map((v) => (
                     <button key={v} type="button" role="radio" className="pick num" aria-checked={picks[d.key] === v} onClick={() => setPicks((p) => ({ ...p, [d.key]: p[d.key] === v ? undefined : v }))}>
                       {v}

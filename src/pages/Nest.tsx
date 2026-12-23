@@ -13,6 +13,7 @@ import type { NestMsg } from '../lib/nest/worker'
 import { PlateLeftForm } from '../components/PlateStock'
 import { biggestPiece, cutNest, plateMaterialOf, setPlatePhoto, setPlateUsed, STATE_WORD, tText, useEndMills, usePlates, type UsedArea } from '../lib/plates'
 import { useTasks } from '../lib/useTasks'
+import { Indicator } from '../components/Indicator'
 
 // Nest parts on a plate (/cnc/nest). Pick a plate, or type the size of an offcut, pick the parts,
 // and the layout updates on its own: the first one in a moment, then better ones for a few seconds.
@@ -587,6 +588,7 @@ export default function Nest() {
               <NumField label="Edge margin" unit="mm" value={margin} min={0} max={100} onChange={setMargin} />
             </div>
             <div className="picks picks--seg nest__turn" role="radiogroup" aria-label="Turning">
+              <Indicator />
               <button type="button" className="pick" role="radio" aria-checked={anyAngle} onClick={() => setAnyAngle(true)}>
                 Any angle
               </button>

@@ -23,6 +23,7 @@ import { f, Seg } from './shared'
 import { Working } from '../../components/Working'
 import { beltFindWorking, beltHaveWorking, chainFindWorking, chainHaveWorking, gearFindWorking, gearWorking, threadWorking } from '../../lib/workings'
 import { Select } from '../../components/Select'
+import { Indicator } from '../../components/Indicator'
 
 // ---------- Center distance ----------
 
@@ -238,7 +239,7 @@ function BeltChainResult({ drive, a, b, target, step }: { drive: DriveType; a: n
         <p className="soft">Too close: the {drive.kind === 'belt' ? 'pulleys' : 'sprockets'} would overlap. Move them further apart.</p>
       ) : (
         <div className="table-wrap">
-          <table className="ctable num">
+          <table className="ctable ctable--wrap num">
             <thead>
               <tr>
                 <th>{drive.kind === 'belt' ? 'Belt' : 'Chain'}</th>
@@ -717,6 +718,7 @@ function TapLookup({ text, setText, matches }: { text: string; setText: (s: stri
           <div className="tap__mat">
             <span className="soft small">Tapped into</span>
             <div className="picks picks--seg picks--wrap" role="radiogroup" aria-label="Tapped into">
+              <Indicator />
               {TAP_MATERIALS.map((m) => (
                 <button key={m.key} type="button" role="radio" className="pick" aria-checked={mat === m.key} onClick={() => pickMat(m.key)}>
                   {m.label}

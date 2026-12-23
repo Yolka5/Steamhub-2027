@@ -4,14 +4,16 @@ import { Indicator } from '../components/Indicator'
 import { BearingStock } from '../components/BearingStock'
 import { ShelfStock } from '../components/ShelfStock'
 import { PlateStock } from '../components/PlateStock'
+import { ExportSheet } from '../components/ExportSheet'
+import { PieceBulk } from '../components/PieceBulk'
 import { PieceCard } from '../components/PieceCard'
 import { PieceTable } from '../components/PieceTable'
 import { Working } from '../components/Working'
 import { stockSearchWorking } from '../lib/workings'
+import { Select } from '../components/Select'
 import { ReserveSheet } from '../components/ReserveSheet'
 import { KERF, KINDS, findMatches, nearMatches, parseQuery, type Kind, type Piece, type Query } from '../lib/stock'
 import { useStore } from '../lib/store'
-import { exportStock } from '../lib/stockExport'
 import { usePhone } from '../lib/usePhone'
 import { count } from '../lib/words'
 import { toMm } from '../lib/bearings'
@@ -101,25 +103,41 @@ function shapeOf(q: Query): Shape {
 
 export default function Stock() {
   const [params, setParams] = useSearchParams()
-  const { pieces, loading, error } = useStore()
+  const { pieces: everything, locations, loading, error } = useStore()
   const phone = usePhone()
   const [reserving, setReserving] = useState<Piece | null>(null)
   const [exporting, setExporting] = useState(false)
-  const [exportError, setExportError] = useState<string | null>(null)
-  const onExport = async () => {
-    if (exporting) return
-    setExporting(true)
-    setExportError(null)
-    const { error } = await exportStock(pieces)
-    setExportError(error ?? null)
-    setExporting(false)
-  }
+  // Picking several: ids stay picked while the search changes, so a pick can span searches.
+  const [picking, setPicking] = useState<ReadonlySet<string> | null>(null)
+  const pick = (id: string) =>
+    setPicking((s) => {
+      const next = new Set(s)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
 
   const navigate = useNavigate()
   const legacy = params.get('q')
   const shape = (FIELDS[(params.get('k') ?? '') as Shape] ? params.get('k') ?? '' : '') as Shape
   const tol = Number(params.get('tol') ?? '0.5')
-  const showAll = params.get('all') === '1'
+  // Where it is, what it's made of and who it's for. Picking a reservation shows the reserved ones.
+  const at = params.get('at') ?? ''
+  const mat = params.get('mat') ?? ''
+  const forWho = params.get('for') ?? ''
+  const showAll = params.get('all') === '1' || !!forWho
+  const pieces = useMemo(
+    () =>
+      everything.filter(
+        (p) =>
+          (!at || (at === 'none' ? !p.location : p.location === at)) &&
+          (!mat || p.material === mat) &&
+          (!forWho || (p.status === 'reserved' && (p.reserved_for || 'No name') === forWho)),
+      ),
+    [everything, at, mat, forWho],
+  )
+  const uniq = (list: (string | null | undefined)[]) => [...new Set(list.filter((x): x is string => !!x))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  const places = [...locations, ...uniq(everything.map((p) => p.location)).filter((l) => !locations.includes(l))]
+  const filtered = !!(at || mat || forWho)
   const viewParam = params.get('view')
   const view: 'cards' | 'table' = viewParam === 'table' || viewParam === 'cards' ? viewParam : savedView()
 
@@ -256,6 +274,9 @@ export default function Stock() {
               <input type="checkbox" checked={showAll} onChange={(e) => set('all', e.target.checked ? '1' : '')} />
               Show reserved and used
             </label>
+            <button type="button" className="q-btn" aria-pressed={!!picking} onClick={() => setPicking(picking ? null : new Set())}>
+              {picking ? 'Stop picking' : 'Pick several'}
+            </button>
             </>
             )}
     </>
@@ -277,8 +298,8 @@ export default function Stock() {
           <Link to="/stock/mechanisms" className="q-btn">
             Mechanisms
           </Link>
-          <button type="button" className="q-btn" onClick={onExport} aria-busy={exporting} title="Download every piece and plate as an Excel file">
-            {exporting ? 'Exporting…' : 'Export'}
+          <button type="button" className="q-btn" onClick={() => setExporting(true)} title="Download the stock as an Excel file">
+            Export
           </button>
           {/* Phones have Add in the tab bar. */}
           {!phone && (
@@ -288,12 +309,6 @@ export default function Stock() {
           )}
         </div>
       </div>
-
-      {exportError && (
-        <p className="error" role="alert">
-          {exportError}
-        </p>
-      )}
 
       <div className="finder">
         <div className="finder__row">
@@ -323,6 +338,49 @@ export default function Stock() {
             options
           )}
         </div>
+        {!bearing && (
+          <div className="finder__row finder__filters">
+            <Select
+              label="Place"
+              value={at}
+              onChange={(v) => set('at', v)}
+              options={[{ value: '', label: 'Any place' }, ...places.map((l) => ({ value: l, label: l })), { value: 'none', label: 'No place set' }]}
+            />
+            <Select
+              label="Material"
+              value={mat}
+              onChange={(v) => set('mat', v)}
+              options={[{ value: '', label: 'Any material' }, ...uniq(everything.map((p) => p.material)).map((m) => ({ value: m, label: m }))]}
+            />
+            <Select
+              label="Reserved for"
+              value={forWho}
+              onChange={(v) => set('for', v)}
+              options={[
+                { value: '', label: 'For anyone' },
+                ...uniq(everything.filter((p) => p.status === 'reserved').map((p) => p.reserved_for || 'No name')).map((m) => ({ value: m, label: `For ${m}` })),
+              ]}
+            />
+            {filtered && (
+              <button
+                type="button"
+                className="text-btn"
+                onClick={() =>
+                  setParams(
+                    (prev) => {
+                      const next = new URLSearchParams(prev)
+                      for (const k of ['at', 'mat', 'for']) next.delete(k)
+                      return next
+                    },
+                    { replace: true },
+                  )
+                }
+              >
+                Clear filters
+              </button>
+            )}
+          </div>
+        )}
         {FIELDS[shape].length > 0 && (
         <div className="finder__dims" style={{ '--n': FIELDS[shape].length } as CSSProperties}>
           {FIELDS[shape].map((f, i) => (
@@ -351,7 +409,7 @@ export default function Stock() {
               {q.length != null && ` (+${KERF} mm for the cut)`}.{' '}
             </>
           ) : (
-            `${count(available, 'piece')} available. `
+            forWho ? `${count(pieces.length, 'piece')} reserved for ${forWho}. ` : `${count(available, 'piece')} available. `
           )}
           {matches.length > 0 && (words.length ? `${matches.length} fit, ${q.length != null ? 'least waste' : 'smallest'} first. ` : '')}
           {words.length > 0 && (
@@ -371,12 +429,12 @@ export default function Stock() {
       {error && !bearing && <p className="error">Couldn't load stock: {error}</p>}
       {loading && !bearing && <p className="soft">Loading stock</p>}
 
-      {!bearing && !loading && matches.length === 0 && words.length > 0 && (
-        <p className="empty">Nothing in stock fits exactly.{near.length ? ' Close sizes below.' : ''}</p>
+      {!bearing && !loading && matches.length === 0 && (words.length > 0 || filtered) && (
+        <p className="empty">{words.length ? 'Nothing in stock fits exactly.' : 'Nothing in stock with these filters.'}{near.length ? ' Close sizes below.' : ''}</p>
       )}
 
       {view === 'table' ? (
-        matches.length > 0 && <PieceTable matches={matches} showLeft={q.length != null} best={words.length > 0} onReserve={setReserving} />
+        matches.length > 0 && <PieceTable matches={matches} showLeft={q.length != null} best={words.length > 0} onReserve={setReserving} picked={picking ?? undefined} onPick={picking ? pick : undefined} />
       ) : (
         <div className="cards">
           {matches.map((m, i) => (
@@ -386,6 +444,8 @@ export default function Stock() {
               leftover={m.leftover}
               main={i === 0 && words.length > 0}
               onReserve={setReserving}
+              picked={picking?.has(m.piece.id)}
+              onPick={picking ? () => pick(m.piece.id) : undefined}
             />
           ))}
         </div>
@@ -395,17 +455,19 @@ export default function Stock() {
         <section className="section">
           <h2 className="section__title">Close sizes</h2>
           {view === 'table' ? (
-            <PieceTable matches={near} showLeft={q.length != null} onReserve={setReserving} />
+            <PieceTable matches={near} showLeft={q.length != null} onReserve={setReserving} picked={picking ?? undefined} onPick={picking ? pick : undefined} />
           ) : (
             <div className="cards">
               {near.map((m) => (
-                <PieceCard key={m.piece.id} piece={m.piece} leftover={m.leftover} onReserve={setReserving} />
+                <PieceCard key={m.piece.id} piece={m.piece} leftover={m.leftover} onReserve={setReserving} picked={picking?.has(m.piece.id)} onPick={picking ? () => pick(m.piece.id) : undefined} />
               ))}
             </div>
           )}
         </section>
       )}
 
+      {picking && !bearing && <PieceBulk picked={everything.filter((p) => picking.has(p.id))} onDone={() => setPicking(null)} />}
+      <ExportSheet open={exporting} pieces={everything} shape={shape} onClose={() => setExporting(false)} />
       <ReserveSheet
         key={reserving?.id ?? 'none'}
         piece={reserving}

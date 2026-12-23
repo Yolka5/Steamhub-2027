@@ -4,9 +4,10 @@ import { Icon } from '../../components/Icon'
 import { PartStatusTag, UrgentTag } from '../../components/mfg'
 import { PartStock } from '../../components/PartStock'
 import { PartSteps } from '../../components/PartSteps'
-import { cutPiece } from '../../lib/actions'
+import { editReservation } from '../../lib/actions'
+import { useFinish } from '../../components/FinishPart'
 import { useStore } from '../../lib/store'
-import { Copy, LoadError, useToast } from '../../components/ui'
+import { Copy, LoadError, Sheet, useBusy, useToast } from '../../components/ui'
 import { useAuth, useWho } from '../../lib/auth'
 import { useClaimAs, usePickPerson } from '../../components/WhoPicker'
 import { usePlateAsk } from '../../components/PlateAsk'
@@ -20,7 +21,6 @@ import {
   askFirst,
   assignParts,
   claimPart,
-  doneWithNote,
   partRequests,
   rejectPart,
   giveBack,
@@ -32,7 +32,11 @@ import {
   releaseParts,
   setStatus,
   sizeText,
+  restoreParts,
   stockLength,
+  takeBackParts,
+  undoGiveBack,
+  undoHandOut,
   updatePart,
   type Machine,
   type Part,
@@ -46,6 +50,7 @@ import { supabase } from '../../lib/supabase'
 import { Select } from '../../components/Select'
 import { MaterialPicker } from '../../components/MaterialPicker'
 import { PartChanges } from '../../components/Changes'
+import { Indicator } from '../../components/Indicator'
 
 // One part: its drawing, one main action for where it stands, the files, and its history.
 
@@ -137,6 +142,8 @@ const WORDS: Record<string, string> = {
   unassigned: 'Unassigned',
   gave_back: 'Given back',
   moved_top: 'Moved to the top of the list',
+  taken_back: 'Taken back to design',
+  undone: 'Undone',
   note: 'Note',
 }
 
@@ -158,8 +165,8 @@ export default function PartPage() {
   const [drawing, setDrawing] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const busyRef = useRef(false)
-  const [cut, setCut] = useState<{ id: string; leftover: number } | null>(null)
-  const { byId, upsertLocal } = useStore()
+  const { finish, sheet: finishSheet } = useFinish()
+  const [editing, setEditing] = useState(false)
   const { pick: pickMaker, picker } = useClaimAs()
   const plateAsk = usePlateAsk()
   const { ask, sheet: personSheet } = usePickPerson()
@@ -210,7 +217,7 @@ export default function PartPage() {
 
   // The drawing redraws when anything on its title block changes.
   const ai = part ? aiFor(part) : null
-  const drawKey = part && ctx ? [part.geometry_path, part.name, part.material, part.qty, part.maker_name, part.machine, part.drawn_by, ai?.at, engineView].join('|') : ''
+  const drawKey = part && ctx ? [part.geometry_path, part.name, part.shown_name, part.material, part.qty, part.maker_name, part.machine, part.drawn_by, ai?.at, engineView].join('|') : ''
   useEffect(() => {
     if (!part || !ctx || !canDraw(part)) return
     let stop = false
@@ -241,19 +248,22 @@ export default function PartPage() {
     setPart({ ...part, ai_drawing: res.data!.choice })
   }
 
-  const save = async (patch: Partial<Part>, action?: string, details?: Record<string, unknown>) => {
+  /** With `said`, the toast offers Undo, which puts back exactly the fields that changed. */
+  const save = async (patch: Partial<Part>, action?: string, details?: Record<string, unknown>, said?: string) => {
     const res = await updatePart(part.id, patch)
     if (res.error) {
       toast(res.error)
       return false
     }
     setPart(res.data!)
+    if (said && who) toast(said, { undo: undoFields(part, Object.keys(patch) as (keyof Part)[]) })
     if (action && who) await logPart(part.id, action, who, details)
     return true
   }
+  const undoFields = (before: Part, keys: (keyof Part)[]) => () => act(() => restoreParts([before], keys, who!), 'Back as it was')
 
   /** Runs one action at a time; a second tap while saving does nothing. The saved part (or true) when it saved. */
-  const act = async (fn: () => Promise<{ data?: Part | Part[]; error?: string }>, msg: string): Promise<Part | boolean> => {
+  const act = async (fn: () => Promise<{ data?: Part | Part[]; error?: string }>, msg: string, undo?: (after: Part) => Promise<{ data?: Part[]; error?: string }>): Promise<Part | boolean> => {
     if (busyRef.current) return false
     busyRef.current = true
     setBusy('saving')
@@ -265,7 +275,7 @@ export default function PartPage() {
       }
       const row = Array.isArray(res.data) ? res.data[0] : res.data
       if (row) setPart(row)
-      toast(msg)
+      toast(msg, undo && row ? { undo: () => act(() => undo(row), 'Back as it was') } : undefined)
       return row ?? true
     } finally {
       busyRef.current = false
@@ -325,6 +335,14 @@ export default function PartPage() {
   const bought = part.machine === 'Bought'
   const status = async (s: PartStatus, msg: string) => {
     if (!who) return
+    if (s === 'done' && !bought) {
+      if (busyRef.current) return
+      busyRef.current = true
+      const saved = await finish(part, setPart)
+      busyRef.current = false
+      if (saved) plateAsk.after(saved, setPart)
+      return
+    }
     let shelf: string | undefined
     const ok = await act(async () => {
       const r = await setStatus(part, s, who)
@@ -333,16 +351,6 @@ export default function PartPage() {
     }, msg)
     if (!ok) return
     if (shelf) toast(shelf)
-    if (typeof ok === 'object') plateAsk.after(ok, setPart)
-    // Done with stock reserved for it: cut the piece, leftover goes back to stock under the same ID.
-    // Only after the part really saved as done, so a failed or repeated tap never cuts the stock.
-    const piece = s === 'done' && part.piece_id ? byId(part.piece_id) : undefined
-    if (piece && piece.status === 'reserved') {
-      const res = await cutPiece(piece, stockLength(part), who)
-      if (res.error) return toast(res.error)
-      upsertLocal(res.piece!)
-      setCut({ id: piece.id, leftover: res.leftover! })
-    }
   }
 
   // On the shared workshop PC this first asks who's making it.
@@ -376,7 +384,7 @@ export default function PartPage() {
   } else if (part.status === 'doing') {
     main = { label: 'Done', run: () => status('done', 'Done') }
     if (who && !part.assignee_id && (part.maker_id !== who.userId || shared)) others.push({ label: "I'll make it instead", run: claim })
-    others.push({ label: 'Back to to do', run: () => save({ status: 'todo', maker_id: null, maker_name: null }, 'status_todo') })
+    others.push({ label: 'Back to to do', run: () => save({ status: 'todo', maker_id: null, maker_name: null }, 'status_todo', undefined, 'Back to to do') })
   } else if (part.status === 'done') {
     others.push({ label: 'Not done yet', run: () => status('doing', 'Back in progress') })
   }
@@ -389,14 +397,20 @@ export default function PartPage() {
     if (!note) return
     if (kind === 'ask') act(() => askFirst(part, note, who, by), 'Question sent. You get a notification with the answer.')
     if (kind === 'doneNote') {
-      const ok = await act(() => doneWithNote(part, note, who), 'Done, note sent')
-      if (typeof ok === 'object') plateAsk.after(ok, setPart)
+      const saved = await finish(part, setPart, note)
+      if (saved) plateAsk.after(saved, setPart)
     }
     if (kind === 'reject') act(() => rejectPart(part, note, who), 'Sent back to design')
   }
   if (part.released_at && !bought && rules.canWork(part) && part.status === 'todo') others.push({ label: 'Ask first…', run: () => pushback('ask') })
   if (part.released_at && !bought && rules.canWork(part) && part.status === 'doing') others.push({ label: 'Done, with a note…', run: () => pushback('doneNote') })
   if (part.released_at && !bought && rules.canAssign && part.status === 'todo') others.push({ label: 'Reject…', run: () => pushback('reject') })
+  // Released too early, or by mistake: off the workshop's list until it's released again.
+  if (part.released_at && !bought && part.status === 'todo')
+    others.push({
+      label: 'Take back',
+      run: () => who && act(() => takeBackParts([part], who), 'Taken back. It’s in design again.', () => restoreParts([part], ['released_at'], who)),
+    })
   // Who answers a question: leads, whoever released it, the subsystem lead.
   const canAnswer = rules.canAssign || (!!who && (who.userId === part.released_by || who.userId === ctx.sub.lead_id))
   const open = requests.filter((r) => r.status === 'open')
@@ -416,12 +430,12 @@ export default function PartPage() {
       run: async () => {
         if (!who) return
         const person = await ask(`Who makes ${part.part_no}?`)
-        if (person) act(() => assignParts([part], person, who), `${part.part_no} is ${person.name.split(' ')[0]}'s`)
+        if (person) act(() => assignParts([part], person, who), `${part.part_no} is ${person.name.split(' ')[0]}'s`, (after) => undoHandOut([part], [after], who))
       },
     })
-    if (part.assignee_id) others.push({ label: 'Unassign', run: () => who && act(() => unassignParts([part], who), 'Unassigned') })
+    if (part.assignee_id) others.push({ label: 'Unassign', run: () => who && act(() => unassignParts([part], who), 'Unassigned', (after) => undoHandOut([part], [after], who)) })
   } else if (handable && rules.canGiveBack(part)) {
-    others.push({ label: 'Give back', run: () => who && act(() => giveBack(part, who), 'Given back to the workshop lead') })
+    others.push({ label: 'Give back', run: () => who && act(() => giveBack(part, who), 'Given back to the workshop lead', () => undoGiveBack([part], who)) })
   }
 
   return (
@@ -432,7 +446,12 @@ export default function PartPage() {
           <h1 className="piece__id num">
             <Copy value={partNo(part)} />
           </h1>
-          <p className="part__name">{partName(part)}</p>
+          <p className="part__name">
+            {partName(part)}{' '}
+            <button type="button" className="icon-btn part__edit" aria-label="Change the name or quantity" onClick={() => setEditing(true)}>
+              <Icon name="edit" size={16} />
+            </button>
+          </p>
           <p className="part__tags">
             <PartStatusTag part={part} />
             {part.urgent && part.status !== 'done' && <UrgentTag />}
@@ -453,19 +472,6 @@ export default function PartPage() {
           ))}
         </div>
       </div>
-
-      {cut && (
-        <div className="written">
-          <span className="soft">
-            {cut.leftover > 0 ? `${cut.id} is back in stock. Write on the piece:` : `${cut.id} is used up.`}
-          </span>
-          {cut.leftover > 0 && (
-            <span className="written__id num">
-              {cut.id} · {cut.leftover} mm
-            </span>
-          )}
-        </div>
-      )}
 
       {part.rejected_note && !part.released_at && (
         <div className="mfg-note mfg-note--bad">
@@ -534,6 +540,7 @@ export default function PartPage() {
               {ai ? (
                 <>
                   <div className="picks picks--seg" role="radiogroup" aria-label="Which drawing">
+                    <Indicator />
                     <button type="button" role="radio" className="pick" aria-checked={!engineView} onClick={() => setEngineView(false)}>
                       {ai.free ? 'Drawn by Claude' : ai.edits?.length ? 'Changed' : "Claude's layout"}
                     </button>
@@ -620,13 +627,13 @@ export default function PartPage() {
             </dd>
             <dt>Machine</dt>
             <dd>
-              <Select className="field--inline" label="Machine" value={part.machine} onChange={(v) => save({ machine: v as Machine }, 'edited', { machine: v })} options={MACHINES.map((m) => ({ value: m, label: m }))} />
+              <Select className="field--inline" label="Machine" value={part.machine} onChange={(v) => save({ machine: v as Machine }, 'edited', { machine: v }, `Machine is ${v}`)} options={MACHINES.map((m) => ({ value: m, label: m }))} />
             </dd>
             {!bought && (
               <>
                 <dt>Material</dt>
                 <dd>
-                  <MaterialPicker className="field--inline" value={part.material} onPick={(v) => save({ material: v, material_by: 'person' }, 'edited', { material: v })} />
+                  <MaterialPicker className="field--inline" value={part.material} onPick={(v) => save({ material: v, material_by: 'person' }, 'edited', { material: v }, `Material is ${v}`)} />
                   {part.material_by === 'onshape' && <span className="soft small"> from Onshape</span>}
                 </dd>
               </>
@@ -653,7 +660,10 @@ export default function PartPage() {
             <dt>Size</dt>
             <dd>{sizeText(part.size)} mm</dd>
             <dt>Quantity</dt>
-            <dd>{part.qty}</dd>
+            <dd>
+              {part.qty}
+              {part.cad_qty != null && part.cad_qty !== part.qty && <span className="soft"> · {part.cad_qty} in the CAD</span>}
+            </dd>
             {!bought && part.released_at && part.status !== 'cancelled' && (
               <>
                 <dt>Assigned to</dt>
@@ -686,7 +696,7 @@ export default function PartPage() {
                     type="button"
                     className="q-btn q-btn--small part-urgent"
                     aria-pressed={part.urgent}
-                    onClick={() => save({ urgent: !part.urgent }, part.urgent ? 'not_urgent' : 'urgent')}
+                    onClick={() => save({ urgent: !part.urgent }, part.urgent ? 'not_urgent' : 'urgent', undefined, part.urgent ? 'No longer urgent' : 'Urgent, made first')}
                   >
                     <Icon name="flag" size={16} /> {part.urgent ? 'Urgent, made first' : 'Make it urgent'}
                   </button>
@@ -748,9 +758,70 @@ export default function PartPage() {
       )}
       {picker}
       {plateAsk.sheet}
+      {finishSheet}
+      <Sheet open={editing} onClose={() => setEditing(false)} title={`Change ${part.part_no}`}>
+        {editing && <EditPart part={part} onSave={(patch, text) => save(patch, 'edited', { text }, 'Saved')} onDone={() => setEditing(false)} />}
+      </Sheet>
       {personSheet}
       {noteSheet}
     </div>
+  )
+}
+
+/** The name people see, and how many to make. The CAD's own name and count are kept for the next upload. */
+function EditPart({ part, onSave, onDone }: { part: Part; onSave: (patch: Partial<Part>, text: string) => Promise<boolean>; onDone: () => void }) {
+  const toast = useToast()
+  const who = useWho()
+  const { byId, upsertLocal } = useStore()
+  const own = partName({ ...part, shown_name: null })
+  const [name, setName] = useState(partName(part))
+  const [qty, setQty] = useState(String(part.qty))
+  const [busy, run] = useBusy()
+  const save = () =>
+    run(async () => {
+      const n = Math.round(Number(qty))
+      if (!(n >= 1)) return toast('How many to make has to be 1 or more')
+      const text = name.trim()
+      const shown = !text || text === own ? null : text
+      const cad = part.cad_qty ?? part.qty
+      const patch: Partial<Part> = {}
+      if (shown !== (part.shown_name ?? null)) patch.shown_name = shown
+      if (n !== part.qty) Object.assign(patch, { qty: n, cad_qty: n === cad ? null : cad })
+      if (!Object.keys(patch).length) return onDone()
+      const said = [patch.shown_name !== undefined && (shown ?? own), patch.qty && `×${part.qty} to ×${n}`].filter(Boolean).join(', ')
+      if (!(await onSave(patch, said))) return
+      onDone()
+      // The bar reserved for it: the cut follows the new count.
+      const held = patch.qty && part.piece_id ? byId(part.piece_id) : undefined
+      if (held?.status === 'reserved' && who) {
+        const need = stockLength({ size: part.size, qty: n })
+        const r = await editReservation(held.id, who, held.reserved_for ?? '', need, held.subsystem_id ?? null)
+        if (r.piece) upsertLocal(r.piece)
+        if (need > held.length) toast(`${held.id} is too short for ${n}: it needs ${need} mm. Change it under Stock.`)
+      }
+    })
+  return (
+    <form
+      className="form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        save()
+      }}
+    >
+      <label className="ctl">
+        <span className="ctl__name">Name</span>
+        <input className="field" dir="auto" data-autofocus value={name} onChange={(e) => setName(e.target.value)} />
+        <span className="soft small">New STEP files still find it by its CAD name, {part.name}.</span>
+      </label>
+      <label className="ctl">
+        <span className="ctl__name">Quantity</span>
+        <input className="field num" inputMode="numeric" value={qty} onChange={(e) => setQty(e.target.value)} />
+        <span className="soft small">Stays until the count in the CAD changes.</span>
+      </label>
+      <button type="submit" className="q-btn q-btn--main q-btn--wide">
+        {busy ? 'Saving' : 'Save'}
+      </button>
+    </form>
   )
 }
 

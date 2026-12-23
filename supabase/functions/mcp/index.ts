@@ -309,6 +309,131 @@ function shotOf(f: DFile) {
   return { kind, shot: range ? `${range[1]}-${range[2]}` : one ? one[1] : null }
 }
 
+// ---------- Prototype experiments (PROTO_DRIVE.md, "Experiment page") ----------
+// Claude sends facts (the plan, each try); the prototype page works out the answer, chart, results
+// by setting and proof itself. Nothing here deletes.
+
+const EXP_FLOW =
+  'Workflow: read the Drive test folder with drive_tests and drive_files, then set_plan (once), set_parameter for each setting you compare (with its unit), add_tests with every try in one call, and set_conclusion. ' +
+  'The prototype page computes the answer, chart, results by setting and proof from the tries, so never send computed rates or averages: send each try as it happened.'
+
+async function findProto(db: SupabaseClient, s: unknown) {
+  let q = db.from('prototypes').select('*')
+  q = isUuid(s) ? q.eq('id', s) : q.ilike('name', `%${String(s ?? '').trim()}%`)
+  const { data } = await q.order('created_at', { ascending: false }).limit(5)
+  if (!data?.length) throw new Say(`No prototype "${s}" in Steamhub. Make it with set_plan and new_in_subsystem, or give another name.`)
+  const exact = data.find((p: Any) => p.name.toLowerCase() === String(s).trim().toLowerCase())
+  if (!exact && data.length > 1) throw new Say(`"${s}" could be ${data.map((p: Any) => `«${p.name}»`).join(', ')}. Use the full name or the id.`)
+  return (exact ?? data[0]) as Any
+}
+
+/** The parameters a prototype's tests use: its own and its subsystem's shared ones. */
+async function protoParams(db: SupabaseClient, p: Any) {
+  const scope = p.project_sub
+    ? `season.eq.${p.season},project_sub.eq.${p.project_sub}`
+    : p.subsystem_number != null ? `season.eq.${p.season},subsystem_number.eq.${p.subsystem_number},project_sub.is.null` : null
+  const { data } = await db.from('param_defs').select('*').or(scope ? `prototype_id.eq.${p.id},and(prototype_id.is.null,${scope})` : `prototype_id.eq.${p.id}`).order('position')
+  return (data ?? []) as Any[]
+}
+
+async function addDef(db: SupabaseClient, p: Any, defs: Any[], d: { name: string; unit?: string; kind?: string; options?: string[]; key?: boolean }) {
+  const { data, error } = await db
+    .from('param_defs')
+    .insert({
+      season: p.season, subsystem_number: p.subsystem_number, project_sub: p.project_sub ?? null, prototype_id: p.id,
+      name: d.name.trim(), unit: d.unit ?? '', kind: d.kind ?? 'number', options: d.options ?? [], key: d.key ?? false,
+      position: (defs.at(-1)?.position ?? 0) + 1,
+    })
+    .select()
+    .single()
+  if (error) throw new Say(error.message)
+  defs.push(data)
+  return data as Any
+}
+
+const RESULT_IN: Record<string, string> = { worked: 'worked', ok: 'worked', collected: 'worked', success: 'worked', passed: 'worked', failed: 'failed', fail: 'failed', partly: 'partly', not_run: 'not_run', 'not run': 'not_run', none: 'not_run' }
+const driveIdIn = (s: unknown) => {
+  const v = String(s ?? '').trim()
+  if (!v) return null
+  return /\/d\/([\w-]{10,})/.exec(v)?.[1] ?? /[?&]id=([\w-]{10,})/.exec(v)?.[1] ?? (/^[\w-]{10,}$/.test(v) ? v : null)
+}
+const nums = (o: unknown, what: string) => {
+  if (o == null) return undefined
+  if (typeof o !== 'object' || Array.isArray(o)) throw new Say(`${what} must be an object of names to numbers.`)
+  const out: Record<string, number> = {}
+  for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+    if (v == null || v === '') continue
+    const n = Number(v)
+    if (!Number.isFinite(n)) throw new Say(`${what} "${k}" isn't a number: ${v}.`)
+    out[k.trim()] = n
+  }
+  return out
+}
+
+/** One try from Claude's words to a prototype_tests row (without n). Makes missing parameters. */
+async function tryRow(db: SupabaseClient, p: Any, defs: Any[], t: Any, made: string[], old?: Any) {
+  const row: Any = { via: 'claude' }
+  if (t.settings != null) {
+    if (typeof t.settings !== 'object' || Array.isArray(t.settings)) throw new Say('settings must be an object, like {"Roller speed": 3000}.')
+    const values: Any = { ...(old?.values ?? {}) }
+    for (const [name, v] of Object.entries(t.settings as Record<string, unknown>)) {
+      let d = defs.find((x) => x.name.toLowerCase() === name.trim().toLowerCase())
+      if (!d) {
+        const numeric = typeof v === 'number' || (typeof v === 'string' && v.trim() !== '' && Number.isFinite(Number(v)))
+        d = await addDef(db, p, defs, { name, kind: typeof v === 'boolean' ? 'bool' : numeric ? 'number' : 'text' })
+        made.push(name)
+      }
+      values[d.id] = v == null || v === '' ? null : d.kind === 'number' && Number.isFinite(Number(v)) ? Number(v) : v
+    }
+    row.values = values
+  }
+  if (t.result != null) {
+    const r = RESULT_IN[String(t.result).toLowerCase()]
+    if (!r) throw new Say(`result must be worked, failed, partly or not_run (got "${t.result}").`)
+    row.result = r
+  }
+  const m = nums(t.measures, 'measures')
+  if (m) row.measures = { ...(old?.measures ?? {}), ...m }
+  const mo = nums(t.moments, 'moments')
+  if (mo) row.moments = { ...(old?.moments ?? {}), ...mo }
+  // The main measure, kept in measure_name / measure_value for the older views and compare.
+  const main = p.plan?.measure as string | undefined
+  if (main && row.measures && row.measures[main] != null) {
+    row.measure_name = main
+    row.measure_value = row.measures[main]
+  } else if (!main && row.measures && Object.keys(row.measures).length === 1) {
+    const [k, v] = Object.entries(row.measures)[0]
+    row.measure_name = k
+    row.measure_value = v
+  }
+  if (t.fail_reason != null) row.fail_reason = String(t.fail_reason).trim()
+  if (t.note != null) row.note = String(t.note).trim()
+  if (t.round != null) row.round = String(t.round).trim()
+  if (t.unsure != null) row.unsure = (Array.isArray(t.unsure) ? t.unsure : [t.unsure]).map((x: unknown) => String(x).trim()).filter(Boolean)
+  if (t.video != null) {
+    const id = driveIdIn(t.video)
+    if (id) {
+      row.drive_id = id
+      row.video_link = `https://drive.google.com/file/d/${id}/view`
+    } else if (/^https?:\/\//.test(String(t.video))) {
+      row.video_link = String(t.video).trim()
+    } else throw new Say(`video "${t.video}" isn't a Drive file id or a link.`)
+  }
+  return row
+}
+
+const TRY_SCHEMA = {
+  settings: { type: 'object', description: 'Setting name → value for this try, like {"Roller speed": 3000, "Wheel": "Green 35A"}. Names match the prototype\'s parameters (case doesn\'t matter); a new name becomes a new parameter. Leave a setting out (or null) when the video doesn\'t say it.' },
+  result: str('worked (it did the job, e.g. collected), failed, partly, or not_run (the clip shows no real try: recording stopped, rollers never ran). not_run tries are kept but left out of every count.', { enum: ['worked', 'failed', 'partly', 'not_run'] }),
+  measures: { type: 'object', description: 'Measured numbers by name, like {"Collection time": 0.38}. Use the plan\'s measure name for the main one.' },
+  moments: { type: 'object', description: 'Moments in the video in seconds from its start, like {"contact": 3.25, "stop": 3.5}. Shown as a timeline under the player.' },
+  fail_reason: str('Short reason for a failure, like "Slipped on the rim". Same words for the same cause, so they group.'),
+  note: str('What happened on this try, one or two sentences.'),
+  unsure: { type: 'array', items: { type: 'string' }, description: 'Names of settings that weren\'t clear on the recording (number cut off, not said out loud). Drawn as hollow dots.' },
+  video: str('The Drive file id or link of this try\'s video (from drive_tests).'),
+  round: str('Which round or session, like "First round".'),
+}
+
 const TOOLS: Record<string, Tool> = {
   // ----- Read -----
   whoami: {
@@ -502,16 +627,20 @@ const TOOLS: Record<string, Tool> = {
   },
 
   get_prototype: {
-    description: 'A prototype with its tests (parameters, result, score, notes). Search by name or id.',
+    description:
+      'A prototype with its experiment plan, stage, conclusion, parameters, and every try (settings by name, result, measurements, video moments, failure reason, Drive video). Search by name or id. ' + EXP_FLOW,
     input: { prototype: str('Prototype name or id.') },
     required: ['prototype'],
     run: async ({ db }, a) => {
-      let q = db.from('prototypes').select('*')
-      q = isUuid(a.prototype) ? q.eq('id', a.prototype) : q.ilike('name', `%${a.prototype}%`)
-      const { data } = await q.limit(1)
-      const p = data?.[0]
-      if (!p) throw new Say(`No prototype "${a.prototype}".`)
-      const { data: tests } = await db.from('prototype_tests').select('n, values, result, score, measure_name, measure_value, note, by_name, at').eq('prototype_id', p.id).order('n').limit(100)
+      const p = await findProto(db, a.prototype)
+      const defs = await protoParams(db, p)
+      const nameOf = new Map(defs.map((d) => [d.id, d.name]))
+      const { data: tests } = await db
+        .from('prototype_tests')
+        .select('n, values, result, score, measure_name, measure_value, measures, moments, fail_reason, unsure, note, round, drive_id, video_link, via, by_name, at')
+        .eq('prototype_id', p.id)
+        .order('n')
+        .limit(200)
       return {
         id: p.id,
         name: said(p.name),
@@ -519,7 +648,28 @@ const TOOLS: Record<string, Tool> = {
         status_note: said(p.status_note),
         concept: said(clip(p.concept, 1500)),
         subsystem_number: p.subsystem_number,
-        tests: (tests ?? []).map((t: Any) => ({ ...t, note: said(t.note) })),
+        stage: p.stage ?? null,
+        deadline: p.deadline ?? null,
+        plan: p.plan && Object.keys(p.plan).length ? p.plan : null,
+        conclusion: p.conclusion?.text ? { ...p.conclusion, text: said(p.conclusion.text) } : null,
+        parameters: defs.map((d) => ({ name: d.name, unit: d.unit, kind: d.kind, ...(d.options?.length ? { options: d.options } : {}), key: d.key, shared: d.prototype_id == null })),
+        tests: (tests ?? []).map((t: Any) => {
+          const settings: Any = {}
+          for (const [k, v] of Object.entries(t.values ?? {})) if (v != null && v !== '') settings[nameOf.get(k) ?? k] = v
+          const out: Any = { n: t.n, settings, result: t.result }
+          if (t.measure_value != null) out.measure = { [t.measure_name || 'measured']: t.measure_value }
+          if (t.measures && Object.keys(t.measures).length) out.measures = t.measures
+          if (t.moments && Object.keys(t.moments).length) out.moments = t.moments
+          if (t.fail_reason) out.fail_reason = said(t.fail_reason)
+          if (t.unsure?.length) out.unsure = t.unsure
+          if (t.note) out.note = said(t.note)
+          if (t.round) out.round = t.round
+          if (t.score != null) out.score = t.score
+          if (t.drive_id || t.video_link) out.video = t.drive_id ?? t.video_link
+          if (t.via) out.via = t.via
+          out.by = t.by_name
+          return out
+        }),
         link: `${SITE}/prototypes/${p.id}`,
       }
     },
@@ -527,7 +677,7 @@ const TOOLS: Record<string, Tool> = {
 
   drive_tests: {
     description:
-      "Prototype test files in the team's Google Drive. With no folder: the folders shared with Steamhub. With a folder (Drive link, id or name, like \"22shooter_prototype\"): every version folder inside it, with its settings as written in the folder name, and each shot's video, graph and spread files by shot number, plus any docs. Videos come back as links only: you can't watch them. Read the graphs, spread pictures and docs with drive_files.",
+      "Prototype test files in the team's Google Drive. With no folder: the folders shared with Steamhub. With a folder (Drive link, id or name, like \"22shooter_prototype\"): every version folder inside it, with its settings as written in the folder name, and each shot's video, graph and spread files by shot number, plus any docs. Videos come back as links only: you can't watch them. Read the graphs, spread pictures and docs with drive_files. To build a prototype's experiment page from a folder: set_plan, set_parameter, add_tests (each try with its Drive video id), set_conclusion.",
     input: { folder: str('Drive folder link, id or name. Leave out to list the shared folders.') },
     run: async (_me, a) => {
       if (!a.folder) {
@@ -766,7 +916,7 @@ const TOOLS: Record<string, Tool> = {
 
   save_conclusions: {
     description:
-      "Save conclusions from prototype tests onto the prototype in Steamhub, as a notes block everyone sees on its page. Write the full detail: what changed between versions, the numbers from the graphs and spread, which setting wins and why, and what to test next. Name the Drive versions and shot numbers you used.",
+      "Save extra notes from prototype tests onto the prototype in Steamhub, as a notes block everyone sees on its page. For the experiment page's own conclusion use set_conclusion instead. Write the full detail: what changed between versions, the numbers from the graphs and spread, which setting wins and why, and what to test next. Name the Drive versions and shot numbers you used.",
     input: {
       prototype: str('Prototype name or id in Steamhub.'),
       title: str('Short title, like "v1.4 to v1.7: compression and wheel colour".'),
@@ -788,6 +938,197 @@ const TOOLS: Record<string, Tool> = {
         data: { text: `${text}\n\n(written through Claude by ${me.name}, ${today()})` },
         position: (last?.[0]?.position ?? 0) + 1, updated_by: me.id,
       })
+      if (error) throw new Say(error.message)
+      return { saved: true, prototype: said(p.name), link: `${SITE}/prototypes/${p.id}` }
+    },
+  },
+
+  set_plan: {
+    description:
+      "Set the experiment plan on a prototype (the team's experiment sheet): the question, the requirement it serves, setup and fixed values, the steps of one try, what counts as success, what the team will do with the answer, which setting is compared, the main measure and the targets, owner, deadline and stage. Only the fields you send change. " +
+      'With new_in_subsystem, makes the prototype first if no prototype has that name. ' + EXP_FLOW,
+    input: {
+      prototype: str('Prototype name or id in Steamhub.'),
+      new_in_subsystem: num('Make the prototype in this subsystem (number) when none has that name.'),
+      question: str('The one question this test answers, like "Which roller speed collects the game piece fastest?"'),
+      requirement: str('The robot requirement it serves.'),
+      setup: str('Setup and fixed values: what stays the same in every try.'),
+      steps: { type: 'array', items: { type: 'string' }, description: 'The steps of one try, in order.' },
+      success: str('What counts as success for one try, with the number.'),
+      decision: str("What the team will do with each answer (passes: X, doesn't: Y)."),
+      vary: str('The name of the setting being compared, like "Roller speed". The chart and table group tries by it.'),
+      measure: str('The main measure\'s name, like "Collection time".'),
+      unit: str('The main measure\'s unit, like "s".'),
+      lower_is_better: { type: 'boolean', description: 'True when a smaller number is better (times). Guessed from the name when left out.' },
+      target_rate: num('Success rate to prove, 0 to 1 (0.9 = 90%).'),
+      target_value: num('Target for the main measure: a try counts only if it meets it (at most this when lower is better).'),
+      ok_word: str('The word for a try that worked, like "Collected". Default "Worked".'),
+      owner: str('Who owns the experiment (team member\'s name).'),
+      deadline: str('YYYY-MM-DD.'),
+      stage: str('play (trying things), compare (settings side by side) or prove (repeating the best one).', { enum: ['play', 'compare', 'prove'] }),
+    },
+    required: ['prototype'],
+    change: true,
+    run: async (me, a) => {
+      const db = me.db
+      let p: Any
+      let made = false
+      try {
+        p = await findProto(db, a.prototype)
+      } catch (e) {
+        if (!(e instanceof Say) || a.new_in_subsystem == null || isUuid(a.prototype)) throw e
+        const { data: last } = await db.from('prototypes').select('season').order('season', { ascending: false }).limit(1)
+        const { data, error } = await db
+          .from('prototypes')
+          .insert({ season: last?.[0]?.season ?? new Date().getFullYear(), subsystem_number: Number(a.new_in_subsystem), name: String(a.prototype).trim(), concept: '', status: 'testing', created_by: me.id })
+          .select()
+          .single()
+        if (error) throw new Say(error.message)
+        p = data
+        made = true
+      }
+      const plan: Any = { ...(p.plan ?? {}) }
+      for (const k of ['question', 'requirement', 'setup', 'success', 'decision', 'vary', 'measure', 'unit', 'ok_word']) if (a[k] != null) plan[k] = String(a[k]).trim()
+      if (a.steps != null) plan.steps = (Array.isArray(a.steps) ? a.steps : [a.steps]).map((s: unknown) => String(s).trim()).filter(Boolean)
+      if (a.lower_is_better != null) plan.lower_is_better = !!a.lower_is_better
+      if (a.target_rate != null) {
+        const r = Number(a.target_rate)
+        plan.target_rate = r > 1 ? r / 100 : r
+      }
+      if (a.target_value != null) plan.target_value = Number(a.target_value)
+      Object.assign(plan, { by_name: me.name, via: 'claude', at: today() })
+      const patch: Any = { plan, updated_at: new Date().toISOString() }
+      if (a.stage) patch.stage = a.stage
+      if (a.deadline) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(a.deadline)) throw new Say('deadline must be YYYY-MM-DD.')
+        patch.deadline = a.deadline
+      }
+      if (a.owner) patch.owner_id = (await person(db, a.owner)).id
+      const { error } = await db.from('prototypes').update(patch).eq('id', p.id)
+      if (error) throw new Say(error.message)
+      const defs = await protoParams(db, p)
+      const missing = plan.vary && !defs.some((d) => d.name.toLowerCase() === plan.vary.toLowerCase()) ? plan.vary : null
+      return {
+        saved: true, made_prototype: made, prototype: said(p.name), id: p.id, link: `${SITE}/prototypes/${p.id}`,
+        parameters: defs.map((d) => `${d.name}${d.unit ? ` (${d.unit})` : ''}`),
+        ...(missing ? { next: `No parameter "${missing}" yet: add it with set_parameter (with its unit), or add_tests will make it.` } : {}),
+      }
+    },
+  },
+
+  set_parameter: {
+    description: "Add a parameter (a setting the tries change, like roller speed) to a prototype, or change one: its name, unit, kind, choices, and whether it's a key parameter shown on cards. " + EXP_FLOW,
+    input: {
+      prototype: str('Prototype name or id.'),
+      name: str('The parameter\'s name, like "Roller speed".'),
+      rename: str('A new name, when changing one.'),
+      unit: str('Unit, like "RPM", "mm", "rps". Empty for none.'),
+      kind: str('number, text, choice or bool.', { enum: ['number', 'text', 'choice', 'bool'] }),
+      options: { type: 'array', items: { type: 'string' }, description: 'The choices, for kind choice.' },
+      key: { type: 'boolean', description: 'A key parameter: shown on the video and the cards.' },
+    },
+    required: ['prototype', 'name'],
+    change: true,
+    run: async (me, a) => {
+      const p = await findProto(me.db, a.prototype)
+      const defs = await protoParams(me.db, p)
+      const d = defs.find((x) => x.name.toLowerCase() === String(a.name).trim().toLowerCase())
+      if (!d) {
+        const nd = await addDef(me.db, p, defs, { name: String(a.name), unit: a.unit, kind: a.kind, options: a.options, key: a.key })
+        return { added: true, parameter: `${nd.name}${nd.unit ? ` (${nd.unit})` : ''}`, kind: nd.kind, link: `${SITE}/prototypes/${p.id}` }
+      }
+      const patch: Any = {}
+      if (a.rename) patch.name = String(a.rename).trim()
+      if (a.unit != null) patch.unit = String(a.unit).trim()
+      if (a.kind) patch.kind = a.kind
+      if (a.options) patch.options = a.options.map((o: unknown) => String(o).trim()).filter(Boolean)
+      if (a.key != null) patch.key = !!a.key
+      if (!Object.keys(patch).length) return { changed: false, parameter: d.name }
+      const { error } = await me.db.from('param_defs').update(patch).eq('id', d.id)
+      if (error) throw new Say(error.message)
+      return { changed: true, parameter: patch.name ?? d.name, shared_with_subsystem: d.prototype_id == null, link: `${SITE}/prototypes/${p.id}` }
+    },
+  },
+
+  add_tests: {
+    description:
+      "Add tries to a prototype, many in one call (up to 100), each with its settings, measurements, result, failure reason, video moments and its Drive video. Tries are numbered after the last one. A try whose Drive video is already on the prototype is skipped, so sending a folder again doesn't double it; fix those with update_test. Every try is marked as added through Claude. " + EXP_FLOW,
+    input: {
+      prototype: str('Prototype name or id.'),
+      tests: { type: 'array', items: { type: 'object', properties: TRY_SCHEMA, additionalProperties: false }, description: 'The tries, in the order they happened.' },
+    },
+    required: ['prototype', 'tests'],
+    change: true,
+    run: async (me, a) => {
+      const db = me.db
+      if (!Array.isArray(a.tests) || !a.tests.length) throw new Say('Send at least one try.')
+      if (a.tests.length > 100) throw new Say('Up to 100 tries in one call.')
+      const p = await findProto(db, a.prototype)
+      const defs = await protoParams(db, p)
+      const { data: have } = await db.from('prototype_tests').select('n, drive_id').eq('prototype_id', p.id).order('n', { ascending: false })
+      const known = new Map((have ?? []).filter((t: Any) => t.drive_id).map((t: Any) => [t.drive_id, t.n]))
+      const made: string[] = []
+      const rows: Any[] = []
+      const skipped: string[] = []
+      for (const [i, t] of a.tests.entries()) {
+        const row = await tryRow(db, p, defs, t, made)
+        if (row.drive_id && known.has(row.drive_id)) {
+          skipped.push(`try ${i + 1} (already test ${known.get(row.drive_id)})`)
+          continue
+        }
+        if (row.drive_id) known.set(row.drive_id, -1)
+        rows.push(row)
+      }
+      let n = have?.[0]?.n ?? 0
+      // Every row with every column: a bulk insert fills a column one row leaves out with null, not its default.
+      const blank = { values: {}, result: null, measure_name: '', measure_value: null, measures: {}, moments: {}, fail_reason: '', note: '', round: '', unsure: [], drive_id: null, video_link: null }
+      const ins = rows.map((r) => ({ ...blank, ...r, prototype_id: p.id, n: ++n, by_id: me.id, by_name: me.name }))
+      if (ins.length) {
+        const { error } = await db.from('prototype_tests').insert(ins)
+        if (error) throw new Say(error.code === '23505' ? 'Someone added a test at the same moment. Send it again.' : error.message)
+        if (p.status === 'idea' || p.status === 'building') await db.from('prototypes').update({ status: 'testing' }).eq('id', p.id)
+      }
+      return {
+        added: ins.length,
+        numbers: ins.length ? `${ins[0].n}–${ins.at(-1).n}` : null,
+        skipped,
+        new_parameters: made,
+        ...(made.length ? { next: 'Set units for the new parameters with set_parameter.' } : {}),
+        link: `${SITE}/prototypes/${p.id}`,
+      }
+    },
+  },
+
+  update_test: {
+    description: "Fix one try on a prototype, by its number: change its settings, result, measurements, moments, failure reason, note, unsure settings, round or video. Only what you send changes; settings, measures and moments merge into what's there. Marked as changed through Claude. " + EXP_FLOW,
+    input: { prototype: str('Prototype name or id.'), test: num('The try\'s number (n) on the prototype.'), ...TRY_SCHEMA },
+    required: ['prototype', 'test'],
+    change: true,
+    run: async (me, a) => {
+      const db = me.db
+      const p = await findProto(db, a.prototype)
+      const { data: old } = await db.from('prototype_tests').select('*').eq('prototype_id', p.id).eq('n', Number(a.test)).maybeSingle()
+      if (!old) throw new Say(`${p.name} has no test ${a.test}.`)
+      const defs = await protoParams(db, p)
+      const made: string[] = []
+      const row = await tryRow(db, p, defs, a, made, old)
+      const { error } = await db.from('prototype_tests').update(row).eq('id', old.id)
+      if (error) throw new Say(error.message)
+      return { changed: true, test: old.n, fields: Object.keys(row).filter((k) => k !== 'via'), new_parameters: made, link: `${SITE}/prototypes/${p.id}#test-${old.n}` }
+    },
+  },
+
+  set_conclusion: {
+    description:
+      "Write the conclusion shown on a prototype's experiment page, under the computed answer: what the numbers show, why tries failed, what to change, and what to test next. Replaces the previous conclusion. Don't repeat the computed numbers as the only content: explain them. Marked as written through Claude. " + EXP_FLOW,
+    input: { prototype: str('Prototype name or id.'), text: str('The conclusion in English. Blank lines between paragraphs.') },
+    required: ['prototype', 'text'],
+    change: true,
+    run: async (me, a) => {
+      const text = String(a.text ?? '').trim()
+      if (!text) throw new Say('Empty conclusion.')
+      const p = await findProto(me.db, a.prototype)
+      const { error } = await me.db.from('prototypes').update({ conclusion: { text, by_name: me.name, via: 'claude', at: today() }, updated_at: new Date().toISOString() }).eq('id', p.id)
       if (error) throw new Say(error.message)
       return { saved: true, prototype: said(p.name), link: `${SITE}/prototypes/${p.id}` }
     },

@@ -1,12 +1,10 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useAuth, useWho } from './auth'
 import {
   assignParts,
   between,
   askFirst,
   claimPart,
-  doneWithNote,
   rejectPart,
   doneRecently,
   giveBack,
@@ -14,10 +12,10 @@ import {
   isOpen,
   isTask,
   moveInQueue,
-  partName,
   queueSort,
-  setStatus,
   unassignParts,
+  undoGiveBack,
+  undoHandOut,
   updatePart,
   logPart,
   type Part,
@@ -29,6 +27,7 @@ import { useToast } from '../components/ui'
 import { useClaimAs, usePickPerson } from '../components/WhoPicker'
 import { useNote } from '../components/NoteSheet'
 import { usePlateAsk } from '../components/PlateAsk'
+import { useFinish } from '../components/FinishPart'
 
 /** What the note sheet says for each kind of pushback (WORKSHOP_TASKS.md, "Pushback"). */
 export const NOTE = {
@@ -104,11 +103,11 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
   const { shared } = useAuth()
   const nameOf = useNames()
   const toast = useToast()
-  const navigate = useNavigate()
   const { pick, picker } = useClaimAs()
   const { ask, sheet } = usePickPerson()
   const { write, sheet: noteSheet } = useNote()
   const plateAsk = usePlateAsk()
+  const { finish, sheet: finishSheet } = useFinish()
   const running = useRef(new Set<string>())
   const [held, setHeld] = useState<Set<string>>(new Set())
   const hold = useCallback(
@@ -159,23 +158,9 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
   const done = (p: Part) =>
     once(p.id, async () => {
       if (!who) return hold(p.id, false)
-      // Done with stock reserved also cuts the piece, which the part page does.
-      if (p.piece_id) {
-        hold(p.id, false)
-        return navigate(`/manufacturing/p/${p.id}`)
-      }
-      const res = await setStatus(p, 'done', who)
+      const saved = await finish(p, put)
       hold(p.id, false)
-      if (res.error) return toast(res.error)
-      if (res.data) put(res.data)
-      toast(`${p.part_no} ${partName(p)} done`, {
-        undo: async () => {
-          const back = await setStatus(res.data!, 'doing', who)
-          if (back.error) return toast(back.error)
-          if (back.data) put(back.data)
-        },
-      })
-      if (res.data) plateAsk.after(res.data, put)
+      if (saved) plateAsk.after(saved, put)
     })
 
   const handBack = (p: Part) =>
@@ -185,8 +170,14 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
       hold(p.id, false)
       if (res.error) return toast(res.error)
       if (res.data) put(res.data)
-      toast(`${p.part_no} is back with the workshop lead`)
+      toast(`${p.part_no} is back with the workshop lead`, { undo: () => takeAgain([p]) })
     })
+
+  const back = (res: { data?: Part[]; error?: string }, ok: string) => {
+    if (res.data?.length) put(res.data)
+    toast(res.error ?? ok)
+  }
+  const takeAgain = async (parts: Part[]) => who && back(await undoGiveBack(parts, who), parts.length === 1 ? `${parts[0].part_no} is yours again` : `${parts.length} parts are yours again`)
 
   /** Gives back several of your parts at once. True when it worked. */
   const handBackMany = async (parts: Part[]) => {
@@ -197,7 +188,7 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
       toast(res.error)
       return false
     }
-    toast(parts.length === 1 ? `${parts[0].part_no} is back with the workshop lead` : `${parts.length} parts are back with the workshop lead`)
+    toast(parts.length === 1 ? `${parts[0].part_no} is back with the workshop lead` : `${parts.length} parts are back with the workshop lead`, { undo: () => takeAgain(parts) })
     return true
   }
 
@@ -217,7 +208,9 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
       toast(res.error)
       return false
     }
-    if (at === undefined) toast(parts.length === 1 ? `${parts[0].part_no} is ${person.name.split(' ')[0]}'s` : `${parts.length} parts to ${person.name.split(' ')[0]}`)
+    const moved = parts.filter((p) => res.data?.some((r) => r.id === p.id))
+    const undo = async () => back(await undoHandOut(moved, res.data ?? [], who), 'Back as it was')
+    toast(parts.length === 1 ? `${parts[0].part_no} is ${person.name.split(' ')[0]}'s` : `${parts.length} parts to ${person.name.split(' ')[0]}`, moved.length ? { undo } : undefined)
     return true
   }
 
@@ -229,7 +222,8 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
       toast(res.error)
       return false
     }
-    toast(parts.length === 1 ? `${parts[0].part_no} is unassigned` : `${parts.length} parts unassigned`)
+    const undo = async () => back(await undoHandOut(parts.filter((p) => p.assignee_id), res.data ?? [], who), 'Back as it was')
+    toast(parts.length === 1 ? `${parts[0].part_no} is unassigned` : `${parts.length} parts unassigned`, { undo })
     return true
   }
 
@@ -262,10 +256,7 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
       return
     }
     const person = people.find((x) => x.id === personId)
-    if (person) {
-      const ok = await assign([p], person, pos)
-      if (ok) toast(`${p.part_no} is ${person.name.split(' ')[0]}'s`)
-    }
+    if (person) await assign([p], person, pos)
   }
 
   /** The lead sends it back to design with a note. */
@@ -297,11 +288,8 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
     if (!who) return
     const note = await write(NOTE.doneNote(p))
     if (!note) return
-    const res = await doneWithNote(p, note, who)
-    if (res.error) return toast(res.error)
-    if (res.data) put(res.data)
-    toast(`${p.part_no} done, note sent`)
-    if (res.data) plateAsk.after(res.data, put)
+    const saved = await finish(p, put, note)
+    if (saved) plateAsk.after(saved, put)
   }
 
   const toggleUrgent = async (p: Part) => {
@@ -309,6 +297,12 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
     const res = await updatePart(p.id, { urgent: !p.urgent })
     if (res.error) return toast(res.error)
     if (res.data) put(res.data)
+    toast(p.urgent ? `${p.part_no} isn't urgent any more` : `${p.part_no} is urgent`, {
+      undo: async () => {
+        const r = await updatePart(p.id, { urgent: p.urgent })
+        back({ data: r.data ? [r.data] : [], error: r.error }, 'Back as it was')
+      },
+    })
     await logPart(p.id, p.urgent ? 'not_urgent' : 'urgent', who)
   }
 
@@ -318,6 +312,7 @@ export function useTaskActions(put: (rows: Part | Part[]) => void, tasks: Part[]
         {sheet}
         {noteSheet}
         {plateAsk.sheet}
+        {finishSheet}
       </>
     ),
   }

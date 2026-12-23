@@ -1,5 +1,6 @@
 import { Help } from '../../components/Help'
 import type { Robot } from '../../lib/calc'
+import { Indicator } from '../../components/Indicator'
 
 // Bits shared by the calculator tabs.
 
@@ -42,6 +43,7 @@ export function Seg<T extends string | number>({
 }) {
   return (
     <div className="picks picks--seg" role="radiogroup" aria-label={label}>
+      <Indicator />
       {options.map((o) => (
         <button key={String(o.value)} type="button" role="radio" className="pick" aria-checked={value === o.value} onClick={() => onChange(o.value)}>
           {o.label}

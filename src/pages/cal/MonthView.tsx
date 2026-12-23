@@ -9,6 +9,7 @@ import type { Cal } from '../../lib/useCal'
 import type { Profile } from '../../lib/mfg'
 import { usePhone } from '../../lib/usePhone'
 import { inSections, type BoardFilter } from './Board'
+import { Indicator } from '../../components/Indicator'
 
 // Tasks, phases and events on the calendar. Computers: a month grid with bars across their days;
 // anything longer than a week is a thin bar in the "periods" strip at the top of the week, so long
@@ -51,7 +52,7 @@ function useItems(cal: Cal, filter: BoardFilter, from: string, to: string, phase
     // Whole-team things show under every filter.
     const inTeam = (gid: string | null) => !gid || inSections(filter, groups.get(gid)?.team)
     const colorOf = (gid: string | null) => (gid && groups.get(gid) ? groupColor(groups.get(gid)) : null)
-    const mine = new Set(cal.owners.filter((o) => o.user_id === who?.userId).map((o) => o.task_id))
+    const mine = new Set(cal.owners.filter((o) => o.user_id === (filter.person ?? who?.userId)).map((o) => o.task_id))
     const items: Item[] = []
     for (const t of cal.tasks) {
       if (t.parent_id || !inTeam(t.group_id)) continue
@@ -137,6 +138,7 @@ function PhoneCalendar({ cal, filter }: { cal: Cal; filter: BoardFilter }) {
   }
   const picker = (
     <div className="picks picks--seg cal-phone__view" role="radiogroup" aria-label="Show as">
+      <Indicator />
       <button type="button" role="radio" className="pick" aria-checked={view === 'month'} onClick={() => setView('month')}>
         Month
       </button>
@@ -213,7 +215,7 @@ function PhoneMonth({ cal, filter, picker }: { cal: Cal; filter: BoardFilter; pi
       ? cal.tasks
           .filter((t: Task) => !t.parent_id && !isClosed(t.status) && t.due_on && t.due_on < today)
           .filter((t) => inSections(filter, cal.groups.find((g) => g.id === t.group_id)?.team))
-          .filter((t) => !filter.mine || cal.owners.some((o) => o.task_id === t.id && o.user_id === who?.userId))
+          .filter((t) => !filter.mine || cal.owners.some((o) => o.task_id === t.id && o.user_id === (filter.person ?? who?.userId)))
           .sort((a, b) => (a.due_on! < b.due_on! ? -1 : 1))
       : []
 
@@ -566,7 +568,7 @@ function Agenda({ cal, filter, picker }: { cal: Cal; filter: BoardFilter; picker
   const late = cal.tasks
     .filter((t: Task) => !t.parent_id && !isClosed(t.status) && t.due_on && t.due_on < today)
     .filter((t) => inSections(filter, cal.groups.find((g) => g.id === t.group_id)?.team))
-    .filter((t) => !filter.mine || cal.owners.some((o) => o.task_id === t.id && o.user_id === who?.userId))
+    .filter((t) => !filter.mine || cal.owners.some((o) => o.task_id === t.id && o.user_id === (filter.person ?? who?.userId)))
     .sort((a, b) => (a.due_on! < b.due_on! ? -1 : 1))
 
   // A day lists what happens on it: tasks due, phases starting or ending, events. Long tasks

@@ -8,6 +8,8 @@ import { PartStatusTag, UrgentTag } from '../../components/mfg'
 import { PrintSheet } from '../../components/PrintSheet'
 import { LoadError, Sheet, useBusy, useToast } from '../../components/ui'
 import { useAuth, useWho } from '../../lib/auth'
+import { usePickPerson } from '../../components/WhoPicker'
+import { canDraw, canDxf, saveDxf, savePdf } from '../../lib/drawing'
 import { MoveSubsystem } from '../../components/MoveSubsystem'
 import { BoughtMatch, CotsLine } from '../../components/BoughtMatch'
 import { needsConfirm } from '../../lib/cots'
@@ -18,8 +20,15 @@ import {
   guessMaterial,
   logPart,
   MACHINES,
+  assignParts,
+  bentThickness,
+  partHit,
   partName,
   partNo,
+  plateThickness,
+  restoreParts,
+  takeBackParts,
+  undoHandOut,
   releaseParts,
   setStatus,
   sizeText,
@@ -50,7 +59,7 @@ export default function SubsystemPage() {
   const { id = '' } = useParams()
   const { sub, robot, uploads, loading, error, reload, setSub } = useSubsystem(id)
   const { parts, put, reload: reloadParts, error: partsError } = useParts({ subsystemId: id })
-  const { people } = usePeople()
+  const { people, nameOf } = usePeople()
   const who = useWho()
   const toast = useToast()
   const [picked, setPicked] = useState<Set<string>>(new Set())
@@ -59,7 +68,10 @@ export default function SubsystemPage() {
   const [printing, setPrinting] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [moving, setMoving] = useState(false)
-  const { canDeleteRobots } = useAuth()
+  const { canDeleteRobots, canAssign } = useAuth()
+  const { ask, sheet: personSheet } = usePickPerson()
+  const [find, setFind] = useState('')
+  const [making, setMaking] = useState<string | null>(null)
   const [busy, run] = useBusy()
   const { pieces, densities } = useStore()
   const { reviews, reload: reloadReviews, dismiss } = usePartReviews(id)
@@ -84,7 +96,7 @@ export default function SubsystemPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, parts])
   const [sort, setSort] = usePartSort()
-  const sorter = sort === 'status' ? byStatus : byNumber
+  const sorter = SORTS[sort].by
 
   if (!sub || !robot)
     return (
@@ -93,7 +105,8 @@ export default function SubsystemPage() {
       </div>
     )
 
-  const live = parts.filter((p) => p.status !== 'cancelled').sort(sorter)
+  const all = parts.filter((p) => p.status !== 'cancelled').sort(sorter)
+  const live = all.filter((p) => partHit(p, find))
   const design = live.filter((p) => p.machine !== 'Bought' && !p.released_at)
   const released = live.filter((p) => p.machine !== 'Bought' && p.released_at)
   const bought = live.filter((p) => p.machine === 'Bought')
@@ -146,40 +159,98 @@ export default function SubsystemPage() {
       if (res.error) return toast(res.error)
       put(res.data!)
       setPicked(new Set())
-      toast(`${todo.length} released to the workshop`)
+      toast(`${todo.length} released to the workshop`, {
+        undo: async () => {
+          const back = await takeBackParts(res.data!, who)
+          if (back.data?.length) put(back.data)
+          toast(back.error ?? `${back.data!.length} back in design`)
+        },
+      })
     })
 
   // Many parts at once from the picked bar: the same rules as each row's own dropdowns.
+  const undoOf = (before: Part[], keys: (keyof Part)[]) => ({
+    undo: async () => {
+      if (!who) return
+      const res = await restoreParts(before, keys, who)
+      if (res.data?.length) put(res.data)
+      toast(res.error ?? 'Back as it was')
+    },
+  })
   const setMachine = (machine: Machine) =>
     run(async () => {
       const todo = pickedParts.filter((p) => p.machine !== machine)
-      for (const p of todo) {
-        const res = await updatePart(p.id, machinePatch(p, machine))
-        if (res.error) return toast(res.error)
-        put(res.data!)
-      }
-      toast(`${todo.length} set to ${machine}`)
+      if (!todo.length) return toast(`Already ${machine}`)
+      const res = await Promise.all(todo.map((p) => updatePart(p.id, machinePatch(p, machine))))
+      const saved = res.flatMap((r) => (r.data ? [r.data] : []))
+      if (saved.length) put(saved)
+      const why = res.find((r) => r.error)?.error
+      toast(why ?? `${saved.length} set to ${machine}`, undoOf(todo.filter((p) => saved.some((s) => s.id === p.id)), ['machine', 'material']))
     })
   const setMaterial = (material: string) =>
     run(async () => {
-      const ids = pickedParts.filter((p) => p.machine !== 'Bought').map((p) => p.id)
-      if (!ids.length) return toast('Bought parts have no material')
-      const res = await updateParts(ids, { material, material_by: 'person' })
+      const todo = pickedParts.filter((p) => p.machine !== 'Bought')
+      if (!todo.length) return toast('Bought parts have no material')
+      const res = await updateParts(
+        todo.map((p) => p.id),
+        { material, material_by: 'person' },
+      )
       if (res.error) return toast(res.error)
       put(res.data!)
-      toast(`${ids.length} set to ${material}`)
+      toast(`${todo.length} set to ${material}`, undoOf(todo, ['material', 'material_by']))
     })
 
   const setUrgent = (urgent: boolean) =>
     run(async () => {
-      const ids = [...picked]
+      const before = pickedParts
+      const ids = before.map((p) => p.id)
       const res = await updateParts(ids, { urgent })
       if (res.error) return toast(res.error)
       put(res.data!)
       setPicked(new Set())
+      toast(urgent ? 'Marked urgent' : 'No longer urgent', undoOf(before, ['urgent']))
       if (who) await logPart(ids, urgent ? 'urgent' : 'not_urgent', who)
-      toast(urgent ? 'Marked urgent' : 'No longer urgent')
     })
+
+  // Handing out from here, so releasing and giving to someone is one visit (leads).
+  const handable = pickedParts.filter((p) => p.released_at && p.machine !== 'Bought' && (p.status === 'todo' || p.status === 'doing'))
+  const assign = async () => {
+    if (!who) return
+    const person = await ask(handable.length === 1 ? `Who makes ${handable[0].part_no}?` : `Who makes these ${handable.length} parts?`)
+    if (!person) return
+    await run(async () => {
+      const res = await assignParts(handable, person, who)
+      const saved = res.data ?? []
+      if (saved.length) put(saved)
+      if (res.error) return toast(res.error)
+      if (!saved.length) return toast(`Already ${person.name.split(' ')[0]}'s`)
+      setPicked(new Set())
+      toast(`${saved.length} to ${person.name.split(' ')[0]}`, {
+        undo: async () => {
+          const back = await undoHandOut(handable.filter((p) => saved.some((s) => s.id === p.id)), saved, who)
+          if (back.data?.length) put(back.data)
+          toast(back.error ?? 'Back as it was')
+        },
+      })
+    })
+  }
+  const files = async (what: 'pdf' | 'dxf') => {
+    if (making) return
+    const list = pickedParts.filter(what === 'pdf' ? canDraw : canDxf).sort(byNumber)
+    try {
+      setMaking(what === 'pdf' ? `Drawing 0 of ${list.length}` : 'Writing the DXFs')
+      if (what === 'pdf') await savePdf(list, { robot, sub }, (d, t) => setMaking(`Drawing ${d} of ${t}`))
+      else await saveDxf(list, { robot, sub })
+    } catch (e) {
+      toast(`Couldn't make the file: ${e instanceof Error ? e.message : e}`)
+    } finally {
+      setMaking(null)
+    }
+  }
+  const excel = async () => {
+    const { savePartsFile } = await import('../../lib/partsExport')
+    savePartsFile(live, { robot, sub }, nameOf)
+  }
 
   const rename = (name: string) =>
     run(async () => {
@@ -397,16 +468,14 @@ export default function SubsystemPage() {
       ) : (
         <>
           <div className="sp-sort">
+            <input className="field mfg-find" type="search" placeholder="Part number, name or material" aria-label="Search the parts" value={find} onChange={(e) => setFind(e.target.value)} />
             <span className="soft small">Order</span>
-            <div className="picks picks--seg" role="radiogroup" aria-label="Order parts by">
-              <button type="button" role="radio" className="pick" aria-checked={sort === 'number'} onClick={() => setSort('number')}>
-                Number
-              </button>
-              <button type="button" role="radio" className="pick" aria-checked={sort === 'status'} onClick={() => setSort('status')}>
-                Done, in progress, to do
-              </button>
-            </div>
+            <Select className="field--inline" label="Order parts by" value={sort} onChange={(v) => setSort(v as PartSort)} options={(Object.keys(SORTS) as PartSort[]).map((k) => ({ value: k, label: SORTS[k].label }))} />
+            <button type="button" className="q-btn q-btn--small sp-sort__end" onClick={excel}>
+              <Icon name="download" size={18} /> {find.trim() ? `Excel, these ${live.length}` : 'Excel'}
+            </button>
           </div>
+          {!live.length && all.length > 0 && <p className="empty">No parts like that here.</p>}
           <PartList
             title="In design"
             hint="Not on the workshop list yet. Check machine and material, then release."
@@ -456,7 +525,7 @@ export default function SubsystemPage() {
             }
           />
           <Sheet open={matchOpen} onClose={() => setMatchOpen(false)} title="Bought parts in the catalog">
-            <BoughtMatch parts={bought} checking={matching} onChanged={reloadParts} />
+            <BoughtMatch parts={all.filter((p) => p.machine === 'Bought')} checking={matching} onChanged={reloadParts} />
           </Sheet>
           {cancelled.length > 0 && (
             <details className="more mfg-archived">
@@ -511,6 +580,21 @@ export default function SubsystemPage() {
                   Not urgent
                 </button>
               )}
+              {canAssign && handable.length > 0 && (
+                <button type="button" className="q-btn" disabled={busy} onClick={assign}>
+                  <Icon name="people" size={18} /> Give to
+                </button>
+              )}
+              {pickedParts.some(canDraw) && (
+                <button type="button" className="q-btn" onClick={() => files('pdf')}>
+                  <Icon name="print" size={18} /> {making ?? 'Drawings'}
+                </button>
+              )}
+              {pickedParts.some(canDxf) && (
+                <button type="button" className="q-btn" onClick={() => files('dxf')}>
+                  <Icon name="download" size={18} /> DXF
+                </button>
+              )}
               <button type="button" className="q-btn" onClick={() => setPicked(new Set())}>
                 Clear
               </button>
@@ -518,19 +602,20 @@ export default function SubsystemPage() {
           document.body,
         )}
 
+      {personSheet}
       <PrintSheet open={printing} parts={released} ctx={{ robot, sub }} onClose={() => setPrinting(false)} />
     </div>
   )
 }
 
-type PartSort = 'number' | 'status'
+type PartSort = 'number' | 'status' | 'machine' | 'material' | 'thickness'
 const SORT_KEY = 'subsystem-part-sort'
 
 /** Kept per browser, so the order you like stays across subsystems. */
 function usePartSort(): [PartSort, (s: PartSort) => void] {
   const [sort, set] = useState<PartSort>(() => {
     try {
-      return localStorage.getItem(SORT_KEY) === 'status' ? 'status' : 'number'
+      return (localStorage.getItem(SORT_KEY) ?? '') in SORTS ? (localStorage.getItem(SORT_KEY) as PartSort) : 'number'
     } catch {
       return 'number'
     }
@@ -552,6 +637,15 @@ const byNumber = (a: Part, b: Part) => a.part_no - b.part_no
 // Done first, then in progress, then to do; missing bought parts after; numbers inside each.
 const STATUS_RANK: Record<PartStatus, number> = { done: 0, doing: 1, todo: 2, missing: 3, cancelled: 4 }
 const byStatus = (a: Part, b: Part) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || byNumber(a, b)
+const thick = (p: Part) => bentThickness(p) ?? plateThickness(p.size.map(Number))
+const SORTS: Record<PartSort, { label: string; by: (a: Part, b: Part) => number }> = {
+  number: { label: 'Number', by: byNumber },
+  status: { label: 'Done, in progress, to do', by: byStatus },
+  machine: { label: 'Machine', by: (a, b) => MACHINES.indexOf(a.machine) - MACHINES.indexOf(b.machine) || a.material.localeCompare(b.material, undefined, { numeric: true }) || byNumber(a, b) },
+  // "Aluminum 6061 · 5 mm" sorts by its thickness inside each material; empty ones go last.
+  material: { label: 'Material', by: (a, b) => Number(!a.material) - Number(!b.material) || a.material.localeCompare(b.material, undefined, { numeric: true }) || byNumber(a, b) },
+  thickness: { label: 'Thickness', by: (a, b) => thick(a) - thick(b) || byNumber(a, b) },
+}
 
 /** A new machine, and the material that goes with it when the old one no longer fits. */
 function machinePatch(part: Part, machine: Machine): Partial<Part> {
@@ -734,10 +828,19 @@ function SubPartRow({
 }) {
   const toast = useToast()
   const who = useWho()
-  const save = async (patch: Partial<Part>) => {
+  const save = async (patch: Partial<Part>, said?: string) => {
     const res = await updatePart(part.id, patch)
     if (res.error) return toast(res.error)
     put(res.data!)
+    if (!said) return
+    toast(said, {
+      undo: async () => {
+        if (!who) return
+        const back = await restoreParts([part], Object.keys(patch) as (keyof Part)[], who)
+        if (back.data?.length) put(back.data[0])
+        if (back.error) toast(back.error)
+      },
+    })
   }
   const collected = async (status: PartStatus) => {
     if (!who) return
@@ -798,7 +901,7 @@ function SubPartRow({
         label="Machine"
         options={MACHINES.map((m) => ({ value: m, label: m }))}
         // Taking a part Onshape calls bought back to a machine is a decision; a sync leaves it alone after.
-        onChange={(v) => save({ ...machinePatch(part, v as Machine), ...(part.os_bought && v !== 'Bought' ? { os_keep: true } : {}) })}
+        onChange={(v) => save({ ...machinePatch(part, v as Machine), ...(part.os_bought && v !== 'Bought' ? { os_keep: true } : {}) }, `${part.part_no} is ${v}`)}
       />
       {part.machine === 'Bought' ? (
         <span className="sp-row__mat sp-got" role="group" aria-label="Collected">
@@ -810,7 +913,7 @@ function SubPartRow({
           </button>
         </span>
       ) : (
-        <MaterialPicker className="field--inline sp-row__mat" value={part.material} onPick={(v) => save({ material: v, material_by: 'person' })} />
+        <MaterialPicker className="field--inline sp-row__mat" value={part.material} onPick={(v) => save({ material: v, material_by: 'person' }, `${part.part_no} is ${v}`)} />
       )}
       <span className="sp-row__tags">
         {part.bad && <span className="tag tag--bad">Unreadable</span>}

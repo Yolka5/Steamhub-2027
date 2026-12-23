@@ -33,6 +33,7 @@ import {
 import { showSuggest, type Progress } from '../lib/calLinked'
 import type { Profile } from '../lib/mfg'
 import { applyRow, putRows, type Cal } from '../lib/useCal'
+import { deleteLater } from '../lib/later'
 import { QuickAdd } from '../pages/cal/Board'
 import { count } from '../lib/words'
 
@@ -778,12 +779,12 @@ function PhaseEditor({ p, cal, onDone }: { p: Phase; cal: Cal; onDone: () => voi
     if (a.error || b.error) toast(a.error ?? b.error!)
   }
 
-  const remove = async () => {
-    const res = await deletePhase(p.id)
-    if (res.error) return toast(res.error)
-    applyRow('cal_phases', 'delete', p)
+  const remove = () => {
+    const undo = deleteLater([p.id], () => deletePhase(p.id), { gone: () => applyRow('cal_phases', 'delete', p), failed: toast })
     onDone()
-    toast(`${p.name} deleted${tasks ? `. Its ${tasks} ${tasks === 1 ? 'task stays' : 'tasks stay'} in the group.` : ''}`)
+    toast(`${p.name} deleted${tasks ? `. Its ${tasks} ${tasks === 1 ? 'task stays' : 'tasks stay'} in the group.` : ''}`, {
+      undo: () => toast(undo() ? `${p.name} is back` : 'Already deleted'),
+    })
   }
 
   return (

@@ -24,6 +24,7 @@ import { LabPanel } from './lab/LabPanel'
 import { initLab } from './lab/effects'
 import { SPRING } from './lab/state'
 import App from './App'
+import { Crash } from './components/Crash'
 import { AuthProvider } from './lib/auth'
 import { NotificationsProvider } from './lib/notifications'
 import { StoreProvider } from './lib/store'
@@ -46,7 +47,9 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <StoreProvider>
           <NotificationsProvider>
-            <App />
+            <Crash at="Steamhub">
+              <App />
+            </Crash>
             <AppStatus />
             {/* Compare with today's animations: only on test copies, never on the team's site. */}
             {!/steamhub1577\.com$|^steamhub2027\.vercel\.app$/.test(location.hostname) && <LabPanel />}

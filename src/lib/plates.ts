@@ -124,10 +124,10 @@ const stamp = (who: { userId: string; name: string }) => ({ updated_by: who.user
 /** Gives a plate a new number. taken: another plate already has it (then swapPlateCodes). */
 export async function renamePlate(id: string, code: string, who: { userId: string; name: string }): Promise<{ data?: Plate; taken?: Plate; error?: string }> {
   const { data: other } = await supabase.from('plates').select('*').eq('code', code).neq('id', id).maybeSingle()
-  if (other) return { taken: other as Plate }
+  if (other) return { taken: plateRow(other as Plate) }
   const { data, error } = await supabase.from('plates').update({ code, ...stamp(who) }).eq('id', id).select().single()
   if (error) return { error: error.code === '23505' ? `${code} was just taken by another plate.` : error.message }
-  return { data: data as Plate }
+  return { data: plateRow(data as Plate) }
 }
 
 /** Swaps two plates' numbers, through a free placeholder because each number may be on one plate only. */
@@ -143,7 +143,7 @@ export async function swapPlateCodes(a: Plate, b: Plate, who: { userId: string; 
   }
   const r3 = await step(b.id, a.code)
   if (r3.error) return { error: `${b.code ? `${a.code} took ${b.code}, but the other plate is left as ${temp}` : r3.error.message}. Rename it by hand.` }
-  return { data: [r2.data as Plate, r3.data as Plate] }
+  return { data: [plateRow(r2.data as Plate), plateRow(r3.data as Plate)] }
 }
 
 export async function deletePlate(id: string): Promise<{ error?: string }> {
@@ -203,7 +203,7 @@ export async function setPlateState(id: string, state: PlateState, who: { userId
     .eq('id', id)
     .select()
     .single()
-  return error ? { error: error.message } : { data: data as Plate }
+  return error ? { error: error.message } : { data: plateRow(data as Plate) }
 }
 
 export function useSheetSetting() {
@@ -483,7 +483,7 @@ export async function setPlatePhoto(id: string, file: File, who: { userId: strin
     .eq('id', id)
     .select()
     .single()
-  return error ? { error: error.message } : { data: data as Plate }
+  return error ? { error: error.message } : { data: plateRow(data as Plate) }
 }
 
 export function useEndMills() {

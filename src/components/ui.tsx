@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { copyText } from '../lib/copy'
 import { Icon } from './Icon'
 
 // ---------- Toast ----------
@@ -111,8 +112,7 @@ export function Copy({ value, children }: { value: string | number; children?: R
       onClick={(e) => {
         e.stopPropagation()
         e.preventDefault()
-        navigator.clipboard?.writeText(String(value))
-        toast(`Copied ${value}`)
+        copyText(String(value)).then((ok) => toast(ok ? `Copied ${value}` : `Couldn't copy ${value} here`))
       }}
     >
       {children ?? value}

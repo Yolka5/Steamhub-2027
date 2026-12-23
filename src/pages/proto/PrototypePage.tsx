@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { copyText } from '../../lib/copy'
 import { Icon } from '../../components/Icon'
 import { JobLine, ResultTag, Swatch, TestVideo } from '../../components/proto'
 import { Select } from '../../components/Select'
@@ -451,8 +452,7 @@ function TestCard({
       if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text }).catch(() => {})
       else {
         saveFile(name, out)
-        navigator.clipboard?.writeText(text)
-        toast('Video saved. The parameters are copied too.')
+        toast((await copyText(text)) ? 'Video saved. The parameters are copied too.' : 'Video saved')
       }
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e))

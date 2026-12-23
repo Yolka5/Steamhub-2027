@@ -5,6 +5,7 @@ import { flushSync } from 'react-dom'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Icon, type IconName } from './components/Icon'
 import { AccountMenu } from './components/AccountMenu'
+import { Crash } from './components/Crash'
 import { BackButton } from './components/BackButton'
 import { Indicator } from './components/Indicator'
 import { MoreSheet, MoreTab } from './components/MoreMenu'
@@ -401,6 +402,7 @@ export default function App() {
 
         <main className="main">
           <BackButton />
+          <Crash at={location.pathname}>
           <Routes>
             <Route path="/" element={<Home key={homeReload} />} />
             <Route path="/cnc" element={<CncHome title="CNC Dashboard" />} />
@@ -464,6 +466,7 @@ export default function App() {
             <Route path="/pit/:view" element={<Pit />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Crash>
         </main>
 
         {tall ? (

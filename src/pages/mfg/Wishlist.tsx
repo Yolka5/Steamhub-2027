@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { copyText } from '../../lib/copy'
 import { CotsRow, CotsSearch } from '../../components/CotsSearch'
 import { AddCotsWish, PRIORITIES, type WishPriority } from '../../components/CotsItem'
 import { Icon } from '../../components/Icon'
@@ -170,12 +171,8 @@ export default function Wishlist() {
     if (!rows.length) return toast(`Nothing ${tabWord} to copy`)
     // Tabs between cells and no quotes: Google Sheets splits it into columns on paste.
     const clean = (c: string) => c.replace(/[\t\n\r]+/g, ' ')
-    try {
-      await navigator.clipboard.writeText([COLUMNS, ...rows].map((r) => r.map(clean).join('\t')).join('\n'))
-      toast(`Copied ${count(rows.length, 'item')}. Paste into the first cell of a new sheet.`)
-    } catch {
-      toast("This device didn't allow copying. Use CSV instead.")
-    }
+    const ok = await copyText([COLUMNS, ...rows].map((r) => r.map(clean).join('\t')).join('\n'))
+    toast(ok ? `Copied ${count(rows.length, 'item')}. Paste into the first cell of a new sheet.` : "This device didn't allow copying. Use CSV instead.")
   }
   const csv = () => {
     if (!rows.length) return toast(`Nothing ${tabWord} to export`)

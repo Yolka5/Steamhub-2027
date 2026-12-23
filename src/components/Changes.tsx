@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ClipboardEvent, type ReactNode, type RefObject } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { copyText } from '../lib/copy'
 import { Icon } from './Icon'
 import { useCalSeason, useOpenTask } from './cal'
 import { EditPhotos } from './UpdatePhotos'
@@ -876,13 +877,11 @@ function CheckSheet({ open, onClose, where }: { open: boolean; onClose: () => vo
           type="button"
           className="q-btn q-btn--main"
           onClick={() =>
-            navigator.clipboard.writeText(text).then(
-              () => {
-                toast('Copied. Paste it to Claude.')
-                onClose()
-              },
-              () => toast("Couldn't copy. Select the text and copy it."),
-            )
+            copyText(text).then((ok) => {
+              if (!ok) return toast("Couldn't copy. Select the text and copy it.")
+              toast('Copied. Paste it to Claude.')
+              onClose()
+            })
           }
         >
           <Icon name="copy" size={18} /> Copy for Claude

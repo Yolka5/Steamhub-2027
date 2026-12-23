@@ -51,13 +51,14 @@ export function registerServiceWorker() {
   })
 
   navigator.serviceWorker.register('/sw.js').then((reg) => {
+    if (!reg) return
     const found = (w: ServiceWorker) => {
       if (navigator.serviceWorker.controller) {
         waiting = w
         emit()
       }
     }
-    if (reg?.waiting) found(reg.waiting)
+    if (reg.waiting) found(reg.waiting)
     reg.addEventListener('updatefound', () => {
       const w = reg.installing
       w?.addEventListener('statechange', () => w.state === 'installed' && found(w))

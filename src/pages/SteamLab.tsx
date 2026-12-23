@@ -1,3 +1,4 @@
+import { copyText } from '../lib/copy'
 import { AskClaude } from '../components/AskClaude'
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Navigate, useNavigate, useSearchParams } from 'react-router-dom'
@@ -366,10 +367,7 @@ function Lab({ embedded = false }: { embedded?: boolean }) {
               onYesterday={() => setDay(addDays(today, -1))}
               onCopy={(r) => {
                 const title = `${dayWords(day, today).date}${r.scope === 'team' ? '' : `, ${nameOfSub(r.scope)}`}`
-                navigator.clipboard?.writeText(recapText(r, title)).then(
-                  () => toast('Recap copied'),
-                  () => toast("Couldn't copy. Select the text instead."),
-                )
+                copyText(recapText(r, title)).then((ok) => toast(ok ? 'Recap copied' : "Couldn't copy. Select the text instead."))
               }}
             />
           </section>

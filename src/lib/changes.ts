@@ -115,8 +115,9 @@ export const sameKey = (s: string) =>
 /** Part numbers in a change's text: four digits standing alone, like 3001. */
 export function partNumbersIn(text: string): number[] {
   const out: number[] = []
-  for (const m of text.matchAll(/(?<![\d.,])(\d{4})(?![\d.,]|\s?mm)/g)) {
-    const n = Number(m[1])
+  // No lookbehind, (?<!...): an iPhone below iOS 16.4 can't read it, and then the whole app is blank.
+  for (const m of text.matchAll(/(^|[^\d.,])(\d{4})(?!\d|[.,]\d|\s?mm)/g)) {
+    const n = Number(m[2])
     if (n >= 1001 && n <= 9999 && n % 1000 !== 0 && !out.includes(n)) out.push(n)
   }
   return out

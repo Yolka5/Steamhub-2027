@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import type { Plugin as PostcssPlugin } from 'postcss'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
@@ -48,7 +49,44 @@ function serviceWorker(): Plugin {
   }
 }
 
+/** The colour an old phone gets instead of a mix: the strong side, or a plain surface for a faint tint. */
+function plainColour(mix: string) {
+  const m = /^color-mix\(in srgb,\s*(var\([^)]*\))\s+(\d+)%,\s*(var\([^)]*\)|transparent)\)$/.exec(mix)
+  if (!m) return 'var(--surface-2)'
+  if (Number(m[2]) >= 50) return m[1]
+  return m[3] === 'transparent' ? 'var(--surface-2)' : m[3]
+}
+
+/**
+ * iPhones that stop at iOS 15 (up to the 7) don't know color-mix() or @container. A mix with a
+ * var() in it can't fall back by itself: the browser keeps it, then drops the colour. So each one
+ * gets a plain twin that only those phones read, and a container rule gets a screen-width twin.
+ */
+function oldPhones(): PostcssPlugin {
+  const MIX = /color-mix\((?:[^()]|\([^()]*\))*\)/g
+  return {
+    postcssPlugin: 'old-phones',
+    OnceExit(root, { AtRule }) {
+      root.walkRules((rule) => {
+        const mixed = rule.nodes.filter((n) => n.type === 'decl' && n.value.includes('color-mix('))
+        if (!mixed.length) return
+        const twin = rule.clone({ nodes: [] })
+        for (const d of mixed) if (d.type === 'decl') twin.append(d.clone({ value: d.value.replace(MIX, plainColour) }))
+        const wrap = new AtRule({ name: 'supports', params: 'not (color: color-mix(in srgb, red 50%, blue))' })
+        wrap.append(twin)
+        rule.after(wrap)
+      })
+      root.walkAtRules('container', (at) => {
+        const wrap = new AtRule({ name: 'supports', params: 'not (container-type: inline-size)' })
+        wrap.append(at.clone({ name: 'media' }))
+        at.after(wrap)
+      })
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
+  css: { postcss: { plugins: [oldPhones()] } },
   plugins: [react(), serviceWorker()],
 })

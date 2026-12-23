@@ -3546,6 +3546,16 @@ button.cal-line__title {
   box-shadow: none;
 }
 
+/* Without colour mixing (iOS 15) the group's colour is a stripe. */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .cal-bar-item.sec,
+  .cal-bar-item.sec[data-tone],
+  .cal-bar-item.sec[data-state],
+  .cal-bar-item--period.sec:not([data-tone]):not([data-state]) {
+    box-shadow: inset 4px 0 0 var(--sec);
+  }
+}
+
 :root[data-theme='dark'] .cal-bar-item.sec:not([data-tone='done']):not([data-state='done']) {
   background: color-mix(in srgb, var(--sec) 32%, var(--surface-0));
 }

@@ -57,7 +57,7 @@ export function registerServiceWorker() {
         emit()
       }
     }
-    if (reg.waiting) found(reg.waiting)
+    if (reg?.waiting) found(reg.waiting)
     reg.addEventListener('updatefound', () => {
       const w = reg.installing
       w?.addEventListener('statechange', () => w.state === 'installed' && found(w))

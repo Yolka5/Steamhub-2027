@@ -7,6 +7,11 @@
   --pit-red-soft: #fbe3e5;
   --pit-blue: #1d5ccc;
   --pit-blue-soft: #e1eafb;
+  /* The two alliances as solid colours, with white on them. The same in light and dark. */
+  --pit-red-solid: #c22334;
+  --pit-blue-solid: #1d56c4;
+  /* Us, in any list. */
+  --pit-us: color-mix(in srgb, var(--main) 15%, var(--surface-0));
 }
 :root[data-theme='dark'] {
   --pit-red: #ff6b78;
@@ -288,33 +293,6 @@ textarea.field {
   width: min(58rem, calc(100% - 2rem));
 }
 
-.qsteps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0.5rem 0;
-}
-.qs {
-  padding: 0.5rem 0.75rem;
-  font-size: 1rem;
-  line-height: 1.3;
-  color: var(--ink);
-  background: var(--surface-0);
-  border-radius: var(--radius-control);
-}
-.qs b {
-  display: block;
-  font-size: 0.9375rem;
-  font-weight: 600;
-}
-.qs--past {
-  color: var(--ink-soft);
-}
-.qs--now {
-  font-weight: 600;
-  color: var(--on-main);
-  background: var(--main);
-}
 .poline {
   margin: 0.5rem 0;
   padding: 0.5rem 0.75rem;
@@ -325,65 +303,6 @@ textarea.field {
 .poline--hot {
   color: var(--meaning-c);
   background: var(--meaning-c-soft);
-}
-/* ===== Match list ===== */
-.mlist {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.mrow {
-  position: relative;
-  display: grid;
-  grid-template-columns: 3.25rem 3rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  min-height: 3.25rem;
-  padding: 0.5rem 0.75rem;
-  font: inherit;
-  color: var(--ink);
-  text-align: left;
-  background: var(--surface-1);
-  border: 0;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-  transition: background 120ms ease;
-}
-@media (hover: hover) and (pointer: fine) {
-  .mrow:hover {
-    background: var(--surface-2);
-  }
-}
-.mrow--done .mrow__label,
-.mrow--done .mrow__teams {
-  color: var(--ink-soft);
-}
-.mrow__label {
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-.mrow__time {
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-}
-.mrow__teams {
-  font-size: 0.875rem;
-}
-.mrow__teams b {
-  margin-right: 0.25rem;
-  font-weight: 600;
-}
-.mrow__teams .is-us {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.mrow__res {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.4rem;
-  white-space: nowrap;
 }
 .res {
   padding: 0.05rem 0.5rem;
@@ -703,44 +622,6 @@ textarea.field {
 .rwin {
   margin: 0.6rem 0 0.4rem;
 }
-.prw {
-  display: grid;
-  grid-template-columns: 2.75rem 3.5rem minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 0.4rem;
-  height: 2.125rem;
-  margin-bottom: 3px;
-  padding: 0 0.6rem;
-  font-variant-numeric: tabular-nums;
-  border-radius: 8px;
-}
-.prw__rank {
-  font-weight: 600;
-  color: var(--ink-soft);
-}
-.prw__team {
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-.prw__name {
-  overflow: hidden;
-  font-size: 0.75rem;
-  color: var(--ink-soft);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.prw__rs {
-  font-size: 0.875rem;
-}
-.prw--us {
-  color: var(--surface-0);
-  background: var(--ink);
-}
-.prw--us .prw__rank,
-.prw--us .prw__name {
-  color: var(--surface-0);
-}
-
 /* EPA bars and trend */
 .bars {
   display: grid;
@@ -1358,17 +1239,19 @@ button.bmx {
   }
 }
 
-/* ===== The moment (PIT.md): what to do, the match, who is in it. Made to be read at a glance:
-   solid blocks, strong ink, nothing important in grey. ===== */
+/* ===== The moment (PIT.md): looked at, not read. Colour says the alliance and what to do, shape
+   says what kind of thing it is, and each of them once. Sizes are in em, so the TV only sets one. ===== */
 .pit-now {
-  display: block;
-  margin: 0 0 0.75rem;
+  container-type: inline-size;
+  margin: 0 0 1rem;
+  overflow: hidden;
+  font-size: 1rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-shell);
 }
 .pit-now__in {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: center;
-  gap: 1.5rem 2rem;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
   animation: pit-now-in 280ms var(--ease-out);
 }
 @keyframes pit-now-in {
@@ -1377,166 +1260,357 @@ button.bmx {
     transform: translateY(8px);
   }
 }
-.pit-now__only,
-.pit-now__wide {
+.pit-now p {
+  margin: 0;
+}
+.pit-now__only {
+  display: grid;
   grid-column: 1 / -1;
-}
-.pit-now__wide {
-  display: grid;
-  gap: 0.75rem;
-}
-.pit-now .countdown__info {
-  gap: 0.75rem;
-  width: 100%;
-}
-.pit-now .countdown__title {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.25rem 0.9rem;
-  font-size: 2.25rem;
-  line-height: 1.1;
-}
-.pit-now__side,
-.pit-now__bumpers,
-.mrow__side {
-  font-family: var(--font-work);
-  font-weight: 600;
-  white-space: nowrap;
-  border-radius: var(--radius-control);
-}
-.pit-now__side {
-  padding: 0.3rem 0.8rem;
-  font-size: 1.25rem;
-}
-.is-red.pit-now__side,
-.pit-now__bumpers--red,
-.mrow__side--red {
-  color: var(--pit-red);
-  background: var(--pit-red-soft);
-}
-.is-blue.pit-now__side,
-.pit-now__bumpers--blue,
-.mrow__side--blue {
-  color: var(--pit-blue);
-  background: var(--pit-blue-soft);
-}
-.pit-now__clock,
-.pit-now__go {
-  display: grid;
   justify-items: start;
-  gap: 0.6rem;
+  gap: 0.75em;
+  padding: 2em 2.25em;
 }
-.pit-now__label,
-.pit-now .countdown__label {
-  font-size: 1.125rem;
+
+/* Left: what to do. The whole half takes the colour when there is something to do. */
+.pit-now__do {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-2);
+}
+.pit-now__state {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: start;
+  gap: 0.85em;
+  min-height: 11.5em;
+  padding: 1.75em 2em;
+}
+.pit-now__sub {
+  font-size: 1.125em;
   font-weight: 500;
-  color: var(--ink);
+  line-height: 1.4;
 }
-/* Plain bold digits: the display face looks good and reads slowly. */
-.pit-now .roll {
-  font-family: var(--font-work);
-  font-size: clamp(4rem, 11cqi, 6.5rem);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.pit-now .roll__strip > span {
-  min-width: 0.62em;
-}
-.pit-now .countdown__unit:first-child .roll {
-  color: var(--ink);
+.pit-now__late {
+  font-size: 1em;
+  line-height: 1.4;
 }
 .pit-now__word {
-  padding: 0.35em 0.55em;
-  font-size: clamp(2.25rem, 6cqi, 3.5rem);
-  font-weight: 700;
-  line-height: 1.05;
-  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 3.25em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+.pit-now--go .pit-now__do {
   color: var(--on-main);
   background: var(--main);
-  border-radius: var(--radius-panel);
 }
-.pit-now__word--ink {
+.pit-now--field .pit-now__do {
   color: var(--surface-0);
   background: var(--ink);
 }
-.pit-now__bumpers {
-  padding: 0.35rem 0.9rem;
-  font-size: 1.5rem;
+.pit-now--won .pit-now__do {
+  color: var(--on-meaning);
+  background: var(--meaning-b);
+}
+.pit-now .countdown__units {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 1.5em;
+}
+.pit-now .roll {
+  font-size: 4.75em;
+}
+.pit-now .countdown__label {
+  font-size: 1em;
+  color: var(--ink);
+}
+/* Our bumper, in the colour it has to be. */
+.pit-bumper {
+  display: flex;
+  align-items: center;
+  gap: 0.75em;
+  padding: 0.7em 1.45em;
+  color: #fff;
+}
+.pit-bumper b {
+  font-size: 1.875em;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+}
+.pit-bumper span {
+  font-size: 1.125em;
+  font-weight: 500;
+}
+.pit-bumper--red {
+  background: var(--pit-red-solid);
+}
+.pit-bumper--blue {
+  background: var(--pit-blue-solid);
+}
+
+/* Right: the match and who is in it. */
+.pit-now__match {
+  display: grid;
+  align-content: center;
+  gap: 1.35em;
+  min-width: 0;
+  padding: 1.6em 2em;
+}
+.pit-now__match > .q-btn {
+  justify-self: start;
+}
+.pit-now__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75em 2em;
+}
+.pit-now__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6em;
+  font-size: 2.375em;
+  line-height: 1.05;
+}
+.pit-now__title span {
+  font-family: var(--font-work);
+  font-size: 0.6em;
+  font-weight: 600;
+  letter-spacing: 0;
 }
 .pit-facts {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 2rem;
+  gap: 0.75em 2em;
   margin: 0;
 }
 .pit-facts dt {
-  font-size: 1rem;
+  font-size: 1em;
+  line-height: 1.3;
   color: var(--ink-soft);
 }
 .pit-facts dd {
   margin: 0;
-  font-size: 1.75rem;
+  font-size: 1.625em;
   font-weight: 600;
   line-height: 1.15;
 }
 
 .pit-sides {
   display: grid;
-  gap: 0.5rem;
+  gap: 0.45em;
 }
 .pit-side {
   display: grid;
-  grid-template-columns: 5rem repeat(3, minmax(0, 1fr));
-  align-items: center;
-  gap: 0.5rem;
+  grid-template-columns: 5.75em repeat(3, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 0.3em;
+  padding: 0.35em;
+  color: #fff;
+  border-radius: calc(var(--radius-control) + 0.35em);
+}
+.pit-side--red {
+  --side: var(--pit-red-solid);
+  background: var(--pit-red-solid);
+}
+.pit-side--blue {
+  --side: var(--pit-blue-solid);
+  background: var(--pit-blue-solid);
 }
 .pit-side__label {
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-.pit-side--red .pit-side__label {
-  color: var(--pit-red);
-}
-.pit-side--blue .pit-side__label {
-  color: var(--pit-blue);
+  align-self: center;
+  padding-left: 0.85em;
+  font-size: 1.0625em;
+  font-weight: 500;
 }
 .pit-team {
   display: grid;
-  gap: 0.1rem;
+  align-content: center;
+  gap: 0.15em;
   min-width: 0;
-  padding: 0.6rem 0.9rem;
+  padding: 0.55em 0.85em;
   font: inherit;
-  color: var(--ink);
+  color: inherit;
   text-align: left;
+  background: none;
   border: 0;
   border-radius: var(--radius-control);
   cursor: pointer;
-  transition: transform 120ms var(--ease-out);
+  transition: background 120ms ease, transform 120ms var(--ease-out);
 }
 .pit-team:active {
-  transform: scale(0.98);
+  transform: scale(0.97);
 }
-.pit-side--red .pit-team {
-  background: var(--pit-red-soft);
-}
-.pit-side--blue .pit-team {
-  background: var(--pit-blue-soft);
+@media (hover: hover) and (pointer: fine) {
+  .pit-team:not(.pit-team--us):hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
 }
 .pit-team b {
-  font-size: 1.625rem;
+  font-size: 1.625em;
   font-weight: 700;
   line-height: 1.1;
 }
-.pit-team span {
-  font-size: 0.9375rem;
+.pit-team > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.75em;
+  font-size: 0.9375em;
+  line-height: 1.3;
 }
-.pit-side .pit-team--us {
-  color: var(--surface-0);
-  background: var(--ink);
+.pit-team--us {
+  color: var(--side);
+  background: #fff;
 }
 
-/* Robot, battery, who to visit: a label and a big answer. */
+/* The way to the field: four stops on a line, and where we are on it. */
+.qsteps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qs {
+  position: relative;
+  display: grid;
+  gap: 0.1em;
+  padding: 1.7em 0.75em 0 0;
+  line-height: 1.3;
+}
+.qs::before,
+.qs::after {
+  position: absolute;
+  content: '';
+}
+.qs::before {
+  top: 0.44em;
+  right: 0;
+  left: 0;
+  height: 3px;
+  background: var(--surface-3);
+}
+.qs:last-child::before {
+  display: none;
+}
+.qs::after {
+  top: calc(0.44em + 1.5px);
+  left: 0;
+  width: 0.875em;
+  height: 0.875em;
+  background: var(--surface-1);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 3px var(--surface-3);
+  transform: translateY(-50%);
+}
+.qs--past::before {
+  background: var(--ink);
+}
+.qs--past::after {
+  background: var(--ink);
+  box-shadow: none;
+}
+.qs--now::after {
+  width: 1.25em;
+  height: 1.25em;
+  background: var(--main);
+  box-shadow: 0 0 0 0.25em color-mix(in srgb, var(--main) 25%, transparent);
+}
+.qs b {
+  font-size: 1em;
+  font-weight: 500;
+}
+.qs span {
+  font-size: 1.0625em;
+}
+.qs--now b,
+.qs--now span {
+  font-weight: 700;
+}
+.qs--past {
+  color: var(--ink-soft);
+}
+
+/* Just played: the score in the two colours. */
+.pit-score {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.45em;
+}
+.pit-score__side {
+  display: grid;
+  gap: 0.35em;
+  padding: 1em 1.25em 1.1em;
+  color: #fff;
+  border-radius: var(--radius-panel);
+}
+.pit-score__side--red {
+  background: var(--pit-red-solid);
+}
+.pit-score__side--blue {
+  background: var(--pit-blue-solid);
+}
+.pit-score__side > span:first-child {
+  font-size: 1.125em;
+  font-weight: 500;
+}
+.pit-score .roll {
+  font-size: 4em;
+}
+
+/* The hero stacks when it's narrow. */
+@container (max-width: 47rem) {
+  .pit-now__in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pit-now__state {
+    min-height: 0;
+    padding: 1.35em 1.25em;
+  }
+  .pit-bumper {
+    justify-content: space-between;
+    padding: 0.5em 1.25em;
+  }
+  .pit-now__match {
+    gap: 1.25em;
+    padding: 1.35em 1.25em 1.5em;
+  }
+}
+@container (max-width: 34rem) {
+  .pit-now__state {
+    gap: 0.6em;
+  }
+  .pit-now .roll {
+    font-size: 4.25em;
+  }
+  .pit-score .roll {
+    font-size: 3em;
+  }
+  .pit-side {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .pit-side__label {
+    grid-column: 1 / -1;
+    padding: 0.35em 0.7em 0;
+    font-size: 1em;
+  }
+  .pit-team {
+    padding: 0.4em 0.65em 0.5em;
+  }
+  .pit-team > span {
+    display: grid;
+  }
+  .qs b,
+  .qs span {
+    font-size: 0.9375em;
+  }
+}
+
+/* ===== Robot, battery, who to visit: a picture of the answer, then the answer ===== */
 .pit-lines {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1544,89 +1618,380 @@ button.bmx {
   margin-bottom: 1rem;
 }
 .pit-line {
-  display: grid;
-  align-content: start;
-  gap: 0.15rem;
-  padding: 0.9rem 1.1rem;
-  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  min-width: 0;
+  padding: 1em 1.25em;
   color: var(--ink);
   text-decoration: none;
   background: var(--surface-1);
   border-radius: var(--radius-panel);
-}
-.pit-line b {
-  font-size: 1.375rem;
-  font-weight: 600;
-  line-height: 1.25;
+  transition: background 150ms ease;
 }
 @media (hover: hover) and (pointer: fine) {
   .pit-line:hover {
     background: var(--surface-2);
   }
 }
+.pit-line--ok,
+.pit-line--ok:hover {
+  background: var(--meaning-b-soft);
+}
+.pit-line--warn,
+.pit-line--warn:hover {
+  background: var(--meaning-a-soft);
+}
+.pit-line__text {
+  display: grid;
+  gap: 0.15em;
+  min-width: 0;
+}
+.pit-line__text b {
+  font-size: 1.375em;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.pit-line--ok b {
+  color: var(--meaning-b);
+}
+.pit-line--warn b {
+  color: var(--meaning-a);
+}
+.pit-line__pits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em 1.25em;
+}
+.pit-line__pits > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.pit-line__pits .ppit {
+  min-width: 0;
+  font-size: 1.125em;
+  font-style: normal;
+}
+.pit-ring {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+.pit-ring svg:first-child {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+.pit-ring circle {
+  fill: none;
+  stroke: var(--surface-3);
+  stroke-width: 4;
+}
+.pit-ring .pit-ring__on {
+  stroke: var(--main);
+  stroke-linecap: round;
+  transition: stroke-dasharray 300ms var(--ease-out);
+}
+.pit-ring--done {
+  color: var(--meaning-b);
+}
+.pit-ring--done .pit-ring__on {
+  stroke: var(--meaning-b);
+}
+.pit-ring b,
+.pit-line .pit-ring b {
+  font-size: 1.25em;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--ink);
+}
+.pit-batt {
+  position: relative;
+  flex: none;
+  width: 2em;
+  height: 3em;
+  margin-top: 0.3em;
+  padding: 0.25em;
+  border: 3px solid currentcolor;
+  border-radius: 0.45em;
+}
+.pit-batt::before {
+  position: absolute;
+  top: calc(-0.35em - 3px);
+  left: 50%;
+  width: 0.8em;
+  height: 0.35em;
+  content: '';
+  background: currentcolor;
+  border-radius: 2px 2px 0 0;
+  transform: translateX(-50%);
+}
+.pit-batt i {
+  display: block;
+  height: 100%;
+  background: currentcolor;
+  border-radius: 0.15em;
+  clip-path: inset(var(--gone, 0%) 0 0 0);
+}
+.pit-batt--half {
+  --gone: 50%;
+}
+.pit-batt--empty {
+  --gone: 85%;
+}
+.pit-line--ok .pit-batt {
+  color: var(--meaning-b);
+}
+.pit-line--warn .pit-batt {
+  color: var(--meaning-a);
+}
 
-/* Every section is a card, and its rows stand out from it. */
+/* ===== Our matches: a tile in the colour we play in, then who, then how it went ===== */
+.mlist {
+  display: grid;
+}
+.mrow {
+  display: grid;
+  grid-template-columns: 5.25em 3.25em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.35em 1em;
+  width: 100%;
+  padding: 0.6em 0.6em;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-panel);
+  cursor: pointer;
+  transition: background 120ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .mrow:hover {
+    background: var(--surface-2);
+  }
+}
+.mrow--next,
+.mrow--next:hover {
+  background: var(--surface-0);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 6px 18px rgba(0, 0, 0, 0.06);
+}
+.mrow__tile {
+  display: grid;
+  gap: 0.05em;
+  padding: 0.35em 0.7em 0.4em;
+  line-height: 1.2;
+  color: #fff;
+  border-radius: var(--radius-control);
+}
+.mrow__tile--red {
+  background: var(--pit-red-solid);
+}
+.mrow__tile--blue {
+  background: var(--pit-blue-solid);
+}
+.mrow__tile b {
+  font-size: 1.25em;
+  font-weight: 700;
+}
+.mrow__tile span {
+  font-size: 0.875em;
+}
+.mrow--done .mrow__tile--red {
+  color: var(--pit-red);
+  background: var(--pit-red-soft);
+}
+.mrow--done .mrow__tile--blue {
+  color: var(--pit-blue);
+  background: var(--pit-blue-soft);
+}
+.mrow__time {
+  font-size: 1.0625em;
+}
+.mrow__teams {
+  display: grid;
+  gap: 0.1em;
+}
+.mrow__teams > span {
+  display: block;
+  white-space: nowrap;
+}
+.mrow__teams i {
+  display: inline-block;
+  width: 4.5em;
+  font-size: 0.875em;
+  font-style: normal;
+  color: var(--ink);
+}
+.mrow__teams b {
+  margin-right: 0.6em;
+  font-weight: 600;
+}
+.mrow__res {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5em;
+  white-space: nowrap;
+}
+.mrow__res .res,
+.mrow__res .pill {
+  padding: 0.2em 0.7em;
+  font-size: 1em;
+}
+.mrow__pct {
+  display: grid;
+  gap: 0.3em;
+  min-width: 6em;
+}
+.mrow__meter {
+  height: 5px;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: 99px;
+}
+.mrow__meter i {
+  display: block;
+  height: 100%;
+  background: var(--pit-red-solid);
+  border-radius: inherit;
+}
+.mrow__meter--blue i {
+  background: var(--pit-blue-solid);
+}
+.res--W {
+  color: var(--on-meaning);
+  background: var(--meaning-b);
+}
+.res {
+  border-radius: 8px;
+}
+/* Where a match row has no room for six teams beside the score, they go on their own line. */
+.pit-main .mlist {
+  container-type: inline-size;
+}
+@container (max-width: 36rem) {
+  .pit-main .mrow {
+    grid-template-columns: 5.25em 1fr auto;
+  }
+  .pit-main .mrow__teams {
+    grid-column: 1 / -1;
+    padding: 0.1em 0 0.2em 0.1em;
+  }
+  .pit-main .mrow__res {
+    grid-row: 1;
+    grid-column: 3;
+  }
+}
+
+/* ===== The rankings around us ===== */
+.prw {
+  display: grid;
+  grid-template-columns: 3em 4em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.4em;
+  min-height: 2.75em;
+  padding: 0 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+.prw + .prw {
+  box-shadow: inset 0 1px 0 var(--line);
+}
+.prw__rank {
+  font-weight: 500;
+}
+.prw__team {
+  font-size: 1.0625em;
+  font-weight: 600;
+}
+.prw__name {
+  overflow: hidden;
+  font-size: 0.9375em;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prw--us {
+  min-height: 3.25em;
+  background: var(--pit-us);
+  border-radius: var(--radius-control);
+}
+.prw.prw--us,
+.prw--us + .prw {
+  box-shadow: none;
+}
+.prw--us .prw__rank,
+.prw--us .prw__rs {
+  font-size: 1.125em;
+  font-weight: 700;
+}
+.prw--us .prw__name {
+  color: var(--ink);
+}
+.prank {
+  display: flex;
+  align-items: flex-end;
+  gap: 1.25em;
+  margin-bottom: 0.75em;
+}
+
+/* ===== Lists on a card: rows on one surface, a hairline between them, us in the team's colour ===== */
+.pit .pit-card {
+  padding: 1.25rem 1.4rem 1.4rem;
+}
 .pit-cols {
   gap: 0 1rem;
 }
-.pit .pit-card {
-  padding: 1.1rem 1.25rem 1.25rem;
+.pit-main .pit-card:has(> .mlist) {
+  padding-inline: 0.8rem;
+}
+.pit-main .pit-card:has(> .mlist) > .pit-card__head {
+  padding-inline: 0.6rem;
 }
 .pit .mlist > .pit-card {
+  margin-bottom: 0.5rem;
   padding: 0.9rem 1.1rem;
 }
-.pit-main .pit-card .mrow,
-.pit-main .chk,
 .pit-main .prow,
 .pit-main .avail__team,
-.pit-main .bmx,
-.pit-main .prw:not(.prw--us) {
+.pit-main .bmx {
   background: var(--surface-0);
 }
-.pit-main .chk--on {
-  background: var(--meaning-b-soft);
-}
 @media (hover: hover) and (pointer: fine) {
-  .pit-main .pit-card .mrow:hover,
   .pit-main button.bmx:hover,
   .pit-main .prow:hover,
   .pit-main .avail__team:hover {
     background: var(--surface-2);
   }
 }
-.pit-main .mrow--next,
+.pit .ptable tr.is-us td,
 .pit-main .prow--us,
 .pit-main .avail__team--us,
 .pit-main .bmx--ours {
-  box-shadow: inset 0 0 0 2px var(--ink);
+  background: var(--pit-us);
 }
 .pit .small,
 .pit .ptable th {
   font-size: 0.9375rem;
 }
 .pit .ptable,
-.pit .news__item,
-.pit .chk,
-.pit .prw__rs {
+.pit .news__item {
   font-size: 1rem;
 }
 .pit .ptable td {
-  padding-block: 0.5rem;
-}
-.pit .prw {
-  height: 2.5rem;
-}
-.pit .prw__name {
-  font-size: 0.875rem;
+  padding-block: 0.6rem;
 }
 .pit .news {
-  gap: 0.6rem;
+  gap: 0.75rem;
 }
 .pit-event {
   font-size: 1rem;
 }
 .pit-event a {
-  margin-left: 0.6rem;
   color: var(--ink);
 }
 .pit-moments {
@@ -1639,118 +2004,37 @@ button.bmx {
   flex-wrap: wrap;
   gap: 0.25rem 1.5rem;
 }
-.ckcard__sum {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-  margin: 0;
-  font-size: 1.125rem;
+/* A pit's number, in the colour that team plays our next match in. */
+.ppit--red,
+.ppit--blue {
+  color: #fff;
+  background: var(--pit-red-solid);
+}
+.ppit--blue {
+  background: var(--pit-blue-solid);
 }
 
-/* Our matches: match, time, side, then partners over opponents. */
-.mrow {
-  grid-template-columns: 3.5rem 3.5rem 5rem minmax(0, 1fr) auto;
-  min-height: 4rem;
-}
-.mrow__label {
-  font-size: 1.25rem;
-}
-.mrow__time {
-  font-size: 1.0625rem;
-  color: var(--ink);
-}
-.mrow__side {
-  padding: 0.25rem 0;
-  font-size: 1rem;
-  text-align: center;
-}
-.mrow__teams {
-  display: grid;
-  gap: 0.1rem;
-  font-size: 1rem;
-}
-.mrow__teams i {
-  display: inline-block;
-  width: 4.25rem;
-  font-size: 0.875rem;
-  font-style: normal;
-  color: var(--ink-soft);
-}
-.mrow__teams b {
-  margin-right: 0.5rem;
-}
-.mrow__res .res,
-.mrow__res .pill,
-.mrow__pct {
-  font-size: 1rem;
-}
-
-@media (max-width: 1099px) {
-  .pit-now__in {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (max-width: 899px) {
   .pit-lines {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0.5rem;
   }
   .pit-line {
-    grid-template-columns: 1fr auto;
-    align-items: center;
+    padding: 0.9em 1em;
   }
-  .pit-line b {
-    font-size: 1.125rem;
-    text-align: right;
+  .pit-line--visit {
+    grid-column: 1 / -1;
   }
 }
 @media (max-width: 560px) {
-  .pit-now .roll {
-    font-size: 4.75rem;
+  .pit-line {
+    gap: 0.75em;
   }
-  .pit-side {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.35rem;
-  }
-  .pit-side__label {
-    grid-column: 1 / -1;
-  }
-  .pit-team {
-    padding: 0.5rem 0.6rem;
-  }
-  .pit-team b {
-    font-size: 1.375rem;
-  }
-  .pit-team span {
-    font-size: 0.8125rem;
-  }
-  .pit-now .qsteps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .pit-line__text b {
+    font-size: 1.125em;
   }
   .pit .pit-card {
-    padding: 1rem 0.75rem;
-  }
-  .mrow {
-    grid-template-columns: 3rem 3.25rem 4.5rem minmax(0, 1fr);
-    grid-template-areas: 'l t s r' 'm m m m';
-    gap: 0.4rem 0.6rem;
-    padding: 0.65rem 0.75rem;
-  }
-  .mrow__label {
-    grid-area: l;
-  }
-  .mrow__time {
-    grid-area: t;
-  }
-  .mrow__side {
-    grid-area: s;
-  }
-  .mrow__res {
-    grid-area: r;
-  }
-  .mrow__teams {
-    grid-area: m;
+    padding: 1.1rem 1rem 1.2rem;
   }
 }
 
@@ -1786,7 +2070,7 @@ button.bmx {
 .pit-tv__grid {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.9fr) minmax(0, 1fr);
   gap: clamp(0.6rem, 0.9vw, 1.25rem);
   min-height: 0;
 }
@@ -1799,81 +2083,28 @@ button.bmx {
   min-height: 0;
 }
 .pit-now--tv {
-  display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) !important;
-  align-content: center;
   min-height: 0;
   margin: 0;
-  padding: 1.25em 1.5em;
-  overflow: hidden;
+  font-size: 1.15em;
 }
 .pit-now--tv .pit-now__in {
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 1.75em 2em;
-}
-.pit-now--tv p {
-  max-width: none;
-  font-size: 1.2em;
-}
-.pit-now--tv .roll {
-  font-size: min(14cqi, 21vh);
-}
-.pit-now--tv .pit-now__word {
-  font-size: min(7cqi, 11vh);
-}
-.pit-now--tv .pit-now__label,
-.pit-now--tv .countdown__label {
-  font-size: 1.4em;
-}
-.pit-now--tv .countdown__title {
-  font-size: 2.75em;
-}
-.pit-now--tv .pit-now__side {
-  font-size: 0.6em;
-}
-.pit-now--tv .pit-now__bumpers {
-  font-size: 2.1em;
-}
-.pit-now--tv .pit-facts {
-  gap: 0.5em 2em;
-}
-.pit-now--tv .pit-facts dt {
-  font-size: 1.1em;
-}
-.pit-now--tv .pit-facts dd {
-  font-size: 2.1em;
-}
-.pit-now--tv .q-btn {
-  font-size: 1.1em;
-}
-.pit-now--tv .pit-side {
-  grid-template-columns: 5.5em repeat(3, minmax(0, 1fr));
-}
-.pit-now--tv .pit-side__label {
-  font-size: 1.3em;
-}
-.pit-now--tv .pit-team b {
-  font-size: 2.3em;
-}
-.pit-now--tv .pit-team span,
-.pit-now--tv .qs,
-.pit-now--tv .qs b {
-  font-size: 1.05em;
+  height: 100%;
 }
 .pit-tv .pit-lines {
   gap: clamp(0.6rem, 0.9vw, 1.25rem);
   margin: 0;
 }
 .pit-tv .pit-line {
-  font-size: 1em;
+  font-size: 1.05em;
 }
-.pit-tv .pit-line b {
-  font-size: 1.6em;
+.pit-tv .pit-ring {
+  width: 3.4em !important;
+  height: 3.4em !important;
 }
 .pit-tv__news {
   margin: 0;
-  padding: 0.6em 1.1em;
+  padding: 0.6em 1.25em;
   overflow: hidden;
   font-size: 1.15em;
   text-overflow: ellipsis;
@@ -1902,53 +2133,28 @@ button.bmx {
 }
 .pit-tv__list .mlist {
   flex: 1;
+  align-content: start;
   min-height: 0;
   overflow-y: auto;
   scrollbar-width: none;
 }
 .pit-tv .pit-h {
-  margin-bottom: 0.5em;
+  margin: 0 0 0.4em 0.35em;
   font-size: 1.5em;
 }
 .pit-tv .rwin {
   margin: 0;
+  font-size: 1.1em;
 }
 .pit-tv .prw {
-  grid-template-columns: 3em 4em minmax(0, 1fr) auto;
-  height: 2.1em;
-  font-size: 1.2em;
-}
-.pit-tv .prw__team,
-.pit-tv .prw__rs {
-  font-size: 1em;
-}
-.pit-tv .prw__name {
-  font-size: 0.8em;
+  min-height: 2.35em;
 }
 .pit-tv .mrow {
-  flex: none;
-  grid-template-areas: none;
-  grid-template-columns: 3em 3.6em 5em minmax(0, 1fr);
-  min-height: 0;
-  background: var(--surface-0);
-}
-.pit-tv .mrow > * {
-  grid-area: auto;
+  grid-template-columns: 5.25em 1fr auto;
+  font-size: 1.15em;
 }
 .pit-tv .mrow--next {
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-.pit-tv .mrow__label {
-  font-size: 1.35em;
-}
-.pit-tv .mrow__time,
-.pit-tv .mrow__side,
-.pit-tv .mrow__pct,
-.pit-tv .mrow__res .res {
-  font-size: 1.2em;
-}
-.pit-tv .mrow__res .pill {
-  font-size: 1.05em;
+  background: var(--surface-2);
 }
 .pit-tv .mrow__teams {
   display: none;
@@ -1970,106 +2176,24 @@ button.bmx {
 .pit-tv .postatus .small {
   font-size: 1.05em;
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .pit-now__in {
-    animation: none;
-  }
-}
-
-/* With and Against each stay on one line, and the score stays side by side. */
-.mrow__teams > span {
-  display: block;
-  white-space: nowrap;
-}
-.mrow {
-  grid-template-columns: 2.75rem 3.25rem 4.25rem minmax(0, 1fr) auto;
-  gap: 0.35rem 0.75rem;
-}
-.mrow__teams i {
-  width: 3.75rem;
-}
-.pit-now .countdown__units {
-  flex-wrap: nowrap;
-}
-.pit-now--tv .pit-now__in > .countdown__units .roll {
-  font-size: min(12cqi, 21vh);
-}
-@media (max-width: 560px) {
-  .mrow {
-    grid-template-columns: 3rem 3.25rem 4.5rem minmax(0, 1fr);
-  }
-}
-
-/* Where a match row has no room for six teams beside the score, they go on their own line. */
-.pit-main .mlist {
-  container-type: inline-size;
-}
-@container (max-width: 34rem) {
-  .pit-main .mrow {
-    grid-template-columns: 3rem 3.25rem 4.5rem minmax(0, 1fr);
-    grid-template-areas: 'l t s r' 'm m m m';
-    gap: 0.45rem 0.6rem;
-    padding: 0.65rem 0.85rem;
-  }
-  .pit-main .mrow__label {
-    grid-area: l;
-  }
-  .pit-main .mrow__time {
-    grid-area: t;
-  }
-  .pit-main .mrow__side {
-    grid-area: s;
-  }
-  .pit-main .mrow__res {
-    grid-area: r;
-  }
-  .pit-main .mrow__teams {
-    grid-area: m;
-  }
-}
-.pit-side {
-  align-items: stretch;
-}
-.pit-side__label {
-  align-self: center;
-}
-.pit-team {
-  align-content: center;
-}
-.pit-tv .pit-line b {
-  font-size: 1.3em;
-}
-.pit-now--tv {
-  padding: 1em 1.5em;
-}
-.pit-now--tv .pit-now__in {
-  gap: 1.1em 2em;
-}
-.pit-now--tv .pit-now__wide {
-  gap: 0.6em;
-}
-.pit-now--tv .roll {
-  font-size: min(14cqi, 19vh);
-}
-.pit-now--tv .pit-team {
-  padding-block: 0.4em;
-}
-.pit-now--tv .countdown__info {
-  gap: 0.5em;
-}
-
 /* Playoffs on the TV: the bracket line is one readable row, and the rest gives it room. */
 .pit-now--tv .poline {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.5em;
+  margin: 0;
   padding: 0.45em 0.8em;
   font-size: 1.05em;
 }
-.pit-now--tv .poline * {
-  font-size: inherit;
+.pit-now--tv .poline br {
+  display: none;
 }
 .pit-now--tv:has(.poline) .qsteps {
   display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pit-now__in {
+    animation: none;
+  }
 }

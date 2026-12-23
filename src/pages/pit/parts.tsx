@@ -42,23 +42,23 @@ export const Src = ({ children }: { children: ReactNode }) => <span className="p
 
 export const pitOf = (v: PitView, n: number) => v.store.pits[n] ?? v.data.pits[n] ?? null
 
-/** Nexus: the four queue steps with their estimated times. */
-export function QueueSteps({ m }: { m: PMatch }) {
+/** Nexus: the four queue steps as stops on a line, with their estimated times. `at` is only for the demo's ?moment=. */
+export function QueueSteps({ m, at }: { m: PMatch; at?: number }) {
   if (!m.nx || m.played) return null
   const t = m.nx.t ?? {}
-  const cur = QSTEPS.findIndex(([l]) => l === m.nx!.status)
+  const cur = at ?? QSTEPS.findIndex(([l]) => l === m.nx!.status)
   return (
-    <div className="qsteps">
+    <ol className="qsteps">
       {QSTEPS.map(([l, k, off], i) => {
         const ts = t[k] ? t[k]! + off * 60000 : null
         return (
-          <div key={l} className={`qs${i === cur ? ' qs--now' : i < cur ? ' qs--past' : ''}`}>
+          <li key={l} className={`qs${i === cur ? ' qs--now' : i < cur ? ' qs--past' : ''}`} aria-current={i === cur ? 'step' : undefined}>
             <b>{l}</b>
-            {ts ? hm(ts) : '-'}
-          </div>
+            <span className="num">{ts ? hm(ts) : '-'}</span>
+          </li>
         )
       })}
-    </div>
+    </ol>
   )
 }
 
@@ -108,7 +108,15 @@ export function MatchRow({ m }: { m: PMatch }) {
   if (m.played && m.result) right = <Result m={m} />
   else if (m.played) right = <span className="soft small">Done</span>
   else if (st && /queuing|deck|field/i.test(st)) right = <span className={`pill ${/now|deck|field/i.test(st) ? 'pill--hot' : 'pill--soon'}`}>{st}</span>
-  else if (m.winProb != null) right = <span className="mrow__pct">{pct(m.winProb)} to win</span>
+  else if (m.winProb != null) 
+    right = (
+      <span className="mrow__pct">
+        <span className="num">{pct(m.winProb)} to win</span>
+        <span className={`mrow__meter mrow__meter--${m.color}`}>
+          <i style={{ width: pct(m.winProb) }} />
+        </span>
+      </span>
+    )
   const tag = (n: number) => (
     <b key={n} className={n === v.M.T ? 'is-us' : ''}>
       {n}
@@ -122,17 +130,19 @@ export function MatchRow({ m }: { m: PMatch }) {
       onClick={() => v.openMatch(m.key)}
       aria-label={`${m.label} details`}
     >
-      <span className="mrow__label">{shortLabel(m.label)}</span>
-      <span className="mrow__time num">{hm(m.start)}</span>
-      <span className={`mrow__side mrow__side--${m.color}`}>
-        {m.color === 'red' ? 'Red' : 'Blue'} {m.station}
-      </span>
-      <span className="mrow__teams num">
+      <span className={`mrow__tile mrow__tile--${m.color}`}>
+        <b>{shortLabel(m.label)}</b>
         <span>
+          {m.color === 'red' ? 'Red' : 'Blue'} {m.station}
+        </span>
+      </span>
+      <span className="mrow__time num">{hm(m.start)}</span>
+      <span className="mrow__teams num">
+        <span className={`is-${m.color}`}>
           <i>With</i>
           {m.allies.filter((n) => n !== v.M.T).map(tag)}
         </span>
-        <span>
+        <span className={m.color === 'red' ? 'is-blue' : 'is-red'}>
           <i>Against</i>
           {m.opps.map(tag)}
         </span>
@@ -444,8 +454,8 @@ export function EventSummary() {
   const P = M.P
   const st = P?.st
   return (
-    <div className="countdown__info pit-now__only">
-      <h2 className="countdown__title">{st?.state === 'won' ? 'Event champions' : 'The event is over'}</h2>
+    <div className="pit-now__only">
+      <h2 className="pit-now__title">{st?.state === 'won' ? 'Event champions' : 'The event is over'}</h2>
       <p className="soft">
         {r ? `Ranked ${r.rank}, ${r.w}-${r.l}-${r.t} in quals. ` : ''}
         {P?.our && st ? `Alliance ${P.our.num}: ${st.text} (${st.record}).` : 'Not on a playoff alliance.'}

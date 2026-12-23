@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Unit } from '../../components/Odometer'
+import { Icon } from '../../components/Icon'
+import { Rolling, Unit } from '../../components/Odometer'
 import { checkProgress, fmtCD, hm, isHot, pct, shortLabel, type PMatch } from '../../lib/pit/model'
 import { EventSummary, PlayoffLine, QueueSteps, pitOf, useView, type PitView } from './parts'
 import { DebriefSheet } from './sheets'
@@ -31,7 +32,7 @@ export function momentOf(v: PitView): { kind: MomentKind; m: PMatch | null } {
 
 const sideWord = (m: PMatch) => (m.color === 'red' ? 'Red' : 'Blue')
 
-/** With and against: solid blocks in the alliance's colour, with EPA and pit. A tap opens the team. */
+/** The two alliances as two solid bars, like the score on the stream. We are the white one. A tap opens the team. */
 function Sides({ m }: { m: PMatch }) {
   const v = useView()
   const other = m.color === 'red' ? 'blue' : 'red'
@@ -45,7 +46,14 @@ function Sides({ m }: { m: PMatch }) {
         return (
           <button key={`${n}${i}`} type="button" className={`pit-team${us ? ' pit-team--us' : ''}`} title={v.data.teams[n] ?? `Team ${n}`} onClick={() => v.openTeam(n)}>
             <b className="num">{n || '?'}</b>
-            <span>{us ? 'Us' : [epa != null && `EPA ${Math.round(epa)}`, pit && `Pit ${pit}`].filter(Boolean).join(' · ')}</span>
+            {us ? (
+              <span>Us</span>
+            ) : (
+              <span>
+                {pit && <span>Pit {pit}</span>}
+                {epa != null && <span>EPA {Math.round(epa)}</span>}
+              </span>
+            )}
           </button>
         )
       })}
@@ -58,6 +66,14 @@ function Sides({ m }: { m: PMatch }) {
     </div>
   )
 }
+
+/** The band under what to do is our bumper: the colour it has to be, with our number on it. */
+const Bumper = ({ m, team }: { m: PMatch; team: number }) => (
+  <p className={`pit-bumper pit-bumper--${m.color}`}>
+    <b className="num">{team}</b>
+    <span>{sideWord(m)} bumpers</span>
+  </p>
+)
 
 /** The numbers people come for, big enough to read at a glance. */
 function Facts({ list }: { list: [string, string][] }) {
@@ -92,8 +108,9 @@ export function Moment({ tv = false }: { tv?: boolean }) {
   const { M, data, now, store } = v
   const [debrief, setDebrief] = useState<string | null>(null)
   const { kind, m } = momentOf(v)
-  const box = (body: React.ReactNode, key: string) => (
-    <section className={`countdown pit-now pit-now--${kind}${tv ? ' pit-now--tv' : ''}`}>
+  const forced = data.demo && new URLSearchParams(window.location.search).has('moment')
+  const box = (body: React.ReactNode, key: string, mood: string = kind) => (
+    <section className={`pit-now pit-now--${mood}${tv ? ' pit-now--tv' : ''}`}>
       <div className="pit-now__in" key={key}>
         {body}
       </div>
@@ -104,8 +121,8 @@ export function Moment({ tv = false }: { tv?: boolean }) {
   if (kind === 'none' || !m) {
     if (M.stage === 'done') return box(<EventSummary />, 'done')
     return box(
-      <div className="countdown__info pit-now__only">
-        <h2 className="countdown__title">{M.ours.length ? 'No more matches scheduled' : "Schedule isn't posted yet"}</h2>
+      <div className="pit-now__only">
+        <h2 className="pit-now__title">{M.ours.length ? 'No more matches scheduled' : "Schedule isn't posted yet"}</h2>
         <p className="soft">{m ? `Last: ${m.label}, ${m.us}-${m.them}.` : 'The first match shows up here as soon as the event posts it.'}</p>
       </div>,
       'none',
@@ -117,24 +134,36 @@ export function Moment({ tv = false }: { tv?: boolean }) {
     const won = m.result === 'W'
     return box(
       <>
-        <div className="countdown__units" aria-label={`${m.us} to ${m.them}`}>
-          <Unit value={m.us ?? 0} label="Us" digits={String(m.us ?? 0).length} />
-          <Unit value={m.them ?? 0} label="Them" digits={String(m.them ?? 0).length} />
+        <div className="pit-now__do">
+          <div className="pit-now__state">
+            <span className="pit-now__word">{won ? 'Won' : m.result === 'L' ? 'Lost' : 'Tied'}</span>
+            <span className="pit-now__sub">{m.label}</span>
+          </div>
         </div>
-        <div className="countdown__info">
-          <h2 className="countdown__title">
-            {won ? 'Won' : m.result === 'L' ? 'Lost' : 'Tied'} {m.label}
-          </h2>
-          <p>
-            {r && data.rankings ? `We're ranked ${r.rank} of ${data.rankings.rows.length}, ${r.w}-${r.l}-${r.t}. ` : ''}
-            {M.next ? `Next is ${M.next.label}${M.next.queue ? `, queue at ${hm(M.next.queue)}` : ''}.` : ''}
-          </p>
+        <div className="pit-now__match">
+          <div className="pit-score" aria-label={`${m.us} to ${m.them}`}>
+            <p className={`pit-score__side pit-score__side--${m.color}`}>
+              <span>Us</span>
+              <Rolling value={m.us ?? 0} digits={String(m.us ?? 0).length} />
+            </p>
+            <p className={`pit-score__side pit-score__side--${m.color === 'red' ? 'blue' : 'red'}`}>
+              <span>Them</span>
+              <Rolling value={m.them ?? 0} digits={String(m.them ?? 0).length} />
+            </p>
+          </div>
+          <Facts
+            list={[
+              ...(r && data.rankings ? ([['Rank', `${r.rank} of ${data.rankings.rows.length}`], ['Record', `${r.w}-${r.l}-${r.t}`]] as [string, string][]) : []),
+              ...(M.next ? ([['Next', shortLabel(M.next.label)], ...(M.next.queue ? [['Queue', hm(M.next.queue)]] : [])] as [string, string][]) : []),
+            ]}
+          />
           <button type="button" className="q-btn q-btn--main" onClick={() => setDebrief(m.key)}>
             Write the debrief
           </button>
         </div>
       </>,
       `after-${m.key}`,
+      m.result === 'W' ? 'won' : 'lost',
     )
   }
 
@@ -142,63 +171,85 @@ export function Moment({ tv = false }: { tv?: boolean }) {
   const left = store.config.checklist.filter((_, i) => !ck.items[`c${i}`])
   const late = M.delay != null && Math.abs(M.delay) >= 3 * MIN ? `The field runs ${Math.round(Math.abs(M.delay) / MIN)} min ${M.delay > 0 ? 'behind' : 'ahead'}, already counted in.` : ''
   const facts: [string, string][] = [
-    ['Queue', hm(m.queue)],
     ['Match', hm(m.start)],
+    ...(m.nx ? [] : ([['Queue', hm(m.queue)]] as [string, string][])),
     ...(m.winProb != null ? ([['To win', pct(m.winProb)]] as [string, string][]) : []),
   ]
-  const title = (
-    <h2 className="countdown__title">
-      <button type="button" className="linkish" onClick={() => v.openMatch(m.key)}>
-        {m.label}
-      </button>
-      <span className={`pit-now__side is-${m.color}`}>
-        {sideWord(m)} {m.station}
-      </span>
-    </h2>
-  )
-
-  // The same three parts every time: what to do, the match, and who is in it.
-  const what =
-    kind === 'go' ? (
-      <div className="pit-now__go">
-        <span className="pit-now__word">{/on deck/i.test(m.nx?.status ?? '') ? 'On deck' : 'Go to queue'}</span>
-        <span className={`pit-now__bumpers pit-now__bumpers--${m.color}`}>{sideWord(m)} bumpers</span>
-      </div>
-    ) : kind === 'field' ? (
-      <div className="pit-now__go">
-        <span className="pit-now__word pit-now__word--ink">On the field</span>
-        <span>The score shows here when it's posted.</span>
-      </div>
-    ) : m.queue ? (
-      <div className="pit-now__clock">
-        <span className="pit-now__label">Queue in</span>
-        {/* Only ?moment=wait on the demo event gets here after queue time: count down from 20 minutes. */}
-        <Countdown ms={m.queue > now ? m.queue - now : 20 * MIN - ((now - m.queue) % (20 * MIN))} />
-      </div>
-    ) : (
-      <div className="pit-now__go">
-        <span className="pit-now__word pit-now__word--ink">Next up</span>
-        <span>The match time isn't posted yet.</span>
-      </div>
-    )
+  const onDeck = /on deck/i.test(m.nx?.status ?? '')
+  // On the left what to do, over the bumper colour. On the right the match and who is in it.
   return box(
     <>
-      {what}
-      <div className="countdown__info">
-        {title}
-        <Facts list={facts} />
-        {late && kind === 'wait' && <p>{late}</p>}
-        {kind === 'go' && <p>{ck.done ? 'The robot is ready.' : `Not ticked yet: ${left.slice(0, 2).join(' · ')}${left.length > 2 ? ` · ${left.length - 2} more` : ''}`}</p>}
+      <div className="pit-now__do">
+        <div className="pit-now__state">
+          {kind === 'go' ? (
+            <>
+              <span className="pit-now__word">{onDeck ? 'On deck' : 'Go to queue'}</span>
+              <span className="pit-now__sub">
+                {ck.done ? 'The robot is ready.' : ck.n ? `Still to tick: ${left.slice(0, 2).join(', ')}${left.length > 2 ? `, ${left.length - 2} more` : ''}` : 'Nothing is ticked on the checklist yet.'}
+              </span>
+            </>
+          ) : kind === 'field' ? (
+            <>
+              <span className="pit-now__word">On the field</span>
+              <span className="pit-now__sub">The score shows here when it's posted.</span>
+            </>
+          ) : m.queue ? (
+            <>
+              <span className="pit-now__sub">Queue in</span>
+              {/* Only ?moment=wait on the demo event gets here after queue time: count down from 20 minutes. */}
+              <Countdown ms={m.queue > now ? m.queue - now : 20 * MIN - ((now - m.queue) % (20 * MIN))} />
+              {late && <span className="pit-now__late">{late}</span>}
+            </>
+          ) : (
+            <>
+              <span className="pit-now__word">Next up</span>
+              <span className="pit-now__sub">The match time isn't posted yet.</span>
+            </>
+          )}
+        </div>
+        <Bumper m={m} team={M.T} />
       </div>
-      <div className="pit-now__wide">
+      <div className="pit-now__match">
+        <div className="pit-now__head">
+          <h2 className="pit-now__title">
+            <button type="button" className="linkish" onClick={() => v.openMatch(m.key)}>
+              {m.label}
+            </button>
+            <span className={`is-${m.color}`}>
+              {sideWord(m)} {m.station}
+            </span>
+          </h2>
+          <Facts list={facts} />
+        </div>
         <Sides m={m} />
-        <QueueSteps m={m} />
+        <QueueSteps m={m} at={forced ? { wait: 0, go: 1, field: 3 }[kind as 'wait' | 'go' | 'field'] : undefined} />
         <PlayoffLine m={m} />
       </div>
     </>,
     `${kind}-${m.key}`,
   )
 }
+
+/** How much of the checklist is ticked, as a ring that fills and turns green. */
+export function Ring({ n, total, size = 52 }: { n: number; total: number; size?: number }) {
+  const done = total > 0 && n >= total
+  return (
+    <span className={`pit-ring${done ? ' pit-ring--done' : ''}`} style={{ width: size, height: size }}>
+      <svg viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r="15.9" />
+        {n > 0 && <circle className="pit-ring__on" cx="18" cy="18" r="15.9" pathLength={100} strokeDasharray={`${(n / (total || 1)) * 100} 100`} />}
+      </svg>
+      {done ? <Icon name="check" size={Math.round(size * 0.45)} /> : <b className="num">{n}</b>}
+    </span>
+  )
+}
+
+/** A battery that is full, half or empty. */
+export const BatteryMark = ({ level }: { level: 'full' | 'half' | 'empty' }) => (
+  <span className={`pit-batt pit-batt--${level}`} aria-hidden="true">
+    <i />
+  </span>
+)
 
 /** Three cards under the moment: is the robot ready, which battery, who to visit. */
 export function PitLines() {
@@ -212,17 +263,32 @@ export function PitLines() {
   const visit = m.allies.filter((n) => n !== M.T)
   return (
     <nav className="pit-lines" aria-label={`Before ${m.label}`}>
-      <Link to="/pit/robot" className="pit-line">
-        <span>Robot for {shortLabel(m.label)}</span>
-        <b className={ck.done ? 'is-ok' : ''}>{ck.done ? 'Ready' : `${ck.n} of ${ck.total} ticked`}</b>
+      <Link to={`/pit/robot`} className={`pit-line${ck.done ? ' pit-line--ok' : ''}`}>
+        <Ring n={ck.n} total={ck.total} />
+        <span className="pit-line__text">
+          <span>Robot for {shortLabel(m.label)}</span>
+          <b>{ck.done ? 'Ready' : `${ck.n} of ${ck.total} ticked`}</b>
+        </span>
       </Link>
-      <Link to="/pit/batteries" className="pit-line">
-        <span>Battery, {ready ? `${ready} ${bat ? 'more ' : ''}ready` : 'none ready'}</span>
-        <b className={bat ? '' : 'is-warn'}>{bat ? bat.name : 'Not picked'}</b>
+      <Link to="/pit/batteries" className={`pit-line${bat ? ' pit-line--ok' : ' pit-line--warn'}`}>
+        <BatteryMark level={bat ? 'full' : ready ? 'half' : 'empty'} />
+        <span className="pit-line__text">
+          <span>Battery{ready ? `, ${ready} ${bat ? 'more ' : ''}ready` : bat ? '' : ', none ready'}</span>
+          <b>{bat ? bat.name : 'Not picked'}</b>
+        </span>
       </Link>
-      <Link to="/pit/pits" className="pit-line">
-        <span>Visit our partners</span>
-        <b className="num">{visit.map((n) => (pitOf(v, n) ? `${n} in ${pitOf(v, n)}` : n)).join(', ')}</b>
+      <Link to="/pit/pits" className="pit-line pit-line--visit">
+        <span className="pit-line__text">
+          <span>Visit our partners</span>
+          <span className="pit-line__pits num">
+            {visit.map((n) => (
+              <span key={n}>
+                {pitOf(v, n) && <i className={`ppit ppit--${m.color}`}>{pitOf(v, n)}</i>}
+                <b>{n}</b>
+              </span>
+            ))}
+          </span>
+        </span>
       </Link>
     </nav>
   )

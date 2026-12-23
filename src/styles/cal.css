@@ -4745,11 +4745,14 @@ button.chg__main {
 }
 .chg__looks {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.3rem;
   font-weight: 500;
   color: var(--meaning-b);
+}
+.chg__looks svg {
+  flex: none;
+  margin-top: 0.2em;
 }
 .chg__thumb {
   display: block;

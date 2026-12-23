@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Unit } from './Odometer'
+import { GearTrain } from '../lab/GearTrain'
 import { SeasonCard } from './SeasonCard'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
@@ -42,6 +43,7 @@ export function Season() {
     const seconds = Math.floor((left % 60_000) / 1000)
     return (
       <section className="countdown" aria-label={`${days} days, ${hours} hours to kickoff`}>
+        <GearTrain />
         <div className="countdown__units">
           <Unit value={days} label="Days" digits={days > 99 ? 3 : 2} />
           <Unit value={hours} label="Hours" />

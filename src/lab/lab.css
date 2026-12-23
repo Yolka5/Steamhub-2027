@@ -1,0 +1,257 @@
+/* The animation test version. Every rule needs data-lab="on", so "Today's" is really today's. */
+
+.lab-sparks {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.lab-panel {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 60;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.lab-panel button {
+  border: 0;
+  border-radius: 9px;
+  padding: 0.4rem 0.7rem;
+  color: var(--ink);
+  background: transparent;
+  font: 500 0.8125rem var(--font-work);
+  cursor: pointer;
+}
+.lab-panel button[aria-pressed='true'] {
+  background: var(--surface-0);
+}
+@media (max-width: 899px) {
+  .lab-panel {
+    bottom: calc(5.4rem + env(safe-area-inset-bottom));
+  }
+}
+
+/* ----- The page change ----- */
+html[data-nav] .main {
+  view-transition-name: lab-main;
+}
+html[data-nav] .rail {
+  view-transition-name: lab-rail;
+}
+html[data-nav] .topbar {
+  view-transition-name: lab-top;
+}
+html[data-nav] .tabbar {
+  view-transition-name: lab-tabs;
+}
+html[data-nav] .lab-panel {
+  view-transition-name: lab-panel;
+}
+html[data-nav] .lab-sparks {
+  view-transition-name: lab-sparks;
+}
+html[data-nav]::view-transition {
+  pointer-events: none;
+}
+/* The sidebar is live: its own fill keeps sliding while the page moves. */
+html[data-nav]::view-transition-old(lab-rail),
+html[data-nav]::view-transition-old(lab-top),
+html[data-nav]::view-transition-old(lab-tabs),
+html[data-nav]::view-transition-old(lab-panel),
+html[data-nav]::view-transition-old(lab-sparks) {
+  display: none;
+}
+html[data-nav]::view-transition-new(lab-rail),
+html[data-nav]::view-transition-new(lab-top),
+html[data-nav]::view-transition-new(lab-tabs),
+html[data-nav]::view-transition-new(lab-panel),
+html[data-nav]::view-transition-new(lab-sparks) {
+  animation: none;
+}
+html[data-nav]::view-transition-group(lab-rail),
+html[data-nav]::view-transition-group(lab-top),
+html[data-nav]::view-transition-group(lab-tabs) {
+  z-index: 5;
+}
+html[data-nav]::view-transition-group(lab-sparks) {
+  z-index: 9;
+}
+html[data-nav]::view-transition-group(lab-main) {
+  animation: none;
+}
+html[data-nav]::view-transition-image-pair(lab-main) {
+  isolation: auto;
+}
+html[data-nav]::view-transition-old(lab-main),
+html[data-nav]::view-transition-new(lab-main) {
+  height: auto;
+  mix-blend-mode: normal;
+  transform-origin: 50% 40vh;
+}
+html[data-nav]::view-transition-old(lab-main) {
+  animation: 200ms cubic-bezier(0.4, 0, 0.7, 0.4) both lab-leave;
+}
+html[data-nav]::view-transition-new(lab-main) {
+  animation: 460ms var(--ease-out) 60ms both lab-arrive;
+}
+html[data-nav='in'] {
+  --leave: scale(1.06);
+  --arrive: scale(0.93);
+}
+html[data-nav='out'] {
+  --leave: scale(0.93);
+  --arrive: scale(1.06);
+}
+html[data-nav='down'] {
+  --leave: translateY(-46px) scale(0.985);
+  --arrive: translateY(84px) scale(0.985);
+}
+html[data-nav='up'] {
+  --leave: translateY(46px) scale(0.985);
+  --arrive: translateY(-84px) scale(0.985);
+}
+@keyframes lab-leave {
+  to {
+    opacity: 0;
+    transform: var(--leave);
+  }
+}
+@keyframes lab-arrive {
+  from {
+    opacity: 0;
+    transform: var(--arrive);
+  }
+}
+/* What was pressed flies to its place. */
+html[data-nav]::view-transition-group(lab-pic),
+html[data-nav]::view-transition-group(lab-name) {
+  z-index: 4;
+  animation-duration: 480ms;
+  animation-timing-function: var(--ease-drawer);
+}
+html[data-nav]::view-transition-old(lab-pic),
+html[data-nav]::view-transition-new(lab-pic) {
+  height: 100%;
+  object-fit: contain;
+  animation-duration: 300ms;
+}
+html[data-nav]::view-transition-old(lab-name),
+html[data-nav]::view-transition-new(lab-name) {
+  width: auto;
+  height: 100%;
+  animation-duration: 260ms;
+}
+
+/* One entrance at a time: the lab's replace today's. */
+html[data-lab='on'] :is(.page, .card, .activity__item) {
+  animation: none;
+}
+
+/* ----- Laser ----- */
+.lab-beam {
+  position: absolute;
+  z-index: 3;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 2px;
+  background: linear-gradient(transparent, #fff 25%, #fff 75%, transparent);
+  box-shadow:
+    0 0 6px 1px #ffb36b,
+    0 0 22px 5px rgba(254, 106, 0, 0.75);
+  pointer-events: none;
+}
+html[data-lab='on'] .page__head {
+  position: relative;
+}
+
+/* ----- Cards lean towards the pointer ----- */
+@media (hover: hover) and (pointer: fine) {
+  html[data-lab='on'] :is(.card, .pt-card, .quick__item, .plate-card):hover {
+    box-shadow: 0 18px 34px -20px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* ----- The sweep over a finished row ----- */
+.lab-swept {
+  position: relative;
+  overflow: hidden;
+}
+.lab-swept::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 178, 102, 0.55) 48%, rgba(255, 255, 255, 0.7) 50%, transparent 66%);
+  animation: lab-sweep 800ms var(--ease-out) both;
+  pointer-events: none;
+}
+@keyframes lab-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(110%);
+  }
+}
+
+/* ----- Selection fill: a real spring ----- */
+html[data-lab='on'] .indicator[data-ready] {
+  transition-duration: 520ms, 520ms, 520ms, 150ms, 200ms;
+  transition-timing-function: var(--lab-spring);
+}
+
+/* ----- The clockwork behind the countdown ----- */
+.lab-gears {
+  display: none;
+}
+html[data-lab='on'] .countdown:has(> .lab-gears) {
+  position: relative;
+  overflow: hidden;
+}
+html[data-lab='on'] .countdown > :not(.lab-gears) {
+  position: relative;
+}
+html[data-lab='on'] .lab-gears {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: block;
+  width: 74%;
+  overflow: hidden;
+  pointer-events: none;
+  animation: fade-in 900ms ease both;
+}
+.lab-gears svg {
+  position: absolute;
+  max-width: none;
+  fill: var(--surface-2);
+  stroke: var(--surface-3);
+  stroke-width: 1.4;
+  will-change: transform;
+}
+.lab-gears path + path {
+  fill: var(--surface-1);
+}
+.lab-gears svg[data-hot] {
+  fill: color-mix(in srgb, var(--brand) 22%, var(--surface-1));
+  stroke: var(--brand);
+}
+/* The fade is painted over the gears: masking something that moves is redrawn every frame. */
+.lab-gears::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--surface-1), transparent 32%, transparent 46%, color-mix(in srgb, var(--surface-1) 72%, transparent) 66%);
+}

@@ -1,6 +1,5 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
 import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/controls.css'
@@ -19,6 +18,11 @@ import './styles/steamlab.css'
 import './styles/pit.css'
 import './styles/tv.css'
 import './styles/nest.css'
+import './lab/lab.css'
+import { LabRouter } from './lab/LabRouter'
+import { LabPanel } from './lab/LabPanel'
+import { initLab } from './lab/effects'
+import { SPRING } from './lab/state'
 import App from './App'
 import { AuthProvider } from './lib/auth'
 import { NotificationsProvider } from './lib/notifications'
@@ -33,18 +37,22 @@ watchTall()
 initPointerGlow()
 preloadKatex()
 registerServiceWorker()
+document.documentElement.style.setProperty('--lab-spring', SPRING)
+initLab()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <LabRouter>
       <AuthProvider>
         <StoreProvider>
           <NotificationsProvider>
             <App />
             <AppStatus />
+            {/* Compare with today's animations: only on test copies, never on the team's site. */}
+            {!/steamhub1577\.com$|^steamhub2027\.vercel\.app$/.test(location.hostname) && <LabPanel />}
           </NotificationsProvider>
         </StoreProvider>
       </AuthProvider>
-    </BrowserRouter>
+    </LabRouter>
   </StrictMode>,
 )

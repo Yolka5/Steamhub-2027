@@ -158,7 +158,8 @@ export function ChangeRow({ change, cal, open, onOpen, meta }: { change: Change;
       {under}
       {mark?.state === 'done' && (
         <span className="chg__looks small">
-          <Icon name="check" size={14} /> Looks done: {mark.why}
+          <Icon name="check" size={14} />
+          <span>Looks done: {mark.why}</span>
         </span>
       )}
     </>

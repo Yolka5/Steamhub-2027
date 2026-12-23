@@ -12,15 +12,45 @@ Commit `a156816`, 23 December, 22:10. Yoni: "I really like this design", keep it
 
 The plan waits for Yoni's yes. Don't start without it.
 
+Yoni on the first plan: that's an hour of work, go through everything, also the small stuff other sessions skip. So: rounds over the whole site. Finish a round, commit, start the next. After the last one, start again at round 2 with fresh eyes until the usage runs out or a whole pass finds nothing.
+
 - [x] Animations back (`src/lab`), no orange hover, gears follow the pointer
 - [x] Pit TV alert covers nothing, the check stays beside Looks done
-- [ ] Pit: keep the design above, improve it a bit: soft light and glass, smooth changes between moments, the other tabs in the same style, phone, computer, TV, light, dark
-- [ ] Every other page on phone and computer: list what's wrong, then fix it
-- [ ] Animations on every page, and a video of them for Yoni
+
+### 1. Pit
+- [ ] Keep the design above, improve it a bit: soft light, glass, smooth changes between moments, sparks on a win
+- [ ] Robot, Batteries, Debriefs, Standings, Playoffs, Pits, Settings and the pop-ups in the same style
+
+### 2. Every page, one by one (phone and computer, light and dark, full and empty, long names, Hebrew names)
+- [ ] Home, search, menu, notifications, sign-in, not found
+- [ ] Stock: list, piece, add, cut list, plates, end mills, mechanisms, photos, export
+- [ ] Manufacturing: start, board, my parts, robots, robot, subsystem, part, screws, drawings, labels, wishlist
+- [ ] CNC Dashboard, nesting, Catalog
+- [ ] Prototypes: list, prototype, experiment, test form, compare, summary, library, record
+- [ ] Calendar: month, timeline, board, group, update, summary, sections, both imports, Changes
+- [ ] Tools, Calculator (every tab), Handbook, Guide, SteamLab, People
+- [ ] On each: every button, pop-up, form and error message, not just how it looks
+
+### 3. Speed
+- [ ] Measure first: start, every click between pages, typing in search, scrolling long lists, on a slowed-down phone
+- [ ] Everything still loads at the start, so clicks stay instant. Make that start lighter without breaking it
+- [ ] Data: keep what was already loaded, so going back to a page shows it at once. Fewer and smaller requests
+- [ ] Animations: smooth on every page, nothing running when nobody is looking
+
+### 4. The small stuff
+- [ ] Loading, empty and error states. Slow or no internet. Two taps on Save. Back button. Leaving a half-filled form
+- [ ] Keyboard, focus, button sizes on phones, contrast, zoom, screen reader names
+- [ ] Wording: same word for the same thing, no unclear errors. Spacing, alignment and icons the same everywhere
+- [ ] Printing: labels, drawings, summaries
+
+### 5. New
 - [ ] From match to fix: a problem in a pit debrief becomes a change in the right subsystem
 - [ ] Will we make it: when a subsystem is finished, and which part holds it up
-- [ ] Test everything again, review the whole diff
-- [ ] Morning summary: screenshots, video, what changed and why, what needs Yoni
+
+### 6. Check
+- [ ] Automatic run that opens every page and presses through it, kept in the repo
+- [ ] Review the whole night's diff for bugs, delete unused code, update the docs and guide pictures
+- [ ] Summary by 09:00: before and after pictures, the animations video, what changed and why, what needs Yoni
 
 ## Log
 

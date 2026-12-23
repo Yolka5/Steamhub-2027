@@ -1011,6 +1011,48 @@
 .row__end {
   margin-left: auto;
 }
+/* Two buttons at the end of a row never touch. */
+.row__end:has(> .q-btn + .q-btn) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* Small links and copy buttons take a finger: what you can press is bigger than what you see. */
+@media (pointer: coarse) {
+  a.soft,
+  a.strong,
+  .copy,
+  .card__id,
+  .wish-row__link,
+  .cal-swatch--small,
+  .sp-row__no,
+  .pit-event a {
+    position: relative;
+  }
+  a.soft::after,
+  a.strong::after,
+  .copy::after,
+  .card__id::after,
+  .wish-row__link::after,
+  .cal-swatch--small::after,
+  .sp-row__no::after,
+  .pit-event a::after {
+    position: absolute;
+    inset: -0.55rem -0.3rem;
+    content: '';
+  }
+}
+
+/* On a phone a choice inside a form fills its line, each option the same width. */
+@media (max-width: 899px) {
+  .ctl > .picks--seg:not(.picks--wrap) > .pick {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
 
 /* ===== Sheet and palette ===== */
 dialog {

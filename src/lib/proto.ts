@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useKept } from './kept'
 import { notify, type Who } from './mfg'
 import { supabase } from './supabase'
 import { useRobots } from './useMfg'
@@ -327,8 +328,9 @@ export async function signedUrl(path: string) {
  * query does; `skip` waits for what the query needs (the prototype's season).
  */
 function useLive<T>(table: string, key: string, load: () => PromiseLike<{ data: unknown; error?: { message: string } | null }>, skip = false) {
-  const [rows, setRows] = useState<T[]>([])
-  const [loading, setLoading] = useState(true)
+  // The lists are remembered between visits. One prototype's own rows aren't: its forms copy values.
+  const [rows, setRows, had] = useKept<T[]>(key.startsWith('one-') ? null : `${table}-${key}`, [])
+  const [loading, setLoading] = useState(!had)
   const [error, setError] = useState<string | null>(null)
   const loader = useRef(load)
   loader.current = load
@@ -345,7 +347,7 @@ function useLive<T>(table: string, key: string, load: () => PromiseLike<{ data: 
     setLoading(false)
     // key stands for the query, which lives in the loader
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, skip])
+  }, [key, skip, setRows])
   useReloadOnReturn(reload)
   useEffect(() => {
     if (skip) return

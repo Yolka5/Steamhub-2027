@@ -225,7 +225,7 @@
   font-size: 2.25rem;
   font-weight: 500;
   line-height: 1;
-  color: var(--brand);
+  color: var(--brand-text);
 }
 
 .mfg-sub__name {
@@ -874,6 +874,10 @@
   background: none;
   border: 0;
   cursor: pointer;
+}
+
+.mill-size {
+  min-width: 0;
 }
 
 .plate-sheet__number {

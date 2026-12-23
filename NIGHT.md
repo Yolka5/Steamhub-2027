@@ -64,7 +64,7 @@ Yoni on the first plan: that's an hour of work, go through everything, also the 
 ### 8. Check
 - [ ] Automatic run that opens every page and presses through it, kept in the repo
 - [ ] Review the whole night's diff for bugs, delete unused code, update the docs and guide pictures
-- [ ] Summary by 09:00: before and after pictures, the animations video, what changed and why, what needs Yoni
+- [ ] Summary by 09:00: before and after pictures, the animations video, what changed and why, and Yoni's whole to-do list with links and steps for each item, in the best order (Yoni wants to do all of it that day)
 
 ## Log
 

@@ -71,6 +71,12 @@
   background: var(--surface-2);
 }
 
+/* Nothing filmed yet: a strip is enough. */
+.pt-card .pt-poster:not(:has(img)) {
+  aspect-ratio: auto;
+  min-height: 5rem;
+}
+
 .pt-poster img {
   width: 100%;
   height: 100%;

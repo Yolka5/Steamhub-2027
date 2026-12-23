@@ -171,6 +171,9 @@ export function useCal(season: number | null) {
     if (state.season !== season) {
       if (state.season != null) state = { ...empty }
       load(season)
+    } else if (!channel) {
+      // Nobody was listening for a while, so changes made meanwhile never arrived.
+      load(season)
     }
     users++
     connect()

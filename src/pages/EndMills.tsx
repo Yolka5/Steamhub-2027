@@ -75,7 +75,7 @@ export default function EndMills() {
                 .filter((m) => m.flutes === f)
                 .map((m) => (
                   <li key={m.id} className="row bearing-row" data-low={isLow(m) || undefined}>
-                    <button type="button" className="plate-row__size num" onClick={() => setOpen(m)}>
+                    <button type="button" className="plate-row__size mill-size num" onClick={() => setOpen(m)}>
                       <strong>
                         Ø{m.diameter} mm
                         {isLow(m) && <span className="tag bearing-row__low">Low</span>}

@@ -44,30 +44,6 @@
   margin: 0;
   font-size: 0.9375rem;
 }
-.pit-event__name {
-  font-weight: 500;
-}
-.pit-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.05rem 0.6rem;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--ink);
-  text-decoration: none;
-  background: var(--surface-2);
-  border-radius: var(--radius-pill);
-}
-.pit-chip--warn,
-.pit-chip--selection {
-  color: var(--meaning-a);
-  background: var(--meaning-a-soft);
-}
-.pit-chip--done {
-  color: var(--meaning-b);
-  background: var(--meaning-b-soft);
-}
 .pit .q-btn,
 .pit-tv .q-btn,
 .pit-sheet .q-btn,
@@ -76,22 +52,6 @@
   align-items: center;
   gap: 0.45rem;
 }
-.pit-callbtn__n {
-  padding: 0 0.45rem;
-  font-size: 0.75rem;
-  color: var(--on-main);
-  background: var(--main);
-  border-radius: var(--radius-pill);
-}
-.pit-callbtn--live {
-  color: var(--on-main);
-  background: var(--main);
-}
-.pit-callbtn--live .pit-callbtn__n {
-  color: var(--surface-0);
-  background: var(--ink);
-}
-
 .pit-tabs .pick[aria-current='page'],
 .pit-subtabs .pick[aria-current='page'] {
   color: var(--ink);
@@ -136,7 +96,7 @@
 /* Matches: what's next on the left; stream, rank and field news on the right. */
 .pit-cols {
   display: grid;
-  gap: 1rem;
+  gap: 0 2.5rem;
 }
 .pit-cols__main,
 .pit-cols__side {
@@ -147,46 +107,6 @@
     grid-template-columns: minmax(0, 1.35fr) minmax(22rem, 1fr);
     align-items: start;
   }
-}
-
-/* The stream sits in the side column; on phones it comes after the matches. */
-.pit-stream {
-  margin-bottom: 1rem;
-  overflow: hidden;
-  background: var(--surface-1);
-  border-radius: var(--radius-panel);
-}
-.stream {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  background: #0c0c0c;
-}
-.stream iframe {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-}
-.stream--empty {
-  display: grid;
-  place-items: center;
-  color: #a3a3a3;
-}
-.stream--empty a {
-  color: #efefef;
-}
-.pit-stream__bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  padding: 0.35rem 0.4rem 0.35rem 0.9rem;
-}
-.pit-stream__bar .soft {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 /* Two cards side by side on a desktop, stacked on phones. */
@@ -236,8 +156,8 @@ dialog .pit-card {
   margin-top: 1rem;
 }
 .pit-h {
-  margin: 0 0 0.6rem;
-  font-size: 1.375rem;
+  margin: 0 0 0.75rem;
+  font-size: 1.5rem;
 }
 .pit-card__head .pit-h,
 .pit-card__head .pit-sub {
@@ -271,15 +191,8 @@ dialog .pit-card {
   margin: 0 0 1rem;
 }
 .pit-src {
-  display: inline-block;
-  padding: 0 0.4rem;
-  font-size: 0.6875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  vertical-align: middle;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
-  background: var(--surface-2);
-  border-radius: 5px;
 }
 .pit-note {
   margin: 0 0 0.75rem;
@@ -375,156 +288,6 @@ textarea.field {
   width: min(58rem, calc(100% - 2rem));
 }
 
-/* ===== Next match ===== */
-.next {
-  container-type: inline-size;
-  position: relative;
-  overflow: hidden;
-  padding-left: calc(1rem + 6px);
-}
-.next::before {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 6px;
-  background: var(--surface-3);
-}
-.next--red::before {
-  background: var(--pit-red);
-}
-.next--blue::before {
-  background: var(--pit-blue);
-}
-.next__head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-.next__kicker {
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-}
-.next__label {
-  font-family: var(--font-voice);
-  font-size: 2.25rem;
-  font-weight: 500;
-  line-height: 1;
-}
-.next--none .next__label {
-  font-size: 1.75rem;
-}
-.next__clock {
-  margin: 0.75rem 0 0.5rem;
-}
-.next__times {
-  margin: 0.4rem 0 0;
-}
-/* Wide card: the robot's state (win chance, checklist, battery) sits beside the countdown. */
-@container (min-width: 34rem) {
-  .next__mid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
-    gap: 1.5rem;
-  }
-  .next__mid .next__foot {
-    display: grid;
-    gap: 0.35rem;
-    margin: 0 0 0.6rem;
-    padding: 0.75rem 1rem;
-    font-size: 0.9375rem;
-    background: var(--surface-2);
-    border-radius: var(--radius-control);
-  }
-  .next .digits {
-    font-size: 4.75rem;
-  }
-}
-.next__foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1.25rem;
-  margin-top: 0.75rem;
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-}
-.next__foot b {
-  font-weight: 600;
-  color: var(--ink);
-}
-.next__foot .is-ok b {
-  color: var(--meaning-b);
-}
-.bumper {
-  padding: 0.25rem 0.75rem;
-  font-size: 0.875rem;
-  font-weight: 600;
-  white-space: nowrap;
-  border-radius: var(--radius-pill);
-}
-.bumper--red {
-  color: var(--pit-red);
-  background: var(--pit-red-soft);
-}
-.bumper--blue {
-  color: var(--pit-blue);
-  background: var(--pit-blue-soft);
-}
-
-/* The countdown: big MM:SS text. */
-.qclock {
-  display: grid;
-  justify-items: start;
-  gap: 0.35rem;
-}
-.qclock__label {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--ink-soft);
-}
-.digits {
-  display: block;
-  font-size: 4rem;
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-.qclock--soon .digits {
-  color: var(--brand-text);
-}
-.qclock__bar {
-  display: block;
-  width: 100%;
-  max-width: 16rem;
-  height: 6px;
-  overflow: hidden;
-  background: var(--surface-3);
-  border-radius: 99px;
-}
-.qclock__bar i {
-  display: block;
-  height: 100%;
-  background: var(--ink-soft);
-  border-radius: 99px;
-  transition: width 0.6s linear;
-}
-.qclock--soon .qclock__bar i {
-  background: var(--brand);
-}
-.qclock__go {
-  display: inline-block;
-  padding: 0.4rem 1rem;
-  font-size: 1.75rem;
-  font-weight: 700;
-  line-height: 1.1;
-  color: var(--on-main);
-  background: var(--main);
-  border-radius: var(--radius-control);
-}
-
 .qsteps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -532,22 +295,23 @@ textarea.field {
   margin: 0.5rem 0;
 }
 .qs {
-  padding: 0.3rem 0.5rem;
-  font-size: 0.75rem;
-  line-height: 1.25;
-  color: var(--ink-soft);
-  background: var(--surface-2);
-  border-radius: 8px;
+  padding: 0.5rem 0.75rem;
+  font-size: 1rem;
+  line-height: 1.3;
+  color: var(--ink);
+  background: var(--surface-0);
+  border-radius: var(--radius-control);
 }
 .qs b {
   display: block;
-  font-size: 0.8125rem;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
-.qs--past b {
-  color: var(--ink);
+.qs--past {
+  color: var(--ink-soft);
 }
 .qs--now {
+  font-weight: 600;
   color: var(--on-main);
   background: var(--main);
 }
@@ -562,56 +326,6 @@ textarea.field {
   color: var(--meaning-c);
   background: var(--meaning-c-soft);
 }
-.alrow {
-  display: grid;
-  grid-template-columns: 4.5rem repeat(3, minmax(0, 1fr));
-  align-items: center;
-  gap: 0.4rem;
-  margin: 0.4rem 0;
-}
-.alrow__t {
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-}
-.tt {
-  display: inline-flex;
-  flex-direction: column;
-  min-width: 4.5rem;
-  padding: 0.25rem 0.6rem;
-  font: inherit;
-  color: var(--ink);
-  text-align: left;
-  border: 0;
-  border-radius: var(--radius-control);
-  cursor: pointer;
-  transition: transform 120ms var(--ease-out);
-}
-.tt:active {
-  transform: scale(0.97);
-}
-.alrow--red .tt {
-  background: var(--pit-red-soft);
-}
-.alrow--blue .tt {
-  background: var(--pit-blue-soft);
-}
-.tt b {
-  font-size: 1.25rem;
-  line-height: 1.15;
-  font-weight: 600;
-}
-.tt small {
-  max-width: 8rem;
-  overflow: hidden;
-  font-size: 0.75rem;
-  color: var(--ink-soft);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tt--us {
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
-
 /* ===== Match list ===== */
 .mlist {
   display: flex;
@@ -636,22 +350,6 @@ textarea.field {
   cursor: pointer;
   transition: background 120ms ease;
 }
-.mrow::before {
-  content: '';
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  left: 0;
-  width: 4px;
-  background: var(--surface-3);
-  border-radius: 0 4px 4px 0;
-}
-.mrow--red::before {
-  background: var(--pit-red);
-}
-.mrow--blue::before {
-  background: var(--pit-blue);
-}
 @media (hover: hover) and (pointer: fine) {
   .mrow:hover {
     background: var(--surface-2);
@@ -660,10 +358,6 @@ textarea.field {
 .mrow--done .mrow__label,
 .mrow--done .mrow__teams {
   color: var(--ink-soft);
-}
-.mrow--next {
-  background: var(--surface-2);
-  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .mrow__label {
   font-size: 1.0625rem;
@@ -751,32 +445,6 @@ textarea.field {
   font-weight: 600;
 }
 
-/* ===== Checklist ===== */
-.bigbumper {
-  padding: 0.5rem;
-  font-size: 1.125rem;
-  font-weight: 600;
-  text-align: center;
-  border-radius: var(--radius-control);
-}
-.bigbumper--red {
-  color: var(--pit-red);
-  background: var(--pit-red-soft);
-}
-.bigbumper--blue {
-  color: var(--pit-blue);
-  background: var(--pit-blue-soft);
-}
-.ready {
-  margin: 0.75rem 0;
-  padding: 0.5rem;
-  font-size: 1.25rem;
-  font-weight: 600;
-  text-align: center;
-  color: var(--meaning-b);
-  background: var(--meaning-b-soft);
-  border-radius: var(--radius-control);
-}
 .progress {
   height: 8px;
   margin: 0.75rem 0;
@@ -1030,9 +698,6 @@ textarea.field {
   font-size: 0.8125rem;
   color: var(--ink-soft);
 }
-.bigstat__lead b {
-  color: var(--brand-text);
-}
 
 /* The rankings around us, us in the middle. */
 .rwin {
@@ -1047,7 +712,6 @@ textarea.field {
   margin-bottom: 3px;
   padding: 0 0.6rem;
   font-variant-numeric: tabular-nums;
-  background: var(--surface-2);
   border-radius: 8px;
 }
 .prw__rank {
@@ -1183,9 +847,6 @@ textarea.field {
   font-size: 0.6875rem;
   color: var(--ink-soft);
 }
-.avail__team--us {
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
 .bracket {
   display: grid;
   grid-template-columns: repeat(4, minmax(10rem, 1fr));
@@ -1219,9 +880,6 @@ textarea.field {
 button.bmx {
   cursor: pointer;
 }
-.bmx--ours {
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
 .bmx--next {
   box-shadow: inset 0 0 0 2px var(--main);
 }
@@ -1253,11 +911,11 @@ button.bmx {
   font-variant-numeric: tabular-nums;
   border-radius: 6px;
 }
-.bs--red {
-  box-shadow: inset 3px 0 var(--pit-red);
+.bs--red b {
+  color: var(--pit-red);
 }
-.bs--blue {
-  box-shadow: inset 3px 0 var(--pit-blue);
+.bs--blue b {
+  color: var(--pit-blue);
 }
 .bs b,
 .bs__score {
@@ -1302,9 +960,6 @@ button.bmx {
   border-radius: var(--radius-control);
   cursor: pointer;
 }
-.prow--us {
-  box-shadow: inset 0 0 0 2px var(--ink);
-}
 .ppit {
   display: inline-block;
   min-width: 2.9rem;
@@ -1318,8 +973,7 @@ button.bmx {
 }
 .ppit--none {
   color: var(--ink-soft);
-  background: transparent;
-  box-shadow: inset 0 0 0 1px var(--ink-soft);
+  background: var(--surface-2);
 }
 .ppit--big {
   margin: 0 0 1rem;
@@ -1663,64 +1317,6 @@ button.bmx {
 
 /* ===== Phones ===== */
 @media (max-width: 560px) {
-  .mrow {
-    grid-template-columns: 2.9rem minmax(0, 1fr) auto;
-    grid-template-areas: 'l t r' 'l m m';
-    row-gap: 2px;
-  }
-  .mrow__label {
-    grid-area: l;
-  }
-  .mrow__time {
-    grid-area: t;
-  }
-  .mrow__res {
-    grid-area: r;
-  }
-  .mrow__teams {
-    grid-area: m;
-  }
-  .digits {
-    font-size: 3.25rem;
-  }
-  .qs {
-    padding: 0.25rem 0.4rem;
-    font-size: 0.6875rem;
-  }
-  .qs b {
-    font-size: 0.75rem;
-  }
-  /* Three teams fit on one line, with the side named above them. */
-  .alrow {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.3rem;
-  }
-  .alrow__t {
-    grid-column: 1 / -1;
-    width: auto;
-    font-size: 0.8125rem;
-  }
-  .tt {
-    min-width: 0;
-  }
-  .tt__epa {
-    display: none;
-  }
-  /* One slim line: the event name gives way to the chips. */
-  .pit-event {
-    flex-wrap: nowrap;
-    font-size: 0.875rem;
-  }
-  .pit-event__name {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .pit-event .pit-chip {
-    flex: none;
-  }
   .bigstat {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
@@ -1732,135 +1328,558 @@ button.bmx {
   .bigstat span {
     font-size: 0.75rem;
   }
-  .tt small {
-    max-width: none;
-  }
   .cmp__row {
     grid-template-columns: 2.25rem minmax(0, 1fr) 5rem minmax(0, 1fr) 2.25rem;
   }
   .kv {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .pit-tvlink {
-    display: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pit-alert,
+  .progress i,
+  .chk {
+    animation: none;
+    transition: none;
   }
 }
 
-/* ===== Pit TV: always dark, one screen, no scrolling ===== */
+/* ===== The moment (PIT.md): what to do, the match, who is in it. Made to be read at a glance:
+   solid blocks, strong ink, nothing important in grey. ===== */
+.pit-now {
+  display: block;
+  margin: 0 0 0.75rem;
+}
+.pit-now__in {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem 2rem;
+  animation: pit-now-in 280ms var(--ease-out);
+}
+@keyframes pit-now-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.pit-now__only,
+.pit-now__wide {
+  grid-column: 1 / -1;
+}
+.pit-now__wide {
+  display: grid;
+  gap: 0.75rem;
+}
+.pit-now .countdown__info {
+  gap: 0.75rem;
+  width: 100%;
+}
+.pit-now .countdown__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.9rem;
+  font-size: 2.25rem;
+  line-height: 1.1;
+}
+.pit-now__side,
+.pit-now__bumpers,
+.mrow__side {
+  font-family: var(--font-work);
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: var(--radius-control);
+}
+.pit-now__side {
+  padding: 0.3rem 0.8rem;
+  font-size: 1.25rem;
+}
+.is-red.pit-now__side,
+.pit-now__bumpers--red,
+.mrow__side--red {
+  color: var(--pit-red);
+  background: var(--pit-red-soft);
+}
+.is-blue.pit-now__side,
+.pit-now__bumpers--blue,
+.mrow__side--blue {
+  color: var(--pit-blue);
+  background: var(--pit-blue-soft);
+}
+.pit-now__clock,
+.pit-now__go {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}
+.pit-now__label,
+.pit-now .countdown__label {
+  font-size: 1.125rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+/* Plain bold digits: the display face looks good and reads slowly. */
+.pit-now .roll {
+  font-family: var(--font-work);
+  font-size: clamp(4rem, 11cqi, 6.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.pit-now .roll__strip > span {
+  min-width: 0.62em;
+}
+.pit-now .countdown__unit:first-child .roll {
+  color: var(--ink);
+}
+.pit-now__word {
+  padding: 0.35em 0.55em;
+  font-size: clamp(2.25rem, 6cqi, 3.5rem);
+  font-weight: 700;
+  line-height: 1.05;
+  white-space: nowrap;
+  color: var(--on-main);
+  background: var(--main);
+  border-radius: var(--radius-panel);
+}
+.pit-now__word--ink {
+  color: var(--surface-0);
+  background: var(--ink);
+}
+.pit-now__bumpers {
+  padding: 0.35rem 0.9rem;
+  font-size: 1.5rem;
+}
+.pit-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+}
+.pit-facts dt {
+  font-size: 1rem;
+  color: var(--ink-soft);
+}
+.pit-facts dd {
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.pit-sides {
+  display: grid;
+  gap: 0.5rem;
+}
+.pit-side {
+  display: grid;
+  grid-template-columns: 5rem repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 0.5rem;
+}
+.pit-side__label {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.pit-side--red .pit-side__label {
+  color: var(--pit-red);
+}
+.pit-side--blue .pit-side__label {
+  color: var(--pit-blue);
+}
+.pit-team {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+  padding: 0.6rem 0.9rem;
+  font: inherit;
+  color: var(--ink);
+  text-align: left;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: transform 120ms var(--ease-out);
+}
+.pit-team:active {
+  transform: scale(0.98);
+}
+.pit-side--red .pit-team {
+  background: var(--pit-red-soft);
+}
+.pit-side--blue .pit-team {
+  background: var(--pit-blue-soft);
+}
+.pit-team b {
+  font-size: 1.625rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.pit-team span {
+  font-size: 0.9375rem;
+}
+.pit-side .pit-team--us {
+  color: var(--surface-0);
+  background: var(--ink);
+}
+
+/* Robot, battery, who to visit: a label and a big answer. */
+.pit-lines {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+.pit-line {
+  display: grid;
+  align-content: start;
+  gap: 0.15rem;
+  padding: 0.9rem 1.1rem;
+  font-size: 1rem;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--surface-1);
+  border-radius: var(--radius-panel);
+}
+.pit-line b {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pit-line:hover {
+    background: var(--surface-2);
+  }
+}
+
+/* Every section is a card, and its rows stand out from it. */
+.pit-cols {
+  gap: 0 1rem;
+}
+.pit .pit-card {
+  padding: 1.1rem 1.25rem 1.25rem;
+}
+.pit .mlist > .pit-card {
+  padding: 0.9rem 1.1rem;
+}
+.pit-main .pit-card .mrow,
+.pit-main .chk,
+.pit-main .prow,
+.pit-main .avail__team,
+.pit-main .bmx,
+.pit-main .prw:not(.prw--us) {
+  background: var(--surface-0);
+}
+.pit-main .chk--on {
+  background: var(--meaning-b-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .pit-main .pit-card .mrow:hover,
+  .pit-main button.bmx:hover,
+  .pit-main .prow:hover,
+  .pit-main .avail__team:hover {
+    background: var(--surface-2);
+  }
+}
+.pit-main .mrow--next,
+.pit-main .prow--us,
+.pit-main .avail__team--us,
+.pit-main .bmx--ours {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.pit .small,
+.pit .ptable th {
+  font-size: 0.9375rem;
+}
+.pit .ptable,
+.pit .news__item,
+.pit .chk,
+.pit .prw__rs {
+  font-size: 1rem;
+}
+.pit .ptable td {
+  padding-block: 0.5rem;
+}
+.pit .prw {
+  height: 2.5rem;
+}
+.pit .prw__name {
+  font-size: 0.875rem;
+}
+.pit .news {
+  gap: 0.6rem;
+}
+.pit-event {
+  font-size: 1rem;
+}
+.pit-event a {
+  margin-left: 0.6rem;
+  color: var(--ink);
+}
+.pit-moments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pit-prep {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+.ckcard__sum {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+/* Our matches: match, time, side, then partners over opponents. */
+.mrow {
+  grid-template-columns: 3.5rem 3.5rem 5rem minmax(0, 1fr) auto;
+  min-height: 4rem;
+}
+.mrow__label {
+  font-size: 1.25rem;
+}
+.mrow__time {
+  font-size: 1.0625rem;
+  color: var(--ink);
+}
+.mrow__side {
+  padding: 0.25rem 0;
+  font-size: 1rem;
+  text-align: center;
+}
+.mrow__teams {
+  display: grid;
+  gap: 0.1rem;
+  font-size: 1rem;
+}
+.mrow__teams i {
+  display: inline-block;
+  width: 4.25rem;
+  font-size: 0.875rem;
+  font-style: normal;
+  color: var(--ink-soft);
+}
+.mrow__teams b {
+  margin-right: 0.5rem;
+}
+.mrow__res .res,
+.mrow__res .pill,
+.mrow__pct {
+  font-size: 1rem;
+}
+
+@media (max-width: 1099px) {
+  .pit-now__in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 899px) {
+  .pit-lines {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+  }
+  .pit-line {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .pit-line b {
+    font-size: 1.125rem;
+    text-align: right;
+  }
+}
+@media (max-width: 560px) {
+  .pit-now .roll {
+    font-size: 4.75rem;
+  }
+  .pit-side {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.35rem;
+  }
+  .pit-side__label {
+    grid-column: 1 / -1;
+  }
+  .pit-team {
+    padding: 0.5rem 0.6rem;
+  }
+  .pit-team b {
+    font-size: 1.375rem;
+  }
+  .pit-team span {
+    font-size: 0.8125rem;
+  }
+  .pit-now .qsteps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .pit .pit-card {
+    padding: 1rem 0.75rem;
+  }
+  .mrow {
+    grid-template-columns: 3rem 3.25rem 4.5rem minmax(0, 1fr);
+    grid-template-areas: 'l t s r' 'm m m m';
+    gap: 0.4rem 0.6rem;
+    padding: 0.65rem 0.75rem;
+  }
+  .mrow__label {
+    grid-area: l;
+  }
+  .mrow__time {
+    grid-area: t;
+  }
+  .mrow__side {
+    grid-area: s;
+  }
+  .mrow__res {
+    grid-area: r;
+  }
+  .mrow__teams {
+    grid-area: m;
+  }
+}
+
+/* ===== Pit TV: always dark, one screen, no scrolling, read from 5 metres ===== */
 .pit-tv {
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  padding: 0.75rem;
+  padding: clamp(0.75rem, 1.1vw, 1.5rem);
   overflow: hidden;
-  font-size: 1.125rem;
+  font-size: clamp(0.85rem, min(1.2vw, 2.1vh), 2.6rem);
   background: var(--surface-0);
 }
 .pit-tv__top {
   display: flex;
   align-items: center;
   gap: 1rem;
-  padding: 0 0.25rem 0.75rem;
+  padding-bottom: clamp(0.6rem, 1vw, 1.25rem);
 }
 .pit-tv__brand {
   font-size: 1.75rem;
 }
 .pit-tv__event {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
   overflow: hidden;
-  font-size: 1.125rem;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  color: var(--ink-soft);
 }
 .pit-tv__clock {
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
-  white-space: nowrap;
-}
-.pit-tv__clock b {
-  font-size: 2rem;
-  font-weight: 600;
-}
-.pit-tv__clock span {
-  color: var(--ink-soft);
+  font-size: 2.5em;
+  font-weight: 700;
+  line-height: 1;
 }
 .pit-tv__grid {
   display: grid;
   flex: 1;
-  grid-template-columns: minmax(0, 1fr) clamp(27rem, 32vw, 39rem);
-  grid-template-rows: auto auto minmax(0, 1fr);
-  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: clamp(0.6rem, 0.9vw, 1.25rem);
   min-height: 0;
 }
-.pit-tv__stream {
-  grid-column: 1;
-  grid-row: 1;
-  justify-self: center;
-  width: min(100%, calc((100dvh - 23rem) * 16 / 9));
+.pit-tv__main,
+.pit-tv__side {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(0.6rem, 0.9vw, 1.25rem);
+  min-width: 0;
+  min-height: 0;
+}
+.pit-now--tv {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1fr) !important;
+  align-content: center;
+  min-height: 0;
+  margin: 0;
+  padding: 1.25em 1.5em;
   overflow: hidden;
-  border-radius: var(--radius-panel);
+}
+.pit-now--tv .pit-now__in {
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.75em 2em;
+}
+.pit-now--tv p {
+  max-width: none;
+  font-size: 1.2em;
+}
+.pit-now--tv .roll {
+  font-size: min(14cqi, 21vh);
+}
+.pit-now--tv .pit-now__word {
+  font-size: min(7cqi, 11vh);
+}
+.pit-now--tv .pit-now__label,
+.pit-now--tv .countdown__label {
+  font-size: 1.4em;
+}
+.pit-now--tv .countdown__title {
+  font-size: 2.75em;
+}
+.pit-now--tv .pit-now__side {
+  font-size: 0.6em;
+}
+.pit-now--tv .pit-now__bumpers {
+  font-size: 2.1em;
+}
+.pit-now--tv .pit-facts {
+  gap: 0.5em 2em;
+}
+.pit-now--tv .pit-facts dt {
+  font-size: 1.1em;
+}
+.pit-now--tv .pit-facts dd {
+  font-size: 2.1em;
+}
+.pit-now--tv .q-btn {
+  font-size: 1.1em;
+}
+.pit-now--tv .pit-side {
+  grid-template-columns: 5.5em repeat(3, minmax(0, 1fr));
+}
+.pit-now--tv .pit-side__label {
+  font-size: 1.3em;
+}
+.pit-now--tv .pit-team b {
+  font-size: 2.3em;
+}
+.pit-now--tv .pit-team span,
+.pit-now--tv .qs,
+.pit-now--tv .qs b {
+  font-size: 1.05em;
+}
+.pit-tv .pit-lines {
+  gap: clamp(0.6rem, 0.9vw, 1.25rem);
+  margin: 0;
+}
+.pit-tv .pit-line {
+  font-size: 1em;
+}
+.pit-tv .pit-line b {
+  font-size: 1.6em;
 }
 .pit-tv__news {
-  display: flex;
-  grid-column: 1;
-  grid-row: 2;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3rem;
   margin: 0;
-  padding: 0.5rem 1rem;
+  padding: 0.6em 1.1em;
   overflow: hidden;
+  font-size: 1.15em;
+  text-overflow: ellipsis;
   white-space: nowrap;
   background: var(--surface-1);
   border-radius: var(--radius-panel);
 }
 .pit-tv__news time {
-  color: var(--ink-soft);
+  margin-right: 0.75rem;
 }
-.pit-tv__news span:last-child {
+.pit-tv .stream {
+  flex: none;
   overflow: hidden;
-  text-overflow: ellipsis;
+  border-radius: var(--radius-panel);
 }
-.pit-tv__strip {
-  display: grid;
-  grid-column: 1;
-  grid-row: 3;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.75rem;
-  min-height: 0;
-}
-.pit-tile {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  margin: 0;
-  overflow: hidden;
-  cursor: pointer;
-}
-@media (hover: hover) and (pointer: fine) {
-  .pit-tile:hover {
-    background: var(--surface-2);
-  }
-}
-.tv-big {
-  font-size: 3rem;
-  font-weight: 600;
-  line-height: 1;
-}
-.pit-tv__side {
-  display: flex;
-  flex-direction: column;
-  grid-column: 2;
-  grid-row: 1 / 4;
-  gap: 0.75rem;
-  min-height: 0;
-  overflow: hidden;
-}
-.pit-tv__side .pit-card {
-  margin: 0;
+.pit-tv__side > section {
+  padding: 1em;
+  background: var(--surface-1);
+  border-radius: var(--radius-panel);
 }
 .pit-tv__list {
   display: flex;
@@ -1872,35 +1891,172 @@ button.bmx {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+.pit-tv .pit-h {
+  margin-bottom: 0.5em;
+  font-size: 1.5em;
+}
+.pit-tv .rwin {
+  margin: 0;
+}
+.pit-tv .prw {
+  grid-template-columns: 3em 4em minmax(0, 1fr) auto;
+  height: 2.1em;
+  font-size: 1.2em;
+}
+.pit-tv .prw__team,
+.pit-tv .prw__rs {
+  font-size: 1em;
+}
+.pit-tv .prw__name {
+  font-size: 0.8em;
+}
+.pit-tv .mrow {
+  flex: none;
+  grid-template-areas: none;
+  grid-template-columns: 3em 3.6em 5em minmax(0, 1fr);
+  min-height: 0;
+  background: var(--surface-0);
+}
+.pit-tv .mrow > * {
+  grid-area: auto;
+}
+.pit-tv .mrow--next {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.pit-tv .mrow__label {
+  font-size: 1.35em;
+}
+.pit-tv .mrow__time,
+.pit-tv .mrow__side,
+.pit-tv .mrow__pct,
+.pit-tv .mrow__res .res {
+  font-size: 1.2em;
+}
+.pit-tv .mrow__res .pill {
+  font-size: 1.05em;
+}
+.pit-tv .mrow__teams {
+  display: none;
 }
 .pit-tv .selboard {
   flex: 1;
+  margin: 0;
   overflow: hidden;
 }
-.pit-tv .next__label {
-  font-size: 3rem;
+.pit-tv .selboard .ptable {
+  font-size: 1.3em;
 }
-.pit-tv .digits {
-  font-size: 5.5rem;
+.pit-tv .selboard .ptable th {
+  font-size: 0.75em;
 }
-.pit-tv .qclock__go {
-  font-size: 2.5rem;
+.pit-tv .avail__team small {
+  font-size: 0.85em;
 }
-.pit-tv .tt b {
-  font-size: 1.5rem;
-}
-.pit-tv .postate {
-  font-size: 1.5rem;
+.pit-tv .postatus .small {
+  font-size: 1.05em;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pit-alert,
-  .qclock__bar i,
-  .progress i,
-  .chk,
-  .tt {
+  .pit-now__in {
     animation: none;
-    transition: none;
   }
+}
+
+/* With and Against each stay on one line, and the score stays side by side. */
+.mrow__teams > span {
+  display: block;
+  white-space: nowrap;
+}
+.mrow {
+  grid-template-columns: 2.75rem 3.25rem 4.25rem minmax(0, 1fr) auto;
+  gap: 0.35rem 0.75rem;
+}
+.mrow__teams i {
+  width: 3.75rem;
+}
+.pit-now .countdown__units {
+  flex-wrap: nowrap;
+}
+.pit-now--tv .pit-now__in > .countdown__units .roll {
+  font-size: min(12cqi, 21vh);
+}
+@media (max-width: 560px) {
+  .mrow {
+    grid-template-columns: 3rem 3.25rem 4.5rem minmax(0, 1fr);
+  }
+}
+
+/* Where a match row has no room for six teams beside the score, they go on their own line. */
+.pit-main .mlist {
+  container-type: inline-size;
+}
+@container (max-width: 34rem) {
+  .pit-main .mrow {
+    grid-template-columns: 3rem 3.25rem 4.5rem minmax(0, 1fr);
+    grid-template-areas: 'l t s r' 'm m m m';
+    gap: 0.45rem 0.6rem;
+    padding: 0.65rem 0.85rem;
+  }
+  .pit-main .mrow__label {
+    grid-area: l;
+  }
+  .pit-main .mrow__time {
+    grid-area: t;
+  }
+  .pit-main .mrow__side {
+    grid-area: s;
+  }
+  .pit-main .mrow__res {
+    grid-area: r;
+  }
+  .pit-main .mrow__teams {
+    grid-area: m;
+  }
+}
+.pit-side {
+  align-items: stretch;
+}
+.pit-side__label {
+  align-self: center;
+}
+.pit-team {
+  align-content: center;
+}
+.pit-tv .pit-line b {
+  font-size: 1.3em;
+}
+.pit-now--tv {
+  padding: 1em 1.5em;
+}
+.pit-now--tv .pit-now__in {
+  gap: 1.1em 2em;
+}
+.pit-now--tv .pit-now__wide {
+  gap: 0.6em;
+}
+.pit-now--tv .roll {
+  font-size: min(14cqi, 19vh);
+}
+.pit-now--tv .pit-team {
+  padding-block: 0.4em;
+}
+.pit-now--tv .countdown__info {
+  gap: 0.5em;
+}
+
+/* Playoffs on the TV: the bracket line is one readable row, and the rest gives it room. */
+.pit-now--tv .poline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5em;
+  padding: 0.45em 0.8em;
+  font-size: 1.05em;
+}
+.pit-now--tv .poline * {
+  font-size: inherit;
+}
+.pit-now--tv:has(.poline) .qsteps {
+  display: none;
 }

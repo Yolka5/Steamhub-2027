@@ -1,3 +1,4 @@
+import { useReleaseGuard } from '../../components/ReleaseGuard'
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { isPickClick, pickClick } from '../../lib/pick'
 import { PartThumb } from '../../components/PartThumb'
@@ -62,6 +63,7 @@ export default function SubsystemPage() {
   const { people, nameOf } = usePeople()
   const who = useWho()
   const toast = useToast()
+  const { guard, guardSheet } = useReleaseGuard()
   const [picked, setPicked] = useState<Set<string>>(new Set())
   // The last row clicked, where a Shift-click range starts.
   const anchor = useRef<string | null>(null)
@@ -150,7 +152,8 @@ export default function SubsystemPage() {
       toast(`${todo.length} collected${fromShelf ? `, ${fromShelf} taken from the COTS shelf` : ''}`)
     })
 
-  const release = (list: Part[]) =>
+  const release = (list: Part[]) => guard(list.filter((p) => !p.released_at && p.machine !== 'Bought'), () => releaseNow(list))
+  const releaseNow = (list: Part[]) =>
     run(async () => {
       if (!who) return
       const todo = list.filter((p) => !p.released_at && p.machine !== 'Bought')
@@ -290,6 +293,7 @@ export default function SubsystemPage() {
 
   return (
     <div className="page">
+      {guardSheet}
       <div className="page__head">
         <div>
           <h1 className="page__title">

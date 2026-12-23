@@ -233,7 +233,7 @@ Small additions to existing pages, built with the ttm-design skill and the exist
 
 Each phase works end to end before the next starts.
 
-**The boxes below are behind the code.** Phases 0 to 3 were built and committed in c704b27; nobody ticked them item by item. Check the code, not the boxes. Phase 4 isn't started.
+**The boxes below are behind the code.** Phases 0 to 4 are built; nobody ticked them item by item. Check the code, not the boxes. The one piece left is the CAD lines in the nightly SteamLab recap.
 
 ### Phase 0: proof on real documents (done 2026-11-14, 13 calls)
 - [x] Read the 2026 V2 intake and robot assemblies: bill of materials, mass properties, microversion, one STEP export.
@@ -332,7 +332,7 @@ Not done:
 
 ## Not doing
 
-- A browser extension, or anything that drives the Onshape page.
+- A browser extension, or anything that edits in the Onshape page. Someone's own Claude may open it in Chrome to read a dimension for the CAD list (CHANGES.md).
 - Our own FRCShaper. No inserting parts, no generating shafts or spacers, no editing CAD.
 - One shared team key.
 

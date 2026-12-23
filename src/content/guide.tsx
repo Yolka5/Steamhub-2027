@@ -833,12 +833,13 @@ export const CHAPTERS: Chapter[] = [
             A subsystem’s <B>Changes</B> are on its page in Manufacturing, under Robots. Any other group has them on its Calendar page (a tab on a phone).
           </>,
           <>
-            Press <B>New review</B> and name it, like CDR with Omer. Type each change as the mentor goes over the CAD: <K>Enter</K> adds the next one. Pasting a list makes one change per line.
+            Type each change in the line at the top as the mentor goes over the CAD: <K>Enter</K> saves it. Under the line, pick which review it goes under (<B>New review</B> starts one, like CDR with Omer) and who does it. You can paste a whole list, or a screenshot.
           </>,
           <>Tick a change when it’s done. A part number in it, like 3001, links to the part. Tap a change to fix its text, add a photo, or make it a Calendar task.</>,
+          <><B>Looks done</B> means the part already changed in the CAD the way the change asked. Look, then tick it yourself.</>,
         ],
         tip: 'Changes you finish today show under your daily update, so there’s no need to type them again.',
-        shot: { name: 'changes', alt: 'Intake’s changes on a phone: the list marked 1, New review marked 2 and a change’s tick box marked 3.' },
+        shot: { name: 'changes', alt: 'Intake’s changes on a phone: the list marked 1, the review picker marked 2 and a change’s tick box marked 3.' },
       },
       {
         title: 'Import a meeting summary',

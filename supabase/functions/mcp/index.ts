@@ -309,6 +309,56 @@ function shotOf(f: DFile) {
   return { kind, shot: range ? `${range[1]}-${range[2]}` : one ? one[1] : null }
 }
 
+// ---------- The CAD list (CHANGES.md) ----------
+
+const CAD_SOURCES = ['review', 'meeting', 'workshop', 'test', 'competition']
+const CAD_FLOW =
+  'A change is one small thing to fix in the CAD ("Plate 3001 from 5 mm to 3"). To add a meeting summary: read it, sort what it asks for by subsystem, show the person the list, and call add_changes once per subsystem after they say yes. Keep each line in the summary\'s own language and never invent or merge changes. ' +
+  'To check the CAD: list_changes, open each one\'s onshape link in Chrome and only read, then mark_change with what you saw.'
+
+/** A group by its subsystem number or name; the newest season wins when a name comes back every year. */
+async function findListGroup(db: SupabaseClient, s: unknown): Promise<Any> {
+  const g = String(s ?? '').trim()
+  if (!g) throw new Say('Say which subsystem or group, like 3 or Intake.')
+  let q = db.from('cal_groups').select('id, name, kind, season, lead_id, subsystem_number, subsystem_id')
+  q = isUuid(g) ? q.eq('id', g) : /^\d+$/.test(g) ? q.eq('subsystem_number', Number(g)) : q.ilike('name', `%${g.replace(/^\d+\s+/, '')}%`)
+  const all = must(await q.order('season', { ascending: false }).limit(20)) as Any[]
+  if (!all.length) throw new Say(`No subsystem or Calendar group called "${g}".`)
+  const now = all.filter((x) => x.season === all[0].season)
+  const exact = now.filter((x) => x.name.toLowerCase() === g.toLowerCase())
+  const hit = exact.length === 1 ? exact : now
+  if (hit.length > 1) throw new Say(`"${g}" could be ${hit.map((x) => x.name).join(', ')}. Use the full name.`)
+  return hit[0]
+}
+
+/** The subsystem behind each group: an off-season project's own, or the season's newest robot. */
+async function subsOfGroups(db: SupabaseClient, groups: Any[]): Promise<Record<string, Any>> {
+  const out: Record<string, Any> = {}
+  const { data } = await db.from('subsystems').select('id, number, name, robot:robots(season, version, offseason, archived)').limit(1000)
+  for (const g of groups) {
+    const fits = (data ?? []).filter((s: Any) =>
+      g.kind === 'project' ? s.id === g.subsystem_id : g.kind === 'subsystem' && s.number === g.subsystem_number && s.robot?.season === g.season && !s.robot.offseason && !s.robot.archived)
+    fits.sort((a: Any, b: Any) => (b.robot?.version ?? 0) - (a.robot?.version ?? 0))
+    if (fits[0]) out[g.id] = fits[0]
+  }
+  return out
+}
+
+/** The part a line names: the first part number in it, among the group's own subsystem's parts. */
+async function partIn(db: SupabaseClient, text: string, sub: Any | undefined) {
+  const m = /(?<![\d.,])(\d{4,5})(?![\d.,]|\s?mm)/.exec(text)
+  if (!m || !sub) return null
+  const { data } = await db.from('parts').select('id').eq('subsystem_id', sub.id).eq('part_no', Number(m[1])).limit(1)
+  return data?.[0]?.id ?? null
+}
+
+async function oneChange(db: SupabaseClient, id: unknown): Promise<Any> {
+  if (!isUuid(id)) throw new Say('Give the change id from list_changes.')
+  const { data } = await db.from('changes').select('*, group:cal_groups(id, name, lead_id)').eq('id', id).maybeSingle()
+  if (!data) throw new Say('That change was deleted.')
+  return data
+}
+
 // ---------- Prototype experiments (PROTO_DRIVE.md, "Experiment page") ----------
 // Claude sends facts (the plan, each try); the prototype page works out the answer, chart, results
 // by setting and proof itself. Nothing here deletes.
@@ -1190,6 +1240,140 @@ const TOOLS: Record<string, Tool> = {
       if (error) throw new Say(error.message)
       if (owners.length) await me.db.from('task_owners').insert(owners.map((o) => ({ task_id: data.id, user_id: o.id })))
       return { created: data, group: g.name, owners: owners.map((o) => o.name), link: `${SITE}/calendar/g/${g.id}` }
+    },
+  },
+
+  list_changes: {
+    description: 'The CAD list: open changes from CAD go-overs, meetings, the workshop and tests, by subsystem, each with who does it, its part and the Onshape link to look at. ' + CAD_FLOW,
+    input: {
+      group: str('Subsystem number or name, like 3 or Intake. Leave out for every group.'),
+      mine: { type: 'boolean', description: 'Only the ones given to this person, or to nobody in a group they lead.' },
+      done: { type: 'boolean', description: 'Also the finished ones.' },
+    },
+    run: async (me, a) => {
+      let groups: Any[]
+      if (a.group) groups = [await findListGroup(me.db, a.group)]
+      else {
+        const all = must(await me.db.from('cal_groups').select('id, name, kind, season, lead_id, subsystem_number, subsystem_id').order('season', { ascending: false }).limit(200)) as Any[]
+        groups = all.filter((g) => g.season === all[0]?.season)
+      }
+      let q = me.db.from('changes').select('*, review:change_reviews(title, held_on, source), part:parts(id, part_no, name, material, size, os_href)').in('group_id', groups.map((g) => g.id))
+      if (!a.done) q = q.eq('status', 'todo')
+      let rows = must(await q.order('sort').limit(400)) as Any[]
+      const lead = (c: Any) => groups.find((g) => g.id === c.group_id)?.lead_id
+      if (a.mine) rows = rows.filter((c) => (c.assignee_id ?? lead(c)) === me.id)
+      const used = groups.filter((g) => rows.some((c) => c.group_id === g.id))
+      const [who, subs] = await Promise.all([names(me.db, rows.map((c) => c.assignee_id ?? lead(c))), subsOfGroups(me.db, used)])
+      const ids = Object.values(subs).map((s: Any) => s.id)
+      const links = ids.length ? (await me.db.from('onshape_links').select('subsystem_id, did, wid, eid').in('subsystem_id', ids)).data ?? [] : []
+      return {
+        open: rows.filter((c) => c.status === 'todo').length,
+        groups: used.map((g) => {
+          const l = links.find((x: Any) => x.subsystem_id === subs[g.id]?.id)
+          return {
+            group: g.name,
+            subsystem: g.subsystem_number ?? undefined,
+            onshape: l ? `https://cad.onshape.com/documents/${l.did}/w/${l.wid}/e/${l.eid}` : 'not linked',
+            changes: rows.filter((c) => c.group_id === g.id).map((c) => ({
+              id: c.id,
+              text: said(c.text),
+              from: c.review ? `${c.review.title}, ${c.review.held_on}` : undefined,
+              for: who[c.assignee_id ?? lead(c)] ?? 'nobody yet',
+              status: c.status,
+              part: c.part ? { number: c.part.part_no, material: c.part.material, size: c.part.size, onshape: c.part.os_href ?? undefined } : undefined,
+              pictures: c.photos?.length || undefined,
+              checked: c.check_state ? { state: c.check_state, saw: said(c.check_note), at: c.check_at } : undefined,
+            })),
+          }
+        }),
+        link: `${SITE}/cad`,
+      }
+    },
+  },
+
+  add_changes: {
+    description: 'Add changes to one subsystem\'s CAD list, under the go-over or meeting they came from. Show the person every line and get a clear yes first. Lines already open there are skipped. ' + CAD_FLOW,
+    input: {
+      group: str('Subsystem number or name, like 3 or Intake.'),
+      title: str('What they came from: "Go-over with Omer", "Design meeting". The same title and day adds to the same list.'),
+      source: str('review (a CAD go-over), meeting, workshop, test or competition.', { enum: CAD_SOURCES }),
+      held_on: str('The day it was, YYYY-MM-DD. Today if left out.'),
+      changes: {
+        type: 'array',
+        items: { type: 'object', properties: { text: { type: 'string' }, for: { type: 'string', description: 'A team member\'s name, only when it was said.' } }, required: ['text'] },
+        description: 'One small change each, with its part number when it has one.',
+      },
+    },
+    required: ['group', 'title', 'source', 'changes'],
+    change: true,
+    run: async (me, a) => {
+      if (!CAD_SOURCES.includes(a.source)) throw new Say(`source is one of ${CAD_SOURCES.join(', ')}.`)
+      const g = await findListGroup(me.db, a.group)
+      const list = ((a.changes ?? []) as Any[]).map((c) => ({ text: String(c?.text ?? '').trim().slice(0, 500), for: c?.for as string | undefined })).filter((c) => c.text)
+      if (!list.length) throw new Say('Give at least one change.')
+      if (list.length > 100) throw new Say('Send at most 100 changes at a time.')
+      const key = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
+      const have = new Set((must(await me.db.from('changes').select('text').eq('group_id', g.id).eq('status', 'todo').limit(1000)) as Any[]).map((c) => key(c.text)))
+      const fresh = list.filter((c) => !have.has(key(c.text)) && have.add(key(c.text)))
+      if (!fresh.length) return { added: 0, already_there: list.length, link: `${SITE}/changes/${g.id}` }
+      // Names first, so a wrong one stops it before anything is saved.
+      const people: (string | null)[] = []
+      for (const c of fresh) people.push(c.for ? (await person(me.db, c.for)).id : null)
+      const sub = (await subsOfGroups(me.db, [g]))[g.id]
+      const day = a.held_on || today()
+      const title = String(a.title).trim().slice(0, 120)
+      const { data: old } = await me.db.from('change_reviews').select('id').eq('group_id', g.id).eq('title', title).eq('held_on', day).limit(1)
+      const review = old?.[0] ?? must(await me.db.from('change_reviews').insert({ group_id: g.id, title, held_on: day, source: a.source, sort: Date.now() / 1000 }).select('id').single())
+      const rows = await Promise.all(fresh.map(async (c, i) => ({ group_id: g.id, review_id: review.id, text: c.text, assignee_id: people[i], part_id: await partIn(me.db, c.text, sub), sort: Date.now() / 1000 + i / 1000 })))
+      const made = must(await me.db.from('changes').insert(rows).select('id, text')) as Any[]
+      const tell = [...new Set([g.lead_id, ...people])].filter((x) => x && x !== me.id)
+      if (tell.length) await me.db.from('notifications').insert(tell.map((id) => ({ user_id: id, kind: 'changes_added', text: `${me.name.split(' ')[0]} added ${made.length === 1 ? 'a change' : `${made.length} changes`} to ${g.name} from ${title}`, link: `/changes/${g.id}` })))
+      return { added: made.length, already_there: list.length - fresh.length || undefined, group: g.name, changes: made, link: `${SITE}/changes/${g.id}` }
+    },
+  },
+
+  update_change: {
+    description: 'Fix a change on the CAD list: its text, who does it, or tick it done or open again. Get a clear yes before ticking.',
+    input: {
+      change: str('Change id from list_changes.'),
+      text: str('The new text.'),
+      for: str('A team member\'s name, or "lead" to give it back to the lead.'),
+      status: str('todo or done.', { enum: ['todo', 'done'] }),
+    },
+    required: ['change'],
+    change: true,
+    run: async (me, a) => {
+      const c = await oneChange(me.db, a.change)
+      const patch: Any = {}
+      if (a.text) patch.text = String(a.text).trim().slice(0, 500)
+      if (a.for) patch.assignee_id = /^lead$/i.test(a.for) ? null : (await person(me.db, a.for)).id
+      if (a.status) {
+        if (!['todo', 'done'].includes(a.status)) throw new Say('status is todo or done.')
+        if (c.task_id) throw new Say('This change was made into a Calendar task. Change that task instead, with update_task.')
+        patch.status = a.status
+      }
+      if (!Object.keys(patch).length) throw new Say('Say what to change: text, for or status.')
+      must(await me.db.from('changes').update(patch).eq('id', c.id).select('id'))
+      return { changed: Object.keys(patch), was: said(c.text), group: c.group?.name, link: `${SITE}/changes/${c.group_id}` }
+    },
+  },
+
+  mark_change: {
+    description: 'Write down what you saw in Onshape for one change: done, not_yet or unsure. It shows beside the change for a person to decide; it never ticks it. Say what you read, with the number. If you could not measure or clearly see it, use unsure.',
+    input: {
+      change: str('Change id from list_changes.'),
+      state: str('done, not_yet or unsure.', { enum: ['done', 'not_yet', 'unsure'] }),
+      saw: str('One short sentence: "Thickness reads 3 mm in the extrude".'),
+    },
+    required: ['change', 'state', 'saw'],
+    change: true,
+    run: async (me, a) => {
+      if (!['done', 'not_yet', 'unsure'].includes(a.state)) throw new Say('state is done, not_yet or unsure.')
+      const saw = String(a.saw ?? '').trim().slice(0, 240)
+      if (!saw) throw new Say('Say in a few words what you saw.')
+      const c = await oneChange(me.db, a.change)
+      must(await me.db.from('changes').update({ check_state: a.state, check_note: saw, check_by: me.id, check_at: new Date().toISOString() }).eq('id', c.id).select('id'))
+      return { marked: a.state, change: said(c.text), link: `${SITE}/cad` }
     },
   },
 

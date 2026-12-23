@@ -4,23 +4,23 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 ## Yoni: decide first
 
-- [ ] **Commit and push.** Everything from 20 to 23 December is on this PC only: the new stock export, the sliding pickers, the experiment page, the drawing label fix, the layout fixes and the two guide pictures. Pushing main puts it live.
-- [ ] **After the push, deploy the connector again** (Claude does it, say yes). The live one has the experiment tools but still draws with the engine from before the label fix.
+- [ ] **Animation test version**: look at it on localhost:5174 and say what stays. It lives in `../Steamhub-motion` (branch `motion-test`, on this PC only). In a terminal there: `npm run show`.
+- [ ] **New Changes and Pit**: built, look at them on localhost:5173 (any subsystem's page, and `/pit`). Then say push.
+- [ ] **Pick the CAD people**: People → **CAD** next to each one. They can see everyone's changes on Home.
+- [ ] **Deploy the connector again** (Claude does it, say yes). It brings the four CAD list tools and the label fix in drawings.
 - [ ] **Security migration**, `supabase/migrations/20261222120000_function_grants.sql`. Written, **not applied**. It stops 10 internal functions from being callable over the API and pins the search path on 8. Nothing in the app calls them. Say yes and Claude applies it.
 - [ ] **Three old GitHub branches nobody merged.** Keep or delete?
   - `laughing-mccarthy-x9mpfv` (12 Nov): links reserved stock to parts on upload. Real work, never merged.
   - `zen-pascal-27hbi6` (30 Nov): Updates shows yesterday until 21:00. Real work, never merged.
   - `nifty-keller-0l07mp`: a phone pass that was then reverted. It holds nothing.
-- [ ] **Onshape: which part did you mean to finish?** Phases 0 to 3 are built. Phase 4 (Claude) isn't started, and it waits on the team's plan and the mentor's word on the extension.
-- [ ] **Pit: your own list of what to change.**
 
 ## Yoni: keys and accounts
 
 - [ ] **Upgrade Supabase to Pro before kickoff, 9 Jan 2027** (about $25 a month). The free plan is what fell over on 4 Dec, and it has no daily backups. supabase.com/dashboard → organization **Tomer Tamir Machinery** → **Billing** → **Change subscription plan** → **Pro**. The organization's owner may have to do it.
 - [ ] **Pit keys.** The Pit runs on demo data until these are in Supabase → **Edge Functions → Secrets**. Then tell Claude, to test on a real event.
-  - `TBA_KEY`: thebluealliance.com → sign in → **Account** → **Read API Keys** → add one (description "Steamhub").
-  - `NEXUS_KEY` (queue times and pit map; the Pit works without it): frc.nexus → sign in → **API** → request a key.
-- [ ] **Google service account.** One key turns on two things: Steamhub events in Google Calendar, and Claude reading the prototype tests in Drive. Steps under "Google service account" below.
+  - `TBA_KEY`: https://www.thebluealliance.com/account → sign in → **Read API Keys** → add one (description "Steamhub").
+  - `NEXUS_KEY` (queue times and pit map; the Pit works without it): https://frc.nexus/api → sign in → get a key.
+- [ ] **Google Calendar, sending from Steamhub.** The service account key is in and works for Drive. Reading Google Calendar works too. Sending Steamhub events to Google isn't on: steps 3 and 4 under "Google service account" below.
 - [ ] **Leaked-password protection**: Supabase → Authentication → Sign In / Providers, one switch.
 
 ## Yoni: at the workshop
@@ -49,14 +49,21 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 ## Claude: say go
 
-- [ ] **Try the 5 experiment tools** (`set_plan`, `set_parameter`, `add_tests`, `update_test`, `set_conclusion`) on the TEST prototype. They're live but **not tested**: a session only sees them if it starts after 22 December.
 - [ ] **Try the drawing and stock tools on a real part**: `draw_part`, `reserve_stock`, `release_stock`. Never used on live data.
 - [ ] **Pit on a real event**: real writes and live updates, once the keys are in.
 - [ ] **Workshop tasks**: saving from the page was never checked in a browser.
 - [ ] **106 leftover storage files** under `da7443ec-…` that no record points to. Look, then ask before deleting.
 - [ ] **Backups**: does `backup.ps1` on the workshop PC also save the database and the files? Ask the workshop session.
-- [ ] **SteamLab nightly recap**: check that the live version is the newest one, then add the Onshape CAD lines.
+- [ ] **SteamLab nightly recap**: check that the live version is the newest one, then add the Onshape CAD lines. The last open piece of the Onshape plan.
 - [ ] **Database speed warnings** (23, none urgent): row rules that run again for every row, and doubled rules.
+
+## Big ideas, pick any
+
+1. **CAD list checked against Onshape** (CHANGES.md). Best value before kickoff.
+2. **Will we make it?** Uses real machining times and each part's status to say when a subsystem will be finished, and which part is holding it up.
+3. **From match to fix**: a pit debrief ("intake jams") becomes a change with a person, and shows as fixed before the next match.
+4. **Part passport**: a QR sticker on each part opens its drawing, spares and every time it broke.
+5. **Season story**: tests, CAD changes, photos and failures turned into a page for judges, written as the season happens.
 
 ## Two weeks after kickoff
 
@@ -73,11 +80,11 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 ### Google service account
 
-1. [ ] Same Cloud project: **IAM & Admin → Service accounts → Create**, then **Keys → Add key → JSON**. A file downloads.
-2. [ ] Supabase → **Edge Functions → Secrets** → add `GOOGLE_SERVICE_ACCOUNT`, the whole JSON file as its value.
+1. [x] Same Cloud project: **IAM & Admin → Service accounts → Create**, then **Keys → Add key → JSON**. A file downloads.
+2. [x] Supabase → **Edge Functions → Secrets** → add `GOOGLE_SERVICE_ACCOUNT`, the whole JSON file as its value.
 3. [ ] Google Calendar → the team calendar's settings → **Share with specific people** → the service account's email (in the JSON) with **Make changes to events**.
 4. [ ] Steamhub → **Calendar → Import** → in the Google Calendar block, turn on sending to Google.
-5. [ ] **Prototypes Drive (2026-12-16):** the team account opens the `22shooter_prototype` folder in Drive → **Share** → the service account's email as **Viewer**.
+5. [x] **Prototypes Drive (2026-12-16):** the team account opens the `22shooter_prototype` folder in Drive → **Share** → the service account's email as **Viewer**.
 
 ### Google Drive in Import meeting (optional)
 
@@ -97,9 +104,10 @@ Lets people pick the meeting doc straight from Drive, private docs too. In the G
 
 ## Done lately
 
-- [x] 2026-12-23 (not pushed): Stock → Export picks types, one Excel tab per type plus a Summary by size.
-- [x] 2026-12-22: experiment tools deployed to Claude's connector, not tried yet.
-- [x] 2026-12-22 (not pushed): diameter labels point at their own circles, long robot names fit the title block, 51 pages checked on phone and desktop in light and dark, guide pictures for Changes and Import meeting.
-- [x] 2026-12-21 (not pushed): every single-choice picker slides. Calendar's sections stay chips, since you can pick several.
-- [x] 2026-12-20: part nesting, clean DXF, experiment page (page not pushed).
+- [x] 2026-12-23: 48 small fixes across the site, pushed and live (ccb1b06).
+- [x] 2026-12-23 : Stock → Export picks types, one Excel tab per type plus a Summary by size.
+- [x] 2026-12-22: experiment tools deployed to Claude's connector. All five tried on the TEST prototype on 2026-12-23.
+- [x] 2026-12-22: diameter labels point at their own circles, long robot names fit the title block, 51 pages checked on phone and desktop in light and dark, guide pictures for Changes and Import meeting.
+- [x] 2026-12-21: every single-choice picker slides. Calendar's sections stay chips, since you can pick several.
+- [x] 2026-12-20: part nesting, clean DXF, experiment page.
 - [x] 2026-12-16: Claude's connector sign-in is on.

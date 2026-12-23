@@ -50,6 +50,7 @@ import { supabase } from '../../lib/supabase'
 import { Select } from '../../components/Select'
 import { MaterialPicker } from '../../components/MaterialPicker'
 import { PartChanges } from '../../components/Changes'
+import { useReleaseGuard } from '../../components/ReleaseGuard'
 import { Indicator } from '../../components/Indicator'
 
 // One part: its drawing, one main action for where it stands, the files, and its history.
@@ -153,6 +154,7 @@ export default function PartPage() {
   const { id = '' } = useParams()
   const who = useWho()
   const toast = useToast()
+  const { guard, guardSheet } = useReleaseGuard()
   const [part, setPart] = useState<Part | null>(null)
   const [ctx, setCtx] = useState<(Ctx & { robot: Robot; sub: Subsystem }) | null>(null)
   const [missing, setMissing] = useState(false)
@@ -374,7 +376,7 @@ export default function PartPage() {
     if (part.status !== 'missing') others.push({ label: 'Missing', run: () => status('missing', 'Marked missing') })
     if (part.status !== 'todo') others.push({ label: 'Still needed', run: () => status('todo', 'Back to needed') })
   } else if (!part.released_at) {
-    main = { label: 'Release to the workshop', run: () => who && act(() => releaseParts([part], who), 'Released') }
+    main = { label: 'Release to the workshop', run: () => who && guard([part], () => act(() => releaseParts([part], who), 'Released')) }
   } else if (!rules.canWork(part)) {
     // Someone else's part: it's theirs to start and finish (WORKSHOP_TASKS.md).
     main = null
@@ -710,6 +712,7 @@ export default function PartPage() {
       </div>
 
       <PartChanges partId={part.id} />
+      {guardSheet}
 
       {requests.some((r) => r.status !== 'open') && (
         <section className="section">

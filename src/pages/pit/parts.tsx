@@ -1,12 +1,10 @@
 import { createContext, useContext, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import type { DeviceSettings } from '../../lib/pit/data'
 import {
-  checkProgress,
   eName,
   f1,
-  fmtCD,
   hm,
-  isHot,
   pct,
   QSTEPS,
   shortLabel,
@@ -44,59 +42,6 @@ export const Src = ({ children }: { children: ReactNode }) => <span className="p
 
 export const pitOf = (v: PitView, n: number) => v.store.pits[n] ?? v.data.pits[n] ?? null
 
-// ---------- Queue countdown ----------
-
-/** Big MM:SS text, like "35:35", "1:02:30" or "--:--". */
-export function Digits({ value, label, className = '' }: { value: string; label: string; className?: string }) {
-  return (
-    <span className={`digits ${className}`} role="timer" aria-label={label}>
-      {value}
-    </span>
-  )
-}
-
-const pad2 = (n: number) => String(n).padStart(2, '0')
-/** 35:35 for minutes and seconds, 1:02:30 past an hour. */
-export function clockText(ms: number) {
-  const s = Math.max(0, Math.floor(ms / 1000))
-  const h = Math.floor(s / 3600)
-  const m = Math.floor((s % 3600) / 60)
-  return h ? `${h}:${pad2(m)}:${pad2(s % 60)}` : `${pad2(m)}:${pad2(s % 60)}`
-}
-
-/** Time to queue for our next match, as a big MM:SS countdown that turns orange when it's time. */
-export function QueueClock({ m }: { m: PMatch }) {
-  const { now, device } = useView()
-  const st = m.nx?.status ?? ''
-  if (isHot(m, now))
-    return (
-      <div className="qclock qclock--go">
-        <span className="qclock__go">{/now queuing|on deck|on field/i.test(st) ? st : 'Queue now'}</span>
-      </div>
-    )
-  if (!m.queue)
-    return (
-      <div className="qclock">
-        <span className="qclock__label">Queue in</span>
-        <Digits value="--:--" label="Match time isn't posted yet" />
-        <span className="soft small">Match time isn't posted yet</span>
-      </div>
-    )
-  const left = m.queue - now
-  const soon = left < device.alertLead * 60000 || /soon/i.test(st)
-  // The bar fills over the last 30 minutes before queue.
-  const fill = Math.max(0, Math.min(1, 1 - left / (30 * 60000)))
-  return (
-    <div className={`qclock${soon ? ' qclock--soon' : ''}`}>
-      <span className="qclock__label">Queue in</span>
-      <Digits value={clockText(left)} label={`Queue in ${fmtCD(left)}`} />
-      <span className="qclock__bar" aria-hidden="true">
-        <i style={{ width: `${fill * 100}%` }} />
-      </span>
-    </div>
-  )
-}
-
 /** Nexus: the four queue steps with their estimated times. */
 export function QueueSteps({ m }: { m: PMatch }) {
   if (!m.nx || m.played) return null
@@ -109,7 +54,7 @@ export function QueueSteps({ m }: { m: PMatch }) {
         return (
           <div key={l} className={`qs${i === cur ? ' qs--now' : i < cur ? ' qs--past' : ''}`}>
             <b>{l}</b>
-            {ts ? `~${hm(ts)}` : '-'}
+            {ts ? hm(ts) : '-'}
           </div>
         )
       })}
@@ -117,32 +62,7 @@ export function QueueSteps({ m }: { m: PMatch }) {
   )
 }
 
-export function TeamTag({ n }: { n: number }) {
-  const v = useView()
-  const p = n !== v.M.T ? pitOf(v, n) : null
-  const nm = v.data.teams[n]
-  const e = v.data.sb.teams[n]?.epa
-  return (
-    <button type="button" className={`tt${n === v.M.T ? ' tt--us' : ''}`} onClick={() => v.openTeam(n)} title={`Team ${n}`}>
-      <b className="num">{n || '?'}</b>
-      <small>
-        {nm ? (
-          nm
-        ) : e != null ? (
-          <>
-            <span className="tt__epa">EPA </span>
-            {f1(e)}
-          </>
-        ) : (
-          ''
-        )}
-        {p ? ` · pit ${p}` : ''}
-      </small>
-    </button>
-  )
-}
-
-function PlayoffLine({ m }: { m: PMatch }) {
+export function PlayoffLine({ m }: { m: PMatch }) {
   const { M } = useView()
   const P = M.P
   if (!P || (m.level !== 'sf' && m.level !== 'f')) return null
@@ -171,79 +91,6 @@ function PlayoffLine({ m }: { m: PMatch }) {
   )
 }
 
-export function NextCard() {
-  const v = useView()
-  const { M, store, now } = v
-  const m = M.next
-  if (!m) {
-    const l = M.last
-    return (
-      <section className="pit-card next next--none">
-        <span className="next__kicker">Next match</span>
-        <div className="next__label">{M.ours.length ? 'No more matches scheduled' : "Schedule isn't posted yet"}</div>
-        {l ? (
-          <p className="soft small">
-            Last: {l.label} <Result m={l} />
-          </p>
-        ) : (
-          <p className="soft small">It shows up here as soon as the event posts it.</p>
-        )}
-      </section>
-    )
-  }
-  const ck = checkProgress(m, store.checks, store.config.checklist)
-  const bat = ck.battery ? store.batteries.find((b) => b.id === ck.battery) : null
-  return (
-    <section className={`pit-card next next--${m.color}`}>
-      <div className="next__head">
-        <div>
-          <span className="next__kicker">Next match</span>
-          <div className="next__label">{m.label}</div>
-        </div>
-        <span className={`bumper bumper--${m.color}`}>
-          {m.color === 'red' ? 'Red' : 'Blue'} {m.station}
-        </span>
-      </div>
-      <div className="next__mid">
-        <div className="next__clock">
-          <QueueClock m={m} />
-          <p className="soft small next__times">
-            Match ~{hm(m.start)}, in <span className="num">{m.start ? fmtCD(m.start - now) : '-'}</span>
-            {m.queue ? ` · queue ~${hm(m.queue)}` : ''} {m.nx ? <Src>Nexus</Src> : m.pred ? <Src>TBA estimate</Src> : null}
-          </p>
-        </div>
-        <div className="next__foot">
-          {m.winProb != null && (
-            <span>
-              Win chance <b>{pct(m.winProb)}</b> <Src>Statbotics</Src>
-            </span>
-          )}
-          <span className={ck.done ? 'is-ok' : ''}>
-            Checklist <b>{ck.done ? 'Ready' : `${ck.n}/${ck.total}`}</b>
-          </span>
-          <span>
-            Battery <b>{bat ? bat.name : 'not picked'}</b>
-          </span>
-        </div>
-      </div>
-      <QueueSteps m={m} />
-      <PlayoffLine m={m} />
-      <div className={`alrow alrow--${m.color}`}>
-        <span className="alrow__t">With</span>
-        {m.allies.map((n) => (
-          <TeamTag key={n} n={n} />
-        ))}
-      </div>
-      <div className={`alrow alrow--${m.color === 'red' ? 'blue' : 'red'}`}>
-        <span className="alrow__t">Against</span>
-        {m.opps.map((n) => (
-          <TeamTag key={n} n={n} />
-        ))}
-      </div>
-    </section>
-  )
-}
-
 export function Result({ m }: { m: PMatch }) {
   if (!m.result) return null
   return (
@@ -261,7 +108,7 @@ export function MatchRow({ m }: { m: PMatch }) {
   if (m.played && m.result) right = <Result m={m} />
   else if (m.played) right = <span className="soft small">Done</span>
   else if (st && /queuing|deck|field/i.test(st)) right = <span className={`pill ${/now|deck|field/i.test(st) ? 'pill--hot' : 'pill--soon'}`}>{st}</span>
-  else if (m.winProb != null) right = <span className="soft small">{pct(m.winProb)}</span>
+  else if (m.winProb != null) right = <span className="mrow__pct">{pct(m.winProb)} to win</span>
   const tag = (n: number) => (
     <b key={n} className={n === v.M.T ? 'is-us' : ''}>
       {n}
@@ -270,19 +117,23 @@ export function MatchRow({ m }: { m: PMatch }) {
   return (
     <button
       type="button"
-      className={`mrow mrow--${m.color ?? 'none'}${m.played ? ' mrow--done' : ''}${isNext ? ' mrow--next' : ''}`}
+      className={`mrow${m.played ? ' mrow--done' : ''}${isNext ? ' mrow--next' : ''}`}
+      aria-current={isNext || undefined}
       onClick={() => v.openMatch(m.key)}
       aria-label={`${m.label} details`}
     >
       <span className="mrow__label">{shortLabel(m.label)}</span>
       <span className="mrow__time num">{hm(m.start)}</span>
+      <span className={`mrow__side mrow__side--${m.color}`}>
+        {m.color === 'red' ? 'Red' : 'Blue'} {m.station}
+      </span>
       <span className="mrow__teams num">
         <span>
-          <span className="soft">with </span>
+          <i>With</i>
           {m.allies.filter((n) => n !== v.M.T).map(tag)}
-        </span>{' '}
+        </span>
         <span>
-          <span className="soft">vs </span>
+          <i>Against</i>
           {m.opps.map(tag)}
         </span>
       </span>
@@ -298,26 +149,26 @@ export function MatchRow({ m }: { m: PMatch }) {
   )
 }
 
+/** Only when something is wrong; the field's delay is part of the moment on top. */
 export function Notices() {
-  const { data, M } = useView()
-  const min = M.delay != null ? Math.round(Math.abs(M.delay) / 60000) : 0
-  const tr = M.delayTrend != null ? Math.round(M.delayTrend / 60000) : 0
-  const failed = Object.entries(data.errors)
+  const { data } = useView()
+  const failed = Object.keys(data.errors)
+  return failed.length ? <p className="pit-note pit-note--bad">Couldn't refresh {failed.join(' and ')}. Showing what came in last.</p> : null
+}
+
+/** Is the event being played now, so its stream is worth the space? Nobody posts whether a stream is on. */
+export function streamLive({ data, M, now }: Pick<PitView, 'data' | 'M' | 'now'>) {
+  return !data.demo && data.event.webcasts.length > 0 && M.all.some((m) => m.start != null && Math.abs(m.start - now) < 45 * 60000)
+}
+
+/** Where every number came from, once, at the bottom. */
+export function Sources() {
+  const { data } = useView()
+  if (data.demo) return <p className="soft small pit-updated">Made-up teams and numbers. Pick the real event in Settings.</p>
   return (
-    <>
-      {failed.length > 0 && <p className="pit-note pit-note--bad">Couldn't refresh {failed.map(([k]) => k).join(' and ')}. Showing what came in last.</p>}
-      {M.delay != null && Math.abs(M.delay) >= 3 * 60000 && (
-        <p className="pit-note pit-note--warn">
-          The field is running{' '}
-          <b>
-            {min} min {M.delay > 0 ? 'behind' : 'ahead of'}
-          </b>{' '}
-          schedule
-          {tr >= 2 ? `, ${tr} min worse than an hour ago` : tr <= -2 ? `, catching up ${-tr} min in the last hour` : ''}. Queue times already include it.{' '}
-          <Src>Nexus</Src>
-        </p>
-      )}
-    </>
+    <p className="soft small pit-updated">
+      Matches and rankings from The Blue Alliance at {hm(data.updated.tba)}, queue from Nexus at {hm(data.updated.nexus)}, win chances from Statbotics at {hm(data.updated.sb)}.
+    </p>
   )
 }
 
@@ -327,10 +178,7 @@ export function News({ limit = 4 }: { limit?: number }) {
   if (!a.length) return null
   return (
     <section className="pit-card">
-      <div className="pit-card__head">
-        <h2 className="pit-h">From the field</h2>
-        <Src>Nexus</Src>
-      </div>
+      <h2 className="pit-h">From the field</h2>
       <div className="news">
         {a.slice(0, limit).map((x) => (
           <div key={x.t + x.text} className={`news__item${now - x.t < 15 * 60000 ? ' news__item--fresh' : ''}`}>
@@ -462,7 +310,6 @@ export function SelectionBoard({ tv = false }: { tv?: boolean }) {
     <section className="pit-card selboard">
       <div className="pit-card__head">
         <h2 className="pit-h">Alliance selection</h2>
-        <Src>TBA</Src>
       </div>
       <p className="postate">{status}</p>
       <table className="ptable ptable--sel">
@@ -597,37 +444,16 @@ export function EventSummary() {
   const P = M.P
   const st = P?.st
   return (
-    <section className="pit-card next next--none">
-      <span className="next__kicker">Event complete</span>
-      <div className="next__label">{st?.state === 'won' ? 'Event champions' : 'Thanks for a great event'}</div>
-      <div className="next__foot">
-        {r && (
-          <>
-            <span>
-              Final rank <b>#{r.rank}</b>
-            </span>
-            <span>
-              Quals{' '}
-              <b>
-                {r.w}-{r.l}-{r.t}
-              </b>
-            </span>
-          </>
-        )}
-        {P?.our && st ? (
-          <>
-            <span>
-              Alliance <b>{P.our.num}</b>
-            </span>
-            <span>
-              Playoffs <b>{st.text}</b> ({st.record})
-            </span>
-          </>
-        ) : (
-          <span>Not on a playoff alliance</span>
-        )}
-      </div>
-    </section>
+    <div className="countdown__info pit-now__only">
+      <h2 className="countdown__title">{st?.state === 'won' ? 'Event champions' : 'The event is over'}</h2>
+      <p className="soft">
+        {r ? `Ranked ${r.rank}, ${r.w}-${r.l}-${r.t} in quals. ` : ''}
+        {P?.our && st ? `Alliance ${P.our.num}: ${st.text} (${st.record}).` : 'Not on a playoff alliance.'}
+      </p>
+      <Link to="/pit/debriefs" className="q-btn">
+        Read the debriefs
+      </Link>
+    </div>
   )
 }
 

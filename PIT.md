@@ -51,3 +51,40 @@ Not Pit-only: on screens 900px and wider the main sidebar can now collapse to ic
 3. Deploy `pit-data` with JWT checks on.
 
 Tested so far: demo data and local mode in a browser at desktop, phone and 1080p TV sizes. Not tested: real Supabase writes and realtime, and the edge function against the real APIs.
+
+## Redesign (built 2026-12-23 on demo data)
+
+Built straight away at Yoni's word, without the clickable demo. The top is `src/pages/pit/Moment.tsx`, on the Pit and on Pit TV. To see each moment on the demo event: `/pit?moment=wait`, `go`, `field` or `after` (also on `/pit/tv`, and as buttons in Pit settings). A finished match stays on top for 15 minutes or until its debrief is written, unless queue is under 5 minutes away. The stream shows while a match is within 45 minutes; nothing says whether a stream is really on. Sparks on a win wait for the animation version. The first version of this was too grey and hard to read, and Yoni said so: the solid red and blue team blocks, cards, bold plain digits and larger text of the old Pit came back the same day. Keep it that way: nothing important in small grey text. Below is the plan it came from.
+
+Yoni: it doesn't fit the site, and it should feel premium.
+
+### What's wrong
+
+- Boxes inside boxes: the next-match card holds about 15 small filled boxes of the same weight.
+- Coloured side bars, black selected rows and black outlines that no other Steamhub page has.
+- Source tags (Nexus, Statbotics) and grey chips repeat on almost every line.
+- Ten controls above the content. The match, the reason you opened the page, starts a third of the way down.
+- On Pit TV an offline stream takes the biggest space, and the last score breaks over three lines.
+
+### The idea: one screen, one moment
+
+The page always answers one question, and it changes with the event:
+
+| Moment | What fills the top |
+|---|---|
+| Between matches | Countdown to queue, in the same big numerals as Kickoff on Home |
+| Time to queue | "Go to queue", Red 2, bumpers red, what's still not ticked |
+| On the field | The match, both alliances, win chance |
+| Just played | Score, ranking change, and one button: write the debrief |
+
+- **Under it**, three quiet lines: robot ready (5 of 7), battery picked, who to visit in the pits.
+- **Then** our matches as plain rows, the ranking around us, announcements.
+- Red and blue appear only on alliances. Orange only on the thing to do now. Sources go to one line at the bottom.
+- **Header**: tabs and Call to pit. Sound, Pit TV and settings go into one menu.
+- **Robot, Standings, Pits**: the site's own rows and tables.
+- **Pit TV**: the same moment, readable from 5 metres. The stream shows only while it's live.
+- **Motion**: the countdown rolls, the moment changes with one movement, sparks on a win. Nothing moves by itself.
+
+### Order
+
+Clickable demo on demo data (Matches and Pit TV, all four moments), Yoni picks, then the rest. The data and shared tables stay as they are.

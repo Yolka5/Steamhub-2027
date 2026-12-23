@@ -458,6 +458,7 @@ export default function App() {
             <Route path="/calendar/sections" element={<CalSections />} />
             <Route path="/calendar/changes/import" element={<ImportMeeting />} />
             <Route path="/changes/:id" element={<ChangesLink />} />
+            <Route path="/cad" element={<Navigate replace to="/?changes=1" />} />
             <Route path="/steamlab" element={<SteamLab />} />
             <Route path="/pit" element={<Pit />} />
             <Route path="/pit/:view" element={<Pit />} />

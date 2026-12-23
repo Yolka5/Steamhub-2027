@@ -227,7 +227,7 @@ function MatchBody({ m, onCheck, onDebrief }: { m: PMatch; onCheck: () => void; 
       {m.color && (
         <>
           <h3 className="pit-sub pit-h--gap">Our prep</h3>
-          <div className="next__foot">
+          <div className="pit-prep">
             <span className={ck.done ? 'is-ok' : ''}>
               Checklist <b>{ck.done ? 'Ready' : `${ck.n}/${ck.total}`}</b>
             </span>

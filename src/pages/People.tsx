@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { MaterialsAdmin } from '../components/MaterialsAdmin'
 import { useToast } from '../components/ui'
+import { useCadPeople } from '../lib/cad'
 import { useAuth } from '../lib/auth'
 import { ago, saveFile, type Profile } from '../lib/mfg'
 import { buildZip } from '../lib/step/engine'
@@ -20,6 +21,7 @@ export default function People() {
 function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
   const toast = useToast()
   const [people, setPeople] = useState<Profile[]>([])
+  const cad = useCadPeople()
   const [armed, setArmed] = useState<string | null>(null)
   // Bumped when a request is approved, so Who can join (lower down) shows the new email.
   const [approved, setApproved] = useState(0)
@@ -67,6 +69,14 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
     toast(lead ? `${p.name} can hand out parts on the board` : `${p.name} is no longer a workshop lead`)
   }
 
+  // CAD people get the whole CAD list on Home (CHANGES.md).
+  const setCad = async (p: Profile, on: boolean) => {
+    const { error } = await supabase.from('profiles').update({ cad: on }).eq('id', p.id)
+    if (error) return toast(error.code === 'PGRST204' ? "Steamhub's database needs its CAD list update first." : error.message)
+    await cad.reload()
+    toast(on ? `${p.name} gets the CAD list on Home` : `${p.name} no longer gets the whole CAD list`)
+  }
+
   // Mentors open SteamLab (STEAMLAB.md). Leads and admins can without the switch.
   const setMentor = async (p: Profile, mentor: boolean) => {
     const { error } = await supabase.from('profiles').update({ mentor }).eq('id', p.id)
@@ -100,9 +110,23 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
             {p.shared && <span className="tag">{p.room === 'cnc' ? 'Shared CNC PC' : 'Shared workshop PC'}</span>}
             {p.workshop_lead && <span className="tag">Workshop lead</span>}
             {p.mentor && <span className="tag">Mentor</span>}
+            {cad.ids.includes(p.id) && <span className="tag">CAD</span>}
+            {/* Your own row and the captain's have only this one: it's a list on Home, not a right. */}
+            {edits && !p.shared && (p.id === userId || p.captain) && (
+              <span className="row__end people__acts">
+                <button type="button" className="q-btn q-btn--small" onClick={() => setCad(p, !cad.ids.includes(p.id))}>
+                  {cad.ids.includes(p.id) ? 'Not CAD' : 'CAD'}
+                </button>
+              </span>
+            )}
             {/* The captain's row has no buttons: the database refuses a ban or shared PC for them. */}
             {edits && p.id !== userId && !p.captain && (
               <span className="row__end people__acts">
+                {!p.shared && (
+                  <button type="button" className="q-btn q-btn--small" onClick={() => setCad(p, !cad.ids.includes(p.id))}>
+                    {cad.ids.includes(p.id) ? 'Not CAD' : 'CAD'}
+                  </button>
+                )}
                 {!p.shared && (
                   <button type="button" className="q-btn q-btn--small" onClick={() => setMentor(p, !p.mentor)}>
                     {p.mentor ? 'Not mentor' : 'Mentor'}

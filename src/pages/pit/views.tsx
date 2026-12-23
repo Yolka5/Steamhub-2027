@@ -11,74 +11,74 @@ import { unlockAudio } from '../../lib/pit/alerts'
 import {
   BracketBox,
   EpaBars,
-  EventSummary,
   MatchRow,
   News,
-  NextCard,
   Notices,
   PlayoffStatus,
   RankWindow,
   Result,
   SelectionBoard,
+  Sources,
   Spark,
-  Src,
   Stream,
+  streamLive,
   pitOf,
   useView,
 } from './parts'
+import { Moment, PitLines } from './Moment'
 import { BatterySheet, DebriefSheet, PitSheet, ReadingSheet } from './sheets'
 import { Indicator } from '../../components/Indicator'
 
 // ---------- Matches ----------
 
 export function MatchesView() {
-  const { M, data, device } = useView()
-  const cast = data.event.webcasts[0]
+  const v = useView()
+  const { M, data, device } = v
   const r = M.myRank
+  const cast = streamLive(v)
   return (
-    <div className="pit-cols">
-      <div className="pit-cols__main">
-        <Notices />
-        {M.stage === 'selection' ? <SelectionBoard /> : M.stage === 'done' && !M.next ? <EventSummary /> : <NextCard />}
-        <div className="pit-row-head">
-          <h2 className="pit-h">Our matches</h2>
-          <span className="soft small">
-            {M.ours.filter((m) => m.played).length} of {M.ours.length} played
-          </span>
-        </div>
-        <div className="mlist">
-          {M.ours.length ? M.ours.map((m) => <MatchRow key={m.key} m={m} />) : <p className="soft">No matches for team {M.T} yet.</p>}
-        </div>
-      </div>
-      <aside className="pit-cols__side">
-        <section className={`pit-stream${device.streamHidden ? ' pit-stream--hidden' : ''}`}>
-          {!device.streamHidden && <Stream />}
-          <div className="pit-stream__bar">
-            <span className="soft small">{cast ? `${cast.type} ${cast.channel}` : 'No stream'}</span>
-            <button type="button" className="q-btn" onClick={() => setDevice({ streamHidden: !device.streamHidden })}>
-              {device.streamHidden ? 'Show stream' : 'Hide stream'}
-            </button>
+    <>
+      <Notices />
+      {M.stage === 'selection' ? <SelectionBoard /> : <Moment />}
+      {M.stage !== 'selection' && <PitLines />}
+      <div className="pit-cols">
+        <section className="pit-card">
+          <div className="pit-card__head">
+            <h2 className="pit-h">Our matches</h2>
+            <span className="soft small">
+              {M.ours.filter((m) => m.played).length} of {M.ours.length} played
+            </span>
           </div>
+          <div className="mlist">{M.ours.length ? M.ours.map((m) => <MatchRow key={m.key} m={m} />) : <p className="soft">No matches for team {M.T} yet.</p>}</div>
         </section>
-        {r && data.rankings && (
-          <section className="pit-card">
-            <div className="pit-card__head">
-              <h2 className="pit-h">
-                Rank <span className="num">#{r.rank}</span>
-              </h2>
-              <Link to="/pit/standings" className="soft small">
-                of {data.rankings.rows.length} · {r.w}-{r.l}-{r.t}
-              </Link>
-            </div>
-            <RankWindow />
-          </section>
-        )}
-        <News />
-        <p className="soft small pit-updated">
-          Updated {hm(data.updated.tba)} <Src>TBA</Src> · {hm(data.updated.nexus)} <Src>Nexus</Src> · {hm(data.updated.sb)} <Src>Statbotics</Src>
-        </p>
-      </aside>
-    </div>
+        <aside className="pit-cols__side">
+          {r && data.rankings && (
+            <section className="pit-card">
+              <div className="pit-card__head">
+                <h2 className="pit-h">Ranking</h2>
+                <Link to="/pit/standings" className="soft small num">
+                  {r.rank} of {data.rankings.rows.length}, {r.w}-{r.l}-{r.t}
+                </Link>
+              </div>
+              <RankWindow />
+            </section>
+          )}
+          <News />
+          {cast && (
+            <section className="pit-card">
+              <div className="pit-card__head">
+                <h2 className="pit-h">Stream</h2>
+                <button type="button" className="q-btn q-btn--small" onClick={() => setDevice({ streamHidden: !device.streamHidden })}>
+                  {device.streamHidden ? 'Show' : 'Hide'}
+                </button>
+              </div>
+              {!device.streamHidden && <Stream />}
+            </section>
+          )}
+        </aside>
+      </div>
+      <Sources />
+    </>
   )
 }
 
@@ -143,12 +143,14 @@ export function ChecklistView() {
         <div className="ckcard__side">
           <div className="pit-card__head">
             <h2 className="pit-h">{m.label}</h2>
-            <span className="soft small">Queue ~{hm(m.queue)}</span>
+            <span className="soft small">Queue at {hm(m.queue)}</span>
           </div>
-          <div className={`bigbumper bigbumper--${m.color}`}>
-            {m.color === 'red' ? 'Red' : 'Blue'} bumpers, station {m.station}
-          </div>
-          {ck.done && <div className="ready">Robot ready</div>}
+          <p className="ckcard__sum">
+            <b className={`is-${m.color}`}>
+              {m.color === 'red' ? 'Red' : 'Blue'} bumpers, station {m.station}
+            </b>
+            <span className={ck.done ? 'is-ok' : 'soft'}>{ck.done ? 'Robot ready' : `${ck.n} of ${ck.total} ticked`}</span>
+          </p>
           <div className={`progress${ck.done ? ' progress--full' : ''}`}>
             <i style={{ width: `${ck.total ? (ck.n / ck.total) * 100 : 0}%` }} />
           </div>
@@ -397,7 +399,7 @@ export function RankCard() {
       <RankWindow />
       {M.expWins != null && (
         <p className="soft small">
-          {(r.w + M.expWins).toFixed(1)} wins projected with {M.remainingQ.length} quals left. <Src>Statbotics</Src>
+          {(r.w + M.expWins).toFixed(1)} wins projected with {M.remainingQ.length} quals left.
         </p>
       )}
     </>
@@ -411,10 +413,7 @@ function EpaCard() {
   const delta = s.trend.length > 1 ? s.trend[s.trend.length - 1] - s.trend[0] : 0
   return (
     <section className="pit-card">
-      <div className="pit-card__head">
-        <h2 className="pit-h">Our EPA</h2>
-        <Src>Statbotics</Src>
-      </div>
+      <h2 className="pit-h">Our EPA</h2>
       <div className="bigstat">
         <div className="bigstat__lead">
           <b className="num">{f1(s.epa)}</b>
@@ -882,6 +881,25 @@ export function SettingsView() {
                 <button key={k} type="button" role="radio" className="pick" aria-checked={device.demoPhase === k} onClick={() => setDevice({ demoPhase: k })}>
                   {l}
                 </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {data.demo && device.demoPhase !== 'selection' && (
+          <div className="ctl">
+            <span className="ctl__name">See a moment on the demo event</span>
+            <div className="pit-moments">
+              {(
+                [
+                  ['wait', 'Between matches'],
+                  ['go', 'Go to queue'],
+                  ['field', 'On the field'],
+                  ['after', 'Just played'],
+                ] as const
+              ).map(([k, l]) => (
+                <Link key={k} to={`/pit?moment=${k}`} className="q-btn">
+                  {l}
+                </Link>
               ))}
             </div>
           </div>

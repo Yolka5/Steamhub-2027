@@ -8,6 +8,11 @@ import type { MatchPred } from '../../lib/pit/types'
 import { usePeople } from '../../lib/useMfg'
 import { EpaBars, QueueSteps, Spark, Src, pitOf, useView } from './parts'
 import { DebriefText } from './views'
+import { useCalSeason } from '../../components/cal'
+import { useWho } from '../../lib/auth'
+import { splitLines } from '../../lib/changes'
+import { fixesOf, fixGroups, sendFixes, sentTo } from '../../lib/pit/fixes'
+import { useCal } from '../../lib/useCal'
 import { Indicator } from '../../components/Indicator'
 
 // The Pit's sheets: match and team cards, and the forms.
@@ -429,13 +434,21 @@ export function DebriefSheet({ matchKey, onClose }: { matchKey: string | null; o
 }
 
 function DebriefForm({ m, onDone }: { m: PMatch; onDone: () => void }) {
-  const { store, me } = useView()
+  const { store, me, data } = useView()
+  const who = useWho()
+  const cal = useCal(useCalSeason())
   const toast = useToast()
   const [busy, run] = useBusy()
   const d = store.debriefs[m.key]
+  const groups = fixGroups(cal.groups)
+  const list = data.event.name
+  const sent = fixesOf(cal, list, m.label)
   const [rating, setRating] = useState<number | null>(d?.rating ?? null)
   const [worked, setWorked] = useState(d?.worked ?? '')
   const [broke, setBroke] = useState(d?.broke ?? '')
+  const [to, setTo] = useState<Record<string, string>>({})
+  const lines = [...new Set(splitLines(broke))]
+  const target = (line: string) => to[line] ?? sentTo(sent, m.label, line) ?? ''
   const [driver, setDriver] = useState(d?.driver ?? '')
   return (
     <div className="pit-form">
@@ -465,6 +478,31 @@ function DebriefForm({ m, onDone }: { m: PMatch; onDone: () => void }) {
         <span className="ctl__name">What broke or needs fixing</span>
         <textarea className="field" value={broke} onChange={(e) => setBroke(e.target.value)} placeholder="Intake belt slipped in teleop" />
       </label>
+      {lines.length > 0 && groups.length > 0 && (
+        <div className="ctl fixto">
+          <span className="ctl__name">Who fixes it?</span>
+          {lines.map((line) => (
+            <div key={line} className="fixto__line">
+              {lines.length > 1 && <span className="strong small">{line}</span>}
+              <div className="fixto__picks" role="radiogroup" aria-label={`Who fixes: ${line}`}>
+                {groups.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    role="radio"
+                    className="fixto__pick"
+                    aria-checked={target(line) === g.id}
+                    onClick={() => setTo((cur) => ({ ...cur, [line]: target(line) === g.id ? '' : g.id }))}
+                  >
+                    <b className="num">{g.subsystem_number}</b> {g.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ))}
+          <span className="soft small">{data.demo ? 'On the demo event nothing is sent.' : 'It goes on their Changes list, and their lead is told.'}</span>
+        </div>
+      )}
       <label className="ctl">
         <span className="ctl__name">Driver and strategy notes</span>
         <textarea className="field" value={driver} onChange={(e) => setDriver(e.target.value)} />
@@ -478,8 +516,21 @@ function DebriefForm({ m, onDone }: { m: PMatch; onDone: () => void }) {
           onClick={() =>
             run(async () => {
               const err = await store.saveDebrief({ match_key: m.key, rating, worked: worked.trim(), broke: broke.trim(), driver: driver.trim(), by: me.name, t: Date.now() })
-              toast(err ?? 'Debrief saved')
-              if (!err) onDone()
+              if (err) return toast(err)
+              const jobs = groups.map((g) => ({ g, lines: lines.filter((l) => target(l) === g.id) })).filter((x) => x.lines.length)
+              const names = jobs.map((x) => x.g.name).join(' and ')
+              if (jobs.length && data.demo) toast(`Debrief saved. At a real event this goes to ${names}.`)
+              else if (jobs.length && who) {
+                let added = 0
+                for (const { g, lines } of jobs) {
+                  const res = await sendFixes(cal, g, list, m.label, lines, who)
+                  // The debrief is in; only the sending failed, so the form stays open to try again.
+                  if (res.error) return toast(`Debrief saved, but ${g.name} didn't get it: ${res.error}`)
+                  added += res.data!.length
+                }
+                toast(added ? `Debrief saved and sent to ${names}` : 'Debrief saved')
+              } else toast('Debrief saved')
+              onDone()
             })
           }
         >

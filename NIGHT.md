@@ -34,7 +34,7 @@ Yoni on the first plan: that's an hour of work, go through everything, also the 
 ### 3. Speed
 - [ ] Measure first: start, every click between pages, typing in search, scrolling long lists, on a slowed-down phone
 - [ ] Everything still loads at the start, so clicks stay instant. Make that start lighter without breaking it
-- [ ] Data: keep what was already loaded, so going back to a page shows it at once. Fewer and smaller requests
+- [x] Data: keep what was already loaded, so going back to a page shows it at once. Fewer and smaller requests
 - [ ] Animations: smooth on every page, nothing running when nobody is looking
 
 ### 4. The small stuff
@@ -58,8 +58,8 @@ Yoni on the first plan: that's an hour of work, go through everything, also the 
 - [ ] Code that older Safari and Chrome don't know: find it and give it a fallback (only Chrome runs here, so Safari is checked in the code, not on a phone)
 
 ### 7. New
-- [ ] From match to fix: a problem in a pit debrief becomes a change in the right subsystem
-- [ ] Will we make it: when a subsystem is finished, and which part holds it up
+- [x] From match to fix: a problem in a pit debrief becomes a change in the right subsystem
+- [x] Will we make it: when a subsystem is finished, and which part holds it up
 
 ### 8. Check
 - [ ] Automatic run that opens every page and presses through it, kept in the repo
@@ -69,3 +69,5 @@ Yoni on the first plan: that's an hour of work, go through everything, also the 
 ## Log
 
 - Animations rebuilt from the old session's edits. Pointer on the gears: 17% busy, idle 2%, same as today's site when idle.
+- Lists are remembered between visits (`src/lib/kept.ts`), so Manufacturing, CNC, Prototypes and Calendar open without Loading the second time. Calendar missed changes made while it was closed: fixed.
+- New: a debrief's problems go to the subsystem that fixes them (`src/lib/pit/fixes.ts`), and Will we make it? on the robot and subsystem pages (`src/lib/pace.ts`).

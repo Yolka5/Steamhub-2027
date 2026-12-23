@@ -1,7 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useCalSeason } from '../../components/cal'
 import { Icon } from '../../components/Icon'
 import { useToast, useBusy } from '../../components/ui'
+import { changesPath } from '../../lib/changes'
+import { fixesOf } from '../../lib/pit/fixes'
+import { useCal } from '../../lib/useCal'
 import { setDevice } from '../../lib/pit/data'
 import { battLabel, battWarn, checkProgress, f1, fmtEl, hm, shortLabel, sortBatteries } from '../../lib/pit/model'
 import { DEFAULT_CONFIG } from '../../lib/pit/store'
@@ -303,7 +307,8 @@ export function BatteriesView() {
 }
 
 export function DebriefsView() {
-  const { M, store } = useView()
+  const { M, store, data } = useView()
+  const cal = useCal(useCalSeason())
   const [open, setOpen] = useState<string | null>(null)
   const list = [...M.ours].sort((a, b) => Number(b.played) - Number(a.played) || (a.played ? b.order - a.order : a.order - b.order))
   return (
@@ -325,6 +330,7 @@ export function DebriefsView() {
                 )}
               </div>
               {d && <DebriefText d={d} />}
+              <Fixes list={fixesOf(cal, data.event.name, m.label)} />
             </section>
           )
         })}
@@ -332,6 +338,29 @@ export function DebriefsView() {
       </div>
       <DebriefSheet matchKey={open} onClose={() => setOpen(null)} />
     </>
+  )
+}
+
+/** What this match sent to be fixed, and whether it is. */
+function Fixes({ list }: { list: ReturnType<typeof fixesOf> }) {
+  if (!list.length) return null
+  const by = [...new Set(list.map((x) => x.c.group_id))].map((id) => list.filter((x) => x.c.group_id === id))
+  return (
+    <ul className="fixes">
+      {by.map((of) => {
+        const fixed = of.filter((x) => x.done).length
+        const all = fixed === of.length
+        return (
+          <li key={of[0].c.group_id}>
+            <Link to={changesPath(of[0].c.group_id)} className="fixes__one" data-done={all || undefined}>
+              <Icon name={all ? 'check' : 'wrench'} size={16} />
+              <b>{of[0].group?.name ?? 'Deleted group'}</b>
+              <span className="num">{all ? 'fixed' : of.length === 1 ? 'to fix' : `${fixed} of ${of.length} fixed`}</span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 

@@ -49,6 +49,9 @@ import { Select } from '../../components/Select'
 import { MaterialPicker } from '../../components/MaterialPicker'
 import { SubsystemPrototypes } from '../proto/SubsystemPrototypes'
 import { SubsystemCalendar } from '../../components/SubsystemCalendar'
+import { useRobots } from '../../lib/useMfg'
+import type { Robot } from '../../lib/mfg'
+import { Outlook } from '../../components/Outlook'
 import { SubsystemChecklist } from '../../components/SubsystemChecklist'
 import { OnshapePanel } from '../../components/Onshape'
 import { massText } from '../../lib/onshape'
@@ -363,6 +366,7 @@ export default function SubsystemPage() {
       <SubsystemPrototypes season={robot.season} number={sub.number} name={sub.name} projectSub={robot.offseason ? sub.id : undefined} />
       {robot.version != null && <SubsystemCalendar season={robot.season} number={sub.number} />}
       {robot.offseason && <SubsystemCalendar season={robot.season} number={sub.number} projectSub={sub.id} />}
+      <SubsystemOutlook robot={robot} subId={sub.id} />
       <SubsystemChecklist subId={sub.id} />
 
       <OnshapePanel
@@ -960,4 +964,10 @@ function SubPartRow({
       )}
     </li>
   )
+}
+
+/** Its own line of "Will we make it?", measured with the whole robot's parts. */
+function SubsystemOutlook({ robot, subId }: { robot: Robot; subId: string }) {
+  const { subs } = useRobots()
+  return <Outlook robot={robot} subs={subs.filter((s) => s.robot_id === robot.id)} only={subId} />
 }

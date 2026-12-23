@@ -2367,3 +2367,79 @@ html[data-lab='on'] .qs--now::after {
 .prow__next {
   flex: none;
 }
+
+/* ===== From match to fix: who gets the problem, and what came of it ===== */
+/* What broke keeps its lines. */
+.dbf p {
+  white-space: pre-line;
+}
+
+.fixto__line {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.fixto__line + .fixto__line {
+  margin-top: 0.5rem;
+}
+
+.fixto__picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.fixto__pick {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: 0 0.95rem;
+  font: inherit;
+  font-weight: 500;
+  color: var(--ink);
+  cursor: pointer;
+  background: var(--surface-1);
+  border: 0;
+  border-radius: 0.8rem;
+  transition:
+    background 140ms ease,
+    color 140ms ease,
+    transform 140ms var(--ease-out);
+}
+
+.fixto__pick:active {
+  transform: scale(0.97);
+}
+
+.fixto__pick[aria-checked='true'] {
+  color: var(--surface-0);
+  background: var(--ink);
+}
+
+.fixes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fixes__one {
+  display: inline-flex;
+  gap: 0.45rem;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0 0.85rem;
+  font-size: 0.9375rem;
+  color: var(--meaning-a);
+  text-decoration: none;
+  background: var(--meaning-a-soft);
+  border-radius: 0.75rem;
+}
+
+.fixes__one[data-done] {
+  color: var(--meaning-b);
+  background: var(--meaning-b-soft);
+}

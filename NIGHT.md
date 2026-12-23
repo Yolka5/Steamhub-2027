@@ -10,7 +10,7 @@ Commit `a156816`, 23 December, 22:10. Yoni: "I really like this design", keep it
 
 ## Order
 
-The plan waits for Yoni's yes. Don't start without it.
+Yoni saw the plan, added scenarios and phones, and said to dig through everything. Started 23 December, 22:15.
 
 Yoni on the first plan: that's an hour of work, go through everything, also the small stuff other sessions skip. So: rounds over the whole site. Finish a round, commit, start the next. After the last one, start again at round 2 with fresh eyes until the usage runs out or a whole pass finds nothing.
 
@@ -43,11 +43,25 @@ Yoni on the first plan: that's an hour of work, go through everything, also the 
 - [ ] Wording: same word for the same thing, no unclear errors. Spacing, alignment and icons the same everywhere
 - [ ] Printing: labels, drawings, summaries
 
-### 5. New
+### 5. Real days, start to finish (demo data)
+- [ ] CAD to robot: upload, print the drawing, take the part, make it, finish it, stock goes down
+- [ ] Stock day: find a piece, cut it, put the rest back, add a new one, reserve
+- [ ] Prototype day: new prototype, tests with video, compare, conclusion
+- [ ] Meeting day: tasks, changes from a review, import a summary, the daily update
+- [ ] Competition day: queue, checklist, battery, match, debrief, playoffs, Pit TV
+- [ ] New member: ask to join, first look, find what to do
+- [ ] The same with two people at once, and with the internet dropping in the middle
+
+### 6. Phones
+- [ ] Every page at the sizes of iPhone SE, 13 mini, 15, Pro Max, Galaxy A and S and Fold, OnePlus, Redmi, Pixel, small old Androids, and tablets, standing and sideways
+- [ ] Large text setting, the keyboard open, the notch, a slow phone
+- [ ] Code that older Safari and Chrome don't know: find it and give it a fallback (only Chrome runs here, so Safari is checked in the code, not on a phone)
+
+### 7. New
 - [ ] From match to fix: a problem in a pit debrief becomes a change in the right subsystem
 - [ ] Will we make it: when a subsystem is finished, and which part holds it up
 
-### 6. Check
+### 8. Check
 - [ ] Automatic run that opens every page and presses through it, kept in the repo
 - [ ] Review the whole night's diff for bugs, delete unused code, update the docs and guide pictures
 - [ ] Summary by 09:00: before and after pictures, the animations video, what changed and why, what needs Yoni

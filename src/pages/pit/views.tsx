@@ -25,7 +25,7 @@ import {
   pitOf,
   useView,
 } from './parts'
-import { Moment, PitLines } from './Moment'
+import { BatteryMark, Bumper, Moment, PitLines, Ring } from './Moment'
 import { BatterySheet, DebriefSheet, PitSheet, ReadingSheet } from './sheets'
 import { Indicator } from '../../components/Indicator'
 
@@ -141,19 +141,15 @@ export function ChecklistView() {
       </div>
       <section className="pit-card ckcard">
         <div className="ckcard__side">
-          <div className="pit-card__head">
-            <h2 className="pit-h">{m.label}</h2>
-            <span className="soft small">Queue at {hm(m.queue)}</span>
+          <div className={`ckready${ck.done ? ' ckready--done' : ''}`}>
+            <Ring n={ck.n} total={ck.total} size={88} />
+            <div>
+              <h2 className="pit-h">{m.label}</h2>
+              <p>{ck.done ? 'Robot ready' : `${ck.n} of ${ck.total} ticked`}</p>
+              <p className="num">Queue at {hm(m.queue)}</p>
+            </div>
           </div>
-          <p className="ckcard__sum">
-            <b className={`is-${m.color}`}>
-              {m.color === 'red' ? 'Red' : 'Blue'} bumpers, station {m.station}
-            </b>
-            <span className={ck.done ? 'is-ok' : 'soft'}>{ck.done ? 'Robot ready' : `${ck.n} of ${ck.total} ticked`}</span>
-          </p>
-          <div className={`progress${ck.done ? ' progress--full' : ''}`}>
-            <i style={{ width: `${ck.total ? (ck.n / ck.total) * 100 : 0}%` }} />
-          </div>
+          <Bumper m={m} team={M.T} />
           <label className="ctl">
             <span className="ctl__name">Battery for this match</span>
             <select className="field" value={ck.battery ?? ''} onChange={(e) => pickBattery(e.target.value)}>
@@ -223,9 +219,20 @@ export function BatteriesView() {
   return (
     <>
       <div className="pit-row-head">
-        <p className="soft small">
-          {cnt('ready')} ready · {cnt('charging')} charging · {cnt('robot')} in the robot · charge target {store.config.charge_min} min
-        </p>
+        <dl className="pit-facts">
+          {(
+            [
+              ['Ready', cnt('ready'), 'ok'],
+              ['Charging', cnt('charging'), 'warn'],
+              ['In the robot', cnt('robot'), 'blue'],
+            ] as const
+          ).map(([label, n, tone]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd className={`num${n ? ` is-${tone}` : ''}`}>{n}</dd>
+            </div>
+          ))}
+        </dl>
         <button type="button" className="q-btn q-btn--main" onClick={() => setSheet({ kind: 'add' })}>
           Add battery
         </button>
@@ -237,6 +244,7 @@ export function BatteriesView() {
           return (
             <section key={b.id} className={`batt batt--${b.status}`}>
               <div className="batt__head">
+                <BatteryMark level={b.status === 'ready' ? 'full' : b.status === 'charging' ? 'half' : 'empty'} />
                 <span className="batt__name num">{b.name}</span>
                 <span className={`st st--${b.status}`}>{battLabel(b, store.config.charge_min, now)}</span>
                 {b.status !== 'retired' && <span className="batt__el num soft">{fmtEl(now - b.since)}</span>}
@@ -651,16 +659,16 @@ export function PitsView() {
     const nm = M.all.find((m) => !m.played && (m.red.includes(n) || m.blue.includes(n)))
     return (
       <button key={`${n}${tag ?? ''}`} type="button" className={`prow${n === M.T ? ' prow--us' : ''}`} onClick={() => setEdit(n)}>
-        <span className={`ppit${p ? '' : ' ppit--none'}`}>{p ?? '?'}</span>
-        <span>
+        <span className={`ppit${p ? '' : ' ppit--none'}${p && nx && n !== M.T ? (nx.allies.includes(n) ? ` ppit--${nx.color}` : nx.opps.includes(n) ? ` ppit--${nx.color === 'red' ? 'blue' : 'red'}` : '') : ''}`}>{p ?? '?'}</span>
+        <span className="prow__team">
           <b className="num">{n}</b> <span className="soft small">{data.teams[n] ?? ''}</span>
           {r && <span className="soft small"> #{r.rank}</span>}
         </span>
         <span className="grow" />
         {tag ? (
-          <span className={tag === 'partner' ? 'tag tag--ok' : 'tag'}>{tag === 'partner' ? 'Partner' : 'Opponent'}</span>
+          <span>{tag === 'partner' ? 'Partner' : 'Opponent'}</span>
         ) : (
-          <span className="soft small">{nm ? `next ${shortLabel(nm.label)} ${hm(nm.start)}` : ''}</span>
+          <span className="soft small prow__next">{nm ? `next ${shortLabel(nm.label)} ${hm(nm.start)}` : ''}</span>
         )}
       </button>
     )

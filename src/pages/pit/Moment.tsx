@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Rolling, Unit } from '../../components/Odometer'
 import { checkProgress, fmtCD, hm, isHot, pct, shortLabel, type PMatch } from '../../lib/pit/model'
 import { EventSummary, PlayoffLine, QueueSteps, pitOf, useView, type PitView } from './parts'
+import { sparks } from '../../lab/sparks'
 import { DebriefSheet } from './sheets'
 
 // The top of the Pit and of the pit TV (PIT.md): the one thing that matters right now, in the same
@@ -68,7 +69,7 @@ function Sides({ m }: { m: PMatch }) {
 }
 
 /** The band under what to do is our bumper: the colour it has to be, with our number on it. */
-const Bumper = ({ m, team }: { m: PMatch; team: number }) => (
+export const Bumper = ({ m, team }: { m: PMatch; team: number }) => (
   <p className={`pit-bumper pit-bumper--${m.color}`}>
     <b className="num">{team}</b>
     <span>{sideWord(m)} bumpers</span>
@@ -109,8 +110,23 @@ export function Moment({ tv = false }: { tv?: boolean }) {
   const [debrief, setDebrief] = useState<string | null>(null)
   const { kind, m } = momentOf(v)
   const forced = data.demo && new URLSearchParams(window.location.search).has('moment')
+  // A win is worth a show, once for each match on each screen.
+  const card = useRef<HTMLElement>(null)
+  const wonKey = kind === 'after' && m?.result === 'W' ? m.key : null
+  useEffect(() => {
+    if (!wonKey || !card.current) return
+    const seen = `pit-won-${wonKey}`
+    if (sessionStorage.getItem(seen)) return
+    const t = window.setTimeout(() => {
+      const r = card.current?.getBoundingClientRect()
+      if (!r) return
+      sessionStorage.setItem(seen, '1')
+      for (const at of [0.15, 0.5, 0.85]) sparks(r.left + r.width * at, Math.min(r.bottom, window.innerHeight) - 8, 45, { spread: 1.1, speed: 900 })
+    }, 350)
+    return () => window.clearTimeout(t)
+  }, [wonKey])
   const box = (body: React.ReactNode, key: string, mood: string = kind) => (
-    <section className={`pit-now pit-now--${mood}${tv ? ' pit-now--tv' : ''}`}>
+    <section ref={card} className={`pit-now pit-now--${mood}${tv ? ' pit-now--tv' : ''}`}>
       <div className="pit-now__in" key={key}>
         {body}
       </div>
@@ -263,17 +279,17 @@ export function PitLines() {
   const visit = m.allies.filter((n) => n !== M.T)
   return (
     <nav className="pit-lines" aria-label={`Before ${m.label}`}>
-      <Link to={`/pit/robot`} className={`pit-line${ck.done ? ' pit-line--ok' : ''}`}>
+      <Link to="/pit/robot" className={`pit-line${ck.done ? ' pit-line--ok' : ''}`}>
         <Ring n={ck.n} total={ck.total} />
         <span className="pit-line__text">
-          <span>Robot for {shortLabel(m.label)}</span>
-          <b>{ck.done ? 'Ready' : `${ck.n} of ${ck.total} ticked`}</b>
+          <span>Checklist</span>
+          <b>{ck.done ? 'Ready' : `${ck.n} of ${ck.total}`}</b>
         </span>
       </Link>
       <Link to="/pit/batteries" className={`pit-line${bat ? ' pit-line--ok' : ' pit-line--warn'}`}>
         <BatteryMark level={bat ? 'full' : ready ? 'half' : 'empty'} />
         <span className="pit-line__text">
-          <span>Battery{ready ? `, ${ready} ${bat ? 'more ' : ''}ready` : bat ? '' : ', none ready'}</span>
+          <span>{ready ? `${ready} ${bat ? 'more ' : ''}ready` : 'Battery'}</span>
           <b>{bat ? bat.name : 'Not picked'}</b>
         </span>
       </Link>

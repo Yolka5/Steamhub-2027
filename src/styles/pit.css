@@ -1515,6 +1515,7 @@ button.bmx {
   box-shadow: none;
 }
 .qs--now::after {
+  left: -0.1em;
   width: 1.25em;
   height: 1.25em;
   background: var(--main);
@@ -1607,6 +1608,69 @@ button.bmx {
   .qs b,
   .qs span {
     font-size: 0.9375em;
+  }
+}
+
+/* Light on the solid colours: a lit top edge and a soft glow, so they read as panels and not as paint. */
+.pit-side,
+.pit-score__side,
+.pit-bumper,
+.mrow:not(.mrow--done) .mrow__tile {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0) 55%, rgba(0, 0, 0, 0.09));
+}
+.pit-side,
+.pit-score__side {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.pit-team--us {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.16), 0 4px 12px rgba(0, 0, 0, 0.16);
+}
+.pit-now__do {
+  position: relative;
+  isolation: isolate;
+}
+.pit-now__do::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: '';
+  background: radial-gradient(120% 90% at 0% 0%, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0) 60%), radial-gradient(100% 80% at 100% 100%, rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0) 70%);
+}
+:root[data-theme='dark'] .pit-now--wait .pit-now__do::before,
+:root[data-theme='dark'] .pit-now--lost .pit-now__do::before {
+  opacity: 0.25;
+}
+/* While waiting, the alliance's colour glows up from the bumper. */
+.pit-now--wait .pit-now__do::after {
+  position: absolute;
+  inset: 40% 0 0;
+  z-index: -1;
+  content: '';
+  background: linear-gradient(0deg, var(--glow, transparent), transparent);
+  opacity: 0.15;
+}
+.pit-now__do:has(.pit-bumper--red) {
+  --glow: var(--pit-red-solid);
+}
+.pit-now__do:has(.pit-bumper--blue) {
+  --glow: var(--pit-blue-solid);
+}
+/* Time to go: the light in the orange breathes, so it's noticed from the corner of an eye. */
+html[data-lab='on'] .pit-now--go .pit-now__do::before {
+  animation: pit-breathe 2.4s ease-in-out infinite alternate;
+}
+html[data-lab='on'] .qs--now::after {
+  animation: pit-breathe 1.2s ease-in-out infinite alternate;
+}
+@keyframes pit-breathe {
+  from {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-lab='on'] .pit-now--go .pit-now__do::before,
+  html[data-lab='on'] .qs--now::after {
+    animation: none;
   }
 }
 
@@ -2196,4 +2260,110 @@ button.bmx {
   .pit-now__in {
     animation: none;
   }
+}
+
+/* The alert is glass: what it covers still shows through it. */
+.pit-alert:not(.pit-alert--urgent) {
+  background: color-mix(in srgb, var(--surface-0) 78%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5);
+  backdrop-filter: blur(18px) saturate(1.5);
+}
+
+/* ===== The other tabs, in the same language ===== */
+.ckready {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  margin-bottom: 1rem;
+}
+.ckready .pit-h {
+  margin: 0 0 0.15rem;
+}
+.ckready p {
+  margin: 0;
+  line-height: 1.4;
+}
+.ckready .pit-h + p {
+  font-weight: 600;
+}
+.ckready--done .pit-h + p {
+  color: var(--meaning-b);
+}
+.ckready .pit-ring b {
+  font-size: 1.75rem;
+}
+.ckcard .pit-bumper {
+  margin: 0 0 1rem;
+  border-radius: var(--radius-control);
+}
+.pit-main .chk {
+  min-height: 3.5rem;
+  font-size: 1.0625rem;
+  background: var(--surface-0);
+  border-radius: var(--radius-control);
+}
+.pit-main .chk--on {
+  background: var(--meaning-b-soft);
+}
+.batt__head .pit-batt {
+  width: 1.5rem;
+  height: 2.2rem;
+  margin-right: 0.35rem;
+  color: var(--ink-soft);
+}
+.batt--ready .pit-batt {
+  color: var(--meaning-b);
+}
+.batt--charging .pit-batt {
+  color: var(--meaning-a);
+}
+.batt--robot .pit-batt {
+  color: var(--pit-blue);
+}
+.pit-row-head {
+  align-items: center;
+}
+.pit-main .bigstat__lead b {
+  font-family: var(--font-display);
+  font-size: 2.75rem;
+  font-weight: 400;
+}
+.bar__track i {
+  background: var(--brand);
+}
+.bar__track u,
+.legend i {
+  background: var(--ink);
+}
+.spark__line {
+  stroke: var(--brand);
+  stroke-width: 2.5;
+}
+.spark__area {
+  fill: color-mix(in srgb, var(--brand) 16%, transparent);
+}
+.role--red {
+  color: #fff;
+  background: var(--pit-red-solid);
+}
+.role--blue {
+  color: #fff;
+  background: var(--pit-blue-solid);
+}
+.role {
+  margin-left: 0.5rem;
+  padding: 0.15rem 0.55rem;
+  font-size: 0.8125rem;
+}
+.pit-main .prow {
+  min-height: 3.25rem;
+}
+.prow__team {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.prow__next {
+  flex: none;
 }

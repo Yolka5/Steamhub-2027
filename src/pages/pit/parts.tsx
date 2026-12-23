@@ -42,6 +42,9 @@ export const Src = ({ children }: { children: ReactNode }) => <span className="p
 
 export const pitOf = (v: PitView, n: number) => v.store.pits[n] ?? v.data.pits[n] ?? null
 
+/** Nexus's four steps in words short enough for four across a phone. */
+const STOP = ['Get ready', 'Queue', 'On deck', 'On field']
+
 /** Nexus: the four queue steps as stops on a line, with their estimated times. `at` is only for the demo's ?moment=. */
 export function QueueSteps({ m, at }: { m: PMatch; at?: number }) {
   if (!m.nx || m.played) return null
@@ -53,7 +56,7 @@ export function QueueSteps({ m, at }: { m: PMatch; at?: number }) {
         const ts = t[k] ? t[k]! + off * 60000 : null
         return (
           <li key={l} className={`qs${i === cur ? ' qs--now' : i < cur ? ' qs--past' : ''}`} aria-current={i === cur ? 'step' : undefined}>
-            <b>{l}</b>
+            <b>{STOP[i]}</b>
             <span className="num">{ts ? hm(ts) : '-'}</span>
           </li>
         )

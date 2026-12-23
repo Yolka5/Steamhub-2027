@@ -54,6 +54,8 @@ Tested so far: demo data and local mode in a browser at desktop, phone and 1080p
 
 ## Redesign (built 2026-12-23 on demo data)
 
+**The design Yoni likes is commit `a156816`.** What to do fills the left half, our bumper colour is the band under it, the alliances are two solid bars, the queue is a line with stops. Improve on it, don't replace it. To go back: `git checkout a156816 -- src/pages/pit src/styles/pit.css`.
+
 Built straight away at Yoni's word, without the clickable demo. The top is `src/pages/pit/Moment.tsx`, on the Pit and on Pit TV. To see each moment on the demo event: `/pit?moment=wait`, `go`, `field` or `after` (also on `/pit/tv`, and as buttons in Pit settings). A finished match stays on top for 15 minutes or until its debrief is written, unless queue is under 5 minutes away. The stream shows while a match is within 45 minutes; nothing says whether a stream is really on. Sparks on a win wait for the animation version. The first version of this was too grey and hard to read, and Yoni said so: the solid red and blue team blocks, cards, bold plain digits and larger text of the old Pit came back the same day. Keep it that way: nothing important in small grey text. Below is the plan it came from.
 
 Yoni: it doesn't fit the site, and it should feel premium.

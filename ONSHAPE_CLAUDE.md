@@ -19,13 +19,13 @@ How Claude sees and edits the team's CAD through the Steamhub connector. Researc
 ## The design
 
 ```
-Claude chat (PC or phone)
-      │  Steamhub connector (MCP)
-      ▼
-Steamhub ──► extension in the open Onshape tab ──► Onshape     main way
-      └────► API key ──────────────────────────► Onshape     backup, Chrome closed
+the ask:   dock in the Onshape tab ──► Claude (a new chat starts on your account)
+the work:  Claude ──► Steamhub tools (MCP) ──► extension in the tab ──► Onshape
+backup:    Claude ──► Steamhub tools (MCP) ──► API key ──► Onshape     Chrome closed
 ```
 
+- **The ask goes straight to Claude**, not through Steamhub (Yoni, 2026-12-24). An MCP can't send anything to Claude; Claude calls it.
+- **The work goes through Steamhub**, because a Claude in the cloud can only act through its tools and can't reach into someone's Chrome. The extension listens to Steamhub for edits meant for its tab.
 - **Claude does the thinking**, Steamhub connects, the extension is only the eyes and hands.
 - **The extension** answers "what is selected?" and makes the edits with the login of the person whose Chrome it is.
 - **The API key** is the backup when Chrome is closed. It can't see a selection.
@@ -34,21 +34,26 @@ Steamhub ──► extension in the open Onshape tab ──► Onshape     main 
 
 ### One edit, start to finish
 
-1. Click a hole, face or part in Onshape.
-2. In the Claude chat: "make this a countersunk M5".
-3. Claude asks Steamhub what is selected, and the extension answers.
+The menu is the **dock** from TTM design: a small floating bar at the bottom with a "Describe a change" box above it.
+
+1. Press select on the dock, then click a hole, face or part in Onshape.
+2. Type "make this a countersunk M5" and send.
+3. The extension starts Claude and hands it everything: what was clicked, the request, the document.
 4. Claude checks the team's CAD rules, and says no when it doesn't fit (an M5 countersunk head is about 3 mm deep, so a 3 mm plate is a no).
-5. Steamhub saves the way back, then the extension makes the edit.
-6. Claude checks that nothing broke, shows a picture, and logs it on the part.
+5. Claude calls the edit tool in Steamhub. Steamhub saves the way back, and the extension makes the edit in the tab.
+6. Claude checks that nothing broke and logs it on the part. The dock shows a picture, **Keep**, **Undo** and **Open chat**.
 
-### Later: a box inside Onshape
+Typing in the regular Claude chat uses the same tools, and there Claude asks Steamhub what is selected.
 
-Select, press a shortcut, type the change, Enter. Shows **Keep** and **Undo**. It can't type into a Claude chat that's already open, so it starts a new session. Built only if the regular chat turns out to be annoying.
+### How the dock starts Claude
 
-| Who runs Claude for the box | Cost | Catch |
-| --- | --- | --- |
-| A Claude scheduled task, started by the box | The person's subscription | Slower start, preview feature, 30 starts an hour, runs as that person |
-| Steamhub runs Claude | About $0.15-0.50 an edit (estimate) | 1,000 edits is $150-500 |
+One saved task in the person's Claude account ([scheduled tasks](https://code.claude.com/docs/en/routines), API trigger). It has a private address and token. The extension calls it with the request as `text`, and gets back a link to the new chat.
+
+- The token stays in the extension on that person's PC. They paste it there themselves: never in chat, never in this repo.
+- The saved instruction has to say that the text is the job to do, or Claude treats it as plain information.
+- Every job is a new chat, it uses the person's plan, 30 starts an hour, and it's a preview feature.
+- To test: that the address accepts a call from an extension, and how long Claude takes to start.
+- For teammates: each needs their own task and token, or Steamhub runs Claude for about $0.15-0.50 an edit (estimate).
 
 ## Decisions
 
@@ -60,7 +65,8 @@ Select, press a shortcut, type the change, Enter. Shows **Keep** and **Undo**. I
 | 2026-12-24 | The changes work through the regular Claude, connected to the Steamhub MCP. | Agreed |
 | 2026-12-24 | The mentor's extension and ours: whichever works better gets used. | Agreed |
 | 2026-12-24 | The extension is the main way in, the API key is the backup. | Yoni asked for the extension, waiting for go |
-| 2026-12-24 | Regular chat first, the box inside Onshape after. | Proposal |
+| 2026-12-24 | The dock inside Onshape is what Yoni wants, so it comes first. The regular chat uses the same tools. | Yoni asked for it |
+| 2026-12-24 | The dock sends the job straight to Claude, not through Steamhub. | Yoni's call |
 | 2026-12-24 | Only Yoni uses it at first. | Proposal |
 
 ## Safety rules (agreed)
@@ -115,13 +121,13 @@ Select, press a shortcut, type the change, Enter. Shows **Keep** and **Undo**. I
    - [ ] An old version gets a new name and description.
    - [ ] A standard screw goes into an assembly and gets mated.
    - [ ] A comment pinned on a hole tells the API which hole.
+   - [ ] The extension can start Claude directly, and how long that takes.
    - [ ] Time a whole edit.
 2. **CAD rules article.** Interview Yoni: screws, hole sizes, countersink depth, naming, versions. He sees the text before it's saved.
-3. **First edits from the regular chat:** countersink, hole size, thickness, material, with Undo.
+3. **The dock and the first edits:** countersink, hole size, thickness, material, with Undo.
 4. **Versions:** read what changed, propose names and descriptions, Yoni says yes, then rename.
 5. **Screws in assemblies.**
-6. **The box inside Onshape,** if it's still wanted.
-7. **The rest of the team.**
+6. **The rest of the team.**
 
 **Stop and rethink after step 1 if** the selection can't be read reliably, or the extension's calls do count.
 

@@ -1028,6 +1028,11 @@
   .wish-row__link,
   .cal-swatch--small,
   .sp-row__no,
+  .look__part,
+  .look__name a,
+  .mill-size,
+  .pt-compare__name,
+  .text-btn,
   .pit-event a {
     position: relative;
   }
@@ -1038,10 +1043,23 @@
   .wish-row__link::after,
   .cal-swatch--small::after,
   .sp-row__no::after,
+  .look__part::after,
+  .look__name a::after,
+  .mill-size::after,
+  .pt-compare__name::after,
+  .text-btn::after,
   .pit-event a::after {
     position: absolute;
     inset: -0.55rem -0.3rem;
     content: '';
+  }
+}
+
+/* Picking parts on a phone: a box a finger can hit. */
+@media (pointer: coarse) {
+  .sp-row .sp-row__pick {
+    width: 1.6rem;
+    height: 1.6rem;
   }
 }
 

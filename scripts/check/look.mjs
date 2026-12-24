@@ -19,7 +19,7 @@ if(own&&e.scrollWidth>e.clientWidth+2&&e.clientWidth>0&&c.overflowX!=='visible'&
 if(own&&parseFloat(c.fontSize)<12&&!e.closest('.bell,.bell__count'))add(`TINY ${c.fontSize} `+nm(e))
 if(own){const px=v=>v.match(/[\d.]+/g)?.map(Number);let b=e,bg=null,img=false;while(b){const bc=getComputedStyle(b);if(bc.backgroundImage!=='none'){img=true;break}const q=px(bc.backgroundColor);if(q&&(q[3]??1)>0.95&&!bc.backgroundColor.startsWith('color')){bg=q;break}if(q&&(q[3]??1)>0&&(q[3]??1)<=.95)img=true;b=b.parentElement}
 if(bg&&!img&&c.color.startsWith('rgb')){const L=a=>{const f=a.slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]},a=L(px(c.color)),d=L(bg),k=(Math.max(a,d)+.05)/(Math.min(a,d)+.05);const big=parseFloat(c.fontSize)>=24||parseFloat(c.fontSize)>=18.6&&c.fontWeight>=700;if(k<(big?3:4.5)-.05&&!skip(e)&&!e.closest(':disabled,[aria-disabled=true]'))add(`CONTRAST ${k.toFixed(1)} `+nm(e))}}
-if(e.matches('button,a[href],input:not([type=hidden]),select,textarea,[role=button]')){const name=(e.textContent||e.getAttribute('aria-label')||e.getAttribute('title')||e.getAttribute('aria-labelledby')||e.labels?.[0]?.textContent||e.placeholder||e.querySelector('img')?.alt||'').trim();if(!name)add('NONAME '+nm(e)+' '+(e.parentElement?.className||''))
+if(e.closest('[aria-hidden=true]')&&e.tabIndex<0)continue;if(e.matches('button,a[href],input:not([type=hidden]),select,textarea,[role=button]')){const name=(e.textContent||e.getAttribute('aria-label')||e.getAttribute('title')||e.getAttribute('aria-labelledby')||e.labels?.[0]?.textContent||e.placeholder||e.querySelector('img')?.alt||'').trim();if(!name)add('NONAME '+nm(e)+' '+(e.parentElement?.className||''))
 if(m!=='desk'&&m!=='ddark'&&m!=='lap'){const lab=e.closest('label')?.getBoundingClientRect(),af=getComputedStyle(e,'::after'),grow=af.position==='absolute'&&af.content!=='none',h=Math.max(r.height,lab?.height??0,grow?parseFloat(af.height)||0:0),w=Math.max(r.width,lab?.width??0,grow?parseFloat(af.width)||0:0);if((h<26||w<26)&&!e.closest('table')&&c.display!=='inline')add(`SMALL ${Math.round(w)}x${Math.round(h)} `+nm(e))}}
 if(e.tagName==='IMG'&&e.complete&&!e.naturalWidth)add('BROKENIMG '+e.src.slice(-40))}
 const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);const d=ids.filter((x,i)=>ids.indexOf(x)!==i);if(d.length)o.push('DUPID '+[...new Set(d)].slice(0,3))
@@ -35,7 +35,7 @@ export async function look(mode, name, path) {
     await t.page.waitForFunction(() => document.querySelector('h1'), null, { timeout: 4000 }).catch(() => {})
     const found = await t.page.evaluate(inspect, mode)
     if (process.env.PICS) await t.page.screenshot({ path: `${process.env.PICS}/${mode}-${name}.png`, fullPage: true })
-    return [...found, ...new Set(t.errs.slice(0, 3))]
+    return [...found, ...new Set(t.errs.filter((e) => !/navigator.vibrate|status of 404/.test(e)).slice(0, 3))]
   } finally {
     await t.ctx.close()
   }

@@ -915,7 +915,7 @@
   position: absolute;
   bottom: 0.3rem;
   width: var(--day);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--ink-soft);
   text-align: center;
   white-space: nowrap;
@@ -933,7 +933,7 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
   transform: translateX(-0.35rem);
@@ -2192,7 +2192,7 @@
 .cal-group__lead .avatar {
   width: 1.4rem;
   height: 1.4rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .cal-group__end {
@@ -2683,7 +2683,7 @@ button.cal-line__title {
 .cal-hi.tag {
   flex: none;
   padding: 0 0.4rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -2695,7 +2695,7 @@ button.cal-line__title {
 .cal-av.avatar {
   width: 1.5rem;
   height: 1.5rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
@@ -4044,7 +4044,7 @@ button.cal-line__title {
 .cal-pm__bar-item.cal-bar-item {
   margin: 0 1px;
   padding: 0 0.2rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.05rem;
   border-radius: 0.25rem;
   pointer-events: none;
@@ -4095,7 +4095,7 @@ button.cal-line__title {
 }
 
 .cal-pm__more {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 0.95rem;
   color: var(--ink-soft);
   text-align: center;

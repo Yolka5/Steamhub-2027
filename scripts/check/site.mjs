@@ -112,6 +112,8 @@ export const browser = await chromium.launch()
 export async function open(path = '/', o = {}) {
   const { ctx, ids, db } = await context(o)
   const page = await ctx.newPage()
+  // The animation switch on test copies sits over the bottom right corner; the team never sees it.
+  await page.addInitScript(() => addEventListener('DOMContentLoaded', () => document.head.insertAdjacentHTML('beforeend', '<style>.lab-panel{display:none!important}</style>')))
   const errs = []
   page.on('pageerror', (e) => errs.push(`CRASH ${e.message}`))
   page.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 200)))

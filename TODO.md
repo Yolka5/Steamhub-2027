@@ -4,8 +4,8 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 ## Yoni: decide first
 
-- [ ] **Animation test version**: look at it on localhost:5174 and say what stays. It lives in `../Steamhub-motion` (branch `motion-test`, on this PC only). In a terminal there: `npm run show`.
-- [ ] **New Changes and Pit**: built, look at them on localhost:5173 (any subsystem's page, and `/pit`). Then say push.
+- [ ] **Go live with the night's work** (branch `changes-and-pit-ks88yz`). Most urgent part: since 2 December the live site most likely opens blank on iPhones below iOS 16.4, and the fix is only on the branch. Found in the code, not on a real phone.
+- [ ] **Animations**: on the branch's preview, New / Today's / Slow motion at the bottom right. Say which stay.
 - [ ] **Pick the CAD people**: People → **CAD** next to each one. They can see everyone's changes on Home.
 - [ ] **Deploy the connector again** (Claude does it, say yes). It brings the four CAD list tools and the label fix in drawings.
 - [ ] **Security migration**, `supabase/migrations/20261222120000_function_grants.sql`. Written, **not applied**. It stops 10 internal functions from being callable over the API and pins the search path on 8. Nothing in the app calls them. Say yes and Claude applies it.
@@ -60,10 +60,8 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 ## Big ideas, pick any
 
 1. **CAD list checked against Onshape** (CHANGES.md). Best value before kickoff.
-2. **Will we make it?** Uses real machining times and each part's status to say when a subsystem will be finished, and which part is holding it up.
-3. **From match to fix**: a pit debrief ("intake jams") becomes a change with a person, and shows as fixed before the next match.
-4. **Part passport**: a QR sticker on each part opens its drawing, spares and every time it broke.
-5. **Season story**: tests, CAD changes, photos and failures turned into a page for judges, written as the season happens.
+2. **Part passport**: a QR sticker on each part opens its drawing, spares and every time it broke.
+3. **Season story**: tests, CAD changes, photos and failures turned into a page for judges, written as the season happens.
 
 ## Two weeks after kickoff
 
@@ -104,6 +102,7 @@ Lets people pick the meeting doc straight from Drive, private docs too. In the G
 
 ## Done lately
 
+- [x] 2026-12-24, on the branch, not live: animations, Pit, From match to fix, Will we make it?, a safety net for broken pages, automatic checks (`scripts/check`).
 - [x] 2026-12-23: 48 small fixes across the site, pushed and live (ccb1b06).
 - [x] 2026-12-23 : Stock → Export picks types, one Excel tab per type plus a Summary by size.
 - [x] 2026-12-22: experiment tools deployed to Claude's connector. All five tried on the TEST prototype on 2026-12-23.

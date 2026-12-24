@@ -144,14 +144,14 @@ Direction approved by Yoni 2026-12-24 ("the plan is good... first is a demo, the
 ### 1. Demo of the dock (target 25 Dec)
 - [x] Claude: a clickable page with a fake Onshape part, using the TTM design dock. Nothing real is connected.
 - [x] It shows: selecting one or several things, typing a change, Working, a question when a rule breaks, the picture with Keep and Undo, a follow-up, New chat, Jobs, Versions, and an error when Claude doesn't start.
-- [ ] Yoni: try it and say what to change.
+- [x] Yoni: try it and say what to change. Approved 24 Dec, the solid orange one.
 - **Done when** Yoni says the dock is right.
 
 ### 2. Test extension on a copied document (target 29 Dec)
 - [ ] Yoni: the copied document's link, with 2-3 saved versions.
 - [ ] Yoni: load the extension in Chrome, signed in with the personal account.
 - [ ] Yoni: send Onshape the question about extensions. Claude writes it.
-- [ ] Claude: the smallest extension that can answer these:
+- [x] Claude: the smallest extension that can answer these (`extension/test-panel/`, only run against a made-up Onshape so far; mating isn't in it):
   - [ ] The selection reads right: hole, face, feature, sketch, part in an assembly.
   - [ ] 20 calls don't move Onshape's own counter.
   - [ ] A feature goes in, and Undo takes out only that feature.

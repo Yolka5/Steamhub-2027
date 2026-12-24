@@ -15,17 +15,17 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 
 | Step | State |
 | --- | --- |
-| 1. Demo of the dock | **Built, redesigned twice, waiting for Yoni's review.** He may send design references |
-| 2. Test extension on a copied document | Not started. Needs Yoni's list below |
+| 1. Demo of the dock | **Done.** Yoni approved the solid orange one on 24 Dec |
+| 2. Test extension on a copied document | **Extension built, never run on the real Onshape.** Needs Yoni's list below |
 | 3. Starting Claude and passing work back | Not started |
-| 4. CAD rules | Not started. Can start any time with an interview |
+| 4. CAD rules | Questions are ready in CAD_RULES_QUESTIONS.md, waiting for Yoni's answers |
 | 5 to 10 | Not started |
 
 **Yoni wants all of it by Sunday, 27 Dec 2026.** These dates replace the ones in the plan. Go in the plan's order and never skip the checks to make the date. Say early if something won't make it. Mozilla's signing can take a day or more by itself, and Onshape may not answer before Sunday.
 
 ## What was never tested
 
-No Onshape call has been made and no extension exists. These are guesses until step 2 proves them:
+No Onshape call has been made. The test extension only ran against a made-up Onshape. These are guesses until step 2 proves them:
 - Reading the selection from the open page, for parts and for assemblies.
 - That calls from the page don't count against Onshape's yearly limit.
 - Editing sketches, renaming old versions, adding library screws, taking parts from FRCDesignLib.
@@ -36,31 +36,40 @@ If the selection isn't reliable or the calls count, stop and rethink with Yoni.
 
 ## Yoni's list
 
-- [ ] Review the demo.
-- [ ] Copied Onshape document: one plate, one small assembly with a screw and an FRCDesignLib part, 3 versions saved after copying. Send the link.
+- [x] Review the demo.
+- [ ] Copied Onshape document: one plate, one small assembly with a screw and an FRCDesignLib part, 3 versions saved after copying, and "copy" in the document's name.
 - [ ] Send Onshape the question about extensions.
 - [ ] PC: Chrome signed in to Onshape with the personal account, this repo with push access, Node, and Claude with the Steamhub and Supabase connectors.
-- [ ] About 20 minutes for the CAD rules interview.
+- [ ] About 20 minutes for the CAD rules questions (CAD_RULES_QUESTIONS.md).
 - [ ] Later, at step 3: make the saved Claude task and paste its token into the extension. Claude writes the task's text.
 
 **Not needed now (Yoni, 2026-12-24):** the Enterprise account's details. The extension is the way in. An API key is only for a later extra, edits while Chrome is closed. Steamhub's own nightly sync keeps using the key it has. If step 2 shows that the extension's calls do count against the limit, this comes back.
 
-## Step 2: the smallest test extension
+## Step 2: run the test extension
 
-Put it in `extension/`, plain JavaScript, Manifest V3, no build step unless it's needed.
+It's in `extension/test-panel/`: `page.js` reads the selection inside Onshape's page, `panel.js` calls Onshape and shows the buttons. No build step.
 
-- **Page script** (`world: "MAIN"`): reads the selection.
-- **Content script:** calls Onshape with `fetch(location.origin + '/api/...', { credentials: 'include' })` and the `XSRF-TOKEN` cookie as `X-XSRF-TOKEN`. Firefox needs the full address, so always use it.
-- **Test panel:** one button per line of the step 2 checklist, showing the raw answer. The real dock comes in step 5.
-- **Only the copied document:** hard-code its id and refuse every other one.
-- Note Onshape's own call counter before and after 20 calls. Yoni reads it in the account's Developer settings.
-- Write each result into the checklist in ONSHAPE_CLAUDE.md as it comes in.
+1. Chrome, `chrome://extensions`, Developer mode on, Load unpacked, pick `extension/test-panel`.
+2. Open the copied document. Press **Onshape test** at the bottom right, then **This is the test document**. It refuses a name without "copy" in it, and every change to any other document or to an old version.
+3. **Read the selection** with each of these selected: a hole, a face, an edge, a sketch, a feature in the list, a part in the assembly.
+4. Yoni reads Onshape's call counter in the account's Developer settings. Press **Make 20 calls**. He reads it again, now and an hour later.
+5. Select an edge: **Add a 0.5 mm chamfer**, then **Undo the chamfer**. Then the sketch size and the version name, each with its "put back" button.
+6. In the assembly: **Read what is in it**, then the two insert buttons and **Take out what I inserted**.
+7. Pin a comment on a hole by hand, then **Read the comments**.
+8. **Copy results**, and write each yes or no into the checklist in ONSHAPE_CLAUDE.md. Names of people and emails are left out, but this repo is public, so still read it before committing.
 
-Look at [onshape-cadscript](https://www.npmjs.com/package/onshape-cadscript) 0.1.5 for how the selection is read (`dist/extension/chrome/selection-adapter.js`). Read it, don't install or run it, and check its licence before copying code. The endpoints are listed at the end of ONSHAPE_CLAUDE.md. Check them against Onshape's current API docs.
+Undo and "put back" are forgotten when the page reloads. Then use Onshape's own undo.
+
+`node extension/test-panel/check/check.mjs` runs all of it against a made-up Onshape (needs Playwright with Chromium). It proves what the panel refuses and that undo works, not that Onshape answers the same way.
+
+**Not covered yet:**
+- **Mating a screw.** I have no confirmed request format. "Read what is in it" returns the assembly's existing mates, so build it from those and Onshape's docs (`onshape-public.github.io/docs/api-adv/assemblies/`).
+- **Finding a screw nobody inserted yet.** Onshape's screw list doesn't say which document a screw is in, so the test copies one that's already in the assembly.
+- **The way a version is renamed** is a guess from the API spec. If it fails, the error shows Onshape's answer.
 
 ## What the demo decided
 
-Provisional until Yoni reviews it.
+Approved by Yoni on 24 Dec.
 - **Look (`extension/demo/index.html`):** solid bar and panels, thin line, soft shadow, no glow. The active tool gets a soft tinted square, like Claude's own dock. Steamhub's orange `#fe6a00`, flat, with dark text on it. Icons are Lucide (ISC licence), each shifted so its drawing is exactly centred.
 - **Saved second version (`extension/demo/liquid-glass.html`):** liquid glass. Yoni likes it too and asked to keep it, but called its glow and look "too AI". Don't build from it unless he says so.
 - **Animation:** the bar and the panel are two boxes blended into one outline (a metaball), traced every frame while moving and used as `clip-path`. Springs move the boxes. It's in the "Liquid dock" part of the script. Not tested on a real graphics card or on top of Onshape's 3D view, so check it early.

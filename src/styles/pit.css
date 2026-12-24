@@ -899,18 +899,6 @@ button.bmx {
   line-height: 1;
   text-align: center;
 }
-.mdpred__bar {
-  height: 10px;
-  margin-bottom: 4px;
-  overflow: hidden;
-  background: var(--pit-blue);
-  border-radius: 99px;
-}
-.mdpred__bar i {
-  display: block;
-  height: 100%;
-  background: var(--pit-red);
-}
 .mdpred p {
   margin: 0;
 }
@@ -1950,26 +1938,6 @@ html[data-lab='on'] .qs--now::after {
   padding: 0.2em 0.7em;
   font-size: 1em;
 }
-.mrow__pct {
-  display: grid;
-  gap: 0.3em;
-  min-width: 6em;
-}
-.mrow__meter {
-  height: 5px;
-  overflow: hidden;
-  background: var(--surface-3);
-  border-radius: 99px;
-}
-.mrow__meter i {
-  display: block;
-  height: 100%;
-  background: var(--pit-red-solid);
-  border-radius: inherit;
-}
-.mrow__meter--blue i {
-  background: var(--pit-blue-solid);
-}
 .res--W {
   color: var(--on-meaning);
   background: var(--meaning-b);
@@ -2280,18 +2248,6 @@ html[data-lab='on'] .qs--now::after {
 }
 .pit-tv .pit-tv__grid--live .pit-tv__side > .pit-now {
   padding: 0;
-}
-.pit-tv__rank {
-  display: flex;
-  gap: 0.6em;
-  align-items: baseline;
-  justify-content: space-between;
-  font-size: 1.2em;
-}
-.pit-tv__rank b {
-  margin-right: auto;
-  font-size: 1.9em;
-  line-height: 1;
 }
 .pit-tv__side > section {
   padding: 1em;
@@ -2644,4 +2600,57 @@ html[data-lab='on'] .qs--now::after {
 }
 .pit-now--tv .pit-teams {
   grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
+}
+
+/* The countdown to our next match: same place in every moment. */
+.pit-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5em;
+  align-items: baseline;
+  margin: 0;
+  font-size: 1.125em;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.pit-next b {
+  font-size: 1.75em;
+  font-weight: 700;
+}
+
+/* The ranking on the TV: five teams, us in the middle. Scrolls, and goes back to us by itself. */
+.rscroll {
+  --row: 2.1em;
+  position: relative;
+  height: calc(var(--row) * 5);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.rscroll::-webkit-scrollbar {
+  display: none;
+}
+.pit-tv .rscroll .prw {
+  height: var(--row);
+  min-height: 0;
+}
+.pit-tv .pit-tv__side > .pit-tv__rank {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0.5em;
+}
+.pit-tv__rank .prw {
+  grid-template-columns: 3em minmax(0, 1fr) auto;
+}
+/* The column is narrow: numbers only, and the match time beside its name. */
+.pit-tv__rank .prw__name,
+.pit-tv__grid--live .pit-now__head dt {
+  display: none;
+}
+.pit-tv__grid--live .pit-now__head {
+  flex-wrap: nowrap;
+  align-items: baseline;
+  gap: 0.75em;
 }

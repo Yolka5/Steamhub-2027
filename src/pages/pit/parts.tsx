@@ -1,11 +1,10 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import type { DeviceSettings } from '../../lib/pit/data'
 import {
   eName,
   f1,
   hm,
-  pct,
   QSTEPS,
   shortLabel,
   sideLbl,
@@ -17,6 +16,7 @@ import {
 import type { PitStore } from '../../lib/pit/store'
 import type { EventData } from '../../lib/pit/types'
 import { Icon } from '../../components/Icon'
+import { reducedMotion } from '../../lib/motion'
 
 // The Pit's building blocks, shared by the pages and the pit TV.
 
@@ -111,15 +111,6 @@ export function MatchRow({ m }: { m: PMatch }) {
   if (m.played && m.result) right = <Result m={m} />
   else if (m.played) right = <span className="soft small">Done</span>
   else if (st && /queuing|deck|field/i.test(st)) right = <span className={`pill ${/now|deck|field/i.test(st) ? 'pill--hot' : 'pill--soon'}`}>{st}</span>
-  else if (m.winProb != null) 
-    right = (
-      <span className="mrow__pct">
-        <span className="num">{pct(m.winProb)} to win</span>
-        <span className={`mrow__meter mrow__meter--${m.color}`}>
-          <i style={{ width: pct(m.winProb) }} />
-        </span>
-      </span>
-    )
   const tag = (n: number) => (
     <b key={n} className={n === v.M.T ? 'is-us' : ''}>
       {n}
@@ -222,6 +213,62 @@ export function RankWindow() {
           <span className="prw__team">{r.team}</span>
           <span className="prw__name">{data.teams[r.team] ?? ''}</span>
           <span className="prw__rs">{Number(r.rs ?? 0).toFixed(R.rsPrec)}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** How long after the last scroll the TV's ranking goes back to us. */
+const BACK_MS = 4000
+
+/** The whole ranking on the pit TV, five teams at a time with us in the middle. Scroll it to look around. */
+export function RankScroll() {
+  const { data, M } = useView()
+  const box = useRef<HTMLDivElement>(null)
+  const R = data.rankings
+  const rank = M.myRank?.rank
+  useEffect(() => {
+    const el = box.current
+    if (!el) return
+    let t = 0
+    const home = (smooth: boolean) => {
+      const us = el.querySelector<HTMLElement>('.prw--us')
+      if (us) el.scrollTo({ top: us.offsetTop - (el.clientHeight - us.offsetHeight) / 2, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' })
+    }
+    // Every scroll starts the wait again, so it never moves under someone's finger or wheel.
+    const wait = () => {
+      window.clearTimeout(t)
+      t = window.setTimeout(() => (held ? wait() : home(true)), BACK_MS)
+    }
+    let held = false
+    const down = () => (held = true)
+    const up = () => (held = false)
+    home(false)
+    const ro = new ResizeObserver(() => home(false))
+    ro.observe(el)
+    el.addEventListener('scroll', wait, { passive: true })
+    el.addEventListener('pointerdown', down)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', up)
+    return () => {
+      window.clearTimeout(t)
+      ro.disconnect()
+      el.removeEventListener('scroll', wait)
+      el.removeEventListener('pointerdown', down)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', up)
+    }
+  }, [rank, R?.rows.length])
+  if (!R || rank == null) return null
+  return (
+    <div className="rscroll" ref={box} tabIndex={0} role="region" aria-label="Ranking">
+      {R.rows.map((r) => (
+        <div key={r.team} className={`prw${r.team === M.T ? ' prw--us' : ''}`}>
+          <span className="prw__rank">#{r.rank}</span>
+          <span className="prw__team">{r.team}</span>
+          <span className="prw__name">{data.teams[r.team] ?? ''}</span>
+          <span className="prw__rs">{`${r.w}-${r.l}-${r.t}`}</span>
         </div>
       ))}
     </div>

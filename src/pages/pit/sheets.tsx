@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Sheet, useBusy, useToast } from '../../components/ui'
 import { useTeamHistory } from '../../lib/pit/data'
-import { checkProgress, f1, fmtCD, hm, pct, shortLabel, type PMatch } from '../../lib/pit/model'
+import { checkProgress, f1, fmtCD, hm, shortLabel, type PMatch } from '../../lib/pit/model'
 import { CALL_TTL } from '../../lib/pit/store'
 import type { MatchPred } from '../../lib/pit/types'
 import { usePeople } from '../../lib/useMfg'
@@ -204,15 +204,12 @@ function MatchBody({ m, onCheck, onDebrief }: { m: PMatch; onCheck: () => void; 
         </div>
       ) : sbm ? (
         <div className="mdpred">
-          <div className="mdpred__bar">
-            <i style={{ width: `${sbm.redWin * 100}%` }} />
-          </div>
           <div className="pit-card__head small">
             <span className="is-red">
-              Red {pct(sbm.redWin)}, ~{Math.round(sbm.redScore)}
+              Red about {Math.round(sbm.redScore)}
             </span>
             <span className="is-blue">
-              ~{Math.round(sbm.blueScore)}, blue {pct(1 - sbm.redWin)}
+              Blue about {Math.round(sbm.blueScore)}
             </span>
           </div>
           <p className="soft small">
@@ -239,11 +236,6 @@ function MatchBody({ m, onCheck, onDebrief }: { m: PMatch; onCheck: () => void; 
             <span>
               Battery <b>{bat ? bat.name : 'not picked'}</b>
             </span>
-            {m.winProb != null && (
-              <span>
-                Our win chance <b>{pct(m.winProb)}</b>
-              </span>
-            )}
           </div>
           {db && <DebriefText d={db} />}
           <div className="pit-card__foot">

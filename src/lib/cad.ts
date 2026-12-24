@@ -118,26 +118,25 @@ export function useCadMarks(changes: Change[]) {
   }, [changes, data])
 }
 
-/** The CAD people, set on People. Empty until the database has the column. */
-let cadCache: Promise<string[]> | null = null
-const loadCad = () =>
-  Promise.resolve(supabase.from('profiles').select('id').eq('cad', true)).then(({ data }) => {
+/** Who has a mark on People: CAD people get the CAD list, pit people get called to the pit. */
+const marked: Partial<Record<'cad' | 'pit', Promise<string[]>>> = {}
+const loadMarked = (mark: 'cad' | 'pit') =>
+  (marked[mark] = Promise.resolve(supabase.from('profiles').select('id').eq(mark, true)).then(({ data }) => {
     // Didn't load: the next page asks again
-    if (!data) cadCache = null
+    if (!data) delete marked[mark]
     return ((data as { id: string }[] | null) ?? []).map((p) => p.id)
-  })
-export function useCadPeople() {
+  }))
+function useMarked(mark: 'cad' | 'pit') {
   const [ids, setIds] = useState<string[]>([])
+  const [ready, setReady] = useState(false)
   useEffect(() => {
-    cadCache ??= loadCad()
-    void cadCache.then(setIds)
-  }, [])
-  const reload = async () => {
-    cadCache = loadCad()
-    setIds(await cadCache)
-  }
-  return { ids, reload }
+    void (marked[mark] ?? loadMarked(mark)).then((x) => (setIds(x), setReady(true)))
+  }, [mark])
+  const reload = async () => setIds(await loadMarked(mark))
+  return { ids, ready, reload }
 }
+export const useCadPeople = () => useMarked('cad')
+export const usePitPeople = () => useMarked('pit')
 
 /** What to paste to a Claude that has both the Steamhub connector and Chrome: one group's changes, or the person's own. */
 export const checkPrompt = (where: string | null) =>

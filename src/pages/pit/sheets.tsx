@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Sheet, useBusy, useToast } from '../../components/ui'
@@ -9,7 +10,9 @@ import { usePeople } from '../../lib/useMfg'
 import { EpaBars, QueueSteps, Spark, Src, pitOf, useView } from './parts'
 import { DebriefText } from './views'
 import { useCalSeason } from '../../components/cal'
-import { useWho } from '../../lib/auth'
+import { useAuth, useWho } from '../../lib/auth'
+import { useCadPeople, usePitPeople } from '../../lib/cad'
+import { supabase } from '../../lib/supabase'
 import { splitLines } from '../../lib/changes'
 import { fixesOf, fixGroups, sendFixes, sentTo } from '../../lib/pit/fixes'
 import { useCal } from '../../lib/useCal'
@@ -758,54 +761,94 @@ export function CallSheet({ open, onClose }: { open: boolean; onClose: () => voi
   )
 }
 
+type Group = 'pit' | 'cad' | 'all'
+
 function CallForm({ onDone }: { onDone: () => void }) {
   const { store, me, now } = useView()
   const { people } = usePeople()
+  const { seesAll } = useAuth()
+  const pit = usePitPeople()
+  const cad = useCadPeople()
   const toast = useToast()
   const [busy, run] = useBusy()
-  const [to, setTo] = useState<string | null>(null)
+  // The pit crew and the CAD people are who can fix a robot, so they're called unless you say otherwise.
+  const [groups, setGroups] = useState<Group[]>(['pit', 'cad'])
+  const [extra, setExtra] = useState<string[]>([])
   const [q, setQ] = useState('')
   const [reason, setReason] = useState('')
+  const [phones, setPhones] = useState<string[] | null>(null)
+  useEffect(() => {
+    void supabase.rpc('pit_phones').then(({ data }) => data && setPhones(data as string[]))
+  }, [])
   const team = people.filter((p) => !p.banned && !p.shared && p.id !== me.id)
+  const inGroup = (g: Group) => (g === 'all' ? team : team.filter((p) => (g === 'pit' ? pit : cad).ids.includes(p.id)))
+  const called = team.filter((p) => extra.includes(p.id) || groups.some((g) => inGroup(g).includes(p)))
+  const silent = phones ? called.filter((p) => !phones.includes(p.id)) : []
   const query = q.trim().toLowerCase()
   const found = query ? team.filter((p) => p.name.toLowerCase().includes(query)).slice(0, 8) : []
-  const chosen = team.find((p) => p.id === to)
   const active = store.calls.filter((c) => !c.done && now - c.created < CALL_TTL)
+  const toggle = (g: Group) => setGroups((cur) => (g === 'all' ? (cur.includes('all') ? ['pit', 'cad'] : ['all']) : cur.includes(g) ? cur.filter((x) => x !== g) : [...cur.filter((x) => x !== 'all'), g]))
+  const first = (n: string) => n.split(/\s+/)[0]
+  const names = [...(['pit', 'cad'] as const).filter((g) => groups.includes(g) && inGroup(g).length).map((g) => (g === 'pit' ? 'Pit people' : 'CAD people')), ...team.filter((p) => extra.includes(p.id)).map((p) => p.name)]
+  const toName = groups.includes('all') ? 'Everyone' : called.length === 1 ? called[0].name : names.join(', ')
   const send = () =>
     run(async () => {
-      const toName = chosen?.name ?? 'Everyone'
-      const ids = chosen ? [chosen.id] : team.map((p) => p.id)
-      const text = `${chosen ? chosen.name.split(/\s+/)[0] : 'Everyone'}, come to the pit${reason.trim() ? `: ${reason.trim()}` : ''}. Called by ${me.name}`
-      const e = await store.sendCall({ to_user: chosen?.id ?? null, to_name: toName, reason: reason.trim(), by_name: me.name }, { ids, text })
-      toast(e ?? `Called ${chosen ? chosen.name : 'everyone'} to the pit`)
+      const text = `${reason.trim() ? `${reason.trim()}. ` : ''}${me.name} is calling you to the pit.`
+      const e = await store.sendCall({ to_users: called.map((p) => p.id), to_name: toName, reason: reason.trim(), by_name: me.name }, text)
+      toast(e ?? `Calling ${called.length === 1 ? called[0].name : `${called.length} people`} to the pit`)
       if (!e) onDone()
     })
+  const list = (ps: { name: string }[], max: number) => `${ps.slice(0, max).map((p) => first(p.name)).join(', ')}${ps.length > max ? ` and ${ps.length - max} more` : ''}`
   return (
     <div className="pit-form">
-      <p className="soft small">Their phone gets a Steamhub notification, and the Pit rings until they press On my way.</p>
+      <p>Their phone rings for 2 minutes, or until they answer.</p>
       <div className="ctl">
         <span className="ctl__name">Who</span>
-        <div className="picks picks--seg" role="radiogroup" aria-label="Who">
-          <Indicator />
-          <button type="button" role="radio" className="pick" aria-checked={!to} onClick={() => setTo(null)}>
-            Everyone
-          </button>
-          {chosen && (
-            <button type="button" role="radio" className="pick" aria-checked>
-              {chosen.name}
+        <div className="picks callto" role="group" aria-label="Who">
+          {(
+            [
+              ['pit', 'Pit people'],
+              ['cad', 'CAD people'],
+              ['all', 'Everyone'],
+            ] as const
+          ).map(([g, label]) => (
+            <button key={g} type="button" className="q-btn callto__pick" aria-pressed={groups.includes(g)} onClick={() => toggle(g)}>
+              {label} <span className="num">{inGroup(g).length}</span>
             </button>
-          )}
+          ))}
+          {team
+            .filter((p) => extra.includes(p.id))
+            .map((p) => (
+              <button key={p.id} type="button" className="q-btn callto__pick" aria-pressed onClick={() => setExtra((x) => x.filter((id) => id !== p.id))}>
+                {p.name}
+              </button>
+            ))}
         </div>
-        <input className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Or find a person" aria-label="Find a person" />
+        <input className="field" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Add a person by name" aria-label="Add a person by name" />
         {found.length > 0 && (
           <div className="picks picks--stack pit-people">
             {found.map((p) => (
-              <button key={p.id} type="button" className="pick" onClick={() => (setTo(p.id), setQ(''))}>
+              <button
+                key={p.id}
+                type="button"
+                className="pick"
+                onClick={() => {
+                  setExtra((x) => (x.includes(p.id) ? x : [...x, p.id]))
+                  setQ('')
+                }}
+              >
                 {p.name}
               </button>
             ))}
           </div>
         )}
+        {pit.ready && cad.ready && !pit.ids.length && !cad.ids.length && !groups.includes('all') && (
+          <p>
+            Nobody is picked as pit or CAD yet. {seesAll ? <Link to="/people">Pick them on People</Link> : 'An admin picks them on People'}, or call Everyone.
+          </p>
+        )}
+        {called.length > 0 && <p>Calls {list(called, 6)}.</p>}
+        {silent.length > 0 && <p className="is-warn">{list(silent, 6)} {silent.length === 1 ? "hasn't" : "haven't"} turned on phone notifications, so {silent.length === 1 ? 'that phone' : 'those phones'} won't ring.</p>}
       </div>
       <div className="ctl">
         <span className="ctl__name">Why, if you want to say</span>
@@ -819,26 +862,34 @@ function CallForm({ onDone }: { onDone: () => void }) {
         </div>
         <input className="field" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Judges want to see the climber" aria-label="Reason" />
       </div>
-      <button type="button" className="q-btn q-btn--main q-btn--wide" aria-busy={busy} onClick={send}>
-        Call {chosen ? chosen.name.split(/\s+/)[0] : 'everyone'} now
+      <button type="button" className="q-btn q-btn--main q-btn--wide" aria-busy={busy} disabled={!called.length} onClick={send}>
+        Call {groups.includes('all') ? 'everyone' : called.length === 1 ? first(called[0].name) : `${called.length} people`} now
       </button>
       {active.length > 0 && (
         <>
           <h3 className="pit-sub pit-h--gap">Active calls</h3>
-          {active.map((c) => (
-            <div key={c.id} className="callrow">
-              <b>{c.to_user ? c.to_name : 'Everyone'}</b>
-              <span className="soft small">
-                {c.reason ? `${c.reason} · ` : ''}
-                {hm(c.created)} by {c.by_name || 'someone'}
-              </span>
-              <span className="grow" />
-              {c.ack_name ? <span className="is-ok small">{c.ack_name} is on the way</span> : <span className="is-warn small">Waiting</span>}
-              <button type="button" className="q-btn" onClick={() => store.clearCall(c.id)}>
-                Clear
-              </button>
-            </div>
-          ))}
+          {active.map((c) => {
+            const said = Object.values(c.acks)
+            const yes = said.filter((a) => a.coming)
+            const no = said.filter((a) => !a.coming)
+            const left = c.to_users ? c.to_users.filter((id) => !c.acks[id]).length : 0
+            return (
+              <div key={c.id} className="callrow">
+                <b>{c.to_name}</b>
+                <span className="soft small">
+                  {c.reason ? `${c.reason} · ` : ''}
+                  {hm(c.created)} by {c.by_name || 'someone'}
+                </span>
+                <span className="grow" />
+                {yes.length > 0 && <span className="is-ok small">{list(yes, 4)} on the way</span>}
+                {no.length > 0 && <span className="small">{list(no, 4)} can't come</span>}
+                {left > 0 && <span className="is-warn small">Waiting for {left}</span>}
+                <button type="button" className="q-btn" onClick={() => store.clearCall(c.id)}>
+                  Clear
+                </button>
+              </div>
+            )
+          })}
         </>
       )}
     </div>

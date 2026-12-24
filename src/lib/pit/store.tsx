@@ -23,6 +23,9 @@ export const DEFAULT_CONFIG: PitConfig = {
   queue_lead: 20,
 }
 
+/** Nothing left to wait for: cleared, or everyone who was called answered. */
+export const callOver = (c: Call) => c.done || (c.to_users ? c.to_users.every((id) => c.acks[id]) : Object.keys(c.acks).length > 0)
+
 /** Calls stay live this long, then drop off. */
 export const CALL_TTL = 20 * 60000
 
@@ -50,8 +53,8 @@ export interface PitStore extends Shared {
   saveNote: (team: number, text: string, by: string) => Promise<string | null>
   savePit: (team: number, pit: string | null, by: string) => Promise<string | null>
   saveMap: (image: string, by: string) => Promise<string | null>
-  sendCall: (c: { to_user: string | null; to_name: string; reason: string; by_name: string }, notify: { ids: string[]; text: string }) => Promise<string | null>
-  ackCall: (id: string, name: string) => Promise<string | null>
+  sendCall: (c: { to_users: string[]; to_name: string; reason: string; by_name: string }, text: string) => Promise<string | null>
+  answerCall: (id: string, me: { id: string; name: string }, coming: boolean) => Promise<string | null>
   clearCall: (id: string) => Promise<string | null>
 }
 
@@ -171,12 +174,12 @@ export function PitStoreProvider({ children }: { children: ReactNode }) {
         ...cur,
         calls: (data as Row[]).map((r) => ({
           id: r.id as string,
-          to_user: (r.to_user as string) ?? null,
+          to_users: (r.to_users as string[]) ?? null,
           to_name: r.to_name as string,
           reason: r.reason as string,
           by_name: r.by_name as string,
           created: ms(r.created_at as string),
-          ack_name: (r.ack_name as string) ?? null,
+          acks: (r.acks as Call['acks']) ?? {},
           done: !!r.done,
         })),
       }))
@@ -297,24 +300,26 @@ export function PitStoreProvider({ children }: { children: ReactNode }) {
         setS((cur) => ({ ...cur, map: image }))
         return write(() => supabase.from('pit_maps').upsert({ event_key: evRef.current, image, by_name: by, updated_at: iso(Date.now()) }))
       },
-      sendCall: async (c: { to_user: string | null; to_name: string; reason: string; by_name: string }, notify: { ids: string[]; text: string }) => {
+      sendCall: async (c: { to_users: string[]; to_name: string; reason: string; by_name: string }, text: string) => {
         if (localRef.current) {
-          setS((cur) => ({ ...cur, calls: [{ id: `local-${Date.now()}`, ...c, created: Date.now(), ack_name: null, done: false }, ...cur.calls] }))
+          setS((cur) => ({ ...cur, calls: [{ id: `local-${Date.now()}`, ...c, created: Date.now(), acks: {}, done: false }, ...cur.calls] }))
           return null
         }
-        const { error } = await supabase.from('pit_calls').insert({ ...c, event_key: evRef.current })
+        // The id is made here, so each notification can say which call it's about.
+        const id = crypto.randomUUID()
+        const { error } = await supabase.from('pit_calls').insert({ ...c, id, to_user: c.to_users.length === 1 ? c.to_users[0] : null, event_key: evRef.current })
         if (error) return error.message
-        // The bell, and through it their phone (send-push).
-        if (notify.ids.length) {
-          const { error: nErr } = await supabase.from('notifications').insert(notify.ids.map((user_id) => ({ user_id, kind: 'pit-call', text: notify.text, link: '/pit' })))
+        // The bell, and through it their phone, which rings until they answer (send-push).
+        if (c.to_users.length) {
+          const { error: nErr } = await supabase.from('notifications').insert(c.to_users.map((user_id) => ({ user_id, kind: 'pit-call', text, link: `/pit?call=${id}` })))
           if (nErr) return `The call is on the pit screens, but the phone notifications failed: ${nErr.message}`
         }
         await loadCalls()
         return null
       },
-      ackCall: async (id: string, name: string) => {
-        setS((cur) => ({ ...cur, calls: cur.calls.map((c) => (c.id === id ? { ...c, ack_name: name } : c)) }))
-        return write(() => supabase.from('pit_calls').update({ ack_name: name, ack_at: iso(Date.now()) }).eq('id', id))
+      answerCall: async (id: string, me: { id: string; name: string }, coming: boolean) => {
+        setS((cur) => ({ ...cur, calls: cur.calls.map((c) => (c.id === id ? { ...c, acks: { ...c.acks, [me.id]: { name: me.name, coming } } } : c)) }))
+        return write(() => supabase.rpc('pit_answer', { p_call: id, p_coming: coming }))
       },
       clearCall: async (id: string) => {
         setS((cur) => ({ ...cur, calls: cur.calls.map((c) => (c.id === id ? { ...c, done: true } : c)) }))

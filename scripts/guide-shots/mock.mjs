@@ -3,7 +3,7 @@
 // or, order, limit, Range, single rows, and insert/update/upsert/delete.
 
 /** What the real database fills in by itself. */
-const DEFAULTS = { prototype_blocks: { data: {} }, pieces: { status: 'available' } }
+const DEFAULTS = { pit_calls: { acks: {}, done: false }, prototype_blocks: { data: {} }, pieces: { status: 'available' } }
 const FK = { robots: 'robot_id', subsystems: 'subsystem_id', parts: 'part_id', prototypes: 'prototype_id', pieces: 'piece_id', plates: 'plate_id', cal_groups: 'group_id' }
 const PK = { pieces: 'id', locations: 'name', materials: 'name', settings: 'key', calc_robots: 'id' }
 
@@ -204,7 +204,7 @@ export function createMock({ db, files, me }) {
         } else {
           const row = { ...(DEFAULTS[table] ?? {}), ...it }
           if (!PK[table] && row.id == null) row.id = typeof rows[0]?.id === 'number' ? Math.max(0, ...rows.map((r) => r.id)) + 1 : newId()
-          for (const k of ['created_at', 'updated_at', 'at']) if (k in (rows[0] ?? {}) && row[k] == null) row[k] = new Date().toISOString()
+          for (const k of ['created_at', 'updated_at', 'at']) if ((k in (rows[0] ?? {}) || (k === 'created_at' && table === 'pit_calls')) && row[k] == null) row[k] = new Date().toISOString()
           rows.push(row)
           done.push(row)
         }
@@ -229,6 +229,12 @@ export function createMock({ db, files, me }) {
       return { status: 200, json: `${prefix}-${String(Math.max(0, ...nums) + 1).padStart(3, '0')}` }
     }
     if (name === 'admin_people') return { status: 200, json: db.profiles.map((p) => ({ ...p, email: p.email ?? `${p.name.split(' ')[0].toLowerCase()}@example.com`, last_seen: new Date().toISOString() })) }
+    if (name === 'pit_phones') return { status: 200, json: db.profiles.filter((_, i) => i !== 3).map((p) => p.id) }
+    if (name === 'pit_answer') {
+      const c = (db.pit_calls ?? []).find((x) => x.id === body.p_call)
+      if (c) c.acks = { ...c.acks, [me.id]: { name: me.name, coming: body.p_coming } }
+      return { status: 200, json: null }
+    }
     return { status: 200, json: null }
   }
 

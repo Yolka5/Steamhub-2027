@@ -24,7 +24,11 @@ export function knownPart(id: string): { part: Part; sub: Subsystem; robot: Robo
 }
 
 let peopleCache: Promise<Profile[]> | null = null
-const loadPeople = () => Promise.resolve(supabase.from('profiles').select(PROFILE_COLUMNS).order('name')).then(({ data }) => (data as Profile[] | null) ?? [])
+const loadPeople = () => Promise.resolve(supabase.from('profiles').select(PROFILE_COLUMNS).order('name')).then(({ data }) => {
+    // Didn't load: the next page asks again
+    if (!data) peopleCache = null
+    return (data as Profile[] | null) ?? []
+  })
 
 export function usePeople() {
   const [people, setPeople] = useState<Profile[]>([])

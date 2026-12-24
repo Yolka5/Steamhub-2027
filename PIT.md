@@ -38,7 +38,11 @@ If the tables don't exist yet the section switches to local mode and says so: ev
 
 ## Call to pit
 
-Anyone can call one person or everyone to the pit with a reason. It inserts a `pit_calls` row and a `notifications` row (kind `pit-call`, link `/pit`), so the bell rings and the push goes out through the existing `notify_push` trigger. The person called also gets a ringing alert bar in the Pit with "On my way". Calls drop off after 20 minutes.
+Anyone can call the pit people, the CAD people (both on by default), everyone, or people by name, with a reason. Pit and CAD people are picked on People (`profiles.pit`, `profiles.cad`). The sheet says whose phone can't ring (`pit_phones()`: who has notifications on).
+
+A call is a `pit_calls` row and one `notifications` row per person (kind `pit-call`, link `/pit?call=<id>`). `send-push` sends a call again every 12 seconds, 10 times, until the notification is read or the call is cleared. With Steamhub open, `PitAlarm` takes the whole screen on any page: flashing, ringing, vibrating, and blinking the flash where the browser allows it (Android Chrome, camera allowed). Each person answers for themselves (`pit_answer()` writes `acks`), and answering stops that person's phone only. Calls drop off after 20 minutes.
+
+What a website can't do: ring through silent mode or Do Not Disturb, or use the flash of a locked phone. The phone's own setting does the flash (iPhone: LED Flash for Alerts, Android: Flash notifications); Notifications has the steps and Try the alarm.
 
 ## Sidebar
 

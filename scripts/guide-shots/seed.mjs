@@ -33,6 +33,8 @@ export function seed() {
     is_admin: i === 0,
     banned: false,
     shared: p === PC,
+    pit: i === 1 || i === 2,
+    cad: i === 3,
     created_at: ago(60 * 24 * (10 - i)),
   }))
 

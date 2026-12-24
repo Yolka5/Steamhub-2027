@@ -159,13 +159,14 @@ export interface Debrief {
 
 export interface Call {
   id: string
-  /** A person's id, or null for everyone. */
-  to_user: string | null
+  /** Who was called. Null on a call from before 24 Dec 2026, which was for everyone. */
+  to_users: string[] | null
   to_name: string
   reason: string
   by_name: string
   created: number
-  ack_name: string | null
+  /** Each person's own answer, by id. */
+  acks: Record<string, { name: string; coming: boolean }>
   done: boolean
 }
 

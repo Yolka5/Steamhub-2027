@@ -8,7 +8,7 @@ import { supabase } from './supabase'
 
 export type PushState = 'unsupported' | 'ios-install' | 'denied' | 'off' | 'on'
 
-const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+export const isIos = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 const standalone = () => window.matchMedia('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone === true
 
 export async function pushState(): Promise<PushState> {

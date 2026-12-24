@@ -1,14 +1,19 @@
 # Steamhub to-do
 
-The one list of everything open, gathered on 2026-12-22 from all the earlier sessions. Tick items off here as they're done.
+The one list of everything open, gathered on 2026-12-22 from all the earlier sessions, checked against the live data on 2026-12-24. Tick items off here as they're done.
+
+## Most urgent
+
+- [ ] **Supabase Pro before kickoff, 9 Jan 2027.** Still on the free plan on 24 December, so there are no daily backups. Steps under "Keys and accounts".
 
 ## Yoni: decide first
 
-- [ ] **Go live with the night's work** (branch `changes-and-pit-ks88yz`). Most urgent part: since 2 December the live site most likely opens blank on iPhones below iOS 16.4, and the fix is only on the branch. Found in the code, not on a real phone. Second: on phones narrower than about 376 px (many Samsungs and Redmis) every live page slides sideways, also fixed only on the branch.
-- [ ] **Animations**: on the branch's preview, New / Today's / Slow motion at the bottom right. Say which stay.
-- [ ] **Pick the CAD people**: People → **CAD** next to each one. They can see everyone's changes on Home.
+- [ ] **Animations**: all of them are live. To compare them, open a preview of the site and use New / Today's / Slow motion at the bottom right. Say which stay.
+- [ ] **Pick the CAD people**: People → **CAD** next to each one. They can see everyone's changes on Home. Nobody is picked yet (24 Dec).
 - [ ] **Deploy the connector again** (Claude does it, say yes). It brings the four CAD list tools and the label fix in drawings.
 - [ ] **Security migration**, `supabase/migrations/20261222120000_function_grants.sql`. Written, **not applied**. It stops 10 internal functions from being callable over the API and pins the search path on 8. Nothing in the app calls them. Say yes and Claude applies it.
+- [ ] **Onshape through your Chrome**: may Claude read it that way? Yes or no.
+- [ ] **Meeting summaries**: pick one Drive folder for them.
 - [ ] **Three old GitHub branches nobody merged.** Keep or delete?
   - `laughing-mccarthy-x9mpfv` (12 Nov): links reserved stock to parts on upload. Real work, never merged.
   - `zen-pascal-27hbi6` (30 Nov): Updates shows yesterday until 21:00. Real work, never merged.
@@ -31,7 +36,10 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 ## Yoni: with the team
 
-- [ ] **Tell the leads about Changes.** Paste into the leads' chat:
+- [ ] **Look at 3 or 4 real parts in 3D** and say if one looks wrong. It was tested with demo parts and 16 made-up shapes, never with the team's own. Ball shapes come out wrong, and freeform curves are only close.
+- [ ] **Real phones**: an iPhone, a Samsung and a Redmi, five minutes each. Everything so far was checked on a computer.
+- [ ] **Wording**: one person reads through the site.
+- [ ] **Tell the leads about Changes.** Nobody has added one yet (24 Dec). Paste into the leads' chat:
 
   > הוספתי לסטימהאב את מה שתומר ביקש: **Changes**. צ'קליסט של שינויים קטנים לכל תת-מערכת וקבוצה, כמו "פלטה 3001 מ-5 מ"מ ל-3".
   > • נכנסים ל-Calendar, בוחרים את הקבוצה שלכם, ואז Changes
@@ -39,11 +47,11 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
   > • מסמנים V כשמסיימים, וזה מופיע לבד בעדכון היומי
   > • **Import meeting**: מעלים את סיכום הפגישה (קישור או קובץ docx) ו-Claude מחלק את השינויים לקבוצות. אתם בודקים הכל לפני שזה נשמר
 
-- [ ] **Import one real meeting summary**, the first real test of Claude sorting changes. Any Changes list → **Import meeting** → a Docs link shared as "anyone with the link", a .docx or pasted text → check every line → **Save**. Tell Claude what it got wrong.
-- [ ] **First real CAD upload:** upload an **assembly STEP** on a subsystem page, then check its **Screws** page.
+- [ ] **Import one real meeting summary**, the first real test of Claude sorting changes. None yet (24 Dec). Any Changes list → **Import meeting** → a Docs link shared as "anyone with the link", a .docx or pasted text → check every line → **Save**. Tell Claude what it got wrong.
+- [ ] **Check the intake's Screws page.** Its CAD is uploaded (39 parts, 9 December).
 - [ ] **Calculator drafts.** Anyone who sees "You're trying changes" at the top of the Calculator presses **Discard**. Their draft has the old motor numbers.
 - [ ] **Calculator: the Scoring set is over budget**, about 104 A of 100 A. Move a mechanism out of Scoring, raise Max battery draw if 100 A was a guess, or accept it.
-- [ ] **Copy the stock photos off Drive.** 80 pieces still show photos from Google Drive. Stock → **Stock photos** → **Copy from Drive**, once.
+- [ ] **Copy the stock photos off Drive.** 80 pieces still show photos from Google Drive (24 Dec). Stock → **Stock photos** → **Copy from Drive**, once.
 - [ ] **Try "Ask to join"** in a private window, to see what a new member sees.
 - [ ] **Delete the prototype "TEST driller experiment (demo data)"** once you're done looking at the experiment page.
 
@@ -102,7 +110,8 @@ Lets people pick the meeting doc straight from Drive, private docs too. In the G
 
 ## Done lately
 
-- [x] 2026-12-24, on the branch, not live: animations, Pit, From match to fix, a safety net for broken pages, automatic checks (`scripts/check`).
+- [x] 2026-12-24, live: animations, Pit, Changes in place, every part in 3D, From match to fix, old iPhone and narrow phone fixes, a safety net for broken pages, automatic checks (`scripts/check`).
+  To undo it all: the live site before this was `ccb1b06`.
 - [x] 2026-12-23: 48 small fixes across the site, pushed and live (ccb1b06).
 - [x] 2026-12-23 : Stock → Export picks types, one Excel tab per type plus a Summary by size.
 - [x] 2026-12-22: experiment tools deployed to Claude's connector. All five tried on the TEST prototype on 2026-12-23.

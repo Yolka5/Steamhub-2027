@@ -421,6 +421,13 @@
   background: var(--surface-2);
 }
 
+/* A full subsystem or list is hundreds of rows. Those off screen skip layout and drawing until they scroll near. */
+.sp-row,
+.mfg-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 4rem;
+}
+
 /* Bought parts: Got it and Missing, the lit one says the state. Press it again to go back to Needed. */
 .sp-got {
   display: flex;

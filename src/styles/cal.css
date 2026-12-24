@@ -2467,7 +2467,11 @@ button.cal-dp:active {
   position: relative;
   display: inline-flex;
   align-items: baseline;
-  gap: 0.4rem;
+  /* "2 days early" goes under the dates when they don't fit side by side. */
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.4rem;
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -2550,6 +2554,7 @@ button.cal-dp:active {
 
 .cal-line__name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
@@ -2561,12 +2566,11 @@ button.cal-dp:active {
   gap: 0.3rem;
   min-width: 0;
   padding: 0;
-  overflow: hidden;
   font: inherit;
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.3;
   text-align: left;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
   color: var(--ink);
   background: none;
   border: 0;
@@ -2622,10 +2626,10 @@ button.cal-line__title {
   min-width: 0;
 }
 
+/* Two short lines on a small laptop, instead of "1 of 4 made · 1 ...". */
 .cal-line__meta {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  min-width: 0;
+  line-height: 1.3;
 }
 
 /* The bar on the left: yellow on every phase in progress, black on the next one when none is. */
@@ -4190,13 +4194,15 @@ button.cal-line__title {
 .chg-review__head {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.25rem;
   min-height: 2.75rem;
 }
 
 .chg-review__fold {
   display: flex;
-  flex: 1;
+  /* With large text the count and buttons go under the name. */
+  flex: 1 1 9rem;
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
@@ -4217,10 +4223,9 @@ button.cal-line__title {
 
 .chg-review__title {
   min-width: 0;
-  overflow: hidden;
   font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.3;
+  overflow-wrap: break-word;
 }
 
 .chg-review[data-done] .chg-review__title {

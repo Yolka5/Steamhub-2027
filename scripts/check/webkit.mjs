@@ -82,7 +82,7 @@ function site(port) {
       if (!existsSync(f) || statSync(f).isDirectory()) f = extname(pathname) ? null : join(DIST, 'index.html')
       if (!f || pathname === '/sw.js') return send(404, 'text/plain', '')
       let d = readFileSync(f)
-      if (f.endsWith('.js')) d = d.toString().replaceAll(SUPA, here)
+      if (f.endsWith('.js')) d = d.toString().replaceAll(SUPA, here).replaceAll('https://files.steamhub1577.com', here) // never the real server
       if (f.endsWith('index.html')) d = d.toString().replaceAll(SUPA, here).replace('<head>', HEAD)
       send(200, TYPES[extname(f)] ?? 'application/octet-stream', d)
     })

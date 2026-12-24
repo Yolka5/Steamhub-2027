@@ -101,3 +101,14 @@ Still open:
 Safari's engine: `scripts/check/webkit.mjs` with `look`, `press`, `offline` (how to install it is at the top of the file). Not a real iPhone, but the same engine.
 
 Checks: `scripts/check/run.mjs` with `look:<size>`, `press`, `days`, `forms`, `keys`, `print`, `slow`, `down`. `PART=1/2` runs half.
+
+## 24 December, third round
+
+- [x] Safari's engine runs here now: all 62 pages, every button, phone, small phone, sideways, Mac, light and dark.
+- [x] Changes made without signal were lost in a private Safari window ("FetchError: undefined"). They wait and go out like everywhere else.
+- [x] Sharing a video with parameters did nothing when making it took more than a few seconds. The button now says "Video ready, share it".
+- [x] A photo the phone can't read left the stock photo page on saving forever.
+- [x] The "waiting to send" bar sat on Call to pit. The page moves down for it.
+- [x] Mid-season size (600 parts, 500 pieces, 600 tasks, 400 changes): a subsystem's page asked the server for materials once per part (270 times). Now once. Stock draws only what's near the screen.
+- [x] Names, dates and progress cut with "..." on a laptop or phone take a second line.
+- [x] The checks can't reach anything outside this computer.

@@ -103,6 +103,11 @@ async function context(browser, s) {
     [`sb-${ref}-auth-token`, session, s.signedOut !== true, !!s.dark],
   )
   await ctx.routeWebSocket(/realtime/, () => {})
+  // Nothing outside this computer is ever reached
+  await ctx.route(
+    (url) => /^https?:$/.test(url.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(url.hostname),
+    (route) => route.abort().catch(() => {}),
+  )
   await ctx.route(`${SUPA}/**`, async (route) => {
     const req = route.request()
     const url = req.url()
@@ -166,7 +171,7 @@ const worker = async () => {
       if (s.css) await page.addStyleTag({ content: s.css })
       if (s.offline) await ctx.setOffline(true)
       if (s.act) await s.act(page, ids)
-      await page.waitForTimeout(s.wait ?? 500)
+      await page.waitForTimeout(s.wait ?? 900)
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       if (wide > 0) errors.push(`scrolls sideways by ${wide} px`)
       const png = join(out, `${name}.png`)

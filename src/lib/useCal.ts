@@ -49,8 +49,17 @@ const subscribe = (l: () => void) => {
 }
 
 let loadingSeason: number | null = null
+let running: { season: number; at: number; done: Promise<void> } | null = null
 
-async function load(season: number) {
+/** Two parts of one page asking at the same moment (Your tasks and Changes on Home) get one answer. */
+function load(season: number): Promise<void> {
+  if (running?.season === season && performance.now() - running.at < 100) return running.done
+  const mine = { season, at: performance.now(), done: read(season) }
+  running = mine
+  return mine.done
+}
+
+async function read(season: number) {
   loadingSeason = season
   await ensureSeason(season)
   const [g, sec] = await Promise.all([supabase.from('cal_groups').select('*').eq('season', season), supabase.from('cal_sections').select('*').order('sort')])

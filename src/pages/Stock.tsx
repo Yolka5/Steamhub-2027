@@ -443,6 +443,7 @@ export default function Stock() {
               piece={m.piece}
               leftover={m.leftover}
               main={i === 0 && words.length > 0}
+              first={i < 12}
               onReserve={setReserving}
               picked={picking?.has(m.piece.id)}
               onPick={picking ? () => pick(m.piece.id) : undefined}

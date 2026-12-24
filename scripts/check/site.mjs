@@ -122,6 +122,11 @@ async function context(s) {
     [`sb-${ref}-auth-token`, session, s.signedOut !== true, !!s.dark],
   )
   await ctx.routeWebSocket(/realtime/, () => {})
+  // Nothing outside this computer is ever reached: not the team's file server, not The Blue Alliance, nothing.
+  await ctx.route(
+    (url) => /^https?:$/.test(url.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(url.hostname),
+    (route) => route.abort().catch(() => {}),
+  )
   await ctx.route(`${SUPA}/**`, async (route) => {
     const req = route.request()
     const url = req.url()

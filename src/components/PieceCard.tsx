@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { memo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { KINDS, photoSrc, sizeLabel, type Piece } from '../lib/stock'
 import { Copy } from './ui'
 import { Icon } from './Icon'
-import { StockRender } from './StockRender'
+import { LazyStockRender } from './StockRender'
 
 export function Photo({ piece, width = 600, className = '' }: { piece: Piece; width?: number; className?: string }) {
   const [failed, setFailed] = useState(false)
@@ -47,10 +47,12 @@ export function StatusTag({ piece }: { piece: Piece }) {
   return <span className="tag">Used</span>
 }
 
-export function PieceCard({
+// Kept as it is while its piece doesn't change, so typing a size doesn't redraw every card.
+export const PieceCard = memo(function PieceCard({
   piece,
   leftover,
   main,
+  first,
   onReserve,
   picked,
   onPick,
@@ -58,6 +60,8 @@ export function PieceCard({
   piece: Piece
   leftover: number | null
   main?: boolean
+  /** On the first screen: drawn straight away. */
+  first?: boolean
   onReserve?: (p: Piece) => void
   /** While picking several: the whole card is one tick. */
   picked?: boolean
@@ -71,7 +75,7 @@ export function PieceCard({
         </label>
       )}
       <Link to={`/stock/${piece.id}`} className="card__link card__visual" aria-label={`Open ${piece.id}`}>
-        <StockRender piece={piece} />
+        <LazyStockRender piece={piece} now={first} />
         <PhotoInset piece={piece} />
       </Link>
       <div className="card__body">
@@ -106,4 +110,4 @@ export function PieceCard({
       </div>
     </article>
   )
-}
+})

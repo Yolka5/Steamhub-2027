@@ -57,7 +57,7 @@ function cutTitle(h: HTMLElement) {
   const spit = () => {
     if (run.playState !== 'running') return
     const p = run.effect?.getComputedTiming().progress ?? 0
-    sparks(r.left + r.width * p, r.bottom - size * 0.05, 2, { angle: Math.PI * 0.75, spread: 1.6, speed: 260 })
+    sparks(r.left + r.width * p, r.bottom - size * 0.05, 2, { angle: Math.PI * 0.75, spread: 1.6, speed: 260, right: r.right })
     requestAnimationFrame(spit)
   }
   requestAnimationFrame(spit)

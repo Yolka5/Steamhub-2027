@@ -166,11 +166,18 @@ const turn = (j, forward, force) => queue(async () => {
   if (!list.length) throw new Error('There is nothing to undo in this one')
   if (list.some((c) => !c.undo)) throw new Error("This one can't be brought back. Onshape's daily limit was used up, so there was no full copy to keep. Ask Claude to do it again")
   let back
+  const save = async (r, set = {}) => {
+    for (const [i, c] of list.entries()) await ask({ do: 'call', call: c.id, set: { undo: r.records[i], ...set } })
+    if (r.ids.length) await ask({ do: 'renamed', did: j.did, ids: r.ids })
+  }
   try { back = await Onshape.revertAll(list.map((c) => c.undo), force) } catch (e) {
-    for (const [i, c] of (e.records ? list : []).entries()) await ask({ do: 'call', call: c.id, set: { undo: e.records[i] } })
+    if (e.records) await save(e)
     note(j, e.message, !force && /Someone changed/.test(e.message)); return
   }
-  for (const [i, c] of list.entries()) await ask({ do: 'call', call: c.id, set: { undo: back[i], undone_at: forward ? null : new Date().toISOString() } })
+  const at = new Date().toISOString()
+  await save(back)
+  // An edit of an earlier request that this one took back goes the other way.
+  for (const c of list) { await ask({ do: 'call', call: c.id, set: { undone_at: !forward !== !!c.by ? at : null } }); if (c.by) await ask({ do: 'call', call: c.by, set: { undone_at: forward ? null : at } }) }
   closed.delete(j.id + 'undone')
   await put(j, ['done', 'kept', 'undone', 'stopped'], { status: forward ? 'kept' : 'undone' })
 })

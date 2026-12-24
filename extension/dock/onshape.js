@@ -111,7 +111,8 @@ const Onshape = (() => {
     if (!l.live || !blanks(f).length) return f
     const copy = kept.get(t.path + id) || await background({ do: 'kept', key: t.path + id })
     if (copy && fill(f, copy, false)) return f
-    if (!fill(f, find(await featureList(t.path, { full: true }), id), true)) throw new Error(`Couldn't read all of "${f.name}", so it wasn't touched. Try again`)
+    const full = await featureList(t.path, { full: true }).catch((e) => { throw new Error(/limit/.test(e.message) ? `${e.message}. Only "${f.name}" needs this, because it's tied to other geometry and you didn't make it today. Sketches you made can still be changed with set, and so can other features` : e.message) })
+    if (!fill(f, find(full, id), true)) throw new Error(`Couldn't read all of "${f.name}", so it wasn't touched. Try again`)
     return f
   }
   const q = encodeURIComponent
@@ -536,16 +537,35 @@ const Onshape = (() => {
   async function revertAll(list, force = false) {
     const ids = new Map(), point = (u) => { let s = JSON.stringify(u); for (const [a, b] of ids) s = s.replaceAll(a, b); return JSON.parse(s) }
     const done = [], step = async (u, f) => { const r = await revert(point(u), f); if (r?.was && r.t === 'remove') ids.set(r.was, r.id); return r }
-    try { for (const u of list) done.push(await step(u, force)) } catch (e) {
+    // What worked before has to work after. Without a list to compare, undo still goes on.
+    const tabs = [...new Set(list.filter((u) => ['add', 'remove', 'set'].includes(u.t)).map((u) => u.eid))]
+    const fails = (o) => Promise.all(tabs.map(async (eid) => { try { const l = await featureList((await tab(eid)).path, o); return broken(l).map((id) => ({ id, name: find(l, id).name })) } catch { return null } }))
+    const before = await fails()
+    const news = (after) => after.flatMap((l, i) => (l && before[i] ? l.filter((x) => !before[i].some((y) => y.id === x.id)).map((x) => `"${x.name}"`) : []))
+    const breaks = (names) => { if (names.length) throw new Error(`This would break ${names.join(', ')}, which was made later. Undo that first`) }
+    // A feature that's gone can't get its old id back, so with others after it, it's first only turned off to see what fails.
+    for (const eid of tabs) {
+      const t = await tab(eid), l = await featureList(t.path).catch(() => null), gone = list.filter((u) => u.t === 'remove' && u.eid === eid).map((u) => u.id)
+      const at0 = l ? l.features.findIndex((f) => gone.includes(f.featureId)) : -1
+      if (at0 < 0 || l.features.slice(at0).every((f) => gone.includes(f.featureId))) continue
+      const fs = await Promise.all(l.features.filter((f) => gone.includes(f.featureId) && !f.suppressed).map((f) => whole(t, l, f.featureId).then((x) => structuredClone(x)))).catch(() => [])
+      const off = []
+      try { for (const f of [...fs].reverse()) { await call('POST', at(t, f.featureId), pack(l, { ...f, suppressed: true })); off.unshift(f) } breaks(fs.length ? news(await fails({ settle: true })) : []) }
+      finally { for (const f of off) await call('POST', at(t, f.featureId), pack(l, f)) }
+    }
+    try {
+      for (const u of list) done.push(await step(u, force))
+      breaks(news(await fails({ settle: true })))
+    } catch (e) {
       const again = [...list]
       for (let i = done.length - 1; i >= 0; i--) {
         try { if (!done[i]) throw 0; again[i] = await step(done[i], true) } catch { throw new Error(`${e.message}. Part of it is already changed and couldn't be put back. Use Onshape's own undo`) }
       }
       // What was put back can have new ids, so the records have to follow.
-      throw Object.assign(e, ids.size ? { records: again.map((r) => r && point(r)) } : {})
+      throw Object.assign(e, ids.size ? { records: again.map((r) => r && point(r)), ids: [...ids] } : {})
     }
     // An early record can hold an id that changed later on.
-    return done.map((r) => r && point(r))
+    return { records: done.map((r) => r && point(r)), ids: [...ids] }
   }
 
   return {

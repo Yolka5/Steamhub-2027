@@ -205,7 +205,28 @@ const actions = {
   async retry({ job }) { const [j] = await rest('PATCH', `cad_jobs?id=eq.${job}&status=eq.error`, { status: 'queued', result: null }); if (j) { hand(j); wake() } },
   async set({ job, from, to }) { return (await rest('PATCH', `cad_jobs?id=eq.${job}&status=in.(${from.join(',')})`, to)).length > 0 },
   async pictures({ job }) { return (await rest('GET', `cad_jobs?id=eq.${job}&select=before,after`))[0] },
-  async undos({ job, undone }) { turning = Date.now(); return rest('GET', `cad_calls?job_id=eq.${job}&kind=eq.edit&status=eq.done&undone_at=${undone ? 'not.is' : 'is'}.null${undone ? '' : '&undo=not.is.null'}&select=id,undo,undone_at,created_at&order=created_at.${undone ? 'asc' : 'desc'}`) },
+  /** The edits to take back (newest first) or bring back (oldest first). An earlier request's edit that this
+   *  one took back is there too, with `by`, the call that did it. What Claude took back of its own stays away. */
+  async undos({ job, undone }) {
+    turning = Date.now()
+    const rows = await rest('GET', `cad_calls?job_id=eq.${job}&kind=in.(edit,undo)&status=eq.done&select=id,kind,undo,undone_at,edit:args->>edit&order=created_at.${undone ? 'asc' : 'desc'}`)
+    const own = new Set(rows.filter((r) => r.kind === 'edit').map((r) => r.id)), taken = rows.filter((r) => r.kind === 'undo')
+    const far = taken.filter((r) => !own.has(r.edit) && !!r.undone_at === undone).map((r) => r.edit)
+    const old = new Map((far.length ? await rest('GET', `cad_calls?id=in.(${far.join(',')})&select=id,undo,undone_at`) : []).map((r) => [r.id, r]))
+    return rows.flatMap((r) => {
+      if (r.kind === 'undo') { const e = !!r.undone_at === undone && old.get(r.edit); return e && e.undo && !!e.undone_at !== undone ? [{ id: e.id, undo: e.undo, by: r.id }] : [] }
+      return !!r.undone_at === undone && !taken.some((x) => x.edit === r.id) && (undone || r.undo) ? [{ id: r.id, undo: r.undo }] : []
+    })
+  },
+  /** Features that were added again have new ids, so the other requests' records follow. */
+  async renamed({ did, ids }) {
+    const rows = await rest('GET', `cad_calls?did=eq.${encodeURIComponent(did)}&kind=eq.edit&status=eq.done&undo=not.is.null&select=id,undo&order=created_at.desc&limit=200`)
+    for (const r of rows) {
+      let s = JSON.stringify(r.undo); const was = s
+      for (const [a, b] of ids) s = s.replaceAll(a, b)
+      if (s !== was) await rest('PATCH', `cad_calls?id=eq.${r.id}`, { undo: JSON.parse(s) }, 'return=minimal')
+    }
+  },
   async undoOf({ call }) { return (await rest('GET', `cad_calls?id=eq.${call}&select=id,undo,undone_at`))[0] },
   async call({ call, set }) { if ('undone_at' in set) turning = Date.now(); await rest('PATCH', `cad_calls?id=eq.${call}`, set, 'return=minimal') },
   async changed({ did }) { sync(String(did), true) },

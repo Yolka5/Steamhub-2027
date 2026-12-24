@@ -16,7 +16,7 @@ let n = 0
 const mm = (s) => parseFloat(s)
 const size = (id, c) => mm(state.features.find((f) => f.featureId === id).constraints.find((x) => x.entityId === c).parameters[0].expression)
 /** Chamfers over 3 mm fail, and so does one on a missing edge. */
-const lost = (f) => !f.suppressed && (f.parameters || []).some((p) => p.queries?.some((x) => x.featureId && !state.features.some((y) => y.featureId === x.featureId)))
+const lost = (f) => !f.suppressed && (f.parameters || []).some((p) => p.queries?.some((x) => x.featureId && !state.features.some((y) => y.featureId === x.featureId && !y.suppressed)))
 export const bad = (f) => lost(f) || f.featureType === 'chamfer' && !f.suppressed && mm(f.parameters.find((p) => p.parameterId === 'width').expression) > 3
 const list = () => ({ features: structuredClone(state.features), serializationVersion: '1.2', sourceMicroversion: 'm' + state.mv, featureStates: Object.fromEntries(state.features.map((f) => [f.featureId, { featureStatus: bad(f) ? 'ERROR' : 'OK' }])) })
 function body() {

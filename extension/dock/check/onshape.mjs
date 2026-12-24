@@ -55,16 +55,18 @@ const c = await O.edit('chamfer', { ids: ['JHe'], size: 0.5 }); await O.revert(c
   const x = await O.edit('add', { name: 'cut', definition: { btType: 'BTMFeature-134', featureType: 'extrude', name: 'cut', suppressed: false, parameters: [{ btType: 'BTMParameterQueryList-148', parameterId: 'entities', queries: [{ btType: 'BTMIndividualSketchRegionQuery-140', featureId: sid }] }, { btType: 'BTMParameterQuantity-147', parameterId: 'depth', expression: '5 mm', nodeId: 'z' }] } })
   const y = await O.edit('set', { feature: sid, values: { 'dia.length': '6 mm' } }), z = await O.edit('set', { feature: x.result.id, values: { depth: '3 mm' } })
   const full = () => state.features.slice(2).map((f) => f.name + ' ' + (f.constraints?.[0].parameters[0].expression || f.parameters[1].expression)).join() + state.features.filter(bad).length, was = full()
-  let r = await O.revertAll([z, y, x, s].map((k) => k.undo)); ok('a job of four steps comes off', now() === start)
-  r = await O.revertAll(r.reverse()); ok('and comes back whole, with new ids', full() === was, full())
-  r = await O.revertAll(r.reverse()); ok('and off again', now() === start)
-  r = await O.revertAll(r.reverse()); ok('and on again', full() === was, full())
+  const R = (l) => O.revertAll(l).then((k) => k.records)
+  ok('undo that would break a later feature is stopped', /would break "Claude: cut"/.test(await said(O.revertAll([y.undo, s.undo]))) && full() === was, full())
+  let r = await R([z, y, x, s].map((k) => k.undo)); ok('a job of four steps comes off', now() === start)
+  r = await R(r.reverse()); ok('and comes back whole, with new ids', full() === was, full())
+  r = await R(r.reverse()); ok('and off again', now() === start)
+  r = await R(r.reverse()); ok('and on again', full() === was, full())
   const mid = state.features.at(-2).constraints[0].parameters[0]; mid.expression = '9 mm'; state.mv++
-  const off = [...r].reverse(), err = await O.revertAll(off).then(() => null, (e) => e)
+  const off = [...r].reverse(), err = await R(off).then(() => null, (e) => e)
   ok('someone else changed a step in the middle: it all stays', /Someone changed/.test(err?.message) && state.features.length === 4 && full().includes('9 mm') && full().includes('3 mm'), [err?.message, full()])
   mid.expression = '6 mm'; state.features.at(-2).constraints[0].parameters[0].expression = '6 mm'; state.mv++
   // A step that can't come back takes the ones before it off again.
-  r = await O.revertAll(off); r.reverse(); r[1].feature.parameters[0].queries[0].featureId = 'Fgone'
+  r = await R(off); r.reverse(); r[1].feature.parameters[0].queries[0].featureId = 'Fgone'
   ok("a step that can't come back leaves nothing behind", /doesn't work any more/.test(await said(O.revertAll(r))) && now() === start, now())
 }
 

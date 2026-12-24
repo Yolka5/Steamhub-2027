@@ -221,11 +221,12 @@ const css = `:host{all:initial;position:fixed;right:16px;bottom:16px;z-index:214
 button{font:inherit;border:0;border-radius:9px;padding:7px 11px;background:#efeee9;color:inherit;cursor:pointer}button:hover{background:#e4e3dc}
 button.main{background:#fe6a00;color:#1c0d02}.row{display:flex;flex-wrap:wrap;gap:6px}
 input{font:inherit;width:100%;box-sizing:border-box;padding:7px 10px;border:1px solid #d5d4cd;border-radius:9px;margin:6px 0}
-p{margin:4px 0}.log{border-top:1px solid #e6e5df;margin-top:12px}.log p{padding:7px 0;border-bottom:1px solid #f0efea;overflow-wrap:anywhere}
+p{margin:4px 0}.log{flex:none;max-height:150px;overflow:auto;padding:0 14px;border-block:1px solid #e6e5df}.log:empty{display:none}.mid{padding-top:10px}.log p{padding:7px 0;border-bottom:1px solid #f0efea;overflow-wrap:anywhere}
 .no{color:#b3261e}`
 const box = el('div', { className: 'box', hidden: true })
 const open = el('button', { className: 'main', textContent: 'Onshape test', onclick: () => { box.hidden = false; open.hidden = true } })
 const doc = el('div'), log = el('div', { className: 'log' }), mid = el('div', { className: 'mid' }, doc)
+const bar = el('div', { className: 'top' }, el('b', { textContent: 'Onshape test' }))
 
 function say(name, ok, text, raw) {
   results.unshift({ check: name, ok, text, raw })
@@ -254,9 +255,9 @@ function showDoc() {
 }
 
 for (const [title, list] of checks) mid.append(el('h3', { textContent: title }), el('div', { className: 'row' }, ...list.map(([name, fn]) => el('button', { textContent: name, onclick: () => run(name, fn) }))))
-mid.append(log)
 const copy = el('button', { textContent: 'Copy results', onclick: async () => { await navigator.clipboard.writeText(clean(results)); copy.textContent = 'Copied'; setTimeout(() => { copy.textContent = 'Copy results' }, 1500) } })
-box.append(el('div', { className: 'top' }, el('b', { textContent: 'Onshape test' }), copy, el('button', { textContent: 'Close', onclick: () => { box.hidden = true; open.hidden = false } })), mid)
+bar.append(copy, el('button', { textContent: 'Close', onclick: () => { box.hidden = true; open.hidden = false } }))
+box.append(bar, log, mid)
 root.append(el('style', { textContent: css }), box, open)
 document.documentElement.append(host)
 chrome.storage.local.get('allowed').then((s) => { allowed = s.allowed || null; showDoc() })

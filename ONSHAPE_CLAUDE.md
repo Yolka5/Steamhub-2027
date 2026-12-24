@@ -4,7 +4,7 @@ How Claude sees and edits the team's CAD through the Steamhub connector. Researc
 
 ## Status
 
-- **Phase:** plan written, **nothing built, nothing tested on real CAD**. Waiting for Yoni's go on step 1.
+- **Phase:** plan written, **nothing built, nothing tested on real CAD**. The build plan below waits for Yoni's approval.
 - **Waiting on Yoni:** the new Enterprise account (plan name, call limit, web address), and a copied test document with 2-3 saved versions.
 - **To do for Claude at "go":** the small test extension, and a question for Yoni to send Onshape.
 
@@ -52,7 +52,9 @@ One saved task in the person's Claude account ([scheduled tasks](https://code.cl
 - The token stays in the extension on that person's PC. They paste it there themselves: never in chat, never in this repo.
 - The saved instruction has to say that the text is the job to do, or Claude treats it as plain information.
 - Every job is a new chat, it uses the person's plan, 30 starts an hour, and it's a preview feature.
-- To test: that the address accepts a call from an extension, and how long Claude takes to start.
+- Checked 2026-12-24 with a fake token: the address answers a call marked as coming from a Chrome or Firefox extension like any other ("invalid token"). It has no support for calls from a web page, so the extension's background script makes the call, not the dock itself.
+- To test: a real start, and how long Claude takes to begin.
+- The task has the Steamhub connector only, and a tiny empty private repo instead of this one, so it starts fast and can't touch Steamhub's code.
 - For teammates: each needs their own task and token, or Steamhub runs Claude for about $0.15-0.50 an edit (estimate).
 
 ## Decisions
@@ -112,29 +114,62 @@ One saved task in the person's Claude account ([scheduled tasks](https://code.cl
 - **Approvals.** Claude may stop to ask before using a tool. For jobs done while away, the edit tools need to be set to always allow in Claude.
 - **Claude doesn't know how the team CADs.** Steamhub has no article on screws, hole sizes, naming or versions. `design-lessons` says #10-32 for almost everything, which doesn't match "M5".
 
-## Plan
+## Chrome and Firefox (proposal)
 
-1. **Test on a copied document.** Nothing else starts before this.
+One codebase for both. Edge and Opera take the Chrome one.
+
+| | Chrome | Firefox |
+| --- | --- | --- |
+| Works from | 111 | 128 (reading the selection needs `world: "MAIN"`) |
+| Background script | `service_worker` | `scripts`; the manifest can list both |
+| Installing for ourselves | Load the folder once, it stays | A test install disappears on restart, so Mozilla has to sign it: free, not public, automatic check that can take up to 24 hours |
+| Updates | Replace the folder and press reload | A new signed file each time, can update itself |
+
+The differences are small. The extra work is signing and testing everything twice, so Firefox comes after the first edits work in Chrome.
+
+## How it gets built (proposal)
+
+1. **The extension**, new folder `extension/`. The dock (TTM design), reading the selection, making the edits, starting Claude. No keys in the code.
+2. **Signing in to Steamhub**: the extension uses the same "Allow" page Claude's connector uses.
+3. **One new table, `cad_jobs`**: every edit Claude asks for, who asked, what changed, the way back and the result. Each person sees and runs only their own.
+4. **New connector tools**: look at the selection or part (with a picture), make an edit, undo, read versions, rename versions. An edit tool waits for the extension's answer, so Claude knows if it worked.
+5. **The extension does only what's on its list** (add, change or delete a feature, rename a version, read) and only in the document the job is about.
+6. **No new version for every edit.** That would fill the version list we want to clean. Steamhub remembers the exact point in Onshape's history instead, and Undo removes only what Claude did, so other people's work since then stays.
+
+## Plan (proposal)
+
+0. **Clickable demo of the dock** on a fake Onshape page. Yoni says what to change.
+1. **Small test extension, on a copied document.** Nothing after this starts before it passes.
    - [ ] The selection reads right: hole, face, feature, part in an assembly.
    - [ ] 20 calls through the extension don't move Onshape's own counter.
    - [ ] A countersink goes in, and our Undo takes it out.
    - [ ] An old version gets a new name and description.
    - [ ] A standard screw goes into an assembly and gets mated.
    - [ ] A comment pinned on a hole tells the API which hole.
-   - [ ] The extension can start Claude directly, and how long that takes.
+   - [ ] The extension starts Claude, and how long that takes.
    - [ ] Time a whole edit.
 2. **CAD rules article.** Interview Yoni: screws, hole sizes, countersink depth, naming, versions. He sees the text before it's saved.
-3. **The dock and the first edits:** countersink, hole size, thickness, material, with Undo.
-4. **Versions:** read what changed, propose names and descriptions, Yoni says yes, then rename.
-5. **Screws in assemblies.**
-6. **The rest of the team.**
+3. **The dock with real edits, Chrome:** countersink, hole size, thickness, material, Keep and Undo.
+4. **Firefox:** same extension, signed and tested.
+5. **Versions:** read what changed, propose names and descriptions, Yoni says yes, then rename.
+6. **Suggestions:** "look at this part" checks it against the team's rules and lists what to improve.
+7. **Screws in assemblies.**
+8. **The rest of the team**, with the lead's one-tap approval.
 
 **Stop and rethink after step 1 if** the selection can't be read reliably, or the extension's calls do count.
 
-Steps 1 and 2 before kickoff, 9 Jan 2027. Real robot CAD only after step 3 works on copies.
+Steps 0 to 2 before kickoff, 9 Jan 2027. Real robot CAD only after step 3 works on copies.
 
 ## Open questions
 
+For Yoni, before step 1:
+- [ ] How are holes usually made: Onshape's Hole feature, sketch and extrude, or an FRCDesignLib feature? It decides how a countersink is added.
+- [ ] Which countersunk screws, M5 or #10-32? Metric heads are 90 degrees, inch ones 82.
+- [ ] Where do screws come from: FRCDesignLib or Onshape's standard content?
+- [ ] When something doesn't fit the rules: stop and ask in the dock (suggested), or do it and warn?
+- [ ] Firefox: for Yoni or for teammates?
+
+The rest:
 - [ ] Enterprise account: plan name, yearly call limit, web address, who's the admin.
 - [ ] Does the Enterprise account have edit access to the robot folders? The team documents belong to people, not to a company.
 - [ ] Copied test document. As far as we know a copy doesn't bring old versions along, so make 2-3 changes and save a version after each.

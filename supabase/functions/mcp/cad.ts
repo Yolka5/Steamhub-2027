@@ -29,7 +29,7 @@ const EDITS = ['set', 'replace', 'add', 'chamfer', 'fillet', 'remove', 'property
 
 const HOW =
   'Read the reviewing-cad article before judging a design. saved_answers are reasons people already gave: never ask those again, except ones marked changed. ' +
-  'Look first: features shows every feature with its sizes and the key to change each one, about tells what a picked id is. Change as little as possible, and prefer changing an existing size over adding a feature. ' +
+  'The document can change between requests (Undo, or people working), so never rely on what you saw in an earlier one. Look first: features shows every feature with its sizes and the key to change each one, about tells what a picked id is. Change as little as possible, and prefer changing an existing size over adding a feature. ' +
   'Holes here are sketch and extrude, so a hole\'s size is in its sketch. To make a feature you have no operation for, read a similar one with "feature" and send the same shape to add. ' +
   'A cut needs defaultScope true, or it cuts nothing. A sketch you add has to be fully defined: give each circle a DIAMETER constraint and its place dimensions, so people can change it later. ' +
   'If something is unclear or doesn\'t fit, use cad_ask, the person sees it in Onshape and not your text. Save every reason you get with cad_remember. ' +
@@ -132,10 +132,11 @@ async function released(me: Me, did: string) {
 
 async function brief(me: Me, job: Any) {
   const sub = await whose(me, job.did, job.place)
-  const [saved, out, { data: past }] = await Promise.all([
+  const [saved, out, { data: past }, { data: undone }] = await Promise.all([
     notes(me, job, sub),
     released(me, job.did),
     me.db.from('cad_calls').select('id, say, op, created_at, job:cad_jobs!inner(text)').eq('user_id', me.id).eq('did', job.did).eq('kind', 'edit').eq('status', 'done').is('undone_at', null).order('created_at', { ascending: false }).limit(20),
+    me.db.from('cad_jobs').select('text').eq('user_id', me.id).eq('chat_id', job.chat_id).eq('status', 'undone').order('created_at', { ascending: false }).limit(10),
   ])
   return {
     job: job.id,
@@ -150,6 +151,7 @@ async function brief(me: Me, job: Any) {
       : "Steamhub doesn't know which subsystem this document is in. When you need it, ask once with cad_ask and save it with cad_place.",
     saved_answers: saved,
     your_earlier_edits: (past ?? []).map((e: Any) => ({ edit: e.id, did: e.say, asked: said(e.job?.text) })),
+    ...(undone?.length ? { undone_requests: undone.map((x: Any) => said(x.text)), undone_note: "The person pressed Undo on these after you finished, so what you changed for them isn't in the document any more." } : {}),
     ...(out.length ? { released_parts: out.map((p) => `${p.part_no} ${said(p.name)}, ${p.status}`), released_note: 'These are already out to the workshop. Ask the person before changing one of them, then send released_ok.' } : {}),
     how: HOW,
   }

@@ -1956,6 +1956,10 @@ span.wish-row__pic {
 .cnc .task {
   background: var(--surface-1);
 }
+/* Large text: the button drops under the name before a word is cut in half */
+.main .cnc .task__link {
+  flex-basis: 9rem;
+}
 .cnc .task--done {
   background: transparent;
 }

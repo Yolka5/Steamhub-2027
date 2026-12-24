@@ -30,7 +30,7 @@ The test panel (step 2 below) can run before going live, because it doesn't need
 | Step | State |
 | --- | --- |
 | 1. Demo of the dock | **Done.** Yoni approved the solid orange one on 24 Dec |
-| 2. Test extension on a copied document | **Extension built, never run on the real Onshape.** Needs Yoni's list below |
+| 2. Test extension on a copied document | **Checked on the real Onshape on 24 Dec, on "extention test".** The panel itself wasn't loaded in Chrome, so its checks ran as the same calls from the page. Results are in the plan's checklist. Not tested: mating, Onshape's own library screws, pinned comments, reading a folder (the document isn't in one) |
 | 3. Starting Claude and passing work back | **Built and checked on a made-up Onshape. Not live:** the database change and the two functions wait for Yoni's yes |
 | 4. CAD rules | Questions are ready in CAD_RULES_QUESTIONS.md, waiting for Yoni's answers |
 | 5. The real dock | **Built** in `extension/dock/`, same state as step 3. Versions (6) and copying a screw that's already in an assembly (part of 8) work in it too |

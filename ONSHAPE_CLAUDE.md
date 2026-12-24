@@ -5,7 +5,7 @@ How Claude sees and edits the team's CAD through the Steamhub connector. Researc
 ## Status
 
 - **Phase:** plan written, **nothing built, nothing tested on real CAD**. The demo of the dock is in `extension/demo/index.html`, waiting for Yoni's review. **Taking over? Read ONSHAPE_HANDOFF.md first.**
-- **Waiting on Yoni:** the new Enterprise account (plan name, call limit, web address), and a copied test document with 2-3 saved versions.
+- **Waiting on Yoni:** a copied test document with 2-3 saved versions. The Enterprise account isn't needed for the extension, only later if an API key gets added as backup.
 - **To do for Claude at "go":** the small test extension, and a question for Yoni to send Onshape.
 
 ## What Yoni wants
@@ -148,7 +148,7 @@ Direction approved by Yoni 2026-12-24 ("the plan is good... first is a demo, the
 - **Done when** Yoni says the dock is right.
 
 ### 2. Test extension on a copied document (target 29 Dec)
-- [ ] Yoni: the copied document's link, with 2-3 saved versions. The new account's plan name, call limit and web address (not the key).
+- [ ] Yoni: the copied document's link, with 2-3 saved versions.
 - [ ] Yoni: load the extension in Chrome, signed in with the personal account.
 - [ ] Yoni: send Onshape the question about extensions. Claude writes it.
 - [ ] Claude: the smallest extension that can answer these:

@@ -15,7 +15,7 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 
 | Step | State |
 | --- | --- |
-| 1. Demo of the dock | **Built and tested, waiting for Yoni's review** |
+| 1. Demo of the dock | **Built, redesigned as liquid glass, waiting for Yoni's review.** He's looking for designs online and may send references |
 | 2. Test extension on a copied document | Not started. Needs Yoni's list below |
 | 3. Starting Claude and passing work back | Not started |
 | 4. CAD rules | Not started. Can start any time with an interview |
@@ -38,11 +38,12 @@ If the selection isn't reliable or the calls count, stop and rethink with Yoni.
 
 - [ ] Review the demo.
 - [ ] Copied Onshape document: one plate, one small assembly with a screw and an FRCDesignLib part, 3 versions saved after copying. Send the link.
-- [ ] Enterprise account: plan name, yearly call limit, web address, and whether it can edit the robot folders. Not the key.
 - [ ] Send Onshape the question about extensions.
 - [ ] PC: Chrome signed in to Onshape with the personal account, this repo with push access, Node, and Claude with the Steamhub and Supabase connectors.
 - [ ] About 20 minutes for the CAD rules interview.
 - [ ] Later, at step 3: make the saved Claude task and paste its token into the extension. Claude writes the task's text.
+
+**Not needed now (Yoni, 2026-12-24):** the Enterprise account's details. The extension is the way in. An API key is only for a later extra, edits while Chrome is closed. Steamhub's own nightly sync keeps using the key it has. If step 2 shows that the extension's calls do count against the limit, this comes back.
 
 ## Step 2: the smallest test extension
 
@@ -60,9 +61,13 @@ Look at [onshape-cadscript](https://www.npmjs.com/package/onshape-cadscript) 0.1
 ## What the demo decided
 
 Provisional until Yoni reviews it.
-- The bar: Select, Jobs, Versions, New chat, and a "Describe a change" button.
+- **Look (Yoni asked for it, so it beats the skill's "no glass" rule):** premium, gooey liquid glass and frosted glass, in Steamhub's orange `#fe6a00`, with dark text on orange. Icons are Lucide (ISC licence).
+- **How the glass works:** the bar and the panel are two boxes blended into one outline (a metaball). It's traced every frame and used as `clip-path` on the glass layers, and springs move the boxes. It's in the "Liquid glass" part of the demo's script.
+- Bending at the edges uses an SVG filter inside `backdrop-filter`, which only Chromium shows. Firefox gets plain frosted glass.
+- Tracing the outline takes about 1-2 ms a frame here. How smooth it is on a real graphics card, on top of Onshape's own 3D view, is **not tested**. Check it early.
+- The bar: Select, Describe, Jobs, Versions, New chat. The active one opens to show its name.
 - With Select on, a click in the model opens the box and adds the thing as a label. Clicking it again removes it.
-- One card shows the job: Working, Needs you, Done with before and after pictures, or Didn't start.
+- One card shows the job: Working, Needs you, Done with one before and after picture you drag across, or Didn't start.
 - Sending the next request keeps the last edit. Requests wait in line, one at a time.
 - Undo removes one edit and leaves later ones. Jobs can undo or bring back any of them.
 - Version names can be changed before anything is renamed.

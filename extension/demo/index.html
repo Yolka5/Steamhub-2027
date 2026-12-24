@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Onshape dock demo</title>
-<meta name="claude:search" content="A clickable demo of a floating dock on a pretend CAD page. Click holes on a 3D plate, describe a change, watch it happen, then keep or undo it. Also shows a job list, version renaming and a chat panel.">
+<meta name="claude:search" content="A clickable demo of a liquid glass dock on a pretend CAD page. Click holes on a 3D plate, describe a change, watch it happen, then keep or undo it. Also shows a job list, version renaming and a chat panel.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
-<style>/* Shared tokens. Every part of the library reads these, which is what makes the
+<style>@property --p{syntax:"<percentage>";inherits:true;initial-value:50%}
+/* Shared tokens. Every part of the library reads these, which is what makes the
    three modes feel like one product. Set them per project.
 
    Fonts: <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&family=Newsreader:opsz,wght@6..72,400..600&display=swap" rel="stylesheet"> */
@@ -589,57 +590,112 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;overf
 .side .pick{width:100%;font-size:var(--text-small);padding:.35rem .6rem}
 .side .pick .pick__end{font-size:var(--text-caption);color:var(--ink-soft);white-space:nowrap}
 .side .pick[aria-current=true]{background:var(--sel-soft);color:var(--ink)}
-.view{position:relative;min-width:0;min-height:0;background:var(--stage);overflow:hidden}
+.view{position:relative;min-width:0;min-height:0;background:var(--stage);overflow:hidden;isolation:isolate}
 .view canvas{display:block;touch-action:none}
 .foot{border-top:1px solid var(--line);background:var(--surface-1);padding:.35rem var(--space-lg);color:var(--ink-soft);font-size:var(--text-caption)}
-:root{--stage:#e6e9ec;--sel:#e08a00;--sel-soft:#fdebcd}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--stage:#1b1d20;--sel:#ffae2b;--sel-soft:#4a3410}}
-:root[data-theme=dark]{--stage:#1b1d20;--sel:#ffae2b;--sel-soft:#4a3410}
-/* dock, on top of the shared parts */
-.dock{position:absolute;width:min(34rem,calc(100% - 1.5rem));max-width:none;grid-template-columns:minmax(0,1fr)}
-.dock>*{max-width:100%}
-.dock__bar .ico{width:19px;height:19px}
-.dock__tool{position:relative}
-.count{position:absolute;top:1px;right:1px;min-width:15px;height:15px;padding:0 3px;border-radius:9px;background:var(--main);color:var(--on-main);font-size:10px;line-height:15px;font-weight:600}
-.box{width:100%;background:var(--surface-float);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow-float);padding:var(--space-md)}
-.box p{margin:0}
-.box h3{font-size:.9375rem;font-weight:600;margin:0}
-.soft{color:var(--ink-soft)}
-.promptbox{padding:var(--space-sm)}
-.promptbox .dock__prompt{width:100%;border:0;box-shadow:none;padding:.1rem 0 .1rem .5rem;background:none}
-.promptbox:focus-within{outline:2px solid var(--meaning-a);outline-offset:1px}
-.chips{display:flex;flex-wrap:wrap;gap:.3rem;padding:.15rem .25rem}
-.chip{display:inline-flex;align-items:center;gap:.35rem;height:1.75rem;padding:0 .3rem 0 .6rem;border-radius:8px;background:var(--sel-soft);font-size:var(--text-caption);font-weight:500}
-.chip button{width:1.25rem;height:1.25rem;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:inherit;font:inherit;cursor:pointer}
-.chip button:hover{background:color-mix(in srgb,var(--ink) 14%,transparent)}
-.try{border:0;height:1.75rem;padding:0 .6rem;border-radius:8px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:var(--text-caption);cursor:pointer}
-.try:hover{background:var(--surface-3)}
-.under{display:flex;justify-content:space-between;gap:.5rem;align-items:center;padding:.2rem .25rem 0}
-.msg{padding:.2rem .5rem;color:var(--warning-text);font-size:var(--text-caption)}
-.jobhead{display:flex;gap:.6rem;align-items:flex-start;justify-content:space-between}
-.steps{list-style:none;margin:.6rem 0 0;padding:0;display:grid;gap:.25rem}
-.steps li{display:flex;gap:.5rem;align-items:center;color:var(--ink-soft)}
-.steps li[data-s=now]{color:var(--ink);font-weight:500}
-.steps .ico{width:16px;height:16px}
-.spin{width:12px;height:12px;margin:2px;border-radius:50%;border:2px solid var(--surface-3);border-top-color:var(--ink);animation:r 800ms linear infinite}
-.wait{width:6px;height:6px;margin:5px;border-radius:50%;background:var(--surface-3)}
-@keyframes r{to{transform:rotate(1turn)}}
-@media(prefers-reduced-motion:reduce){.spin{animation-duration:4s}}
-.shots{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.6rem 0}
-.shots figure{margin:0}
-.shots img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--stage)}
-.shots figcaption{font-size:var(--text-caption);color:var(--ink-soft);padding:.15rem .1rem 0}
-.acts{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.7rem}
-.acts .q-btn{min-height:2.1rem;padding:.3rem .8rem;font-size:var(--text-small)}
-.tag{flex:none;font-size:var(--text-caption);font-weight:500;padding:.1rem .5rem;border-radius:7px;background:var(--surface-2)}
-.tag[data-k=ask]{background:var(--warning-soft);color:var(--warning-text)}
-.tag[data-k=done],.tag[data-k=kept]{background:var(--success-soft);color:var(--success-text)}
-.tag[data-k=error]{background:var(--danger-soft);color:var(--danger-text)}
+:root{--stage:#e6e9ec;--sel:#fe6a00;--sel-soft:#ffe3cf}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--stage:#1b1d20;--sel:#ff7a1a;--sel-soft:#4a2710}}
+:root[data-theme=dark]{--stage:#1b1d20;--sel:#ff7a1a;--sel-soft:#4a2710}
+
+/* Steamhub's orange. It takes dark text: white on it is too weak to read. */
+:root{--brand:#fe6a00;--on-brand:#1c0d02;--brand-text:#a84300;--meaning-a:var(--brand);
+ --tint:rgba(255,255,255,.46);--tint-2:rgba(255,255,255,.2);--rim:#fff;--rim-low:rgba(255,255,255,.5);--key:rgba(20,20,19,.075);--key-2:rgba(20,20,19,.13);--soft:#4c4c47;--shade:rgba(20,24,32,.3);
+ --spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1);
+ --swift:cubic-bezier(.22,1,.36,1)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--brand-text:#ff9a52;--tint:rgba(30,30,32,.6);--tint-2:rgba(60,60,64,.3);--rim:rgba(255,255,255,.75);--rim-low:rgba(255,255,255,.12);--key:rgba(255,255,255,.1);--key-2:rgba(255,255,255,.18);--soft:#c3c3c0;--shade:rgba(0,0,0,.6)}}
+:root[data-theme=dark]{--brand-text:#ff9a52;--tint:rgba(30,30,32,.6);--tint-2:rgba(60,60,64,.3);--rim:rgba(255,255,255,.75);--rim-low:rgba(255,255,255,.12);--key:rgba(255,255,255,.1);--key-2:rgba(255,255,255,.18);--soft:#c3c3c0;--shade:rgba(0,0,0,.6)}
+
+/* The dock is one liquid shape. app.js works out its outline and every layer is cut to it. */
+.goo{position:absolute;inset:auto 0 0;margin:auto;pointer-events:none;z-index:5}
+.goo>*{position:absolute;inset:0}
+.goo>svg{overflow:visible;width:100%;height:100%}
+.lens{-webkit-backdrop-filter:blur(2px) saturate(1.5) brightness(1.04);backdrop-filter:blur(2px) saturate(1.5) brightness(1.04);background:var(--tint-2)}
+.frost{-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);background:linear-gradient(var(--tint),color-mix(in srgb,var(--tint) 82%,transparent))}
+.glass{color:var(--ink)}
+.bar{width:max-content;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;pointer-events:auto}
+.blob{position:absolute;top:6px;height:42px;left:0;border-radius:21px;background:linear-gradient(#ff8a33,var(--brand));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 10px rgba(190,60,0,.25),0 4px 14px rgba(254,106,0,.38);opacity:0;transition:opacity 160ms}
+.tool{position:relative;display:flex;align-items:center;height:42px;padding:0 11px;border:0;border-radius:21px;background:none;color:var(--ink);font:inherit;font-size:.9375rem;font-weight:550;white-space:nowrap;cursor:pointer;transition:color 160ms,transform 160ms var(--swift)}
+.tool>span{display:grid;grid-template-columns:0fr;transition:grid-template-columns 520ms var(--spring)}
+.tool>span>i{font-style:normal;overflow:hidden;opacity:0;padding-left:0;transition:opacity 160ms}
+.tool[data-on]{color:var(--on-brand)}
+.tool[data-on]>span{grid-template-columns:1fr}
+.tool[data-on]>span>i{opacity:1;padding:0 4px 0 8px;transition:opacity 220ms 90ms}
+.tool:active{transform:scale(.92)}
+.ic{display:block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover) and (pointer:fine){.tool:not([data-on]):hover{background:var(--key)}.tool:hover .ic{animation:hop 420ms var(--spring)}#b-vers:hover .ic{animation:wind 620ms var(--swift)}}
+@keyframes hop{from{transform:scale(.86)}}
+@keyframes wind{from{transform:rotate(200deg)}}
+:is(.tool,.go,.chip button,.try,.send,.glass .x):focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+.count{position:absolute;top:3px;left:25px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--brand);color:var(--on-brand);font-size:11px;line-height:16px;font-weight:700;text-align:center;animation:pop 460ms var(--spring)}
+.tool[data-on] .count{background:var(--on-brand);color:#fff}
+@keyframes pop{from{transform:scale(.3)}}
+
+/* Panels sit above the bar. Only the open one shows. */
+.panel{position:absolute;left:50%;bottom:86px;padding:16px;translate:-50% 0;visibility:hidden;opacity:0;filter:blur(8px);transform:translateY(14px) scale(.97);transform-origin:50% 100%;transition:opacity 110ms,filter 110ms,transform 110ms,visibility 0s 110ms}
+.panel[data-on]{visibility:visible;opacity:1;filter:none;transform:none;pointer-events:auto;transition:opacity 260ms 70ms,filter 320ms 70ms,transform 460ms 40ms var(--swift)}
+.panel p{margin:0}.panel h3{font-size:1rem;font-weight:600;margin:0;overflow-wrap:anywhere}
+.soft,.panel small{color:var(--soft)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:32px}
+.chip{display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 4px 0 12px;border-radius:16px;background:color-mix(in srgb,var(--brand) 20%,transparent);font-size:var(--text-small);font-weight:550;animation:chip 480ms var(--spring)}
+@keyframes chip{from{transform:scale(.7)}}
+.chip button{width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:12px;background:none;color:inherit;cursor:pointer}
+.chip .ic{width:14px;height:14px;stroke-width:2.25}
+.line{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
+.line input{flex:1;min-width:0;height:44px;padding:0 4px;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:1.125rem}
+.line input::placeholder{color:var(--soft)}
+.send{width:42px;height:42px;flex:none;display:grid;place-items:center;border:0;border-radius:21px;background:var(--key-2);color:var(--ink);cursor:pointer;transition:background 200ms,color 200ms,transform 420ms var(--spring),box-shadow 200ms}
+.line[data-ready] .send{background:linear-gradient(#ff8a33,var(--brand));color:var(--on-brand);transform:scale(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 14px rgba(254,106,0,.4)}
+.send:active{transform:scale(.9)!important}
+.try{height:32px;padding:0 12px;border:0;border-radius:16px;background:var(--key);color:var(--ink);font:inherit;font-size:var(--text-small);cursor:pointer;transition:background 160ms,transform 160ms}
+.under{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:var(--text-small)}
+.msg{padding:0 4px 8px;font-size:var(--text-small);font-weight:550}
+.jobhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.go{min-height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--key);color:var(--ink);font:inherit;font-size:.9375rem;font-weight:550;cursor:pointer;transition:background 160ms,transform 160ms var(--swift)}
+.go--main{background:linear-gradient(#ff8a33,var(--brand));color:var(--on-brand);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 14px rgba(254,106,0,.32)}
+.go:active,.try:active{transform:scale(.95)}
+@media(hover:hover) and (pointer:fine){.go:not(.go--main):hover,.try:hover,.chip button:hover{background:var(--key-2)}.go--main:hover{filter:brightness(1.06)}}
+.tag{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:var(--text-small);font-weight:550;white-space:nowrap;color:var(--soft)}
+.tag .ic{width:15px;height:15px;stroke-width:2.4}
+.tag[data-k=ask]{color:var(--brand-text)}.tag[data-k=done],.tag[data-k=kept]{color:var(--ink)}.tag[data-k=error]{color:var(--danger-text)}
+.tag .ic path{stroke-dasharray:30;animation:write 420ms 160ms both var(--swift)}
+@keyframes write{from{stroke-dashoffset:30}}
+/* Working: a small pill with a drop of liquid */
+.run{display:flex;align-items:center;gap:14px}
+.run>div:nth-child(2){flex:1;min-width:0}
+.run b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stepname{display:block;color:var(--soft);animation:step 360ms var(--swift)}
+@keyframes step{from{opacity:0;filter:blur(5px);transform:translateY(7px)}}
+.orb{width:40px;height:40px;flex:none;filter:url(#melt)}
+.orb i{position:absolute;inset:0;animation:spin 1.7s linear infinite}
+.orb{position:relative}
+.orb i::before{content:"";position:absolute;left:13px;top:2px;width:14px;height:14px;border-radius:50%;background:var(--brand)}
+.orb i:nth-child(2){animation-duration:2.3s;animation-direction:reverse}.orb i:nth-child(3){animation-duration:3.1s}
+.orb::before{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--brand)}
+@keyframes spin{to{transform:rotate(1turn)}}
+/* Before and after, one picture with a handle */
+.cmp{position:relative;margin:12px 0;border-radius:14px;overflow:hidden;aspect-ratio:16/6;--p:50%;background:var(--stage)}
+.cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none}
+.cmp img+img{clip-path:inset(0 0 0 var(--p))}
+.cmp::after{content:"";position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.35)}
+.cmp u{position:absolute;top:50%;left:var(--p);width:34px;height:34px;margin:-17px;border-radius:17px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.3);display:grid;place-items:center;color:#141413;z-index:1}
+.cmp input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;z-index:2}
+.cmp:focus-within{outline:2px solid var(--ink)}
+.cmp span{position:absolute;bottom:8px;padding:2px 9px;border-radius:11px;background:rgba(20,20,19,.72);color:#fff;font-size:var(--text-caption)}
+.cmp span:nth-of-type(1){left:8px}.cmp span:nth-of-type(2){right:8px}
+.x{border:0;background:none;color:var(--ink-soft);width:32px;height:32px;border-radius:16px;cursor:pointer;display:grid;place-items:center}
+.x:hover{background:var(--surface-2);color:var(--ink)}
+.list>div{border-color:var(--key-2)!important}
+.list .go{min-height:34px;padding:0 13px;font-size:var(--text-small)}
+.ver .field{background:var(--key);border-color:transparent;border-radius:12px}
+.chat .q-btn{border-radius:20px}.chat .field{border-radius:20px;padding-inline:1rem}
+.log p{animation:step 300ms var(--swift)}
+@media(prefers-reduced-motion:reduce){.goo *,.goo *::before,.log p{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}.orb i{animation:none}}
+@media(max-width:560px){.tool{padding:0 9px}.under{flex-wrap:wrap}}
 .list{display:grid;margin-top:.5rem;max-height:min(22rem,46vh);overflow:auto}
 .list>div{display:flex;gap:.6rem;align-items:center;padding:.5rem 0;border-top:1px solid var(--line)}
 .list>div>span:first-child{flex:1;min-width:0}
 .list small{display:block;color:var(--ink-soft);font-size:var(--text-caption)}
-.list .q-btn{min-height:1.9rem;padding:.2rem .7rem;font-size:var(--text-caption)}
 .ver{display:grid!important;grid-template-columns:2.2rem minmax(0,1fr);align-items:start!important}
 .ver .field{min-height:2rem;padding:.25rem .5rem;font-size:var(--text-small);margin-bottom:.25rem}
 .chat{border-left:1px solid var(--line);background:var(--surface-0);display:grid;grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
@@ -649,10 +705,10 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;overf
 .log p{margin:0;max-width:92%;overflow-wrap:anywhere}
 .log .you{align-self:flex-end;background:var(--surface-2);border-radius:14px;padding:.45rem .75rem}
 .chat form{display:flex;gap:.4rem;padding:var(--space-md)}
-.x{border:0;background:none;color:var(--ink-soft);width:1.75rem;height:1.75rem;border-radius:8px;cursor:pointer;font-size:1.1rem;line-height:1}
-.x:hover{background:var(--surface-2);color:var(--ink)}
 @media(max-width:1000px){.work[data-chat]{grid-template-columns:minmax(0,1fr) 19rem}.work[data-chat] .side{display:none}}
 @media(max-width:760px){.work,.work[data-chat]{grid-template-columns:minmax(0,1fr)}.side{display:none}.top{flex-wrap:wrap}.top p{flex-basis:100%;order:9}.chat{position:absolute;inset:0;z-index:70}.work{position:relative}.top b{flex:1}}
+
+.list{max-height:min(20rem,42vh)}
 </style>
 </head>
 <body>
@@ -668,31 +724,37 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;overf
 <div class="work" id="work">
   <aside class="side"><h2>Features</h2><div class="picks picks--stack" id="feats"></div></aside>
   <main class="view" id="view">
-    <div class="dock" id="dock">
-      <div class="box" id="card" hidden aria-live="polite"></div>
-      <div class="box" id="jobs" hidden></div>
-      <div class="box" id="vers" hidden></div>
-      <div class="box promptbox" id="prompt" hidden>
-        <div class="chips" id="chips"></div>
-        <div class="dock__prompt" id="line">
-          <input id="ask" type="text" autocomplete="off" placeholder="Describe a change" aria-label="Describe a change">
-          <button class="dock__send" id="send" type="button" data-icon="send" aria-label="Send"></button>
+    <div class="goo" id="goo">
+      <svg aria-hidden="true"><defs>
+        <filter id="shade" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1200" height="1200"><feGaussianBlur stdDeviation="16"/></filter>
+        <filter id="melt"><feGaussianBlur in="SourceGraphic" stdDeviation="3.2"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -8"/></filter>
+        <filter id="bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="map" x="0" y="0" preserveAspectRatio="none" result="m"/><feDisplacementMap id="push" in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
+        <mask id="hole" maskUnits="userSpaceOnUse" x="-200" y="-200" width="2000" height="2000"><rect x="-200" y="-200" width="2000" height="2000" fill="#fff"/><path id="p-hole" fill="#000"/></mask>
+      </defs><g mask="url(#hole)"><path id="p-shade" fill="var(--shade)" filter="url(#shade)" transform="translate(0 10)"/></g></svg>
+      <div class="lens" id="lens"></div>
+      <div class="frost" id="frost"></div>
+      <svg aria-hidden="true"><defs>
+        <linearGradient id="g-rim" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--rim)"/><stop offset=".45" stop-color="var(--rim-low)"/><stop offset=".7" stop-color="var(--rim-low)"/><stop offset="1" stop-color="var(--rim)"/></linearGradient>
+        <filter id="glow" filterUnits="userSpaceOnUse" x="-50" y="-50" width="900" height="900"><feGaussianBlur stdDeviation="3"/></filter><clipPath id="in"><path id="p-in"/></clipPath>
+      </defs><g clip-path="url(#in)"><path id="p-glow" fill="none" stroke="url(#g-rim)" stroke-width="7" filter="url(#glow)"/></g><path id="p-rim" fill="none" stroke="url(#g-rim)" stroke-width="1.3"/></svg>
+      <div class="glass" id="glass">
+        <section class="panel" id="card" data-w="460" aria-live="polite"></section>
+        <section class="panel" id="jobs" data-w="520" aria-label="Jobs"></section>
+        <section class="panel" id="vers" data-w="520" aria-label="Versions"></section>
+        <section class="panel" id="prompt" data-w="520" aria-label="Describe a change">
+          <div class="chips" id="chips"></div>
+          <div class="line" id="line"><input id="ask" type="text" autocomplete="off" placeholder="Describe a change" aria-label="Describe a change"><button class="send" id="send" type="button" aria-label="Send"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg></button></div>
+          <div class="msg" id="msg" hidden role="status"></div>
+          <div class="under"><div class="chips" id="tries"></div><span class="soft" id="thread"></span></div>
+        </section>
+        <div class="bar" id="bar" role="toolbar" aria-label="Claude dock"><div class="blob" id="blob"></div>
+          <button class="tool" id="b-select" type="button" aria-label="Select" data-tip="Select"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z" /><path d="M5 3a2 2 0 0 0-2 2" /><path d="M19 3a2 2 0 0 1 2 2" /><path d="M5 21a2 2 0 0 1-2-2" /><path d="M9 3h1" /><path d="M9 21h2" /><path d="M14 3h1" /><path d="M3 9v1" /><path d="M21 9v2" /><path d="M3 14v1" /></svg><span><i>Select</i></span></button><button class="tool" id="b-ask" type="button" aria-label="Describe" data-tip="Describe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 21h8" /><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></svg><span><i>Describe</i></span></button><button class="tool" id="b-jobs" type="button" aria-label="Jobs" data-tip="Jobs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /></svg><span><i>Jobs</i></span></button><button class="tool" id="b-vers" type="button" aria-label="Versions" data-tip="Versions"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></svg><span><i>Versions</i></span></button><button class="tool" id="b-new" type="button" aria-label="New chat" data-tip="New chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /><path d="M8 12h8" /><path d="M12 8v8" /></svg><span><i>New chat</i></span></button>
         </div>
-        <div class="msg" id="msg" hidden role="status"></div>
-        <div class="under"><div class="chips" id="tries"></div><span class="soft" id="thread" style="font-size:var(--text-caption);white-space:nowrap"></span></div>
-      </div>
-      <div class="dock__bar" role="toolbar" aria-label="Claude dock">
-        <button class="dock__tool" id="b-select" type="button" data-icon="pointer" data-tip="Select for Claude" aria-label="Select for Claude" aria-pressed="false"></button>
-        <span class="dock__sep"></span>
-        <button class="dock__tool" id="b-jobs" type="button" data-icon="checklist" data-tip="Jobs" aria-label="Jobs" aria-expanded="false"></button>
-        <button class="dock__tool" id="b-vers" type="button" data-tip="Versions" aria-label="Versions" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 107.5-7.5A8 8 0 006 7.2L4.5 8.7M4.5 4.5v4.2h4.2M12 8v4.2l3 1.8"/></svg></button>
-        <button class="dock__tool" id="b-new" type="button" data-tip="New chat" aria-label="New chat"><svg class="ico" viewBox="0 0 24 24"><path d="M19 11.5V7A2.5 2.5 0 0016.500 4.500h-9A2.500 2.500 0 005 7v12l3.500-3H12M18 14v6m-3-3h6"/></svg></button>
-        <button class="dock__ask" id="b-ask" type="button" aria-pressed="false">Describe a change</button>
       </div>
     </div>
   </main>
   <section class="chat" id="chat" hidden aria-label="Claude chat">
-    <header><div><h2>Claude chat</h2><span class="soft">In the real one, this opens in Claude</span></div><button class="x" id="chatx" aria-label="Close chat">×</button></header>
+    <header><div><h2>Claude chat</h2><span class="soft">In the real one, this opens in Claude</span></div><button class="x" id="chatx" aria-label="Close chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button></header>
     <div class="log" id="log"></div>
     <form id="cform"><input class="field" id="cask" autocomplete="off" placeholder="Ask for a change here too" aria-label="Message"><button class="q-btn">Send</button></form>
   </section>
@@ -5556,6 +5618,7 @@ three/build/three.module.js:
 <script>
 {
 const $ = (i) => document.getElementById(i)
+const IC = { x: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>`, check: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>`, sides: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7-5 5 5 5" /><path d="m15 7 5 5-5 5" /></svg>` }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 
 /* ---------- The part. State = the original plus every edit that isn't undone, in order. ---------- */
@@ -5585,23 +5648,26 @@ const holesOf = (s) => s.holes.filter((h) => !h.gone)
 /* ---------- 3D ---------- */
 const view = $('view'), css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim()
 const gl = new T.WebGLRenderer({ antialias: true }), mini = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
-mini.setSize(480, 270)
+mini.setSize(960, 360)
 view.prepend(gl.domElement)
 const cam = new T.PerspectiveCamera(32, 1, 1, 2000)
 const home = () => { cam.position.set(-55, -165, 175); cam.up.set(0, 0, 1); orbit.target.set(0, 0, 0); orbit.update() }
 const orbit = new T.OrbitControls(cam, gl.domElement); orbit.enableDamping = false; orbit.minDistance = 60; orbit.maxDistance = 500
 const picks = []
+function solid(s) { // plain numbers for every hole, so two states can be mixed
+  return { t: s.t, mat: s.mat, holes: s.holes.map((h) => { if (h.gone) return { ...h, d: 0, r: 0, z: 0 }; if (!h.csk) return { ...h, r: h.d / 2, z: 0 }
+    const [, head, , a] = SCREW[h.csk], full = (head - h.d) / 2 / Math.tan(a * Math.PI / 360); return { ...h, r: head / 2, z: Math.min(full, s.t) } }) } }
+const mix = (a, b, p) => ({ t: a.t + (b.t - a.t) * p, mat: b.mat, holes: b.holes.map((h, i) => { const g = a.holes[i], l = (k) => g[k] + (h[k] - g[k]) * p, d = l('d'); return { ...h, d, r: l('r'), z: l('z'), gone: d < .3 } }) })
 function build(s, chosen, store) {
   const scene = new T.Scene(); scene.background = new T.Color(css('--stage'))
   const sky = new T.HemisphereLight(0xffffff, 0x8890a0, 2.1), sun = new T.DirectionalLight(0xffffff, 2.2); sun.position.set(-60, -90, 160); scene.add(sky, sun)
   const poly = s.mat === 'Polycarbonate', orange = new T.Color(css('--sel'))
-  const skin = (on) => new T.MeshStandardMaterial({ color: on ? orange : poly ? 0x9fc7df : 0xb4bcc6, metalness: poly ? 0 : 0.25, roughness: 0.55, transparent: poly && !on, opacity: poly && !on ? 0.72 : 1, side: T.DoubleSide })
+  const skin = (on) => new T.MeshStandardMaterial({ color: on === 'plate' ? new T.Color(0xf79a4b) : on ? orange : poly ? 0x9fc7df : 0xb4bcc6, metalness: poly ? 0 : 0.25, roughness: 0.55, transparent: poly && !on, opacity: poly && !on ? 0.72 : 1, side: T.DoubleSide })
   const edge = new T.LineBasicMaterial({ color: css('--stage') === '#1b1d20' ? 0x050607 : 0x2a2f36 }), hot = new T.LineBasicMaterial({ color: orange })
-  const hs = holesOf(s), top = s.t / 2, plateOn = chosen.includes('plate'), body = skin(plateOn)
+  const hs = s.holes.filter((h) => !h.gone && h.d > .3), top = s.t / 2, plateOn = chosen.includes('plate'), body = skin(plateOn && 'plate')
   const shape = () => { const p = new T.Shape(), w = W / 2, h = H / 2
     p.moveTo(-w + R, -h); p.lineTo(w - R, -h); p.absarc(w - R, -h + R, R, -Math.PI / 2, 0); p.lineTo(w, h - R); p.absarc(w - R, h - R, R, 0, Math.PI / 2); p.lineTo(-w + R, h); p.absarc(-w + R, h - R, R, Math.PI / 2, Math.PI); p.lineTo(-w, -h + R); p.absarc(-w + R, -h + R, R, Math.PI, Math.PI * 1.5); return p }
-  const cone = (h) => { if (!h.csk) return { r: h.d / 2, z: 0 }
-    const [, head, , a] = SCREW[h.csk], full = (head / 2 - h.d / 2) / Math.tan(a * Math.PI / 360), z = Math.min(full, s.t); return { r: head / 2, z, low: head / 2 - z * Math.tan(a * Math.PI / 360) } }
+  const cone = (h) => ({ r: h.r, z: Math.min(h.z, s.t), low: h.d / 2 })
   const cap = (rad, z) => { const p = shape(); hs.forEach((h) => p.holes.push(new T.Path().absarc(h.x, h.y, rad(h), 0, Math.PI * 2, true))); const m = new T.Mesh(new T.ShapeGeometry(p, 32), body); m.position.z = z; m.userData.id = 'plate'; scene.add(m); store?.push(m) }
   cap((h) => cone(h).r, top); cap((h) => cone(h).z >= s.t ? cone(h).low : h.d / 2, -top)
   const pts = shape().getPoints(12), pos = []
@@ -5624,18 +5690,27 @@ function build(s, chosen, store) {
 const free = (s) => s?.traverse((o) => { o.geometry?.dispose(); o.material?.dispose() })
 let scene
 const draw = () => { if (scene) gl.render(scene, cam) }
-function redraw() { free(scene); picks.length = 0; scene = build(state(), sel, picks); draw(); feats() }
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+let shown, morph
+const paint = (s) => { free(scene); picks.length = 0; scene = build(s, sel, picks); draw() }
+function redraw() { // the part itself eases to its new size
+  const a = shown, b = solid(state()); cancelAnimationFrame(morph); feats()
+  const same = !a || calm.matches || JSON.stringify([a.t, a.holes.map((h) => [h.d, h.r, h.z])]) === JSON.stringify([b.t, b.holes.map((h) => [h.d, h.r, h.z])])
+  if (same) { shown = b; return paint(b) }
+  const t0 = performance.now(), go = (now) => { const p = Math.min(1, Math.max(0, now - t0) / 650), e = 1 - (1 - p) ** 4; shown = p < 1 ? mix(a, b, e) : b; paint(shown); if (p < 1) morph = requestAnimationFrame(go) }
+  morph = requestAnimationFrame(go)
+}
 function size() { const w = view.clientWidth, h = view.clientHeight; if (!w || !h) return; gl.setPixelRatio(Math.min(devicePixelRatio, 2)); gl.setSize(w, h); cam.aspect = w / h
-  cam.setViewOffset(w, h, 0, Math.round(h * .17), w, h); cam.fov = w / h < 1 ? 52 : 32; cam.updateProjectionMatrix(); draw() }
+  cam.setViewOffset(w, h, 0, Math.round(h * .13), w, h); cam.fov = w / h < 1 ? 52 : 32; cam.updateProjectionMatrix(); draw() }
 orbit.addEventListener('change', draw)
 const ro = new ResizeObserver(size); ro.observe(view)
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => redraw())
 function shot(s, ids) { // a close-up of what changed
-  const c = new T.PerspectiveCamera(30, 16 / 9, 1, 1000); c.up.set(0, 0, 1)
+  const c = new T.PerspectiveCamera(26, 16 / 6, 1, 1000); c.up.set(0, 0, 1)
   const hs = s.holes.filter((h) => ids.includes(h.id)), one = hs.length === 1 && hs[0].d < 20
-  const x = one ? hs[0].x : 0, y = one ? hs[0].y : 0, k = one ? .27 : 1.05
-  c.position.set(x - 45 * k, y - 125 * k, 130 * k); c.lookAt(x, y, 0)
-  const sc = build(s, []); mini.render(sc, c); const u = mini.domElement.toDataURL('image/png'); free(sc); return u }
+  const x = one ? hs[0].x : 0, y = one ? hs[0].y : 0, k = one ? .3 : 1.12
+  c.position.set(x - 45 * k, y - 125 * k, 130 * k); c.lookAt(x, y - (one ? 1 : 7), 0)
+  const sc = build(solid(s), []); mini.render(sc, c); const u = mini.domElement.toDataURL('image/png'); free(sc); return u }
 
 let down
 gl.domElement.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY] })
@@ -5666,32 +5741,32 @@ function feats() {
 }
 
 /* ---------- The dock ---------- */
-const panels = { prompt: 'b-ask', jobs: 'b-jobs', vers: 'b-vers' }
+const btns = { prompt: 'b-ask', jobs: 'b-jobs', vers: 'b-vers' }
 function show(p) {
   open = p
-  for (const k in panels) { $(k).hidden = k !== p; $(panels[k]).setAttribute(k === 'prompt' ? 'aria-pressed' : 'aria-expanded', k === p) }
-  card()
-  if (p === 'prompt') { prompt(); $('ask').focus() }
+  if (p === 'prompt') prompt()
   if (p === 'jobs') jobList()
   if (p === 'vers') verList()
+  card(); face()
+  if (p === 'prompt') $('ask').focus({ preventScroll: true })
 }
 function say(t) { $('msg').textContent = t || ''; $('msg').hidden = !t }
 function prompt() {
   say()
-  $('chips').innerHTML = sel.length ? sel.map((i) => `<span class="chip">${esc(label(i))}<button data-un="${i}" aria-label="Remove ${esc(label(i))}">×</button></span>`).join('') : '<span class="soft">Nothing selected. Click a hole or the plate.</span>'
+  $('chips').innerHTML = sel.length ? sel.map((i) => `<span class="chip">${esc(label(i))}<button data-un="${i}" aria-label="Remove ${esc(label(i))}">${IC.x}</button></span>`).join('') : '<span class="soft">Nothing selected. Click a hole or the plate.</span>'
   const hole = sel.some((i) => i !== 'plate')
   const tries = hole ? ['Make this a countersunk M5', 'Make it 8 mm'] : sel.length ? ['Make it 5 mm thick', 'Make it polycarbonate'] : []
   $('tries').innerHTML = tries.map((t) => `<button class="try">${t}</button>`).join('')
   const n = thread.length
   $('thread').textContent = n ? `Same chat, ${n} ${n === 1 ? 'job' : 'jobs'} so far` : 'Starts a new chat'
 }
-$('chips').onclick = (e) => { const u = e.target.dataset.un; if (u) { sel = sel.filter((i) => String(i) !== u); redraw(); prompt() } }
+$('chips').onclick = (e) => { const u = e.target.closest('[data-un]')?.dataset.un; if (u) { sel = sel.filter((i) => String(i) !== u); redraw(); prompt() } }
 $('tries').onclick = (e) => { if (e.target.matches('.try')) { $('ask').value = e.target.textContent; ready(); $('ask').focus() } }
 const ready = () => $('line').toggleAttribute('data-ready', !!$('ask').value.trim())
 $('ask').oninput = () => { ready(); say() }
 $('ask').onkeydown = (e) => { if (e.key === 'Enter') send() }
 $('send').onclick = send
-$('b-select').onclick = () => { selecting = !selecting; $('b-select').setAttribute('aria-pressed', selecting); if (selecting) show('prompt'); else if (open === 'prompt') show(null) }
+$('b-select').onclick = () => { selecting = !selecting; if (selecting) show('prompt'); else if (open === 'prompt') show(null); else face() }
 $('b-ask').onclick = () => show(open === 'prompt' ? null : 'prompt')
 $('b-jobs').onclick = () => show(open === 'jobs' ? null : 'jobs')
 $('b-vers').onclick = () => show(open === 'vers' ? null : 'vers')
@@ -5764,44 +5839,56 @@ function tick(j) {
     tick(j)
   }, j.step === 0 ? 1100 : 750)
 }
-const refresh = () => { card(); if (open === 'jobs') jobList(); if (open === 'prompt') { const m = $('msg').textContent; prompt(); say(m) } count(); chatLog() }
+const refresh = () => { if (open === 'prompt' && !$('ask').value && current && ['ask', 'done', 'error'].includes(current.st) && !current.seen) open = null
+  if (current && ['ask', 'done', 'error'].includes(current.st)) current.seen = !open || current.seen
+  card(); if (open === 'jobs') jobList(); if (open === 'prompt') { const m = $('msg').textContent; prompt(); say(m) } count(); chatLog(); face() }
 const count = () => { const n = jobs.filter((j) => ['wait', 'run', 'ask'].includes(j.st)).length; $('b-jobs').querySelector('.count')?.remove(); if (n) $('b-jobs').insertAdjacentHTML('beforeend', `<span class="count">${n}</span>`) }
-const tick1 = '<svg class="ico" viewBox="0 0 24 24"><path d="M5.500 12.500l4 4 9-9.500"/></svg>'
+let cardKey = ''
+const mark = (j) => `<span class="tag" data-k="${j.st}">${['done', 'kept'].includes(j.st) ? IC.check : ''}${TAG[j.st]}</span>`
 function card() {
-  const j = current, c = $('card'); c.hidden = !j || open === 'jobs' || open === 'vers' || (open === 'prompt' && ['done', 'kept', 'undone', 'stopped'].includes(j.st)) || ['kept', 'stopped'].includes(j?.st) || j.shut
-  if (c.hidden) return
-  const btn = (a, t, main) => `<button class="q-btn${main ? ' q-btn--main' : ''}" data-a="${a}">${esc(t)}</button>`
-  let h = `<div class="jobhead"><h3>${esc(j.text)}</h3><span class="tag" data-k="${j.st}">${TAG[j.st]}</span></div>`
-  if (j.st === 'run') h += `<ul class="steps">${j.steps.map((s, i) => `<li data-s="${i < j.step ? 'ok' : i === j.step ? 'now' : ''}">${i < j.step ? tick1 : i === j.step ? '<span class="spin"></span>' : '<span class="wait"></span>'}${s}</li>`).join('')}</ul><div class="acts">${btn('stop', 'Stop')}</div>`
-  if (j.st === 'ask') h += `<p style="margin-top:.5rem">${esc(j.ask)}</p><div class="acts">${j.opts.map((o, i) => btn('o' + i, o.t, !i)).join('')}${btn('stop', j.opts.length ? 'Leave it as it was' : 'Got it')}</div>`
-  if (j.st === 'done') h += `<div class="shots"><figure><img src="${j.before}" alt="The part before"><figcaption>Before</figcaption></figure><figure><img src="${j.after}" alt="The part after"><figcaption>After</figcaption></figure></div><p>${esc(j.out)}</p><div class="acts">${btn('keep', 'Keep', 1)}${btn('undo', 'Undo')}${btn('chat', 'Open chat')}</div>`
-  if (j.st === 'undone') h += `<p style="margin-top:.5rem">The part is back to how it was before this edit. Later edits stay.</p><div class="acts">${btn('redo', 'Bring it back')}${btn('shut', 'Close')}</div>`
-  if (j.st === 'error') h += `<p style="margin-top:.5rem">${j.out}</p><div class="acts">${btn('retry', 'Try again', 1)}${btn('stop', 'Drop it')}</div>`
+  const j = current, c = $('card')
+  if (!j || j.shut || ['kept', 'stopped', 'wait'].includes(j.st)) { cardKey = ''; return c.dataset.empty = '1' }
+  delete c.dataset.empty
+  const key = [j.n, j.st, j.step].join(), old = cardKey; if (key === old) return; cardKey = key
+  const btn = (a, t, main) => `<button class="go${main ? ' go--main' : ''}" data-a="${a}">${esc(t)}</button>`
+  c.dataset.w = { run: 400, done: 480, ask: 500 }[j.st] || 440
+  if (j.st === 'run') {
+    if (!old.startsWith(j.n + ',run')) c.innerHTML = `<div class="run"><div class="orb"><i></i><i></i><i></i></div><div><b>${esc(j.text)}</b><span class="stepname"></span></div>${btn('stop', 'Stop')}</div>`
+    const s = document.createElement('span'); s.className = 'stepname'; s.textContent = j.steps[j.step] || ''; return c.querySelector('.stepname').replaceWith(s)
+  }
+  let h = `<div class="jobhead"><h3>${esc(j.text)}</h3>${mark(j)}</div>`
+  if (j.st === 'ask') h += `<p style="margin-top:6px">${esc(j.ask)}</p><div class="acts">${j.opts.map((o, i) => btn('o' + i, o.t, !i)).join('')}${btn('stop', j.opts.length ? 'Leave it as it was' : 'Got it')}</div>`
+  if (j.st === 'done') h += `<div class="cmp"><img src="${j.before}" alt="The part before"><img src="${j.after}" alt="The part after"><span>Before</span><span>After</span><u>${IC.sides}</u><input type="range" min="0" max="100" value="50" aria-label="Compare before and after"></div><p>${esc(j.out)}</p><div class="acts">${btn('keep', 'Keep', 1)}${btn('undo', 'Undo')}${btn('chat', 'Open chat')}</div>`
+  if (j.st === 'undone') h += `<p style="margin-top:6px">The part is back to how it was before this edit. Later edits stay.</p><div class="acts">${btn('redo', 'Bring it back')}${btn('shut', 'Close')}</div>`
+  if (j.st === 'error') h += `<p style="margin-top:6px">${j.out}</p><div class="acts">${btn('retry', 'Try again', 1)}${btn('stop', 'Drop it')}</div>`
   c.innerHTML = h
+  const cmp = c.querySelector('.cmp')
+  if (cmp) { const r = cmp.querySelector('input'); r.oninput = () => cmp.style.setProperty('--p', r.value + '%'); r.onpointerdown = () => cmp.getAnimations().forEach((x) => x.cancel())
+    if (!calm.matches) cmp.animate([{ '--p': '100%' }, { '--p': '0%', offset: .55 }, { '--p': '50%' }], { duration: 1500, delay: 260, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'backwards' }) }
 }
-$('card').onclick = (e) => { const a = e.target.dataset.a, j = current; if (a) act(j, a) }
+$('card').onclick = (e) => { const a = e.target.closest('[data-a]')?.dataset.a; if (a) act(current, a) }
 function act(j, a) {
-  if (a[0] === 'o' && j.opts[+a[1]]) { const o = j.opts[+a[1]]; j.op = o.op; j.out = o.done; j.picked = o.t; j.st = 'run'; j.step = 2; return tick(j) }
+  if (a[0] === 'o' && j.opts[+a[1]]) { const o = j.opts[+a[1]]; j.op = o.op; j.out = o.done; j.picked = o.t; j.st = 'run'; j.step = 2; j.seen = false; return tick(j) }
   if (a === 'keep') { j.st = 'kept'; if (selecting) return show('prompt') }
   if (a === 'undo') { j.st = 'undone'; j.live = false; j.shut = false; current = busy() ? current : j; redraw() }
   if (a === 'redo') { j.st = 'kept'; j.live = true; redraw() }
   if (a === 'shut') j.shut = true
   if (a === 'chat') { $('chat').hidden = false; $('work').dataset.chat = ''; chatLog() }
-  if (a === 'retry') { j.st = 'wait'; j.step = 0; return next() }
+  if (a === 'retry') { j.st = 'wait'; j.step = 0; j.seen = false; return next() }
   if (a === 'stop') { clearTimeout(timer); if (j.live) { j.live = false; redraw() } j.st = 'stopped'; return next() }
   refresh()
 }
 
 /* ---------- Jobs, versions, chat ---------- */
 function jobList() {
-  $('jobs').innerHTML = `<h3>Jobs</h3>` + (jobs.length ? `<div class="list">${[...jobs].reverse().map((j) => `<div><span>${esc(j.text)}<small>${esc(j.st === 'ask' ? 'Waiting for your answer' : j.op && j.out || (j.ids.length ? j.ids.map((i) => i === 'plate' ? 'Plate' : 'Hole ' + i).join(', ') : 'Nothing selected'))}</small></span><span class="tag" data-k="${j.st}">${TAG[j.st]}</span>${j.live && j.st !== 'run' ? `<button class="q-btn" data-j="${j.n}" data-a="undo">Undo</button>` : j.st === 'undone' ? `<button class="q-btn" data-j="${j.n}" data-a="redo">Bring back</button>` : j.st === 'ask' ? `<button class="q-btn" data-j="${j.n}" data-a="see">Answer</button>` : ''}</div>`).join('')}</div>` : '<p class="soft" style="margin-top:.3rem">Everything you ask Claude for shows up here, and you can undo each one.</p>')
+  $('jobs').innerHTML = `<h3>Jobs</h3>` + (jobs.length ? `<div class="list">${[...jobs].reverse().map((j) => `<div><span>${esc(j.text)}<small>${esc(j.st === 'ask' ? 'Waiting for your answer' : j.op && j.out || (j.ids.length ? j.ids.map((i) => i === 'plate' ? 'Plate' : 'Hole ' + i).join(', ') : 'Nothing selected'))}</small></span>${mark(j)}${j.live && j.st !== 'run' ? `<button class="go" data-j="${j.n}" data-a="undo">Undo</button>` : j.st === 'undone' ? `<button class="go" data-j="${j.n}" data-a="redo">Bring back</button>` : j.st === 'ask' ? `<button class="go" data-j="${j.n}" data-a="see">Answer</button>` : ''}</div>`).join('')}</div>` : '<p class="soft" style="margin-top:.3rem">Everything you ask Claude for shows up here, and you can undo each one.</p>')
 }
 $('jobs').onclick = (e) => { const b = e.target.closest('[data-j]'); if (!b) return; const j = jobs.find((x) => x.n === +b.dataset.j); if (b.dataset.a === 'see') return show(null); act(j, b.dataset.a) }
 const V = () => ({ st: 'raw', rows: [['V1', 'Plate outline', 'First plate, 120 x 80 mm with rounded corners.'], ['V2', 'Mounting holes added', 'Four Ø5.5 holes, 10 mm from each edge.'], ['V3', 'Bearing hole', 'Ø28.6 hole in the middle for a bearing.'], ['V4', 'Lighter plate', 'Two Ø20 holes to save weight. Plate went from 4 to 3 mm.']] })
 function verList() {
   const v = versions, el = $('vers')
   if (v.st === 'read') el.innerHTML = '<div class="jobhead"><h3>Versions</h3><span class="tag">Working</span></div><p class="soft" style="margin-top:.3rem">Reading what changed between versions…</p>'
-  else el.innerHTML = `<div class="jobhead"><h3>Versions</h3>${v.st === 'done' ? '<span class="tag" data-k="done">Renamed</span>' : ''}</div>` + (v.st === 'ask' ? '<p class="soft">Change anything you like. Nothing is renamed until you say so.</p>' : '') + `<div class="list">${v.rows.map((r, i) => v.st === 'ask' ? `<div class="ver"><span style="padding-top:.35rem">${r[0]}</span><span><input class="field" data-r="${i}" data-c="1" aria-label="Name for ${r[0]}" value="${esc(r[1])}"><input class="field" data-r="${i}" data-c="2" aria-label="Description for ${r[0]}" value="${esc(r[2])}"></span></div>` : v.st === 'done' ? `<div><span>${r[0]}: ${esc(r[1])}<small>${esc(r[2])}</small></span></div>` : `<div><span>${r[0]}<small>No description</small></span></div>`).join('')}</div><div class="acts">${v.st === 'raw' ? '<button class="q-btn q-btn--main" data-v="read">Suggest names</button>' : v.st === 'ask' ? '<button class="q-btn q-btn--main" data-v="done">Rename 4 versions</button><button class="q-btn" data-v="raw">Cancel</button>' : ''}</div>`
+  else el.innerHTML = `<div class="jobhead"><h3>Versions</h3>${v.st === 'done' ? '<span class="tag" data-k="done">' + IC.check + 'Renamed</span>' : ''}</div>` + (v.st === 'ask' ? '<p class="soft">Change anything you like. Nothing is renamed until you say so.</p>' : '') + `<div class="list">${v.rows.map((r, i) => v.st === 'ask' ? `<div class="ver"><span style="padding-top:.35rem">${r[0]}</span><span><input class="field" data-r="${i}" data-c="1" aria-label="Name for ${r[0]}" value="${esc(r[1])}"><input class="field" data-r="${i}" data-c="2" aria-label="Description for ${r[0]}" value="${esc(r[2])}"></span></div>` : v.st === 'done' ? `<div><span>${r[0]}: ${esc(r[1])}<small>${esc(r[2])}</small></span></div>` : `<div><span>${r[0]}<small>No description</small></span></div>`).join('')}</div><div class="acts">${v.st === 'raw' ? '<button class="go go--main" data-v="read">Suggest names</button>' : v.st === 'ask' ? '<button class="go go--main" data-v="done">Rename 4 versions</button><button class="go" data-v="raw">Cancel</button>' : ''}</div>`
 }
 $('vers').oninput = (e) => { const d = e.target.dataset; if (d.r) versions.rows[d.r][d.c] = e.target.value }
 $('vers').onclick = (e) => { const a = e.target.dataset.v; if (!a) return; const v = versions; if (a === 'raw') versions = V(); else v.st = a; verList(); if (a === 'read') setTimeout(() => { if (v === versions) { v.st = 'ask'; if (open === 'vers') verList() } }, 1500) }
@@ -5815,10 +5902,98 @@ function chatLog() {
 $('cform').onsubmit = (e) => { e.preventDefault(); const t = $('cask').value.trim(); if (!t) return $('cask').focus(); $('cask').value = ''; submit(t, sel) }
 $('chatx').onclick = () => { $('chat').hidden = true; delete $('work').dataset.chat }
 document.querySelectorAll('[data-net]').forEach((b) => b.onclick = () => { net = b.dataset.net === '1'; document.querySelectorAll('[data-net]').forEach((x) => x.setAttribute('aria-checked', x === b)) })
-function start() { clearTimeout(timer); jobs = []; sel = []; thread = []; seq = 0; current = null; versions = V(); selecting = false; $('b-select').setAttribute('aria-pressed', false); $('ask').value = ''; ready(); $('chatx').onclick(); show(null); count(); chatLog(); home(); size(); redraw() }
+function start() { clearTimeout(timer); shown = null; jobs = []; sel = []; thread = []; seq = 0; current = null; versions = V(); selecting = false; $('ask').value = ''; ready(); $('chatx').onclick(); show(null); count(); chatLog(); home(); size(); redraw() }
+/* ---------- Liquid glass ----------
+   The bar and the open panel are two rounded boxes. Their distance fields are blended
+   (a "metaball"), so they melt together when close. The outline of the blend is traced
+   each frame and every glass layer is cut to it. Springs move the boxes. */
+const goo = $('goo'), glass = $('glass'), STEP = 5, PAD = 0
+const chromium = !!navigator.userAgentData || /Chrome\//.test(navigator.userAgent)
+const spring = (v, k = 320, c = 27) => ({ v, to: v, s: 0, k, c })
+const box = { on: false, x: spring(0), y: spring(0), w: spring(0, 300, 25), h: spring(0, 300, 25), r: spring(26) }
+const melt = spring(12, 90, 17), bend = spring(0, 140, 22), left = spring(0, 420, 32), right = spring(0, 420, 32)
+let GW = 0, GH = 0, field = new Float32Array(0), cols = 0, rows = 0, raf = 0, last = 0, mapped = false, face0 = null, blobOn = false
+const move = (s, dt) => { if (calm.matches) { s.v = s.to; s.s = 0; return false } s.s += (-s.k * (s.v - s.to) - s.c * s.s) * dt; s.v += s.s * dt; if (Math.abs(s.s) < 2 && Math.abs(s.v - s.to) < .15) { s.v = s.to; s.s = 0; return false } return true }
+const sd = (x, y, b) => { const qx = Math.abs(x - b.x) - b.w / 2 + b.r, qy = Math.abs(y - b.y) - b.h / 2 + b.r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - b.r }
+function measure(boxes, k) {
+  for (let j = 0, n = 0; j < rows; j++) for (let i = 0; i < cols; i++, n++) {
+    let d = sd(i * STEP, j * STEP, boxes[0])
+    if (boxes[1]) { const e = sd(i * STEP, j * STEP, boxes[1]), h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k / 4 }
+    field[n] = d }
+}
+function outline(iso) { // marching squares, joined into loops, corners rounded off
+  const next = new Map(), at = new Map(), C = cols
+  const cross = (i, j, side) => { const [a, b, x, y, dx, dy, id] = side === 0 ? [j * C + i, j * C + i + 1, i, j, 1, 0, (j * C + i) * 2] : side === 1 ? [j * C + i + 1, (j + 1) * C + i + 1, i + 1, j, 0, 1, (j * C + i + 1) * 2 + 1] : side === 2 ? [(j + 1) * C + i, (j + 1) * C + i + 1, i, j + 1, 1, 0, ((j + 1) * C + i) * 2] : [j * C + i, (j + 1) * C + i, i, j, 0, 1, (j * C + i) * 2 + 1]
+    if (!at.has(id)) { const p = (iso - field[a]) / (field[b] - field[a]); at.set(id, [(x + dx * p) * STEP, (y + dy * p) * STEP]) } return id }
+  const T4 = [, [[3, 2]], [[2, 1]], [[3, 1]], [[1, 0]], [[3, 0], [1, 2]], [[2, 0]], [[3, 0]], [[0, 3]], [[0, 2]], [[0, 1], [2, 3]], [[0, 1]], [[1, 3]], [[1, 2]], [[2, 3]]]
+  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < C - 1; i++) { const n = j * C + i, q = (field[n] < iso) * 8 + (field[n + 1] < iso) * 4 + (field[n + C + 1] < iso) * 2 + (field[n + C] < iso) * 1
+    if (q && q < 15) for (const [a, b] of T4[q]) next.set(cross(i, j, a), cross(i, j, b)) }
+  let d = ''
+  while (next.size) { const first = next.keys().next().value; let id = first; const p = []; while (next.has(id)) { p.push(at.get(id)); const n = next.get(id); next.delete(id); id = n }
+    if (p.length < 4) continue
+    const m = (a, b) => ((a[0] + b[0]) / 2).toFixed(1) + ' ' + ((a[1] + b[1]) / 2).toFixed(1)
+    d += 'M' + m(p[p.length - 1], p[0]); p.forEach((a, i) => { d += 'Q' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' ' + m(a, p[(i + 1) % p.length]) }); d += 'Z' }
+  return d
+}
+const mapC = document.createElement('canvas')
+function lensMap() { // red and green say how far each point near the edge looks sideways
+  mapC.width = cols; mapC.height = rows; const c = mapC.getContext('2d'), im = c.createImageData(cols, rows)
+  for (let j = 0, n = 0; j < rows; j++) for (let i = 0; i < cols; i++, n++) { let x = 0, y = 0; const d = -field[n]
+    if (d > -STEP * 2 && d < 20 && i && j && i < cols - 1 && j < rows - 1) { const gx = field[n + 1] - field[n - 1], gy = field[n + cols] - field[n - cols], l = Math.hypot(gx, gy) || 1, m = (1 - Math.max(0, d) / 20) ** 2; x = gx / l * m; y = gy / l * m }
+    im.data.set([128 + x * 127, 128 + y * 127, 128, 255], n * 4) }
+  c.putImageData(im, 0, 0); const f = $('map'); f.setAttribute('href', mapC.toDataURL()); f.setAttribute('width', cols * STEP); f.setAttribute('height', rows * STEP)
+}
+function trace() {
+  const g = goo.getBoundingClientRect(), b = $('bar').getBoundingClientRect(), bar = { x: b.left - g.left + b.width / 2, y: b.top - g.top + b.height / 2, w: b.width, h: b.height, r: b.height / 2 }
+  const w = Math.max(20, box.w.v), h = Math.max(20, box.h.v), boxes = box.on ? [bar, { x: box.x.v, y: box.y.v, w, h, r: Math.min(box.r.v, w / 2, h / 2) }] : [bar]
+  measure(boxes, Math.max(2, melt.v))
+  const out = outline(0), inn = outline(-5)
+  for (const i of ['p-hole', 'p-shade', 'p-in', 'p-glow', 'p-rim']) $(i).setAttribute('d', out)
+  $('lens').style.clipPath = glass.style.clipPath = `path("${out}")`; $('frost').style.clipPath = `path("${inn}")`
+}
+function frame(now) {
+  const dt = Math.min(.032, (now - last) / 1000 || .016); last = now
+  let busyNow = false; for (let i = 0; i < 4; i++) { busyNow = false; for (const s of [box.x, box.y, box.w, box.h, box.r, melt, left, right]) busyNow = move(s, dt / 4) || busyNow }
+  // The bar's own width is a CSS spring, so follow the lit button while it grows.
+  const lit = $('bar').querySelector('[data-on]'), t = $('bar').getAnimations({ subtree: true }).some((a) => a.transitionProperty === 'grid-template-columns')
+  if (lit) { left.to = lit.offsetLeft; right.to = lit.offsetLeft + lit.offsetWidth }
+  const l = Math.min(left.v, right.v - 30); $('blob').style.transform = `translateX(${l}px)`; $('blob').style.width = Math.max(30, right.v - l) + 'px'
+  const still = !busyNow && !t
+  if (still && box.on && !face0) box.on = false
+  bend.to = still ? 44 : 0; const bending = move(bend, dt)
+  trace()
+  if (chromium) { if (still && !mapped) { lensMap(); mapped = true } $('push').setAttribute('scale', bend.v.toFixed(1)) }
+  raf = still && !bending ? 0 : requestAnimationFrame(frame)
+}
+const wake = () => { if (!cols) return; mapped = false; if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame) } }
+/** Which panel should be open, and where its box goes. */
+function face() {
+  const want = open || ($('card').dataset.empty ? null : 'card')
+  for (const id of ['card', 'jobs', 'vers', 'prompt']) { const e = $(id); e.toggleAttribute('data-on', id === want); e.inert = id !== want }
+  for (const k in btns) { const e = $(btns[k]); e.toggleAttribute('data-on', open === k && !(k === 'prompt' && selecting)); e.setAttribute('aria-expanded', open === k) }
+  $('b-select').toggleAttribute('data-on', selecting && (!open || open === 'prompt')); $('b-select').setAttribute('aria-pressed', selecting)
+  const lit = $('bar').querySelector('[data-on]'); if (lit && !blobOn) { left.v = lit.offsetLeft + 12; right.v = lit.offsetLeft + lit.offsetWidth - 12 }
+  blobOn = !!lit; $('blob').style.opacity = lit ? 1 : 0
+  const by = GH - 18 - 27
+  if (want) { const e = $(want), w = Math.min(+e.dataset.w, GW - 24); e.style.width = w + 'px'; const h = e.offsetHeight
+    if (!box.on) { box.x.v = GW / 2; box.y.v = by; box.w.v = 90; box.h.v = 40; box.r.v = 20; box.on = true }
+    if (want !== face0) melt.v = face0 ? 34 : 80
+    box.x.to = GW / 2; box.w.to = w; box.h.to = h; box.y.to = GH - 86 - h / 2; box.r.to = h < 90 ? h / 2 : 26; melt.to = 12
+  } else if (box.on) { if (face0) melt.v = 60; box.y.to = by; box.w.to = 100; box.h.to = 34; box.r.to = 17; melt.to = 12 }
+  face0 = want; wake()
+}
+const pool = new ResizeObserver(() => { const w = Math.min(view.clientWidth, 700), h = Math.min(view.clientHeight, 640)
+  if (w !== GW || h !== GH) { GW = w; GH = h; goo.style.width = w + 'px'; goo.style.height = h + 'px'; cols = Math.ceil(w / STEP) + 1; rows = Math.ceil(h / STEP) + 1; field = new Float32Array(cols * rows); if (chromium) $('lens').style.backdropFilter = 'blur(1.5px) url(#bend) saturate(1.5) brightness(1.04)' }
+  face() })
+pool.observe(view); for (const id of ['card', 'jobs', 'vers', 'prompt']) pool.observe($(id))
+$('tries').addEventListener('click', () => wake())
+// The light on the rim leans toward the pointer.
+view.addEventListener('pointermove', (e) => { const g = goo.getBoundingClientRect(), a = Math.atan2(e.clientY - g.bottom + 60, e.clientX - g.left - GW / 2), x = GW / 2, y = GH - 160, G = $('g-rim'); G.setAttribute('x1', x + Math.cos(a) * 280); G.setAttribute('y1', y + Math.sin(a) * 200); G.setAttribute('x2', x - Math.cos(a) * 280); G.setAttribute('y2', y - Math.sin(a) * 200) })
+for (const [k, v] of [['x1', 180], ['y1', 200], ['x2', 520], ['y2', 640]]) $('g-rim').setAttribute(k, v)
+
 $('reset').onclick = start
 start()
-window.demo = { at: (id) => { const h = state().holes.find((x) => x.id === id) || { x: 18, y: 28 }, v = new T.Vector3(h.x, h.y, 1.5).project(cam), b = gl.domElement.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height] }, state }
+window.demo = { trace, at: (id) => { const h = state().holes.find((x) => x.id === id) || { x: 18, y: 28 }, v = new T.Vector3(h.x, h.y, 1.5).project(cam), b = gl.domElement.getBoundingClientRect(); return [b.left + (v.x + 1) / 2 * b.width, b.top + (1 - v.y) / 2 * b.height] }, state }
 }
 
 </script>

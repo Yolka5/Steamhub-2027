@@ -4,7 +4,7 @@ How Claude sees and edits the team's CAD through the Steamhub connector. Researc
 
 ## Status
 
-- **Phase:** the real dock and Claude's tools are **built and checked on a made-up Onshape, not live, and never tested on real CAD** (24 Dec). **Taking over? Read ONSHAPE_HANDOFF.md first.**
+- **Phase:** the real dock and Claude's tools are **live since 24 Dec**. The dock's edits were checked on the real "extention test", but no request has gone from the dock through Claude yet. **Taking over? Read ONSHAPE_HANDOFF.md first.**
 - **Waiting on Yoni:** a copied test document with 2-3 saved versions. The Enterprise account isn't needed for the extension, only later if an API key gets added as backup.
 - **To do for Claude at "go":** the small test extension, and a question for Yoni to send Onshape.
 
@@ -152,12 +152,12 @@ Direction approved by Yoni 2026-12-24 ("the plan is good... first is a demo, the
 - [ ] Yoni: load the extension in Chrome, signed in with the personal account.
 - [ ] Yoni: send Onshape the question about extensions. Claude writes it.
 - [x] Claude: the smallest extension that can answer these (`extension/test-panel/`, only run against a made-up Onshape so far; mating isn't in it):
-  - [x] The selection reads right: hole, face, feature, sketch, part in an assembly. **Yes** (24 Dec). A face's id comes in `selectionId`, `deterministicId` is empty, and types are numbers. The dock is fixed for it. A single edge was not hit yet: two clicks on an edge gave the face next to it.
+  - [x] The selection reads right: hole, face, feature, sketch, part in an assembly. **Yes** (24 Dec). A face's id comes in `selectionId`, `deterministicId` is empty, and types are numbers. The dock is fixed for it. An edge works too, a hole's wall wasn't clicked.
   - [ ] 20 calls don't move Onshape's own counter.
   - [x] A feature goes in, and Undo takes out only that feature. **Yes**, a chamfer on a hole.
   - [x] A sketch dimension changes. **Yes**, 5 mm to 5.5 mm and back exactly.
   - [x] An old version gets a new name and description. **Yes**, and back.
-  - [ ] A screw from Onshape's library goes into an assembly and gets mated.
+  - [ ] A screw from Onshape's library goes into an assembly (**yes**, an M5, and out again) and gets mated (not started).
   - [x] A part from another document goes in and out again. **Yes**, a #10-32 screw already used in the assembly. Not mated.
   - [ ] A comment pinned on a hole tells the API which hole.
 - **Done when** every line has a yes or a no. **Stop and rethink if** the selection isn't reliable or the calls count.

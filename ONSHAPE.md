@@ -168,7 +168,7 @@ Plain rules, no AI needed, shown as short lines on the subsystem page:
 
 Only the two weight flags push to the lead, through `notifications`. The default weight-gain threshold is 0.2 kg between syncs and is a setting. The rest wait on the page.
 
-## Released parts that change (built 2026-12-24, not live yet)
+## Released parts that change (live since 2026-12-24)
 
 Asked for by Yoni: if a released part changes in CAD, everyone has to know, so nobody makes it from an old drawing. Dragging it must not count.
 

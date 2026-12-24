@@ -11,19 +11,18 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 5. Call `whoami` on the Steamhub connector, so you know it works.
 6. Tell Yoni in a few lines what you understood and what's missing from his list, then start step 2.
 
-## Next: put it live and test (as of 24 Dec)
+## Next: the first real request (as of 24 Dec, evening)
 
-Testing comes before building anything new. **Yoni has not said yes to going live yet**, so ask him first.
+**Live since 24 Dec:** the two migrations, the functions `mcp` and `onshape`, and the site. Yoni said yes to all of it. The extension is loaded in his Chrome, signed in, and the Claude task is saved in it, but it was switched off when this was written.
 
-1. After his yes, do "To make it live" below, in that order. The website part means merging to `main`, so that needs his yes too.
-2. Chrome, `chrome://extensions`, Developer mode on, **Load unpacked**, pick `extension/dock`. The settings page opens by itself.
-3. Sign in to Steamhub there, with the same account Claude's Steamhub connector uses.
-4. Yoni reconnects the Steamhub connector in Claude, so it sees the `cad_` tools.
-5. Yoni makes the Claude task with an API trigger and the Steamhub connector (its text is below), and pastes the address and token into the settings page, never into chat.
-6. Open "extention test", press Select, pick the hole's edge, ask "make this hole 5.5 mm". Then Undo.
-7. Write down what broke. Then the 20 different requests from step 5 of the plan.
+1. `chrome://extensions`: switch "Steamhub for Onshape" on and press reload, so it gets the fixes from 24 Dec.
+2. Open "extention test", press Select, pick a small hole, ask "make this hole 5.5 mm". Then Undo.
+3. If the chat Claude starts has no `cad_` tools, reconnect the Steamhub connector in Claude.
+4. Write down what broke. Then the 20 different requests from step 5 of the plan.
 
-The test panel (step 2 below) can run before going live, because it doesn't need Steamhub. Its call counter test is still worth doing first.
+**Checked on the real Onshape by running `onshape.js` inside the page:** changing a sketch size, chamfer, a failed fillet that's taken back, version names, inserting a library screw, each with undo, and reading features, holes, pictures, parts, mass, versions and compare. **Fixed on the way:** ids of picked things, `about` (it failed on `TransientId`), and sketch sizes that were cut off at 40 because label positions were counted.
+
+**Never run:** a request from the dock through Claude and back, on the real services. `check/check.mjs` wasn't run again after these fixes, because this PC has no Postgres, PostgREST or Deno.
 
 ## Where it stands
 
@@ -31,10 +30,10 @@ The test panel (step 2 below) can run before going live, because it doesn't need
 | --- | --- |
 | 1. Demo of the dock | **Done.** Yoni approved the solid orange one on 24 Dec |
 | 2. Test extension on a copied document | **Checked on the real Onshape on 24 Dec, on "extention test".** The panel itself wasn't loaded in Chrome, so its checks ran as the same calls from the page. Results are in the plan's checklist. Not tested: mating, Onshape's own library screws, pinned comments, reading a folder (the document isn't in one) |
-| 3. Starting Claude and passing work back | **Built and checked on a made-up Onshape. Not live:** the database change and the two functions wait for Yoni's yes |
+| 3. Starting Claude and passing work back | **Live since 24 Dec.** No request has gone all the way through yet |
 | 4. CAD rules | Questions are ready in CAD_RULES_QUESTIONS.md, waiting for Yoni's answers |
 | 5. The real dock | **Built** in `extension/dock/`, same state as step 3. Versions (6) and copying a screw that's already in an assembly (part of 8) work in it too |
-| Released parts that change in Onshape | **Built**, same state. See ONSHAPE.md |
+| Released parts that change in Onshape | **Live since 24 Dec**, not seen working on a real change yet. See ONSHAPE.md |
 | 7, 9, 10 and mating screws | Not started |
 
 **Yoni wants all of it by Sunday, 27 Dec 2026.** These dates replace the ones in the plan. Go in the plan's order and never skip the checks to make the date. Say early if something won't make it. Mozilla's signing can take a day or more by itself, and Onshape may not answer before Sunday.
@@ -60,7 +59,7 @@ The test panel (step 2 below) can run before going live, because it doesn't need
 
 ## What was never tested
 
-No Onshape call has been made. The test extension only ran against a made-up Onshape. These are guesses until step 2 proves them:
+As it was before the real test on 24 Dec. What was proven since is in "Next" above and in the plan's checklist:
 - Reading the selection from the open page, for parts and for assemblies.
 - That calls from the page don't count against Onshape's yearly limit.
 - Editing sketches, renaming old versions, adding library screws, taking parts from FRCDesignLib.

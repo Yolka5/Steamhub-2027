@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Steamhub for Onshape</title>
+<style>
+:root{color-scheme:light dark;--ink:#141413;--soft:#5f5f5a;--key:#e9e9e4;--key2:#dcdcd6;--bg:#fbfbf9;--line:rgba(0,0,0,.09)}
+@media(prefers-color-scheme:dark){:root{--ink:#efefef;--soft:#a3a3a3;--key:#303030;--key2:#4f4f4f;--bg:#0c0c0c;--line:rgba(255,255,255,.1)}}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{max-width:34rem;margin:3rem auto;padding:0 1rem}
+h1{font-size:1.6rem;font-weight:600;margin:0 0 1.5rem}h2{font-size:1.05rem;font-weight:600;margin:0 0 .25rem}
+section{padding:1.25rem 0;border-top:1px solid var(--line)}p{margin:.25rem 0 .75rem;color:var(--soft)}
+label{display:block;margin:.75rem 0 .25rem}
+input{width:100%;box-sizing:border-box;font:inherit;color:inherit;padding:.5rem .75rem;border:1px solid var(--line);border-radius:10px;background:none}
+button{font:inherit;font-weight:500;color:inherit;border:0;border-radius:10px;padding:.5rem 1rem;margin-top:.75rem;background:var(--key);cursor:pointer}button:hover{background:var(--key2)}
+button.main{background:#fe6a00;color:#1c0d02}:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+#msg{min-height:1.5rem;color:var(--ink)}
+</style>
+<main>
+  <h1>Steamhub for Onshape</h1>
+  <p id="msg" role="status"></p>
+  <section><h2>Steamhub</h2><p id="who"></p><button id="sign"></button></section>
+  <section>
+    <h2>Claude</h2><p id="task"></p>
+    <form id="form">
+      <label for="url">Address of the task's API trigger</label><input id="url" autocomplete="off" placeholder="https://api.anthropic.com/v1/claude_code/routines/trig_.../fire">
+      <label for="token">Token</label><input id="token" type="password" autocomplete="off" placeholder="sk-ant-...">
+      <button class="main">Save</button>
+    </form>
+  </section>
+  <section><h2>What Claude may change</h2><p id="copies"></p></section>
+</main>
+<script src="options.js"></script>
+</html>

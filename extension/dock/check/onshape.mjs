@@ -1,0 +1,90 @@
+// onshape.js alone against the stand-in Onshape: node extension/dock/check/onshape.mjs
+// Counts how often it reads the feature list, because the real one allows about 100 a day.
+import fs from 'node:fs'
+import path from 'node:path'
+import { serve, state, DID, WID, STUDIO } from './fake-onshape.mjs'
+const server = serve(54511)
+const src = fs.readFileSync(path.join(import.meta.dirname, '..', 'onshape.js'), 'utf8')
+let limit = Infinity, reads = 0, pass = 0, fail = 0
+const LIST = `/e/${STUDIO}/features`
+globalThis.location = { origin: 'http://127.0.0.1:54511', pathname: `/documents/${DID}/w/${WID}/e/${STUDIO}` }
+globalThis.document = { cookie: 'XSRF-TOKEN=xsrf-test' }
+globalThis.CONFIG = { ONLY_COPIES: true }
+// The page: off at first, then it answers like Onshape's page, with outside references left blank.
+const page = new EventTarget(); let pageOn = false, warn = null, lag = 0
+for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent']) globalThis[k] = page[k].bind(page)
+page.addEventListener('steamhub-dock-features', () => {
+  if (!pageOn) return
+  const features = structuredClone(state.features)
+  for (const f of features) for (const c of f.constraints || []) for (const p of c.parameters) for (const q of p.queries || []) q.deterministicIds = []
+  const errors = features.filter((f) => f.featureType === 'chamfer' && parseFloat(f.parameters.find((p) => p.parameterId === 'width').expression) > 3).map((f) => ({ id: f.featureId, type: 3, text: 'failed' }))
+  if (warn) errors.push({ id: warn, type: 2, text: 'Some external references are missing.' })
+  dispatchEvent(new CustomEvent('steamhub-dock-feature-list', { detail: JSON.stringify({ at: 'mv' + (lag-- > 0 ? 'old' : state.mv), path: location.pathname, features, errors }) }))
+})
+const real = fetch
+globalThis.fetch = (url, o) => {
+  if (o.method === 'GET' && String(url).endsWith(LIST) && ++reads > limit) return Promise.resolve(new Response('{"message":"Too many requests."}', { status: 429, headers: { 'retry-after': '84467' } }))
+  return real(url, o)
+}
+const O = new Function(src + '\nreturn Onshape')()
+const ok = (what, x, info) => { x ? pass++ : fail++; console.log(`${x ? 'ok  ' : 'FAIL'} ${what}${x ? '' : ' ' + JSON.stringify(info)}`) }
+const said = (p) => p.then(() => null, (e) => e.message)
+const now = () => JSON.stringify(state.features, (k, v) => (k === 'nodeId' ? undefined : v))
+const start = now(), hole = () => state.features[0].constraints[0].parameters[0].expression
+const count = async (fn) => { const n = reads; const r = await fn(); return [reads - n, r] }
+
+let [n] = await count(async () => { await O.look('features'); await O.look('features'); await O.look('feature', { feature: 'Fsketch' }) })
+ok('looking three times reads once', n === 1, n)
+let e; [n, e] = await count(() => O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '5.5 mm' } }))
+ok('an edit reads once more', n === 1 && hole() === '5.5 mm', [n, hole()])
+let redo; [n, redo] = await count(() => O.revert(e.undo))
+ok('undo is exact', now() === start && n <= 1, n)
+await O.revert(redo); ok('and can be brought back', hole() === '5.5 mm', hole())
+await O.revert(e.undo); ok('and undone again', now() === start)
+state.features[0].constraints[1].parameters[0].expression = '21 mm'; state.mv++
+ok("someone else's change is seen", (await O.look('features'))[0].sizes['pos.length'] === '21 mm')
+state.features[0].constraints[1].parameters[0].expression = '20 mm'; state.mv++
+const a = await O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '6 mm' } })
+state.features[0].constraints[1].parameters[0].expression = '22 mm'; state.mv++
+ok('undo refuses to take back what someone else did', /Someone changed/.test(await said(O.revert(a.undo))))
+state.features[0].constraints[1].parameters[0].expression = '20 mm'; state.mv++; await O.revert(a.undo)
+ok('a chamfer that fails is taken back', /taken back/.test(await said(O.edit('chamfer', { ids: ['JHe'], size: 9 }))) && now() === start, now())
+const c = await O.edit('chamfer', { ids: ['JHe'], size: 0.5 }); await O.revert(c.undo); ok('a good chamfer goes in and out', now() === start)
+
+await O.look('features'); limit = reads
+const m1 = await said(O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '5.5 mm' } }))
+ok('the limit in the middle of a size change: taken back, and it says for how long', now() === start && /23 hours/.test(m1), m1)
+limit = Infinity; await O.look('features'); limit = reads
+const m2 = await said(O.edit('chamfer', { ids: ['JHe'], size: 0.5 }))
+ok('the limit in the middle of a chamfer: taken back', now() === start && /taken back/.test(m2), m2)
+state.name = 'Robot 2027'; ok("a document that isn't a copy is refused", /only changes documents/.test(await said(O.edit('chamfer', { ids: ['JHe'], size: 0.5 }))) && now() === start)
+
+/* ---------- With the page answering ---------- */
+state.name = 'Intake copy'; limit = Infinity; pageOn = true
+const outside = { btType: 'BTMParameterQueryList-148', parameterId: 'externalFirst', queries: [{ btType: 'BTMIndividualQuery-138', nodeId: 'q1', deterministicIds: ['IB'] }] }
+state.features[0].constraints[1].parameters.push(outside); state.mv++
+const whole = now(), ref = () => state.features[0].constraints[1].parameters[1].queries[0].deterministicIds?.[0]
+;[n] = await count(() => O.look('features')); ok('looking reads nothing from the API', n === 0, n)
+;[n, e] = await count(() => O.edit('set', { feature: 'Fext', values: { depth: '4 mm' } })); ok('an extrude edit reads nothing', n === 0, n)
+;[n] = await count(() => O.revert(e.undo)); ok('nor does its undo, and it is exact', n === 0 && now() === whole, n)
+;[n, e] = await count(() => O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '5.5 mm' } }))
+ok('a sketch with outside references reads once, and keeps them', n === 1 && ref() === 'IB' && hole() === '5.5 mm', [n, ref(), hole()])
+;[n] = await count(async () => { await O.revert(e.undo); for (let i = 1; i < 6; i++) { const x = await O.edit('set', { feature: 'Fsketch', values: { 'dia.length': `${5 + i / 10} mm` } }); await O.revert(x.undo) } })
+ok('after that, five more edits and undos read nothing', n === 0 && now() === whole, [n, ref()])
+state.features[0].constraints[1].parameters[0].expression = '25 mm'; state.mv++
+;[n, e] = await count(() => O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '6 mm' } }))
+ok('also after someone moved the hole by hand', n === 0 && ref() === 'IB' && state.features[0].constraints[1].parameters[0].expression === '25 mm', n)
+state.features[0].constraints[1].parameters[0].expression = '26 mm'; state.mv++
+ok('undo still sees that someone changed it', /Someone changed/.test(await said(O.revert(e.undo))))
+state.features[0].constraints[1].parameters[0].expression = '25 mm'; state.mv++; await O.revert(e.undo)
+const base2 = now()
+ok('a failing chamfer is taken back', /taken back/.test(await said(O.edit('chamfer', { ids: ['JHe'], size: 9 }))) && now() === base2)
+{ const send = O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '7 mm' } }); setTimeout(() => { warn = 'Fsketch' }, 60); const m = await said(send); warn = null
+  ok('a new warning on what was changed: taken back', /taken back/.test(m) && now() === base2, m) }
+ok('a size below 0 is refused', /above 0/.test(await said(O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '-5 mm' } })) ?? ''))
+; [n] = await count(() => O.look('feature', { feature: 'Fsketch' })); ok('looking at a sketch never needs the limited read', n === 0, n)
+lag = 3; [n] = await count(() => O.look('feature', { feature: 'Fext' })); state.mv++; lag = 3; const [n2] = await count(() => O.look('features')); ok('waits for a page that is a moment behind', n === 0 && n2 === 0, [n, n2])
+limit = 0; const fsk = state.features[0]; fsk.constraints.push({ entityId: 'new', nodeId: 'n99', parameters: [structuredClone(outside)] }); state.mv++; const before3 = now()
+const m3 = await said(O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '8 mm' } }))
+ok('a reference it has never seen, with the limit used up: nothing is touched', /23 hours/.test(m3) && now() === before3 && O.reads().until > Date.now(), m3)
+console.log(`${pass} ok, ${fail} failed`); server.close(); process.exit(fail ? 1 : 0)

@@ -925,6 +925,7 @@ function SubPartRow({
       <span className="sp-row__tags">
         {part.bad && <span className="tag tag--bad">Unreadable</span>}
         {part.os_part_id && !part.os_material && !part.os_bought && part.machine !== 'Bought' && part.machine !== '3D print' && <span className="tag tag--warn">No material in Onshape</span>}
+        {part.cad_changed_at && <span className="tag tag--bad">CAD changed</span>}
         {part.changed && <span className="tag tag--reserved">Changed</span>}
         {part.rejected_note && !part.released_at && <span className="tag tag--bad">Rejected</span>}
         {part.asking && part.status !== 'done' && <span className="tag tag--warn">Waiting for an answer</span>}

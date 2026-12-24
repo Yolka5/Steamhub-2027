@@ -13,6 +13,7 @@
 // Whose key pays: the caller's own, then the subsystem lead's, then an admin's. A key past 2,400
 // calls this year is skipped, so Steamhub never uses up someone's 2,500.
 
+import { difference, shape } from './shape.ts'
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
@@ -152,7 +153,7 @@ async function withKey<T>(ctxs: Ctx[], job: (ctx: Ctx) => Promise<T>): Promise<{
 
 // ---------- reading a bill of materials ----------
 
-interface Row { name: string; qty: number; material: string | null; mass: number | null; pn: string | null; did: string; eid: string; partId: string | null; std: boolean; href: string | null; level: number }
+interface Row { name: string; qty: number; material: string | null; mass: number | null; pn: string | null; did: string; eid: string; partId: string | null; std: boolean; href: string | null; level: number; wvm: string; wvmid: string; config: string }
 
 const GRAMS: Record<string, number> = { g: 1, kg: 1000, mg: 0.001, lb: 453.59237, oz: 28.349523, t: 1e6 }
 function grams(s: unknown): number | null {
@@ -183,6 +184,9 @@ function readBom(bom: Any): Row[] {
       partId: s.partId || null,
       std: !!s.isStandardContent,
       href: s.viewHref ?? null,
+      wvm: s.wvmType ?? 'w',
+      wvmid: s.wvmId ?? '',
+      config: s.fullConfiguration || s.configuration || '',
       level: r.indentLevel ?? 0,
     }
   })
@@ -263,6 +267,8 @@ async function sync(link: Link, who: Caller, force: boolean, nightly = false) {
   const { out, ctx, calls } = await withKey(ctxs, async (ctx) => {
     const mv = (await os(ctx, 'GET', `/documents/d/${link.did}/w/${link.wid}/currentmicroversion`)).microversion as string
     if (!force && mv && mv === link.microversion) {
+      // Nothing moved, but parts released since then still need their shape written down.
+      if (sub) await watchReleased(ctx, sub, true)
       await db.from('onshape_links').update({ last_checked_at: new Date().toISOString() }).eq('id', link.id)
       return { changed: false as const }
     }
@@ -283,7 +289,7 @@ async function syncSubsystem(ctx: Ctx, link: Link, sub: Any, mv: string, who: Ca
   const { kinds, pending } = await documentKinds(ctx, rows)
   const cfg = await settings()
 
-  const { data: partData } = await db.from('parts').select('id, part_no, name, qty, machine, material, material_by, size, cls, status, released_at, os_keep, os_part_id, os_document, os_material, os_mass_g, os_bought, os_href, os_part_number').eq('subsystem_id', sub.id).neq('status', 'cancelled').limit(2000)
+  const { data: partData } = await db.from('parts').select('id, part_no, name, qty, machine, material, material_by, size, cls, status, released_at, os_keep, os_part_id, os_document, os_material, os_mass_g, os_bought, os_href, os_part_number, os_source').eq('subsystem_id', sub.id).neq('status', 'cancelled').limit(2000)
   const parts = (partData ?? []) as Any[]
 
   // Pair by name. A name that repeats is paired only when the quantity singles one out.
@@ -324,6 +330,8 @@ async function syncSubsystem(ctx: Ctx, link: Link, sub: Any, mv: string, who: Ca
   for (const { row, part } of pairs) {
     const bought = row.std ? 'standard' : kinds.get(row.did) === 'library' ? 'library' : null
     const patch: Any = { os_part_id: row.partId, os_document: row.did, os_href: row.href, os_material: row.material, os_mass_g: row.mass, os_part_number: row.pn, os_bought: bought }
+    const source = { did: row.did, wvm: row.wvm, wvmid: row.wvmid, eid: row.eid, config: row.config, part: row.partId }
+    if (JSON.stringify(Object.entries(source).sort()) !== JSON.stringify(Object.entries(part.os_source ?? {}).sort())) patch.os_source = source
     let machine = part.machine
     if (bought && !part.released_at && machine !== 'Bought' && !part.os_keep) {
       patch.machine = machine = 'Bought'
@@ -343,6 +351,8 @@ async function syncSubsystem(ctx: Ctx, link: Link, sub: Any, mv: string, who: Ca
     if (Object.keys(patch).some((k) => (patch[k] ?? null) !== (part[k] ?? null))) updates.push({ id: part.id, patch })
   }
   for (let i = 0; i < updates.length; i += 10) await Promise.all(updates.slice(i, i + 10).map((u) => db.from('parts').update(u.patch).eq('id', u.id)))
+
+  await watchReleased(ctx, sub, false)
 
   // Weight: every row with a mass, without printed parts (CAD counts them solid).
   let total = 0
@@ -406,6 +416,60 @@ async function syncSubsystem(ctx: Ctx, link: Link, sub: Any, mv: string, who: Ca
     else if (gain >= cfg.gain) await db.from('notifications').insert({ user_id: sub.lead_id, kind: 'onshape', text: `${label} gained ${gain.toFixed(2)} kg in CAD. It's now ${kg(total)} kg.`, link: linkTo })
   }
   return { microversion: mv, mass_g: total, rows: rows.length, matched: pairs.length, note }
+}
+
+/**
+ * Compares released parts with how they were when they were released (shape.ts). A real change marks
+ * the part, which stops anyone from starting it, and tells everyone. One call for each Part Studio.
+ */
+async function watchReleased(ctx: Ctx, sub: Any, onlyNew: boolean) {
+  let q = db.from('parts').select('id, part_no, name, shown_name, status, os_source, os_material, cad_print, cad_changed_at').eq('subsystem_id', sub.id).not('released_at', 'is', null).not('os_source', 'is', null).neq('machine', 'Bought').in('status', ['todo', 'doing', 'done'])
+  if (onlyNew) q = q.is('cad_print', null)
+  const { data, error } = await q.limit(1000)
+  if (error) throw new Error(error.message)
+  const studios = new Map<string, Any[]>()
+  for (const p of (data ?? []) as Any[]) {
+    const s = p.os_source
+    if (!s.eid || !s.wvmid) continue
+    const path = `/partstudios/d/${s.did}/${s.wvm}/${s.wvmid}/e/${s.eid}/massproperties?massAsGroup=false&useMassPropertyOverrides=false${s.config ? `&configuration=${encodeURIComponent(s.config)}` : ''}`
+    studios.set(path, [...(studios.get(path) ?? []), p])
+  }
+  const news: { part: Any; what: string }[] = []
+  for (const [path, parts] of studios) {
+    let bodies: Any
+    try {
+      bodies = (await os(ctx, 'GET', path)).bodies ?? {}
+    } catch (e) {
+      // One Part Studio this key can't open is tried again next time. A used-up key lets the next one try.
+      if (e instanceof NextKey && e.message !== 'access') throw e
+      console.error('released check', sub.number, (e as Error).message)
+      continue
+    }
+    for (const p of parts) {
+      const now = shape(bodies[p.os_source.part], p.os_material)
+      if (!now) continue
+      const old = p.cad_print
+      if (!old) { await db.from('parts').update({ cad_print: { base: now, seen: now } }).eq('id', p.id); continue }
+      const what = difference(old.base, now)
+      if (!what) {
+        // Changed back to what was released, so the drawing is right again.
+        if (p.cad_changed_at) await db.from('parts').update({ cad_print: { base: old.base, seen: now }, cad_changed_at: null, cad_change: null }).eq('id', p.id)
+        continue
+      }
+      if (!difference(old.seen, now)) continue
+      const { error: bad } = await db.from('parts').update({ cad_print: { base: old.base, seen: now }, cad_changed_at: new Date().toISOString(), cad_change: what }).eq('id', p.id)
+      if (!bad) news.push({ part: p, what })
+    }
+  }
+  if (!news.length) return
+  await db.from('part_events').insert(news.map(({ part, what }) => ({ part_id: part.id, action: 'cad_changed', details: { what }, by_name: 'Onshape' })))
+  const title = (p: Any) => `${p.part_no} ${p.shown_name || p.name}`
+  const text = news.length === 1
+    ? `${title(news[0].part)} changed in Onshape after it was released: ${news[0].what}. ${news[0].part.status === 'done' ? 'It was already made.' : "Don't make it from the old drawing."}`
+    : `${news.length} released parts in ${sub.number} ${sub.name} changed in Onshape: ${news.slice(0, 4).map((n) => title(n.part)).join(', ')}${news.length > 4 ? ` and ${news.length - 4} more` : ''}. Don't make them from the old drawings.`
+  const link = news.length === 1 ? `/manufacturing/p/${news[0].part.id}` : `/manufacturing/s/${sub.id}`
+  const { data: people } = await db.from('profiles').select('id').or('banned.is.null,banned.eq.false')
+  await db.from('notifications').insert((people ?? []).map((u: Any) => ({ user_id: u.id, kind: 'cad_changed', text, link })))
 }
 
 async function syncRobot(ctx: Ctx, link: Link, robot: Any, mv: string) {
@@ -515,7 +579,7 @@ async function act(who: Caller, b: Any): Promise<Any> {
         throw e
       }
       await db.rpc('onshape_key_set', { uid: who.id, a, s })
-      await db.from('onshape_accounts').upsert({ user_id: who.id, onshape_name: me?.name ?? null, connected_at: new Date().toISOString() }, { onConflict: 'user_id' })
+      await db.from('onshape_accounts').upsert({ user_id: who.id, onshape_name: me?.name ?? null, onshape_id: me?.id ?? null, connected_at: new Date().toISOString() }, { onConflict: 'user_id' })
       await flush(ctx)
       // Scope bit 2 is write. The key works either way; read-only is the safer kind.
       return { ok: true, name: me?.name ?? null, can_write: typeof me?.oauth2Scopes === 'number' ? (me.oauth2Scopes & 2) !== 0 : null }
@@ -573,6 +637,26 @@ async function act(who: Caller, b: Any): Promise<Any> {
     }
     case 'sync':
       return await sync(await getLink(b.link_id), who, !!b.force)
+    // Someone opened this document or finished changing it, or released parts. Sync what uses it.
+    case 'opened':
+    case 'released': {
+      let q = db.from('onshape_links').select('*')
+      if (b.action === 'released') q = q.eq('subsystem_id', String(b.subsystem_id))
+      else {
+        if (!HEX.test(String(b.did))) throw new Say('Which document?')
+        const { data: used } = await db.from('parts').select('subsystem_id').eq('os_document', b.did).limit(500)
+        const subs = [...new Set((used ?? []).map((x: Any) => x.subsystem_id))]
+        q = q.or(`did.eq.${b.did}${subs.length ? `,subsystem_id.in.(${subs.join(',')})` : ''}`)
+      }
+      const { data: links } = await q
+      let synced = 0
+      for (const link of (links ?? []) as (Link & { last_checked_at: string | null })[]) {
+        if (b.action === 'opened' && !b.edited && link.last_checked_at && Date.now() - Date.parse(link.last_checked_at) < 600_000) continue
+        await sync(link, who, false)
+        synced += 1
+      }
+      return { ok: true, synced }
+    }
     case 'step_start':
     case 'step_status':
     case 'step_get': {

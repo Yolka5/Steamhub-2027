@@ -168,6 +168,19 @@ Plain rules, no AI needed, shown as short lines on the subsystem page:
 
 Only the two weight flags push to the lead, through `notifications`. The default weight-gain threshold is 0.2 kg between syncs and is a setting. The rest wait on the page.
 
+## Released parts that change (live since 2026-12-24)
+
+Asked for by Yoni: if a released part changes in CAD, everyone has to know, so nobody makes it from an old drawing. Dragging it must not count.
+
+- **What's compared:** volume, surface, inertia and material (`supabase/functions/onshape/shape.ts`). None of the first three depend on where the part is or how it's turned. A new size, a hole that moved or a new thickness changes at least one.
+- **Compared with what:** the part when it was released. Releasing writes it down right away.
+- **When:** the nightly sync, any sync by hand, when someone opens the document with the extension on, and after Claude edits it.
+- **Then:** the part gets a red "CAD changed" tag in every list and a note on its page, everyone gets one notification for each subsystem, and the database refuses to start or finish a part that's still to do.
+- **It ends when** a new STEP with the new shape comes in, the part is taken back or released again, the change is undone in Onshape, or the lead, the person who released it or a workshop lead says the drawing is still right.
+- **It costs** one call for each Part Studio that has released parts, only when something in the document changed.
+
+**What it can't see:** a change made after the STEP was uploaded but before the part was released, because it only knows the part from its release on. A part without a material has no inertia in Onshape, so a hole that only moved isn't seen there. A part that Steamhub didn't match to Onshape isn't checked. A mirrored part looks the same.
+
 ## Where Claude fits
 
 All through the `claude` gateway function from the 2026-11-13 plan, which gets built first.
@@ -331,6 +344,8 @@ Not done:
 - Tube lengths from Onshape matched to stock (PLAN.md).
 
 ## Not doing
+
+**Changed 2026-12-24:** this list is about Steamhub's own sync. Claude editing CAD, a browser extension and one shared Enterprise key are now planned in ONSHAPE_CLAUDE.md.
 
 - A browser extension, or anything that edits in the Onshape page. Someone's own Claude may open it in Chrome to read a dimension for the CAD list (CHANGES.md).
 - Our own FRCShaper. No inserting parts, no generating shafts or spacers, no editing CAD.

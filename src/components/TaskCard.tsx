@@ -76,6 +76,7 @@ export function TaskCard({
           {maker ? ` · ${maker}` : ''}
         </span>
         <span className="task__tags">
+          {part.cad_changed_at && <span className="tag tag--bad">CAD changed</span>}
           {part.changed && !done && <span className="tag tag--reserved">Changed</span>}
           {part.urgent && !done && <UrgentTag />}
           {part.asking && !done && <span className="tag tag--warn">Waiting for an answer</span>}

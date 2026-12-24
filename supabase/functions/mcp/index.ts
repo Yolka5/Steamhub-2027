@@ -12,6 +12,7 @@
 // Deployed with verify_jwt off: discovery and the 401 that starts sign-in come before any token.
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4'
+import { CadSay, cadTools } from './cad.ts'
 import { DrawSay, drawPart, getDrawing, resetDrawing, undoDrawing } from './drawings.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
@@ -545,6 +546,7 @@ const TOOLS: Record<string, Tool> = {
         asking: p.asking || undefined,
         made_differently: said(p.made_differently),
         changed_in_cad: p.changed || undefined,
+        out_of_date: p.cad_changed_at ? `Changed in Onshape after release: ${p.cad_change}. Don't make it from the old drawing.` : undefined,
         onshape: p.os_href ?? undefined,
         history: (ev ?? []).map((e: Any) => ({ ...e, details: e.details && Object.keys(e.details).length ? e.details : undefined })),
         requests: req ?? [],
@@ -1727,6 +1729,9 @@ const TOOLS: Record<string, Tool> = {
   },
 }
 
+// Claude in Onshape, through the extension in the open tab (cad.ts).
+Object.assign(TOOLS, cadTools)
+
 // ---------- MCP ----------
 
 // Claude Code cuts a server's instructions after about this many characters.
@@ -1766,8 +1771,8 @@ async function callTool(me: Me, name: string, args: Any) {
     out = await t.run(me, args ?? {})
   } catch (e) {
     ok = false
-    err = e instanceof Say || e instanceof DrawSay ? e.message : 'Steamhub had a problem with that. Try again, or tell Yoni.'
-    if (!(e instanceof Say || e instanceof DrawSay)) console.error(name, e)
+    err = e instanceof Say || e instanceof DrawSay || e instanceof CadSay ? e.message : 'Steamhub had a problem with that. Try again, or tell Yoni.'
+    if (!(e instanceof Say || e instanceof DrawSay || e instanceof CadSay)) console.error(name, e)
   }
   // Article text is kept in knowledge_versions already, so the log gets its start only.
   const logged = name === 'save_knowledge' && args?.body ? { ...args, body: clip(String(args.body), 200) } : args

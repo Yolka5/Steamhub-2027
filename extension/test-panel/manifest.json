@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Steamhub Onshape test",
+  "version": "0.1.0",
+  "description": "Checks what an extension can do in Onshape. Only changes one copied document.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://cad.onshape.com/*"],
+  "content_scripts": [
+    { "matches": ["https://cad.onshape.com/*"], "js": ["page.js"], "run_at": "document_idle", "world": "MAIN" },
+    { "matches": ["https://cad.onshape.com/*"], "js": ["panel.js"], "run_at": "document_idle" }
+  ]
+}

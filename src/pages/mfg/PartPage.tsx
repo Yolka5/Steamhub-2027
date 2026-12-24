@@ -138,6 +138,7 @@ const WORDS: Record<string, string> = {
   ask_approved: 'Go ahead',
   ask_denied: 'Make it as drawn',
   keep: 'Kept after a CAD change',
+  cad_changed: 'Changed in Onshape',
   edited: 'Edited',
   drawing_changed: 'Drawing changed',
   dxf_attached: 'DXF attached by hand',
@@ -524,6 +525,27 @@ export default function PartPage() {
       ))}
 
       {part.status === 'cancelled' && <p className="mfg-note mfg-note--bad">Cancelled: this part is no longer in the CAD. If it comes back in a new STEP, it returns here with the same number.</p>}
+
+      {part.cad_changed_at && (
+        <div className="mfg-note mfg-note--bad">
+          <p>
+            <strong>Changed in Onshape after it was released, {ago(part.cad_changed_at)}.</strong> Compared with the released part, {part.cad_change}.
+          </p>
+          <p className="small">{part.status === 'done' ? 'The made one may not fit.' : 'Nobody can start it until this is settled.'} Upload the new STEP, or say it doesn't matter for this part.</p>
+          {canAnswer && (
+            <div className="page__actions">
+              {part.status === 'done' && (
+                <button type="button" className="q-btn" onClick={() => save({ status: 'todo' }, 'remake')}>
+                  Remake
+                </button>
+              )}
+              <button type="button" className="q-btn" onClick={() => save({ cad_changed_at: null, cad_change: null, cad_print: part.cad_print ? { base: part.cad_print.seen, seen: part.cad_print.seen } : null }, 'keep')}>
+                The drawing is still right
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       {part.changed && (
         <div className="mfg-note mfg-note--warn">

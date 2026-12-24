@@ -241,6 +241,10 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
             Call to pit
             {callsLive ? <span className="num">{callsLive}</span> : null}
           </button>
+          <Link to="/pit/tv" className="q-btn" title="The big screen for the pit">
+            <Icon name="tv" size={18} />
+            Pit TV
+          </Link>
           <PitMenu soundOk={soundOk} sound={device.sound} onSettings={view === 'settings'} />
         </div>
       </div>
@@ -278,7 +282,7 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
   )
 }
 
-/** Sound, the TV screen and settings: one menu, so the match comes first. */
+/** Sound and settings: one menu, so the match comes first. */
 function PitMenu({ soundOk, sound, onSettings }: { soundOk: boolean; sound: boolean; onSettings: boolean }) {
   const [open, setOpen] = useState(false)
   const ref = useRef<HTMLDivElement>(null)
@@ -315,9 +319,6 @@ function PitMenu({ soundOk, sound, onSettings }: { soundOk: boolean; sound: bool
               {sound && !soundOk && <small>Your browser starts them after a tap on the page</small>}
             </span>
           </button>
-          <Link to="/pit/tv" role="menuitem" className="pick" onClick={close}>
-            Pit TV
-          </Link>
           <Link to="/pit/settings" role="menuitem" className="pick" onClick={close}>
             Settings
           </Link>

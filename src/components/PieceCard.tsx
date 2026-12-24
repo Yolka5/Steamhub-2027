@@ -1,5 +1,7 @@
 import { memo, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { openSolid } from './Solid'
+import { pieceIn3d } from './stock3d'
 import { KINDS, photoSrc, sizeLabel, type Piece } from '../lib/stock'
 import { Copy } from './ui'
 import { Icon } from './Icon'
@@ -78,6 +80,11 @@ export const PieceCard = memo(function PieceCard({
         <LazyStockRender piece={piece} now={first} />
         <PhotoInset piece={piece} />
       </Link>
+      {!onPick && piece.kind !== 'other' && (
+        <button type="button" className="icon-btn card__3d" aria-label={`${piece.id} in 3D`} title="See it in 3D" onClick={() => openSolid(pieceIn3d(piece))}>
+          <Icon name="expand" size={18} />
+        </button>
+      )}
       <div className="card__body">
         <div className="card__top">
           <Link to={`/stock/${piece.id}`} className="card__id num">

@@ -12,6 +12,9 @@ import { Sheet } from './ui'
 /** What a 3D view needs to know about a part. */
 export interface SolidPart {
   geometry_path: string | null
+  /** For stock, which has sizes instead of a file: builds it. `id` tells one from another. */
+  make?: () => Mesh
+  id?: string
   name: string
   material?: string | null
   machine?: string | null
@@ -31,6 +34,9 @@ export function SolidView({ part, free = false, className = '', onExpand }: { pa
   const [line, setLine] = useState<string | null>(null)
   const [touched, setTouched] = useState(false)
   const path = part.geometry_path
+  const source = path ?? (part.make ? `made:${part.id ?? part.name}` : null)
+  const make = useRef(part.make)
+  make.current = part.make
   const [tint, shine] = tintOf(part.material ?? '', part.machine ?? '')
 
   const v = useRef({ turn: null as Turn | null, zoom: 1, shift: [0, 0] as [number, number], spin: [0, 0] as [number, number], raf: 0, intro: 0, held: false })
@@ -38,7 +44,7 @@ export function SolidView({ part, free = false, className = '', onExpand }: { pa
   // Only once it's near the screen: a page of drawings doesn't load every shape at once
   useEffect(() => {
     const el = box.current
-    if (!el || !path) return
+    if (!el || !source) return
     let stop = false
     setMesh(null)
     setFailed(false)
@@ -48,8 +54,9 @@ export function SolidView({ part, free = false, className = '', onExpand }: { pa
         if (!es.some((e) => e.isIntersecting)) return
         io.disconnect()
         // The line picture stands in while the shape loads, and stays when it can't be shown
-        partThumb(path, part.name).then((s) => !stop && setLine(s))
+        if (path) partThumb(path, part.name).then((s) => !stop && setLine(s))
         if (!can3d()) return setFailed(true)
+        if (!path) return setMesh(make.current!())
         loadSolid(path).then(
           (m) => !stop && setMesh(m),
           () => !stop && setFailed(true),
@@ -62,7 +69,7 @@ export function SolidView({ part, free = false, className = '', onExpand }: { pa
       stop = true
       io.disconnect()
     }
-  }, [path, part.name])
+  }, [source, path, part.name])
 
   const paint = useCallback(() => {
     const c = canvas.current
@@ -200,7 +207,7 @@ export function SolidView({ part, free = false, className = '', onExpand }: { pa
     ask()
   }
 
-  if (!path) return null
+  if (!source) return null
   return (
     <div
       ref={box}
@@ -245,7 +252,12 @@ export function SolidView({ part, free = false, className = '', onExpand }: { pa
 
 // ---------- The big view, opened from any picture ----------
 
-export type OpenPart = SolidPart & Partial<Pick<Part, 'id' | 'part_no' | 'size' | 'shown_name' | 'cls' | 'qty'>>
+export type OpenPart = SolidPart & {
+  /** Stock: its size in words, a note under it, and its own page. */
+  line?: string
+  note?: string
+  to?: string
+} & Partial<Pick<Part, 'id' | 'part_no' | 'size' | 'shown_name' | 'cls' | 'qty'>>
 
 let shown: OpenPart | null = null
 const listeners = new Set<() => void>()
@@ -269,6 +281,7 @@ export function SolidSheet() {
   const part = useSyncExternalStore(watch, () => shown)
   const nav = useNavigate()
   const close = () => openSolid(null)
+  const to = part?.make ? part.to : part?.id && `/manufacturing/p/${part.id}`
   return (
     <Sheet open={!!part} onClose={close} title={part ? titleOf(part) : ''} wide>
       {part && (
@@ -276,19 +289,21 @@ export function SolidSheet() {
           <SolidView part={part} free />
           <div className="solid-sheet__foot">
             <p className="num">
+              {part.line && <strong>{part.line}</strong>}
               {part.size && part.size.length === 3 && <strong>{part.size.map(fmtMm).join(' × ')} mm</strong>}
               <span className="soft">{[part.material, part.machine, part.qty ? `×${part.qty}` : ''].filter(Boolean).join(' · ')}</span>
+              {part.note && <span className="soft">{part.note}</span>}
             </p>
-            {part.id && location.pathname !== `/manufacturing/p/${part.id}` && (
+            {to && location.pathname !== to && (
               <button
                 type="button"
                 className="q-btn q-btn--main"
                 onClick={() => {
                   close()
-                  nav(`/manufacturing/p/${part.id}`)
+                  nav(to)
                 }}
               >
-                Open part
+                {part.make ? 'Open piece' : 'Open part'}
               </button>
             )}
           </div>

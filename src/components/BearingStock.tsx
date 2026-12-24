@@ -1,4 +1,6 @@
 import { useMemo, useRef, useState } from 'react'
+import { bearingSolid } from '../lib/solid/stockSolid'
+import { SolidView } from './Solid'
 import { CountField } from './CountField'
 import { Icon } from './Icon'
 import { BearingRender } from './BearingRender'
@@ -321,6 +323,7 @@ function BearingForm({
           />
         </div>
       ) : null}
+      {b && <SolidView part={{ geometry_path: null, id: [b.id, b.bore, b.od, b.width, b.flanged, b.flange_od, b.flange_width, b.hex].join('|'), name: b.name ?? 'Bearing', material: 'Steel', make: () => bearingSolid(b) }} />}
       <div className="dims">
         <label className="ctl">
           <span className="ctl__name">Bore</span>

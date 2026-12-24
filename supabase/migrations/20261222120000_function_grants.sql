@@ -1,4 +1,4 @@
--- NOT APPLIED YET (2026-12-22): waits for Yoni's OK, see TODO.md.
+-- Applied 2026-12-24 with Yoni's OK.
 -- From Supabase's security warnings. Trigger functions and the Google Calendar poke were callable
 -- over the API by anyone. Triggers keep working: Postgres checks EXECUTE when a trigger is made,
 -- not when it fires, and the cron jobs run as postgres.

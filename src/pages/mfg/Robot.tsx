@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Gone } from '../../components/Gone'
 import { MfgBar, MfgTabs } from '../../components/mfg'
 import { LoadError, Sheet, useBusy, useToast } from '../../components/ui'
 import { Rename } from './SubsystemPage'
@@ -28,12 +29,13 @@ export default function RobotPage() {
   const robot = robots.find((r) => r.id === id)
   const mine = subs.filter((s) => s.robot_id === id)
 
-  if (!robot)
+  if (!robot && !error && !loading)
     return (
-      <div className="page">
-        {error ? <LoadError onRetry={reload} /> : loading ? <p className="soft">Loading</p> : <p className="soft">This robot doesn't exist anymore.</p>}
-      </div>
+      <Gone to="/manufacturing/robots" label="Robots">
+        This robot was deleted.
+      </Gone>
     )
+  if (!robot) return <div className="page">{error ? <LoadError onRetry={reload} /> : <p className="soft">Loading</p>}</div>
 
   const rename = (name: string) =>
     run(async () => {

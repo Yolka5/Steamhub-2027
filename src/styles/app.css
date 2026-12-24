@@ -1424,6 +1424,15 @@ dialog {
   font-size: 1.75rem;
 }
 
+/* Kickoff itself, for the two hours of the reveal */
+.countdown__live {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 8cqi, 5.25rem);
+  line-height: 1.05;
+  color: var(--brand);
+}
+
 /* Odometer digits: each column is a strip of 0 to 9, shifted to the current digit. */
 .roll {
   display: flex;
@@ -1681,7 +1690,7 @@ dialog {
   }
 
   :root:not(.tall) .home .countdown__info p,
-  :root:not(.tall) .home .countdown__info .q-btn,
+  :root:not(.tall) .home .countdown:not(.countdown--live) .countdown__info .q-btn,
   :root:not(.tall) .home .season-card__text p,
   :root:not(.tall) .home .season-card__actions {
     display: none;

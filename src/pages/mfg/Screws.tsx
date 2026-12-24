@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Gone } from '../../components/Gone'
 import { Icon } from '../../components/Icon'
 import { Select } from '../../components/Select'
 import { LoadError, Sheet, useToast } from '../../components/ui'
@@ -46,6 +47,12 @@ export default function Screws() {
   )
   const H = useMemo(() => (analysis && stock ? hardwareRows(analysis.joints, types, stock) : null), [analysis, types, stock])
 
+  if (state === 'gone')
+    return (
+      <Gone to="/manufacturing/robots" label="Robots">
+        This subsystem was deleted.
+      </Gone>
+    )
   if (state === 'error' && !sub) return <div className="page"><LoadError /></div>
   if (!sub || !robot || state === 'loading' || !stock) return <div className="page">{<p className="soft">Loading</p>}</div>
 

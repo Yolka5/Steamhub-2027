@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { AdminOnly } from '../../components/Gone'
 import { MaterialPicker } from '../../components/MaterialPicker'
 import { Select } from '../../components/Select'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -71,7 +72,7 @@ export default function DrawingsPage() {
     if (isAdmin) load()
   }, [load, isAdmin])
 
-  if (!isAdmin) return <div className="page page--narrow"><p className="soft">This page is for the admin.</p></div>
+  if (!isAdmin) return <AdminOnly />
 
   const todo = examples.filter((e) => e.status === 'todo').length
   const recheck = recheckList(examples, reviews).length

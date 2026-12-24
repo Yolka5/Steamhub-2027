@@ -12,14 +12,14 @@ export function useAnalysis(subId: string) {
   const [path, setPath] = useState<string | null>(null)
   const [file, setFile] = useState<{ name: string; at: string; latest: boolean } | null>(null)
   const [analysis, setAnalysis] = useState<Analysis | null>(null)
-  const [state, setState] = useState<'loading' | 'none' | 'ready' | 'error'>('loading')
+  const [state, setState] = useState<'loading' | 'none' | 'ready' | 'error' | 'gone'>('loading')
 
   useEffect(() => {
     let stop = false
     ;(async () => {
-      const { data } = await supabase.from('subsystems').select('*, robot:robots(*)').eq('id', subId).maybeSingle()
+      const { data, error } = await supabase.from('subsystems').select('*, robot:robots(*)').eq('id', subId).maybeSingle()
       if (stop) return
-      if (!data) return setState('error')
+      if (!data) return setState(error ? 'error' : 'gone')
       {
         const { robot: r, ...s } = data as Subsystem & { robot: Robot }
         setSub(s)

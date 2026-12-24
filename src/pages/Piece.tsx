@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Gone } from '../components/Gone'
 import { CutSheet } from '../components/CutSheet'
 import { Icon } from '../components/Icon'
 import { Photo, StatusTag } from '../components/PieceCard'
@@ -60,16 +61,13 @@ export default function PiecePage() {
       .then(({ data }) => setEvents((data as Event[]) ?? []))
   }, [id, piece?.updated_at])
 
-  if (!piece) {
+  if (!piece && loading) return <div className="page page--narrow"><p className="soft">Loading</p></div>
+  if (!piece)
     return (
-      <div className="page page--narrow">
-        <p className="soft">{loading ? 'Loading' : `No piece called ${id}.`}</p>
-        <Link to="/stock" className="q-btn">
-          Back to stock
-        </Link>
-      </div>
+      <Gone to="/stock" label="Stock">
+        There's no piece called {id} in Stock. It may have been used up or deleted.
+      </Gone>
     )
-  }
 
   const who = userId && name ? { userId, name } : null
   const grams = weight(piece, densities)

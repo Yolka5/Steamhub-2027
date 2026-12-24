@@ -38,11 +38,12 @@ export function machineView(machine: Machine, parts: Part[], now: number, lastUs
 
 export const startedAt = startOf
 
-/** "40 min", "3 h 20 min". */
+/** "40 min", "3 h 20 min", and from two days on "58 days". */
 export function span(ms: number) {
   const m = Math.max(0, Math.round(ms / 60000))
   if (m < 60) return `${m} min`
   const h = Math.floor(m / 60)
+  if (h >= 48) return `${Math.floor(h / 24)} days`
   const r = m % 60
   return r ? `${h} h ${r} min` : `${h} h`
 }

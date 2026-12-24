@@ -4,6 +4,7 @@ import { PaletteContext } from './lib/palette'
 import { supabase } from './lib/supabase'
 import { flushSync } from 'react-dom'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Gone } from './components/Gone'
 import { Icon, type IconName } from './components/Icon'
 import { AccountMenu } from './components/AccountMenu'
 import { Crash } from './components/Crash'
@@ -544,17 +545,8 @@ function OldCatalogLink() {
 /** A mistyped or old link: say so, and offer the way back, instead of a blank page. */
 function NotFound() {
   return (
-    <div className="page page--narrow">
-      <h1 className="page__title">Not here</h1>
-      <p className="soft">There's no page at this link. It may have moved, or a part or prototype was deleted.</p>
-      <div className="page__actions">
-        <Link to="/" className="q-btn q-btn--main">
-          Home
-        </Link>
-        <Link to="/manufacturing" className="q-btn">
-          Workshop list
-        </Link>
-      </div>
-    </div>
+    <Gone to="/" label="Home">
+      There's no page at this link. It may have moved.
+    </Gone>
   )
 }

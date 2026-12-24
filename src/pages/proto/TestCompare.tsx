@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { Gone } from '../../components/Gone'
 import { Icon } from '../../components/Icon'
 import { ResultTag, Swatch, TestVideo } from '../../components/proto'
 import { ago } from '../../lib/mfg'
@@ -69,7 +70,8 @@ export default function TestCompare() {
     vids.forEach((v) => v.play().catch(() => {}))
   }
 
-  if (!proto) return <div className="page">{error ? <LoadError /> : loading ? <p className="soft">Loading</p> : <p className="soft">This prototype doesn't exist anymore.</p>}</div>
+  if (!proto && !error && !loading) return <Gone to="/prototypes" label="Prototypes">This prototype was deleted.</Gone>
+  if (!proto) return <div className="page">{error ? <LoadError /> : <p className="soft">Loading</p>}</div>
   if (testsLoading || paramsLoading) return <div className="page"><p className="soft">Loading</p></div>
   if (byN.length < 2)
     return (

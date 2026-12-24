@@ -25,9 +25,11 @@ const SUPA = env.VITE_SUPABASE_URL
 const ref = new URL(SUPA).hostname.split('.')[0]
 
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
-const exp = Math.floor(Date.now() / 1000) + 3600 * 24
+/** NOW=2027-01-10T09:00:00Z: the day it is on the site. */
+const NOW = process.env.NOW ?? '2026-11-12T16:30:00Z'
 /** A signed-in session for one demo person (the mock never checks the token). */
-function sessionFor(who) {
+function sessionFor(who, now) {
+  const exp = Math.floor(Math.max(Date.now(), Date.parse(now)) / 1000) + 3600 * 24
   const user = {
     id: who.id,
     aud: 'authenticated',
@@ -74,10 +76,28 @@ function oldPhone() {
 
 const oldCss = {}
 
+/** Who is signed in: AS=student, mentor, captain, lead, new (first day, nothing assigned), pc, cnc, banned. The usual one is an admin. */
+const NEW = { id: '00000000-0000-4000-8000-00000000beef', name: 'Tal Mizrahi', email: 'tal@example.com' }
+function dress(db, as) {
+  const me = db.profiles.find((p) => p.id === ME.id)
+  if (as !== 'admin') me.is_admin = false
+  if (as === 'mentor') me.mentor = true
+  if (as === 'captain') me.captain = true
+  if (as === 'lead') me.workshop_lead = true
+  if (as === 'banned') me.banned = true
+  if (as === 'cnc') db.profiles.find((p) => p.id === PC.id).room = 'cnc'
+  if (as === 'new') db.profiles.push({ ...me, id: NEW.id, name: NEW.name, email: NEW.email, created_at: NOW })
+}
+/** EMPTY=1: a season nobody has touched yet. People, places and materials are there, nothing else. */
+const KEEP = ['profiles', 'locations', 'materials', 'settings', 'cal_sections']
+
 async function context(s) {
   const { db, files, ids } = seed()
-  const who = s.user === 'pc' ? PC : ME
-  const session = sessionFor(who)
+  const as = s.as ?? process.env.AS ?? 'admin'
+  dress(db, as)
+  if (process.env.EMPTY) for (const t of Object.keys(db)) if (!KEEP.includes(t) && Array.isArray(db[t])) db[t] = []
+  const who = s.user === 'pc' || as === 'pc' || as === 'cnc' ? PC : as === 'new' ? NEW : ME
+  const session = sessionFor(who, s.now ?? NOW)
   const user = session.user
   const mock = createMock({ db, files, me: who })
   const ctx = await browser.newContext({
@@ -100,13 +120,13 @@ async function context(s) {
     })
   }
   await ctx.addInitScript(
-    ([key, sess, signedIn, dark]) => {
+    ([key, sess, signedIn, dark, today]) => {
       if (signedIn) localStorage.setItem(key, JSON.stringify(sess))
       else localStorage.removeItem(key)
       localStorage.setItem('theme', dark ? 'dark' : 'light')
       sessionStorage.setItem('hero-played', '1')
       // Fixed clock, so "40 min ago" reads the same on every run.
-      const fixed = Date.parse('2026-11-12T16:30:00Z')
+      const fixed = Date.parse(today)
       const offset = fixed - Date.now()
       const RealDate = Date
       class FixedDate extends RealDate {
@@ -119,7 +139,7 @@ async function context(s) {
       }
       globalThis.Date = FixedDate
     },
-    [`sb-${ref}-auth-token`, session, s.signedOut !== true, !!s.dark],
+    [`sb-${ref}-auth-token`, session, s.signedOut !== true, !!s.dark, s.now ?? NOW],
   )
   await ctx.routeWebSocket(/realtime/, () => {})
   // Nothing outside this computer is ever reached: not the team's file server, not The Blue Alliance, nothing.

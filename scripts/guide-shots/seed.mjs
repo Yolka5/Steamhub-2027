@@ -18,6 +18,9 @@ const people = [
 ]
 export const PC = { id: uuid(), name: 'Workshop PC' }
 
+/** An address whose thing isn't there. */
+const GONE = '00000000-0000-4000-8000-00000000dead'
+
 export function seed() {
   const db = {}
   const files = new Map() // storage: "bucket/path" -> Buffer
@@ -454,5 +457,5 @@ export function seed() {
   db.pit_debriefs = [{ event_key: 'demo', match_key: 'demo_qm3', rating: 3, worked: 'Auto scored both', broke: 'Intake belt slipped once', driver: 'Turning felt slow at the end', by_name: 'Noa Ben David', updated_at: ago(30) }]
   db.pit_notes = [{ event_key: 'demo', team: 5654, text: 'Fast on the ground, no climb', by_name: 'Maya', updated_at: ago(90) }]
 
-  return { db, files, ids: { group: (name) => db.cal_groups.find((g) => g.name === name).id, part: (no) => P(no).id, sub: (num) => sub(num).id, robot: robot.id, proto: { dbl: dbl.id, sgl: sgl.id } } }
+  return { db, files, ids: { group: (name) => db.cal_groups.find((g) => g.name === name)?.id ?? GONE, part: (no) => P(no)?.id ?? GONE, sub: (num) => sub(num)?.id ?? GONE, robot: robot.id, proto: { dbl: dbl.id, sgl: sgl.id } } }
 }

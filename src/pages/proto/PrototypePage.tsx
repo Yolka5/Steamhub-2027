@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Gone } from '../../components/Gone'
 import { copyText } from '../../lib/copy'
 import { Icon } from '../../components/Icon'
 import { JobLine, ResultTag, Swatch, TestVideo } from '../../components/proto'
@@ -73,8 +74,8 @@ export default function PrototypePage() {
     return () => window.clearTimeout(t)
   }, [tests.length])
 
-  if (!proto)
-    return <div className="page">{error ? <LoadError /> : loading ? <p className="soft">Loading</p> : <p className="soft">This prototype doesn't exist anymore.</p>}</div>
+  if (!proto && !error && !loading) return <Gone to="/prototypes" label="Prototypes">This prototype was deleted.</Gone>
+  if (!proto) return <div className="page">{error ? <LoadError /> : <p className="soft">Loading</p>}</div>
 
   const subs = subsystemsOf(proto.season)
   const key = scopeOf(proto)

@@ -64,5 +64,5 @@ export const PAGES = [
   ['404','/nope'],
 ]
 
-/** The demo's ids in the shape the addresses above use. */
+/** The demo's ids in the shape the addresses above use. In an empty season (EMPTY=1) they lead to things that aren't there. */
 export const pick = (i) => ({ robot: i.robot, sub: i.sub(3), part: i.part(3001), proto: i.proto.dbl, group: i.group('Intake') })

@@ -1,3 +1,4 @@
+import { Gone } from '../../components/Gone'
 import { useReleaseGuard } from '../../components/ReleaseGuard'
 import { useEffect, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { isPickClick, pickClick } from '../../lib/pick'
@@ -100,12 +101,13 @@ export default function SubsystemPage() {
   const [sort, setSort] = usePartSort()
   const sorter = SORTS[sort].by
 
-  if (!sub || !robot)
+  if ((!sub || !robot) && !error && !loading)
     return (
-      <div className="page">
-        {error ? <LoadError onRetry={reload} /> : loading ? <p className="soft">Loading</p> : <p className="soft">This subsystem doesn't exist anymore.</p>}
-      </div>
+      <Gone to="/manufacturing/robots" label="Robots">
+        This subsystem was deleted.
+      </Gone>
     )
+  if (!sub || !robot) return <div className="page">{error ? <LoadError onRetry={reload} /> : <p className="soft">Loading</p>}</div>
 
   const all = parts.filter((p) => p.status !== 'cancelled').sort(sorter)
   const live = all.filter((p) => partHit(p, find))

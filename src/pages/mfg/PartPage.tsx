@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { Gone } from '../../components/Gone'
 import { Icon } from '../../components/Icon'
 import { PartStatusTag, UrgentTag } from '../../components/mfg'
 import { PartStock } from '../../components/PartStock'
@@ -233,12 +234,13 @@ export default function PartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawKey])
 
-  if (!part || !ctx)
+  if ((!part || !ctx) && missing && !loadErr)
     return (
-      <div className="page page--narrow">
-        {loadErr ? <LoadError /> : missing ? <p className="soft">This part doesn't exist anymore.</p> : <p className="soft">Loading</p>}
-      </div>
+      <Gone to="/manufacturing" label="Workshop list">
+        This part was deleted.
+      </Gone>
     )
+  if (!part || !ctx) return <div className="page page--narrow">{loadErr ? <LoadError /> : <p className="soft">Loading</p>}</div>
 
   const askClaude = async () => {
     if (drawing) return

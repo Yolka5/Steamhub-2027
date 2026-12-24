@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AdminOnly } from '../components/Gone'
 import { MaterialsAdmin } from '../components/MaterialsAdmin'
 import { useToast } from '../components/ui'
 import { useCadPeople } from '../lib/cad'
@@ -14,7 +15,7 @@ import { selectAll, supabase } from '../lib/supabase'
 export default function People() {
   const { isAdmin, seesAll, userId, profile } = useAuth()
   if (!profile) return <div className="page page--narrow"><p className="soft">Loading</p></div>
-  if (!seesAll) return <div className="page page--narrow"><p className="soft">This page is for the admin.</p></div>
+  if (!seesAll) return <AdminOnly />
   return <Admin userId={userId} edits={isAdmin} />
 }
 

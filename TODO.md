@@ -7,6 +7,7 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 - [ ] **Commit and push.** Everything from 20 to 23 December is on this PC only: the new stock export, the sliding pickers, the experiment page, the drawing label fix, the layout fixes and the two guide pictures. Pushing main puts it live.
 - [ ] **After the push, deploy the connector again** (Claude does it, say yes). The live one has the experiment tools but still draws with the engine from before the label fix.
 - [ ] **Security migration**, `supabase/migrations/20261222120000_function_grants.sql`. Written, **not applied**. It stops 10 internal functions from being callable over the API and pins the search path on 8. Nothing in the app calls them. Say yes and Claude applies it.
+- [ ] **Knowledge instead of skills** (CLAUDE_IN_STEAMHUB.md). Built on the branch `claude/blissful-franklin-2y6e7l`. Read the articles, then say yes to three steps: apply `20261224120000_knowledge_skills.sql`, load the articles, deploy `mcp`. Tom's MDs come after he sends them.
 - [ ] **Three old GitHub branches nobody merged.** Keep or delete?
   - `laughing-mccarthy-x9mpfv` (12 Nov): links reserved stock to parts on upload. Real work, never merged.
   - `zen-pascal-27hbi6` (30 Nov): Updates shows yesterday until 21:00. Real work, never merged.

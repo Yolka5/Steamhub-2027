@@ -183,6 +183,19 @@ How that works:
 - The same knowledge also feeds Way 1 (Claude inside Steamhub) and the existing gateway prompts, so there's one source of truth.
 - Trade-offs accepted: reading an article is a tool call (a little slower, uses a bit of the seat's allowance), and it needs internet, which the connector needs anyway.
 
+### Knowledge instead of skills (built 2026-12-24, not live yet)
+
+Yoni: load the MDs into Steamhub instead of making skills, and the connector knows them by itself. Backend only, no page: he adds and changes articles by telling Claude.
+
+- **How Claude knows what to open:** every article has `use_when`, one line of up to 200 characters. All the lines go to every Claude when it connects, and on `read_knowledge` too. Claude Code cuts a connector's opening text at about 4,000 characters, so the lines come first and `save_knowledge` warns when it gets too long.
+- **Articles hold files** (`knowledge_files`), so a skill's references load only when needed. TTM-Design is served this way and stays a skill too.
+- **Only the admin edits** (it was admins, mentors and captains). Everyone else's Claude asks first, then sends a suggestion. The admin gets a notification, and nothing is live until he approves.
+- **History:** every change keeps the version before it. Undo works on removed articles too.
+- **Tools:** everyone has `read_knowledge` and `suggest_knowledge`. The admin also has `save_knowledge`, `undo_knowledge`, `remove_knowledge` and `knowledge_suggestions`. For the admin, the list shows how often each article was opened in 30 days.
+- **The texts are not in this repo**, because it's public. They live in the database only.
+- **Migration:** `20261224120000_knowledge_skills.sql`. Apply it before deploying `mcp`.
+- **Tested** on a local database with the real function: rights, suggestions, undo and files. 12 fresh Claude Code chats with ordinary requests in English and Hebrew all opened the right article. Not tried in the Claude app.
+
 ### Way 1: Claude inside Steamhub (API). When the account lands.
 
 Steamhub calls Claude itself through the existing gateway: a chat inside Steamhub's own pages, and buttons on pages. It works for students without a Claude seat, is paid per token, and every message is saved in full in Steamhub. It moves to the team's own Console account with a monthly spend limit when the account lands.

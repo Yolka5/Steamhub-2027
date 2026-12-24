@@ -69,20 +69,28 @@ const Onshape = (() => {
   /** Every value in a feature that can be changed, sketch sizes too. `key` is how set() finds it again. */
   function values(f) {
     const out = []
-    const add = (list, before) => { for (const p of list || []) {
+    const add = (list, before, kind) => { for (const p of list || []) {
       const key = before + p.parameterId
-      if ('expression' in p) out.push({ key, value: p.expression, p, field: 'expression' })
+      // Where a dimension's label sits isn't a size, and there are three of those for each real one.
+      if (kind && /^label/.test(p.parameterId)) continue
+      if ('expression' in p) out.push({ key, value: p.expression, p, field: 'expression', kind })
       else if (p.btType === 'BTMParameterEnum-145' || p.btType === 'BTMParameterBoolean-144') out.push({ key, value: p.value, p, field: 'value' })
     } }
     add(f.parameters, '')
-    for (const c of f.constraints || []) if (!c.drivenDimension) add((c.parameters || []).filter((p) => 'expression' in p), (c.entityId || c.nodeId) + '.')
+    for (const c of f.constraints || []) if (!c.drivenDimension) add((c.parameters || []).filter((p) => 'expression' in p), (c.entityId || c.nodeId) + '.', String(c.constraintType || 'size').toLowerCase())
     return out
   }
 
   const short = (l) => {
     const bad = new Set(broken(l))
-    return l.features.map((f) => ({ id: f.featureId, name: f.name, type: f.featureType, ...(f.suppressed ? { suppressed: true } : {}), ...(bad.has(f.featureId) ? { error: true } : {}),
-      sizes: Object.fromEntries(values(f).filter((v) => v.field === 'expression').slice(0, 40).map((v) => [v.key, v.value])) }))
+    return l.features.map((f) => {
+      const all = values(f).filter((v) => v.field === 'expression'), some = all.slice(0, 120), kinds = some.filter((v) => v.kind)
+      return { id: f.featureId, name: f.name, type: f.featureType, ...(f.suppressed ? { suppressed: true } : {}), ...(bad.has(f.featureId) ? { error: true } : {}),
+        sizes: Object.fromEntries(some.map((v) => [v.key, v.value])),
+        // In a sketch: whether each size is a diameter, a distance, a pattern count...
+        ...(kinds.length ? { kinds: Object.fromEntries(kinds.map((v) => [v.key, v.kind])) } : {}),
+        ...(all.length > some.length ? { more_sizes: all.length - some.length } : {}) }
+    })
   }
 
   /* ---------- FeatureScript, only to read ---------- */
@@ -103,7 +111,7 @@ const Onshape = (() => {
     var out = [];
     const mm = function(v) { return v / millimeter; };
     for (var id in ${JSON.stringify(ids)}) {
-      const e = qTransient(id as TransientId);
+      const e = qTransient(id);
       var r = { "id" : id };
       const f = try silent(evSurfaceDefinition(context, { "face" : e }));
       if (f is Cylinder) { r.kind = "cylinder"; r.diameter = 2 * mm(f.radius); r.at = mapArray(f.coordSystem.origin, mm); r.axis = f.coordSystem.zAxis; }

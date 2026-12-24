@@ -1,3 +1,4 @@
+import { os } from './onshape'
 import { KERF } from './stock'
 import { supabase } from './supabase'
 import { removeStored } from './workshop'
@@ -208,6 +209,11 @@ export interface Part {
   os_mass_g?: number | null
   /** Onshape says it's bought: standard content, or a parts library. */
   os_bought?: 'standard' | 'library' | null
+  /** The shape in Onshape really changed after release. The database stops anyone from starting it. */
+  cad_changed_at?: string | null
+  cad_change?: string | null
+  /** The shape at release, and the last one people were told about. */
+  cad_print?: { base: unknown; seen: unknown } | null
   /** Someone said to keep it as made, so a sync stops suggesting Bought. */
   os_keep?: boolean
   /** Where the material came from: the upload's guess, Onshape, or a person in Steamhub. */
@@ -473,6 +479,8 @@ export async function releaseParts(parts: Part[], who: Who) {
   const res = await updateParts(ids, { released_at: new Date().toISOString(), released_by: who.userId, rejected_note: null, rejected_by: null, rejected_at: null })
   if (!res.error) {
     await logPart(ids, 'released', who)
+    // Steamhub writes down their shape in Onshape now, so it can tell when it changes later.
+    for (const s of new Set(fresh.map((p) => p.subsystem_id))) os({ action: 'released', subsystem_id: s })
     // The workshop lead hears there's something to hand out (bought parts aren't handed out).
     const made = fresh.filter((p) => p.machine !== 'Bought')
     if (made.length) {

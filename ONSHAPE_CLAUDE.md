@@ -4,7 +4,7 @@ How Claude sees and edits the team's CAD through the Steamhub connector. Researc
 
 ## Status
 
-- **Phase:** plan written, **nothing built, nothing tested on real CAD**. The demo of the dock is in `extension/demo/index.html`, waiting for Yoni's review. **Taking over? Read ONSHAPE_HANDOFF.md first.**
+- **Phase:** the real dock and Claude's tools are **built and checked on a made-up Onshape, not live, and never tested on real CAD** (24 Dec). **Taking over? Read ONSHAPE_HANDOFF.md first.**
 - **Waiting on Yoni:** a copied test document with 2-3 saved versions. The Enterprise account isn't needed for the extension, only later if an API key gets added as backup.
 - **To do for Claude at "go":** the small test extension, and a question for Yoni to send Onshape.
 
@@ -163,8 +163,8 @@ Direction approved by Yoni 2026-12-24 ("the plan is good... first is a demo, the
 - **Done when** every line has a yes or a no. **Stop and rethink if** the selection isn't reliable or the calls count.
 
 ### 3. Starting Claude and passing work back (target 2 Jan)
-- [ ] Claude: the `cad_jobs` table and the first connector tools (look, edit, undo, wait for the next job). Yoni says yes before the database or the live connector changes.
-- [ ] Claude: the extension signs in to Steamhub.
+- [ ] (built, waits for the yes) Claude: the `cad_jobs` table and the first connector tools (look, edit, undo, wait for the next job). Yoni says yes before the database or the live connector changes.
+- [ ] (built, never tried on the live sign-in) Claude: the extension signs in to Steamhub.
 - [ ] Yoni: make the saved task in Claude with the Steamhub connector only and a tiny empty private repo, and paste its address and token into the extension.
 - [ ] Test: how long a start takes, a follow-up in the same chat, New chat, and a request from the regular Claude app.
 - **Done when** a request typed in Onshape changes the copied document and the result comes back. If waiting for follow-ups doesn't work, every request is a new chat that reads the edit log.
@@ -199,7 +199,7 @@ The idea:
 - Opening a document checks for changes and syncs only if there are some. A check is 1 API call and a full sync about 6. If step 2 shows that calls from the tab don't count, do it from the tab.
 
 ### 5. The real dock in Chrome (first version before kickoff, 9 Jan)
-- [ ] The approved demo becomes the real dock.
+- [x] The approved demo becomes the real dock (`extension/dock/`).
 - [ ] General tools: read, add, change and delete any feature. One-step tools: hole size, countersink, thickness, material.
 - [ ] Safety: clear names on Claude's features, a check after each edit, a picture, Keep and Undo, a question before touching a released part, a log on the part.
 - [ ] 20 different requests on copies, written down with what worked and what didn't.

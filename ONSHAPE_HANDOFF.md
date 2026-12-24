@@ -17,11 +17,32 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 | --- | --- |
 | 1. Demo of the dock | **Done.** Yoni approved the solid orange one on 24 Dec |
 | 2. Test extension on a copied document | **Extension built, never run on the real Onshape.** Needs Yoni's list below |
-| 3. Starting Claude and passing work back | Not started |
+| 3. Starting Claude and passing work back | **Built and checked on a made-up Onshape. Not live:** the database change and the two functions wait for Yoni's yes |
 | 4. CAD rules | Questions are ready in CAD_RULES_QUESTIONS.md, waiting for Yoni's answers |
-| 5 to 10 | Not started |
+| 5. The real dock | **Built** in `extension/dock/`, same state as step 3. Versions (6) and copying a screw that's already in an assembly (part of 8) work in it too |
+| Released parts that change in Onshape | **Built**, same state. See ONSHAPE.md |
+| 7, 9, 10 and mating screws | Not started |
 
 **Yoni wants all of it by Sunday, 27 Dec 2026.** These dates replace the ones in the plan. Go in the plan's order and never skip the checks to make the date. Say early if something won't make it. Mozilla's signing can take a day or more by itself, and Onshape may not answer before Sunday.
+
+## The real dock (`extension/dock/`)
+
+| File | Job |
+| --- | --- |
+| `page.js` | Reads the selection inside Onshape's page |
+| `onshape.js` | The only list of things that can be read or changed in Onshape, and how each is undone |
+| `look.js`, `motion.js`, `dock.js` | The dock: its look, how it moves, what it does |
+| `background.js` | Steamhub sign-in, passing work between Claude and the tab, starting Claude |
+| `options.html` | Settings: sign in, the Claude task's address and token |
+| `supabase/functions/mcp/cad.ts` | Claude's tools: cad_start, cad_next, cad_look, cad_edit, cad_undo, cad_ask, cad_done, cad_remember, cad_place |
+
+`ONLY_COPIES` in `config.js` keeps Claude to documents with "copy" in the name. It stays on until 18 of 20 requests are right and Undo worked every time.
+
+**To make it live, in this order, after Yoni's yes:** the migrations `20261225090000_cad_dock.sql` and `20261225100000_released_cad_changed.sql`, then the functions `mcp` and `onshape`, then the site. Reconnect Claude's Steamhub connector so it sees the new tools. Then Load unpacked on `extension/dock`.
+
+**The Claude task's text:** "A request is waiting in Onshape. Call Steamhub's cad_start with the job id in the message and follow what it says. Talk to the person only through cad_ask and cad_done, they don't see this chat. After cad_done call cad_next." It needs the Steamhub connector, signed in as the same account as the extension.
+
+`check/check.mjs` runs everything together: the extension in Chrome, the connector and sync code, the database rules, and a made-up Onshape. What it needs is written at its top. It can't prove that the real Onshape answers the same way.
 
 ## What was never tested
 
@@ -41,7 +62,7 @@ If the selection isn't reliable or the calls count, stop and rethink with Yoni.
 - [ ] Send Onshape the question about extensions.
 - [ ] PC: Chrome signed in to Onshape with the personal account, this repo with push access, Node, and Claude with the Steamhub and Supabase connectors.
 - [ ] About 20 minutes for the CAD rules questions (CAD_RULES_QUESTIONS.md).
-- [ ] Later, at step 3: make the saved Claude task and paste its token into the extension. Claude writes the task's text.
+- [ ] After it's live: make the saved Claude task and paste its token into the extension. Claude writes the task's text.
 
 **Not needed now (Yoni, 2026-12-24):** the Enterprise account's details. The extension is the way in. An API key is only for a later extra, edits while Chrome is closed. Steamhub's own nightly sync keeps using the key it has. If step 2 shows that the extension's calls do count against the limit, this comes back.
 

@@ -86,6 +86,7 @@ function PartRowBody({ part, showMaker, showStatus, assignee }: { part: Part; sh
         </span>
       </span>
       <span className="mfg-row__tags">
+        {part.cad_changed_at && <span className="tag tag--bad">CAD changed</span>}
         {part.changed && <span className="tag tag--reserved">Changed</span>}
         {part.rejected_note && !part.released_at && <span className="tag tag--bad">Rejected</span>}
         {part.asking && part.status !== 'done' && <span className="tag tag--warn">Waiting for an answer</span>}

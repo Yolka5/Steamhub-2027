@@ -53,8 +53,10 @@ addEventListener('steamhub-dock-read', () => {
     try {
       const injector = window.angular.element(document).injector(), model = injector.get('ElementService').getActiveElementModel()
       const has = model.featureIdToFeature, studio = injector.get('PartStudioService')
+      // While someone has a feature open, the page's list has their unsaved work in it.
+      if (document.querySelector('#feature-dialog')?.getClientRects().length) throw new Error('A feature is open')
       if (!(has instanceof Map)) throw new Error("Onshape's feature list wasn't found")
-      const features = studio.getFeatureMessages().filter((f) => has.has(f.featureId))
+      const features = studio.getFeatureMessages().filter((f) => f && has.has(f.featureId)) // folders leave empty places
       if (features.length !== has.size) throw new Error('The page is still loading')
       out = { at: studio.getDocumentMicroversion(), path: location.pathname, features: features.map(write), errors: model.getAllRegenErrors().map((e) => ({ id: e.id, type: e.statusType, text: e.statusMsg })) }
     } catch (e) { out = { error: String(e?.message || e) } }

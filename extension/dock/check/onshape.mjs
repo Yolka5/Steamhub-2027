@@ -82,6 +82,7 @@ ok('a failing chamfer is taken back', /taken back/.test(await said(O.edit('chamf
 { const send = O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '7 mm' } }); setTimeout(() => { warn = 'Fsketch' }, 60); const m = await said(send); warn = null
   ok('a new warning on what was changed: taken back', /taken back/.test(m) && now() === base2, m) }
 ok('a size below 0 is refused', /above 0/.test(await said(O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '-5 mm' } })) ?? ''))
+; [n] = await count(() => O.look('feature', { feature: 'Fsketch' })); ok('looking at a sketch never needs the limited read', n === 0, n)
 lag = 3; [n] = await count(() => O.look('feature', { feature: 'Fext' })); state.mv++; lag = 3; const [n2] = await count(() => O.look('features')); ok('waits for a page that is a moment behind', n === 0 && n2 === 0, [n, n2])
 limit = 0; const fsk = state.features[0]; fsk.constraints.push({ entityId: 'new', nodeId: 'n99', parameters: [structuredClone(outside)] }); state.mv++; const before3 = now()
 const m3 = await said(O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '8 mm' } }))

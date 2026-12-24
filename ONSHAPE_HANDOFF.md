@@ -40,7 +40,14 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 - API lists are still used for assemblies, for tabs that aren't open in front, and when the page doesn't answer.
 - The Jobs panel says when full reads are running low.
 - **Auto-reload:** when the version in the folder's `manifest.json` changes, the extension reloads itself within a minute, if nothing is running. So bump the version with every change. Open Onshape tabs still need F5.
-- `node extension/dock/check/onshape.mjs`: 24 checks pass on the stand-in. **Not run yet in Chrome as an extension.** First: reload it once, then an extrude edit (nothing to read), and after 17:40 on 25 Dec a sketch edit.
+- `node extension/dock/check/onshape.mjs`: 24 checks pass on the stand-in. **In Chrome as an extension it works too** (24 Dec evening, while the feature-list limit was used up):
+  3. "Make the plate 5 mm thick": done in 34 s, Undo exact.
+  4. "Chamfer this edge 1 mm", with the assembly open in a second tab: right tab, right edge, Undo exact.
+  5. "Add a new 5 mm hole ... 25 mm to the right of the center of this hole": right place and size (volume down 79 mm3), 64 s, Undo exact. The sketch had no dimensions, so `HOW` now asks for them. A cut without `defaultScope: true` cuts nothing, which is why the hand-made one missed.
+- 5 of the 20 requests are done, all right, Undo right on all 4 edits. A capital O and Enter in the dock no longer reach FRCShaper. Auto-reload works.
+- **Lost follow-ups, fixed and deployed:** a second request in the same chat was handed out after about 70 s of waiting and never reached Claude, so the dock hung. `cad_next` now waits 45 s and gives an unfinished request again. It recovered the lost one live, and the next follow-up came through by itself.
+- The page's list has empty places for folders, and has unsaved work in it while a feature is open. Then the dock uses the API instead.
+- After 17:40 on 25 Dec: a sketch edit ("make this hole 5.5 mm").
 
 **First real requests through the dock, 24 Dec evening, both right:**
 1. "What is the diameter of this hole?" on a picked edge: 28.575 mm, answered in 42 s.

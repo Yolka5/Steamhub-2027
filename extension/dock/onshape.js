@@ -234,7 +234,13 @@ const Onshape = (() => {
 
   const looks = {
     features: async (a) => short(await featureList((await tab(a.tab)).path)),
-    feature: async (a) => { const t = await tab(a.tab); return whole(t, await featureList(t.path), a.feature) },
+    // Only to look at, blanks are fine. Changing it fills them in, or refuses.
+    feature: async (a) => {
+      const t = await tab(a.tab), l = await featureList(t.path), f = find(l, a.feature)
+      if (!l.live || !blanks(f).length) return f
+      const copy = kept.get(t.path + a.feature) || await background({ do: 'kept', key: t.path + a.feature })
+      return copy && fill(f, copy, false) ? f : { ...f, note: 'References with no ids point outside this sketch. They are kept when you change a size with set.' }
+    },
     about: async (a) => (await script((await tab(a.tab)).path, ABOUT((a.ids || []).map(String).filter((x) => /^[\w+/=]{2,40}$/.test(x)).slice(0, 40)))).value,
     script: async (a) => script((await tab(a.tab)).path, String(a.script)),
     tabs: async () => { const h = here(); return (await get(`/documents/d/${h.did}/${h.wvm}/${h.wid}/elements`)).map((e) => ({ id: e.id, name: e.name, type: e.elementType })) },

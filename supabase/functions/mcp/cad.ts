@@ -10,7 +10,7 @@ interface Me { id: string; db: SupabaseClient }
 export class CadSay extends Error {}
 
 // An edge function stops at 150 s, so a wait ends before that and Claude asks again.
-const WAIT = Number(Deno.env.get('CAD_WAIT_MS') ?? 100_000)
+const WAIT = Number(Deno.env.get('CAD_WAIT_MS') ?? 45_000)
 const PICKUP = Number(Deno.env.get('CAD_PICKUP_MS') ?? 20_000)
 const LOST = 300_000
 const BIG = 60_000
@@ -31,6 +31,7 @@ const HOW =
   'Read the reviewing-cad article before judging a design. saved_answers are reasons people already gave: never ask those again, except ones marked changed. ' +
   'Look first: features shows every feature with its sizes and the key to change each one, about tells what a picked id is. Change as little as possible, and prefer changing an existing size over adding a feature. ' +
   'Holes here are sketch and extrude, so a hole\'s size is in its sketch. To make a feature you have no operation for, read a similar one with "feature" and send the same shape to add. ' +
+  'A cut needs defaultScope true, or it cuts nothing. A sketch you add has to be fully defined: give each circle a DIAMETER constraint and its place dimensions, so people can change it later. ' +
   'If something is unclear or doesn\'t fit, use cad_ask, the person sees it in Onshape and not your text. Save every reason you get with cad_remember. ' +
   'End with cad_done, then call cad_next to wait for the next request in this chat.'
 
@@ -190,7 +191,7 @@ export const cadTools: Record<string, Any> = {
   },
 
   cad_next: {
-    description: 'Wait for the next request the person types in Onshape in the same chat. Call it after cad_done. If nothing came, call it again, up to 6 times in a row, then stop: a later request starts a new chat by itself.',
+    description: 'Wait for the next request the person types in Onshape in the same chat. Call it after cad_done. If nothing came, call it again, up to 12 times in a row, then stop: a later request starts a new chat by itself.',
     input: { chat: str('The chat id from cad_start.') },
     required: ['chat'],
     change: true,
@@ -199,6 +200,10 @@ export const cadTools: Record<string, Any> = {
       const until = Date.now() + WAIT
       const listen = async (at: string | null) => must(await me.db.from('cad_chats').update({ listening_at: at }).eq('id', a.chat).eq('user_id', me.id).select('id')) as Any[]
       if (!(await listen(new Date().toISOString())).length) throw new CadSay('No chat with that id.')
+      // A request this chat took but isn't working on: the answer that carried it got lost on the way
+      // (seen on 24 Dec 2026, when a wait outlived the connection). So it's given again.
+      const { data: lost } = await me.db.from('cad_jobs').select('*').eq('chat_id', a.chat).eq('user_id', me.id).eq('status', 'working').eq('source', 'dock').lt('updated_at', new Date(Date.now() - 3000).toISOString()).order('created_at').limit(1)
+      if (lost?.[0]) { await listen(null); return { note: "You already have this request and it isn't finished. If you did finish it, call cad_done.", ...(await brief(me, lost[0])) } }
       let beat = Date.now()
       while (Date.now() < until) {
         const { data } = await me.db.from('cad_jobs').select('id').eq('chat_id', a.chat).eq('user_id', me.id).eq('status', 'queued').order('created_at').limit(1)

@@ -44,9 +44,6 @@
 }
 
 /* ----- The page change ----- */
-html[data-nav] .main {
-  view-transition-name: lab-main;
-}
 html[data-nav] .rail {
   view-transition-name: lab-rail;
 }
@@ -88,44 +85,35 @@ html[data-nav]::view-transition-group(lab-tabs) {
 html[data-nav]::view-transition-group(lab-sparks) {
   z-index: 9;
 }
-html[data-nav]::view-transition-group(lab-main) {
+/* Only what's on the screen moves, never a picture of the whole page: Stock on a phone is 10,000 px
+   tall, and phones squeeze or drop a picture that size. The old page is gone before the new one
+   shows, so two pages are never on top of each other. */
+html[data-nav]::view-transition {
+  background: var(--surface-0);
+}
+html[data-nav]::view-transition-group(root) {
   animation: none;
 }
-html[data-nav]::view-transition-image-pair(lab-main) {
-  isolation: auto;
-}
-html[data-nav]::view-transition-old(lab-main),
-html[data-nav]::view-transition-new(lab-main) {
-  height: auto;
+html[data-nav]::view-transition-old(root),
+html[data-nav]::view-transition-new(root) {
   mix-blend-mode: normal;
-  transform-origin: 50% 40vh;
 }
-html[data-nav]::view-transition-old(lab-main) {
-  animation: 200ms cubic-bezier(0.4, 0, 0.7, 0.4) both lab-leave;
+html[data-nav]::view-transition-old(root) {
+  animation: 70ms linear both lab-leave;
 }
-html[data-nav]::view-transition-new(lab-main) {
-  animation: 460ms var(--ease-out) 60ms both lab-arrive;
+html[data-nav]::view-transition-new(root) {
+  animation: 240ms var(--ease-out) 60ms both lab-arrive;
 }
-html[data-nav='in'] {
-  --leave: scale(1.06);
-  --arrive: scale(0.93);
+html[data-nav] {
+  --arrive: translateY(10px);
 }
+html[data-nav='up'],
 html[data-nav='out'] {
-  --leave: scale(0.93);
-  --arrive: scale(1.06);
-}
-html[data-nav='down'] {
-  --leave: translateY(-46px) scale(0.985);
-  --arrive: translateY(84px) scale(0.985);
-}
-html[data-nav='up'] {
-  --leave: translateY(46px) scale(0.985);
-  --arrive: translateY(-84px) scale(0.985);
+  --arrive: translateY(-10px);
 }
 @keyframes lab-leave {
   to {
     opacity: 0;
-    transform: var(--leave);
   }
 }
 @keyframes lab-arrive {

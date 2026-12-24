@@ -10,7 +10,6 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 - [ ] **Animations**: all of them are live. To compare them, open a preview of the site and use New / Today's / Slow motion at the bottom right. Say which stay.
 - [ ] **Pick the CAD people**: People → **CAD** next to each one. They can see everyone's changes on Home. Nobody is picked yet (24 Dec).
-- [ ] **Security migration**, `supabase/migrations/20261222120000_function_grants.sql`. Written, **not applied**. It stops 10 internal functions from being callable over the API and pins the search path on 8. Nothing in the app calls them. Say yes and Claude applies it.
 - [ ] **Knowledge articles**: read them and say what to fix, above all the similarity tables and the open points in the ranking. Tom's MDs come next.
 - [ ] **Claude in Onshape** (ONSHAPE_CLAUDE.md): the work plan is there. The demo comes first, then the test on a copied document. That needs the new Enterprise account's plan, call limit and web address (not the key), and a copied document with 2-3 versions.
 - [ ] **Meeting summaries**: pick one Drive folder for them.
@@ -110,6 +109,10 @@ Lets people pick the meeting doc straight from Drive, private docs too. In the G
 
 ## Done lately
 
+- [x] 2026-12-24: wheels, belts and motors in 3D, on the COTS shelf and on items in the Catalog, checked on about 1,000 real catalog names.
+- [x] 2026-12-24: changing pages no longer looks squished, small pictures in lists are line drawings again, stock in 3D, the Pit TV button is back at the top of the Pit.
+- [x] 2026-12-24: Claude's connector has the CAD Changes tools and the diameter label fix (went live with the knowledge articles, commit `ccf9437`).
+- [x] 2026-12-24: security migration applied (`function_grants`).
 - [x] 2026-12-24, live: knowledge articles that Claude opens by itself, the four CAD list tools and the drawing label fix, all in the connector.
 - [x] 2026-12-24, live: animations, Pit, Changes in place, every part in 3D, From match to fix, old iPhone and narrow phone fixes, a safety net for broken pages, automatic checks (`scripts/check`).
   To undo it all: the live site before this was `ccb1b06`.

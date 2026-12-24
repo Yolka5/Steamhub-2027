@@ -457,5 +457,19 @@ export function seed() {
   db.pit_debriefs = [{ event_key: 'demo', match_key: 'demo_qm3', rating: 3, worked: 'Auto scored both', broke: 'Intake belt slipped once', driver: 'Turning felt slow at the end', by_name: 'Noa Ben David', updated_at: ago(30) }]
   db.pit_notes = [{ event_key: 'demo', team: 5654, text: 'Fast on the ground, no climb', by_name: 'Maya', updated_at: ago(90) }]
 
+  // Bearings and the COTS shelf
+  const counted = { min_qty: 2, notes: null, updated_by_name: ME.name, updated_at: ago(300) }
+  db.bearings = [
+    { name: 'FR8', bore: 12.7, od: 28.575, width: 7.938, flanged: true, flange_od: 31.1, flange_width: 1.6, hex: true, qty: 14 },
+    { name: '608', bore: 8, od: 22, width: 7, flanged: false, flange_od: null, flange_width: null, hex: false, qty: 2 },
+  ].map((b) => ({ id: uuid(), size_text: null, photo_url: null, ...b, ...counted }))
+  db.shelf_items = [
+    ['pulley', '24T HTD 5mm pulley, 15 mm wide', { teeth: 24, pitch: 'HTD 5mm', width: '15mm', bore: '1/2" hex' }, 6],
+    ['sprocket', '18T #25 sprocket', { teeth: 18, pitch: '#25', bore: '1/2" hex' }, 4],
+    ['gear', '60T gear', { teeth: 60, width: '1/2"', bore: '1/2" hex' }, 3],
+    ['wheel', '4 in compliant wheel', { dia: 4, type: 'Compliant', color: 'Green', bore: '1/2" hex' }, 1],
+    ['belt', '110T HTD 5mm belt, 9 mm wide', { teeth: 110, pitch: 'HTD 5mm', width: '9mm' }, 5],
+    ['motor', 'Kraken X60', { motor: 'Kraken X60' }, 8],
+  ].map(([kind, name, specs, qty]) => ({ id: uuid(), kind, name, specs, qty, cots_key: null, printed: kind === 'pulley', ...counted }))
   return { db, files, ids: { group: (name) => db.cal_groups.find((g) => g.name === name)?.id ?? GONE, part: (no) => P(no)?.id ?? GONE, sub: (num) => sub(num)?.id ?? GONE, robot: robot.id, proto: { dbl: dbl.id, sgl: sgl.id } } }
 }

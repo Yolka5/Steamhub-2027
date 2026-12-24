@@ -14,6 +14,8 @@ export interface Mesh {
   size: Vec3
   /** Its pockets and countersinks are on the underside, so it's shown the other way up. */
   under: boolean
+  /** Colours of its pieces, in the order their corners come. Missing: all in the part's own material. */
+  paint?: { count: number; tint: [number, number, number]; shine: number }[]
 }
 
 interface Shape {

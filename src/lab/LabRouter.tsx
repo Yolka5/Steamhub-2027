@@ -4,8 +4,8 @@ import { Router, UNSAFE_createBrowserHistory as createBrowserHistory } from 'rea
 import { labOn, nav, press } from './state'
 
 // BrowserRouter, with the page change drawn as a move:
-//  - between sections the page travels the way the sidebar does, up or down
-//  - opening something goes in, Back comes out
+//  - the old page fades out, then the new one settles in, from the side the sidebar moves
+//  - Back settles from the other side
 //  - the picture and the number you pressed fly to their place on the new page, and back again
 // Filters and sheets only change the address, so they never play it.
 

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { SolidView, openSolid } from '../components/Solid'
+import { pieceIn3d } from '../components/stock3d'
 import { Gone } from '../components/Gone'
 import { CutSheet } from '../components/CutSheet'
 import { Icon } from '../components/Icon'
@@ -271,6 +273,7 @@ export default function PiecePage() {
           <div className="piece__visual">
             <StockRender piece={piece} />
           </div>
+          {piece.kind !== 'other' && <SolidView part={pieceIn3d(piece)} onExpand={() => openSolid(pieceIn3d(piece))} />}
           {/* Photos are optional: no empty "No photo yet" box when there isn't one. */}
           {piece.photo_url && <Photo piece={piece} width={1200} className="piece__photo" />}
         </div>

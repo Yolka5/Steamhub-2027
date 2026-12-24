@@ -27,7 +27,7 @@ const rect = (w: number, h: number): P2[] => [
 const cw = (L: P2[]) => L.slice().reverse()
 
 /** The cross-section: outer loop counter-clockwise, holes clockwise, in mm, centred. */
-function section(p: Piece): { outer: P2[]; holes: P2[][]; round: boolean } {
+export function section(p: Piece): { outer: P2[]; holes: P2[][]; round: boolean } {
   const a = p.a && p.a > 0 ? p.a : 20
   const b = p.b && p.b > 0 ? p.b : a
   const wall = p.wall && p.wall > 0 ? p.wall : null
@@ -90,13 +90,16 @@ const tone = (n: number[]) => 0.5 + 0.5 * dot(n, LIGHT)
 const f = (n: number) => Math.round(n * 100) / 100
 const path = (pts: P2[], close = true) => pts.map(([x, y], i) => `${i ? 'L' : 'M'}${f(x)} ${f(y)}`).join('') + (close ? 'Z' : '')
 
+/** True scale up to about 5 profiles long, then grows slower so any bar fits a card. */
+export function shownLength(p: Piece, outer: P2[]) {
+  const extent = Math.max(...outer.flatMap(([y, z]) => [Math.abs(y), Math.abs(z)])) * 2
+  const ratio = Math.max(0.2, p.length / extent)
+  return Math.min(ratio, 2.5 + 2.2 * Math.log(1 + ratio)) * extent
+}
+
 export function stockDrawing(p: Piece): StockDrawing {
   const { outer, holes, round } = section(p)
-  const extent = Math.max(...outer.flatMap(([y, z]) => [Math.abs(y), Math.abs(z)])) * 2
-  // True scale up to about 5 profiles long, then grows slower so any bar fits a card.
-  const ratio = Math.max(0.2, p.length / extent)
-  const shown = Math.min(ratio, 2.5 + 2.2 * Math.log(1 + ratio))
-  const L = shown * extent
+  const L = shownLength(p, outer)
 
   type Face = { d: string; tone: number; depth: number; rule?: 'evenodd' }
   const sideFaces = (loop: P2[]) =>
@@ -150,6 +153,6 @@ export function stockDrawing(p: Piece): StockDrawing {
     viewBox: `${f(x0 - pad)} ${f(y0 - pad)} ${f(w + 2 * pad)} ${f(h + 2 * pad)}`,
     faces,
     lines: lines.join(''),
-    shortened: shown < ratio - 1e-6,
+    shortened: L < p.length - 1e-6,
   }
 }

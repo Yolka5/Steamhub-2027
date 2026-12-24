@@ -452,7 +452,7 @@ export const CHAPTERS: Chapter[] = [
           <>
             <B>Done</B>.
           </>,
-          <>The drawing, always from the latest upload. Next to it is the part in 3D: drag to turn it. In lists, tap the small picture for a big one.</>,
+          <>The drawing, always from the latest upload. Next to it is the part in 3D: drag to turn it. In lists, tap the small picture to open it in 3D.</>,
           <>
             <B>Drawing PDF</B> to print or open on the machine’s computer.
           </>,
@@ -945,7 +945,7 @@ export const CHAPTERS: Chapter[] = [
         body: 'The same, big enough to read from across the pit. It stays on by itself.',
         how: [
           <>
-            Open the Pit on the TV’s computer, press the gear, then <B>Pit TV</B>.
+            Open the Pit on the TV’s computer and press <B>Pit TV</B> at the top.
           </>,
           <>
             Press <B>Click once for sound</B>. Without it the browser keeps the alerts silent.

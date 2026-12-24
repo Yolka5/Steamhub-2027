@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
-import { forgetPictures } from './solid/pictures'
 import { forgetKept } from './kept'
 import { PROFILE_COLUMNS, type Profile } from './mfg'
 import { savedSession, supabase } from './supabase'
@@ -125,7 +124,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async signOut() {
       clearSavedData()
-      forgetPictures()
       try {
         localStorage.removeItem(ROOM_KEY)
       } catch {

@@ -1448,36 +1448,9 @@ span.wish-row__pic {
   height: 100%;
 }
 
-/* The part in 3D: fills the tile, and a tap opens it big. */
-.thumb {
-  position: relative;
-}
-.thumb__line {
-  display: grid;
-  width: 100%;
-  height: 100%;
-}
-.thumb--solid {
-  padding: 0;
-}
-.thumb img,
-.thumb__spin {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
+/* A tap opens the part big, in 3D. */
 .thumb--open {
   cursor: zoom-in;
-}
-.thumb__spin {
-  position: absolute;
-  inset: 0;
-  background: inherit;
-  border-radius: inherit;
-  opacity: 0;
-}
-.thumb__spin[data-on] {
-  opacity: 1;
 }
 
 .row--thumb {
@@ -2917,6 +2890,12 @@ span.wish-row__pic {
   height: auto;
   max-height: 13rem;
   object-fit: contain;
+}
+
+.cots-item__solid {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
 }
 
 .cots-item__price {

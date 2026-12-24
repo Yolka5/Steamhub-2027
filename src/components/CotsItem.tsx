@@ -5,7 +5,9 @@ import { Sheet, useBusy, useToast } from './ui'
 import { useAuth, useWho } from '../lib/auth'
 import { catLabel, cotsImage, cotsName, ils, usd, useUsdRate, type CotsItem } from '../lib/cots'
 import { supabase } from '../lib/supabase'
-import { addCotsToShelf, kindOfCots, shelfChange } from '../lib/shelf'
+import { addCotsToShelf, kindOfCots, shelfChange, specsOf } from '../lib/shelf'
+import { hasShelfSolid, shelfSolid } from '../lib/solid/shelfSolid'
+import { SolidView } from './Solid'
 import { useRobots } from '../lib/useMfg'
 import { Indicator } from './Indicator'
 
@@ -49,6 +51,7 @@ function CotsItemBody({ item, onDone, onChanged }: { item: CotsItem; onDone: () 
           <img src={big} alt="" />
         </div>
       )}
+      <CotsSolid item={item} />
       {item.price_usd == null ? (
         <p className="cots-item__price soft">No price listed</p>
       ) : (
@@ -92,6 +95,34 @@ function CotsItemBody({ item, onDone, onChanged }: { item: CotsItem; onDone: () 
         </p>
       )}
     </div>
+  )
+}
+
+/** In 3D, when its name says enough: a wheel's size, a belt's teeth, which motor. */
+function CotsSolid({ item }: { item: CotsItem & { norm?: string | null } }) {
+  const [norm, setNorm] = useState<string | null | undefined>(item.norm)
+  const kind = kindOfCots({ ...item, norm })
+  useEffect(() => {
+    if (item.norm !== undefined) return
+    let stop = false
+    supabase
+      .from('cots_items')
+      .select('norm')
+      .eq('key', item.key)
+      .maybeSingle()
+      .then(({ data }) => !stop && setNorm((data?.norm as string | null) ?? null))
+    return () => {
+      stop = true
+    }
+  }, [item.key, item.norm])
+  if (!norm) return null
+  const specs = specsOf(norm, `${item.title} ${item.variant ?? ''}`)
+  if (!hasShelfSolid(kind, specs, norm)) return null
+  return (
+    <figure className="cots-item__solid">
+      <SolidView part={{ geometry_path: null, id: `${item.key}|${norm}`, name: cotsName(item), make: () => shelfSolid(kind, specs, norm) }} />
+      <figcaption className="soft small">Built from the sizes in its name. Color and small details can differ.</figcaption>
+    </figure>
   )
 }
 

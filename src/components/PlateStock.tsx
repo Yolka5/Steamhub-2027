@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { Link } from 'react-router-dom'
+import { SolidView } from './Solid'
+import { pieceIn3d } from './stock3d'
 import { Icon } from './Icon'
 import { NumField } from './NumField'
 import { StockRender } from './StockRender'
@@ -227,6 +229,7 @@ export function PlateSheet({
   return (
     <div className="form">
       {plate.photo_url && <img className="plate-photo" src={plate.photo_url} alt="" />}
+      <SolidView part={pieceIn3d(asPiece(plate))} />
       <label className="photo-btn">
         <input type="file" accept="image/*" capture="environment" onChange={(e) => onPhoto(e.target.files?.[0])} />
         <Icon name="camera" size={22} />

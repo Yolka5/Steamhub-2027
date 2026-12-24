@@ -228,6 +228,8 @@ html[data-lab='on'] .lab-gears {
   inset: 0 0 0 auto;
   display: block;
   width: 74%;
+  /* Keeps the fade below under the numbers in every browser, not only while the fade-in runs */
+  isolation: isolate;
   overflow: hidden;
   pointer-events: none;
   animation: fade-in 900ms ease both;

@@ -60,9 +60,11 @@ export const CHAPTERS: Chapter[] = [
           <>
             <B>Calendar</B>: tasks, the plan and the daily updates.
           </>,
+          <>
+            <B>More</B>: Pit, CNC Dashboard, Catalog, Prototypes, Tools and Handbook.
+          </>,
         ],
-        tip: 'Tools, with Prototypes and the Handbook inside, is a tile on Home. Search finds every tool too.',
-        shot: { name: 'tabbar', alt: 'The phone tab bar with Home, Stock, Add, Make and Calendar marked 1 to 5.' },
+        shot: { name: 'tabbar', alt: 'The phone tab bar with Home, Stock, Add, Make, Calendar and More marked 1 to 6.' },
       },
       {
         title: 'The top bar on a phone',
@@ -89,7 +91,7 @@ export const CHAPTERS: Chapter[] = [
           <>
             <B>Search</B>, or press <K>Ctrl K</K> on any page.
           </>,
-          <>The sections: Home, Stock, Manufacturing, Prototypes, Calendar, Tools and Handbook.</>,
+          <>Every section, from Home to the Handbook.</>,
           <>Notifications.</>,
           <>Dark mode.</>,
           <>Your name: your account and Sign out.</>,
@@ -128,10 +130,13 @@ export const CHAPTERS: Chapter[] = [
             <B>Your tasks</B> from the Calendar: late ones, today’s and this week’s.
           </>,
           <>
-            <B>You’re making</B>: the parts you started. Tap one for its drawing. Your reserved stock is listed under it.
+            <B>Changes</B>: small CAD fixes waiting for you. Tick one when it’s done.
+          </>,
+          <>
+            <B>Your parts</B>: the parts you were given or started. Tap one for its drawing. Stock you reserved is listed under them.
           </>,
         ],
-        shot: { name: 'home', alt: 'Home on a phone, with the search box, Find, Your tasks and You’re making marked 1 to 4.' },
+        shot: { name: 'home', alt: 'Home on a phone, with the search box, Find, Your tasks, Changes and Your parts marked 1 to 5.' },
       },
       {
         title: 'Further down Home',
@@ -165,10 +170,10 @@ export const CHAPTERS: Chapter[] = [
         ),
         how: [
           <>
-            Type the size and the length you need. <C>20x40x1 700</C> means a 20 × 40 profile with a 1 mm wall, at least 700 mm long.
+            Type the size and the length you need. In the search on Home, <C>20x40x1 700</C> means a 20 × 40 profile with a 1 mm wall, at least 700 mm long. On Stock, fill the boxes.
           </>,
-          <>Or narrow it with a shape: Round, Profile, Angle, Flat or Hex.</>,
-          <>Check the line under the box: it says what Steamhub understood, and adds 3 mm for the saw cut.</>,
+          <>Pick the shape: Round, Profile, Angle, Plates, Hex, Spline, Bearings or COTS.</>,
+          <>Check the line under the boxes: it says what Steamhub understood, and adds 3 mm for the saw cut.</>,
           <>
             The piece that wastes least comes first, with the mm left after the cut. Press <B>Reserve</B> on it.
           </>,
@@ -178,7 +183,7 @@ export const CHAPTERS: Chapter[] = [
             Other ways to type it: <C>round 20/16 500</C> (round tube, OD/ID), <C>rod 12 300</C>, <C>20x20</C> without a length, or an ID like <C>TB-014</C> to open one piece.
           </>
         ),
-        shot: { name: 'stock-find', alt: 'Stock search for 20x40x1 700: the search box, shape filters, what it understood, and the Reserve button on the best piece, marked 1 to 4.' },
+        shot: { name: 'stock-find', alt: 'Stock search for 20x40x1 700: the size boxes, the shapes, what it understood, and the Reserve button on the best piece, marked 1 to 4.' },
       },
       {
         title: 'Search options',
@@ -295,16 +300,13 @@ export const CHAPTERS: Chapter[] = [
             <B>Add plate</B> by hand.
           </>,
           <>
-            <B>Sync from sheet</B> reads the team’s plate sheet. It also runs each time the page opens.
-          </>,
-          <>
             <B>End mills</B>: how many of each the CNC has.
           </>,
           <>
             <B>Low stock</B> means it’s time to order that thickness.
           </>,
         ],
-        shot: { name: 'stock-plates', alt: 'Plates: Add plate, Sync from sheet, End mills and a Low stock warning marked 1 to 4.' },
+        shot: { name: 'stock-plates', alt: 'Plates: Add plate, End mills and a Low stock warning marked 1 to 3.' },
       },
       {
         title: 'Weight per mechanism',
@@ -338,7 +340,7 @@ export const CHAPTERS: Chapter[] = [
           <>
             <B>Map</B>: the workshop map (on a computer, the tab on the right edge).
           </>,
-          <>Workshop, Robots and Wishlist: the three parts of Manufacturing.</>,
+          <>List, Board, Robots and Wishlist: the four parts of Manufacturing.</>,
           <>
             <B>Filters</B>: one machine, one subsystem, or show the done ones too.
           </>,
@@ -369,7 +371,7 @@ export const CHAPTERS: Chapter[] = [
       },
       {
         title: 'Your parts',
-        body: 'The workshop lead hands out parts. The ones he gives you are your list, in the order he wants them made.',
+        body: 'The workshop lead hands out parts. The ones you get are your list, in the order to make them.',
         how: [
           <>
             On your phone, <B>Make</B> opens your list. On a computer, press <B>parts for you</B> at the top of Manufacturing.
@@ -428,7 +430,7 @@ export const CHAPTERS: Chapter[] = [
         title: 'On the workshop PC',
         body: 'The workshop PC is shared. Start on someone’s part starts it for them. Start on an unassigned part asks who’s making it, with the people picked lately first.',
         how: [<>Type a few letters of your name,</>, <>then tap it.</>, <>Not on the list? Type your name at the bottom and press Start.</>],
-        shot: { name: 'make-who', alt: 'Who’s making 3002: the name search, a name and the type-your-name box marked 1 to 3.' },
+        shot: { name: 'make-who', alt: 'Who’s making 1004: the name search, a name and the type-your-name box marked 1 to 3.' },
       },
       {
         title: 'Pressed Done by mistake?',
@@ -459,13 +461,34 @@ export const CHAPTERS: Chapter[] = [
           </>,
         ],
         tip: 'When stock is reserved for the part, Done also cuts the piece and shows the length to write on the leftover.',
-        shot: { name: 'make-part', alt: 'Part 3002: I’ll make it, Done, the drawing, Drawing PDF and DXF marked 1 to 5.' },
+        shot: { name: 'make-part', alt: 'Part 3003: I’ll make it, Done, the drawing, Drawing PDF and DXF marked 1 to 5.' },
       },
       {
         title: 'Part details and history',
         body: 'Further down the part page:',
         how: [<>Subsystem, machine, material, quantity, who uploaded and released it.</>, <>History: who did what to the part, and when.</>],
         shot: { name: 'make-part-more', alt: 'Part details marked 1 and its history marked 2.' },
+      },
+      {
+        title: 'CNC Dashboard',
+        body: (
+          <>
+            <A to="/cnc">CNC Dashboard</A> has only what gets cut, grouped by plate thickness. On a phone, it’s under More.
+          </>
+        ),
+        how: [
+          <>What’s on the machine now.</>,
+          <>
+            <B>Nest</B>: lay the parts out on a plate from stock, and download one DXF of the whole plate.
+          </>,
+          <>
+            <B>DXF</B>: the parts of that thickness as files.
+          </>,
+          <>
+            <B>Start</B> asks which plate you’re cutting from.
+          </>,
+        ],
+        shot: { name: 'cnc', alt: 'CNC Dashboard: On the machine, Nest, DXF and Start marked 1 to 4.' },
       },
       {
         title: 'Print a whole subsystem',
@@ -531,9 +554,9 @@ export const CHAPTERS: Chapter[] = [
         how: [
           <>The lead, who gets told when parts change.</>,
           <>Its prototypes, and the season summary.</>,
-          <>Drop the assembly STEP here, and again after each change in CAD. Parts that changed after release are flagged, and you decide whether made ones need remaking.</>,
+          <>Further down is the box for the assembly STEP. Drop it there, and again after each change in CAD. Parts that changed after release are flagged, and you decide whether made ones need remaking.</>,
         ],
-        shot: { name: 'make-subsystem', alt: 'Subsystem 3 Intake: the lead, prototypes and the STEP drop zone marked 1 to 3.' },
+        shot: { name: 'make-subsystem', alt: 'Subsystem 3 Intake: the lead and the prototypes marked 1 and 2.' },
       },
       {
         title: 'Release parts to the workshop',
@@ -547,6 +570,16 @@ export const CHAPTERS: Chapter[] = [
         ],
         tip: 'The subsystem page also has Screws: every screw, nut and washer in the CAD, plus 10% spare to take. Screws come off the bought parts list on import. One assembly STEP file also finds holes with no screw drawn in them.',
         shot: { name: 'make-release', alt: 'Two parts ticked in a subsystem, with a checkbox marked 1, Release marked 2 and Urgent marked 3.' },
+      },
+      {
+        title: 'Find a part to buy',
+        body: (
+          <>
+            <A to="/catalog">Catalog</A> searches the FRC shops at once. On a phone, it’s under More.
+          </>
+        ),
+        how: [<>Type a name or a SKU, like WCP-0991.</>, <>Or pick a kind, then narrow it down.</>],
+        shot: { name: 'catalog', alt: 'The catalog: the search marked 1 and the kinds marked 2.' },
       },
       {
         title: 'The wishlist',
@@ -563,15 +596,16 @@ export const CHAPTERS: Chapter[] = [
             <B>Copy for Google Sheets</B>: paste the open items into the buying sheet.
           </>,
           <>
-            <B>Bought</B> once it’s ordered.
+            <B>Ordered</B> once it’s ordered. When it comes, press Arrived under Ordered.
           </>,
         ],
-        shot: { name: 'make-wishlist', alt: 'The wishlist: Add item, Copy for Google Sheets and Bought marked 1 to 3.' },
+        shot: { name: 'make-wishlist', alt: 'The wishlist: Add item, Copy for Google Sheets and Ordered marked 1 to 3.' },
       },
       {
         title: 'Add to the wishlist',
-        how: [<>What to buy, with how many, the price, the vendor and a link if you have them.</>, <>Which subsystem it’s for.</>, <>Add it.</>],
-        shot: { name: 'make-wish-add', alt: 'Add to the wishlist: item, subsystem and the Add button marked 1 to 3.' },
+        body: 'Every item from WCP, REV, AndyMark, CTRE and more is in there, with its price and link.',
+        how: [<>Type a name or a SKU.</>, <>Or pick a kind.</>, <>Not in the catalog? Write it by hand.</>],
+        shot: { name: 'make-wish-add', alt: 'Add to the wishlist: the search, a kind and writing by hand marked 1 to 3.' },
       },
     ],
   },
@@ -584,7 +618,7 @@ export const CHAPTERS: Chapter[] = [
         title: 'The prototypes list',
         body: (
           <>
-            Open <A to="/prototypes">Prototypes</A> (on a phone: the Tools tile on Home, then Prototypes).
+            Open <A to="/prototypes">Prototypes</A> (on a phone: More, then Prototypes).
           </>
         ),
         how: [
@@ -695,19 +729,6 @@ export const CHAPTERS: Chapter[] = [
     intro: 'Tasks for every team and subsystem, their phases, and the leads’ daily updates. It replaces the Monday board.',
     steps: [
       {
-        title: 'Ask first, or done with a note',
-        body: 'Want to make a part differently from the drawing? Ask before you start. Already made it differently? Say so when you finish.',
-        how: [
-          <>
-            Before starting: press <B>⋯</B> on the part, then <B>Ask first…</B>, and write your question. Whoever released it and the subsystem lead get it. Wait for <B>Go ahead</B> before you start.
-          </>,
-          <>
-            When finishing: press <B>⋯</B>, then <B>Done, with a note…</B>, and write what was different. The part is done and marked Made differently, so assembly knows.
-          </>,
-          <>Got a question about your part? It’s under Waiting for your answer on Home. Open it and press Go ahead or No, make it as drawn.</>,
-        ],
-      },
-      {
         title: 'The board',
         body: (
           <>
@@ -717,9 +738,9 @@ export const CHAPTERS: Chapter[] = [
         how: [
           <>Four views: Board, Calendar, Plan (the Gantt, on a computer) and Updates.</>,
           <>Filters: one team, or only your own tasks.</>,
-          <>One box per group: each team, CNC, the Workshop, and each subsystem with its lead and the phase it’s in.</>,
+          <>One box per section. Its groups are inside: CNC, the Workshop, and each subsystem with its lead and phases.</>,
           <>
-            <B>+ Task</B> under a group adds a task to it.
+            <B>+ Task</B> adds a task to that section or group.
           </>,
         ],
         tip: 'A lead who hasn’t sent today’s update sees a Send today’s update row at the top.',
@@ -728,12 +749,12 @@ export const CHAPTERS: Chapter[] = [
       {
         title: 'Tasks',
         how: [
-          <>Tap the circle to move a task along: Not started, In progress, Done. Open the task for Delayed or Cancelled: cancelled tasks drop out of the counts.</>,
           <>Tap the name to open the task.</>,
-          <>High priority tasks are tagged.</>,
-          <>“Waits for” means it starts after another task. A task that slips moves the ones waiting for it.</>,
+          <>Tap the status to change it: Not started, In progress, Done, Delayed or Cancelled.</>,
+          <>Tap the dates to move it. A task that slips moves the ones waiting for it.</>,
         ],
-        shot: { name: 'cal-rows', alt: 'The 3 Intake group: a task’s status circle, its name, a High tag and a waits-for note marked 1 to 4.' },
+        tip: 'The bubble opens the comments. High priority tasks are tagged.',
+        shot: { name: 'cal-rows', alt: 'A task: its name, its status and its dates marked 1 to 3.' },
       },
       {
         title: 'Add a task in one line',
@@ -759,21 +780,21 @@ export const CHAPTERS: Chapter[] = [
         body: 'Tap a group’s name on the board.',
         how: [
           <>Today’s update, for the group’s lead. It gets a tick once it’s sent.</>,
-          <>Three tabs: the group’s Tasks, its Phases and its Updates. Today’s update is written right there in Updates.</>,
+          <>Three tabs: Phases, Tasks and Updates.</>,
           <>Add a task to this group in one line, the same way as on the board.</>,
         ],
-        shot: { name: 'cal-group', alt: 'The Intake group page: today’s update, the Tasks, Phases and Updates tabs, and the task line marked 1 to 3.' },
+        shot: { name: 'cal-group', alt: 'The Intake group page: today’s update, the Phases, Tasks and Updates tabs, and + Task marked 1 to 3.' },
       },
       {
         title: 'Phases',
         how: [
           <>Each subsystem goes Prototypes, CAD, Manufacturing, and their progress comes from Steamhub itself: prototypes tested, parts made.</>,
           <>
-            <B>Finish</B> a phase when it’s done. Steamhub asks the lead when one looks finished.
+            Tap a phase’s status or dates to change them. When one looks finished, Steamhub shows <B>Finish</B>.
           </>,
           <>Add a phase of your own, like Wiring.</>,
         ],
-        shot: { name: 'cal-phases', alt: 'The Phases tab: the phases, Finish and the new phase box marked 1 to 3.' },
+        shot: { name: 'cal-phases', alt: 'The Phases tab: the phases, a phase’s status and the new phase box marked 1 to 3.' },
       },
       {
         title: 'For leads: today’s update',
@@ -797,14 +818,14 @@ export const CHAPTERS: Chapter[] = [
       },
       {
         title: 'Calendar and events',
-        body: 'The Calendar view lists what’s on each day: tasks due, phases and events.',
+        body: 'The month, with a bar for each task and event.',
         how: [
           <>
             <B>Event</B> adds an event or a competition.
           </>,
-          <>Each day with something on it.</>,
+          <>Tap a day to see what’s on it underneath. Swipe for the next month.</>,
         ],
-        shot: { name: 'cal-month', alt: 'The Calendar view on a phone: Event marked 1 and the first day marked 2.' },
+        shot: { name: 'cal-month', alt: 'The month on a phone: Event marked 1 and a day marked 2.' },
       },
       {
         title: 'Events and reminders',
@@ -827,19 +848,23 @@ export const CHAPTERS: Chapter[] = [
       },
       {
         title: 'Changes from a review',
-        body: 'Small fixes a mentor asks for, like a plate thickness or a hole to move. Too small for a task, so they get a checklist next to the group’s work.',
+        body: (
+          <>
+            Small fixes a mentor asks for, like a plate thickness or a hole to move. A subsystem’s <B>Changes</B> are on its page in Manufacturing, under Robots; any other group has them on its Calendar page.
+          </>
+        ),
         how: [
           <>
-            A subsystem’s <B>Changes</B> are on its page in Manufacturing, under Robots. Any other group has them on its Calendar page (a tab on a phone).
+            Type each change as the mentor goes over the CAD. <K>Enter</K> saves it. You can paste a whole list, or a screenshot.
           </>,
           <>
-            Type each change in the line at the top as the mentor goes over the CAD: <K>Enter</K> saves it. Under the line, pick which review it goes under (<B>New review</B> starts one, like CDR with Omer) and who does it. You can paste a whole list, or a screenshot.
+            Under the line, pick which review it goes under (<B>New review</B> starts one, like CDR with Omer) and who does it.
           </>,
           <>Tick a change when it’s done. A part number in it, like 3001, links to the part. Tap a change to fix its text, add a photo, or make it a Calendar task.</>,
           <><B>Looks done</B> means the part already changed in the CAD the way the change asked. Look, then tick it yourself.</>,
         ],
         tip: 'Changes you finish today show under your daily update, so there’s no need to type them again.',
-        shot: { name: 'changes', alt: 'Intake’s changes on a phone: the list marked 1, the review picker marked 2 and a change’s tick box marked 3.' },
+        shot: { name: 'changes', alt: 'Intake’s changes on a phone: the line to type in marked 1, the review and person marked 2 and a change’s tick box marked 3.' },
       },
       {
         title: 'Import a meeting summary',
@@ -855,6 +880,78 @@ export const CHAPTERS: Chapter[] = [
         ],
         tip: 'Importing the same doc again only adds what’s new.',
         shot: { name: 'changes-import', alt: 'Import meeting on a phone: Import meeting marked 1 and the ways to give the doc marked 2.' },
+      },
+    ],
+  },
+  {
+    id: 'pit',
+    title: 'Pit',
+    intro: 'For competitions: when to queue, who we play with, the robot checklist and the batteries. On a phone, it’s under More. Try it any time on the demo event.',
+    steps: [
+      {
+        title: 'What to do now',
+        body: (
+          <>
+            Open the <A to="/pit">Pit</A>. The top says one thing, and changes by itself through the day.
+          </>
+        ),
+        how: [
+          <>What to do: wait, go to queue, on the field, or how the match ended.</>,
+          <>Our bumper colour for this match.</>,
+          <>Who’s with us, and who’s against us, with where their pits are.</>,
+          <>Is the robot ready: the checklist, the battery and the partners to visit. Tap one to open it.</>,
+        ],
+        shot: { name: 'pit', alt: 'The Pit: Go to queue marked 1, red bumpers marked 2, our alliance marked 3 and the checklist, battery and partners marked 4.' },
+      },
+      {
+        title: 'Before each match',
+        body: 'Under Robot, Checklist. Everyone sees the same ticks at once, and so does the pit TV.',
+        how: [<>Pick the battery.</>, <>Tick each thing once it’s really done. Your name goes next to it.</>],
+        shot: { name: 'pit-robot', alt: 'The checklist for Qual 9: the battery marked 1 and an item marked 2.' },
+      },
+      {
+        title: 'Batteries',
+        how: [
+          <>
+            <B>Add battery</B>, with the number written on it.
+          </>,
+          <>Say where it is each time you move it: Charging, Ready or Resting. Steamhub counts the time.</>,
+          <>
+            <B>Log reading</B> from the Battery Beak. A weak battery gets a warning.
+          </>,
+        ],
+        shot: { name: 'pit-batteries', alt: 'Batteries: Add battery, where a battery is and Log reading marked 1 to 3.' },
+      },
+      {
+        title: 'After each match',
+        how: [
+          <>
+            <B>Write the debrief</B>: what worked, what broke and what the driver said. Do it right away, while everyone remembers.
+          </>,
+        ],
+        shot: { name: 'pit-after', alt: 'After a match: Write the debrief marked 1.' },
+      },
+      {
+        title: 'Call someone to the pit',
+        how: [
+          <>
+            Press <B>Call to pit</B>, pick one person or everyone, and say why. Their phone rings if notifications are on.
+          </>,
+        ],
+        shot: { name: 'pit-call', alt: 'The Call to pit sheet.' },
+      },
+      {
+        title: 'The pit TV',
+        body: 'The same, big enough to read from across the pit. It stays on by itself.',
+        how: [
+          <>
+            Open the Pit on the TV’s computer, press the gear, then <B>Pit TV</B>.
+          </>,
+          <>
+            Press <B>Click once for sound</B>. Without it the browser keeps the alerts silent.
+          </>,
+        ],
+        shot: { name: 'pit-tv', alt: 'The pit TV: go to queue, the match, our schedule and the ranking.' },
       },
     ],
   },
@@ -906,7 +1003,7 @@ export const CHAPTERS: Chapter[] = [
         title: 'The Tools page',
         body: (
           <>
-            <A to="/tools">Tools</A> has every calculator, plus links to JVN, AMB and ReCalc further down. On a phone, open it from its tile on Home.
+            <A to="/tools">Tools</A> has every calculator, plus links to JVN, AMB and ReCalc further down. On a phone, it’s under More.
           </>
         ),
         how: [<>Motor and gearbox: gear ratio, current and battery budget.</>, <>Tap drills and the full cheat sheet: screws, bearings, hex shaft.</>, <>Center distance for belts, chains and gears.</>, <>Swerve ratios.</>],
@@ -950,7 +1047,7 @@ export const CHAPTERS: Chapter[] = [
   {
     id: 'handbook',
     title: 'Handbook',
-    intro: 'The Handbook is in Hebrew. On a phone, it’s a tile on Home, and in Tools.',
+    intro: 'The Handbook is in Hebrew. On a phone, it’s under More.',
     steps: [
       {
         title: 'Two parts',

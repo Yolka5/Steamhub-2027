@@ -44,7 +44,16 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
   3. "Make the plate 5 mm thick": done in 34 s, Undo exact.
   4. "Chamfer this edge 1 mm", with the assembly open in a second tab: right tab, right edge, Undo exact.
   5. "Add a new 5 mm hole ... 25 mm to the right of the center of this hole": right place and size (volume down 79 mm3), 64 s, Undo exact. The sketch had no dimensions, so `HOW` now asks for them. A cut without `defaultScope: true` cuts nothing, which is why the hand-made one missed.
-- 5 of the 20 requests are done, all right, Undo right on all 4 edits. A capital O and Enter in the dock no longer reach FRCShaper. Auto-reload works.
+- **All 20 requests done on 24 Dec (dock 0.2.6): 18 right, 2 wrong, Undo wrong twice.** All four causes are fixed and tried again on the real page:
+  - Wrong: "How many screws, nuts and bearings" missed two bearings, because the assembly list (71,000 characters) was cut. Now it's one line per part with a count (11,000).
+  - Wrong: "Suppress all the M5 screws" also took 32 spacers away, and Claude said they were still on. The replicate copies them together. Now such an edit is taken back and Claude is told why.
+  - Undo left Claude's new sketch behind, because it wanted a limited full read first. Now it never waits for that.
+  - Undo of the screws brought the copies back still turned off, and said "Undone". Now it checks every part.
+  - Right: weight, part number, rename, new holes with dimensions, changing those holes after, fillet and chamfer, two edits in one, an impossible fillet and an unclear bearing request (it asked), adding a nut and **mating** it.
+- `ONLY_COPIES` stays on: Undo didn't work every time in this round. Do another 20 without an Undo failure first.
+- **Versions still work out.** Onshape's compare gives what changed between two versions and has its own limit of about 3,000 a day (checked 24 Dec). Only the full feature list is limited to about 100.
+- **FRCShaper has official mods** (frcshaper.org/develop, private mods for a team need no review). A mod can add lines and panels to its UI, insert and mate parts, talk to a website it names, and add our parts (hex spacers too) to its choices and Shift+A. It can't press Shift+A or change FRCShaper's own lines, and every change needs the person's click. Its own files forbid taking them apart, so use only the public docs.
+- Undo right on the first 4 edits. A capital O and Enter in the dock no longer reach FRCShaper. Auto-reload works.
 - **Lost follow-ups, fixed and deployed:** a second request in the same chat was handed out after about 70 s of waiting and never reached Claude, so the dock hung. `cad_next` now waits 45 s and gives an unfinished request again. It recovered the lost one live, and the next follow-up came through by itself.
 - The page's list has empty places for folders, and has unsaved work in it while a feature is open. Then the dock uses the API instead.
 - After 17:40 on 25 Dec: a sketch edit ("make this hole 5.5 mm").

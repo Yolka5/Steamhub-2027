@@ -588,6 +588,11 @@ code {
   max-width: 40rem;
 }
 
+/* On a narrow page Back starts where the page does, not at the window's far edge */
+.main:has(> .page--narrow) > .back {
+  margin-left: max(0px, calc(50% - 20rem));
+}
+
 .page__head {
   display: flex;
   flex-wrap: wrap;
@@ -1170,6 +1175,27 @@ dialog {
 
 .sheet__title {
   font-size: 1.5rem;
+}
+
+/* Asked at the bottom, where the thumb is, over whatever part of the form is in sight */
+.sheet__ask {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.6rem 0.6rem 0.9rem;
+  background: var(--surface-1);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.16);
+}
+
+.sheet__ask .strong {
+  flex: 1 1 10rem;
 }
 
 @media (max-width: 599px) {

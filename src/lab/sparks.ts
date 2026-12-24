@@ -8,6 +8,8 @@ let raf = 0
 let before = 0
 
 export function mountSparks() {
+  // Safari before 17 and Chrome before 114 have no popovers: no sparks there, instead of an error at every one.
+  if (!('showPopover' in HTMLElement.prototype)) return
   canvas = document.createElement('canvas')
   canvas.className = 'lab-sparks'
   canvas.setAttribute('aria-hidden', 'true')

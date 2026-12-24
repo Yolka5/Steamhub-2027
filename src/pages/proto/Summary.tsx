@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { ProtoStatusTag, ResultTag, TestVideo } from '../../components/proto'
+import { LoadError } from '../../components/ui'
 import { Select } from '../../components/Select'
 import { bestTest, keyLines, measureScore, paramsOf, scopeOf, subLabel, usePrototypes, useSeasons, type ParamDef, type Prototype, type Test } from '../../lib/proto'
 
@@ -14,7 +15,7 @@ export default function Summary() {
   const [q, setQ] = useSearchParams()
   const { current, subsystemsOf } = useSeasons()
   const season = Number(q.get('season')) || current
-  const { prototypes, tests, params, loading } = usePrototypes(season)
+  const { prototypes, tests, params, loading, error, reload } = usePrototypes(season)
   const subs = subsystemsOf(season)
   const subParam = q.get('sub')
   const subNo = subParam ?? 'none'
@@ -60,7 +61,9 @@ export default function Summary() {
         )}
       </div>
 
-      {loading ? (
+      {error && !prototypes.length ? (
+        <LoadError onRetry={reload} />
+      ) : loading ? (
         <p className="soft">Loading</p>
       ) : mine.length === 0 ? (
         <div className="mfg-empty">

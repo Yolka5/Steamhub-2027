@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Icon } from './Icon'
-import { useBusy, useToast } from './ui'
+import { useBusy, useKeepTyped, useToast } from './ui'
 import { useWho } from '../lib/auth'
 import { shrink } from '../lib/actions'
 import {
@@ -140,16 +140,16 @@ export function CommentsHost({ cal, people }: { cal: Cal; people: Profile[] }) {
     }
     if (!show && d.open) d.close()
   }, [show])
+  const keep = useKeepTyped(show, close)
   return (
     <dialog
       ref={ref}
       className="cal-notes"
       aria-label={t ? `Comments on ${t.title}` : 'Comments'}
       onClose={close}
-      onClick={(e) => {
-        if (e.target === ref.current) close()
-      }}
+      {...keep.dialog}
     >
+      {keep.ask}
       {show &&
         (t ? (
           <>

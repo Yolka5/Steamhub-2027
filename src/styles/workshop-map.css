@@ -326,6 +326,13 @@
   align-items: center;
 }
 
+/* Small phones: the tabs and Map still share one line */
+@media (max-width: 380px) {
+  .main .mfg-head-end .pick {
+    padding-inline: 0.5rem;
+  }
+}
+
 .mfg-row-wrap > * {
   transition: background-color 240ms var(--ease-out);
 }

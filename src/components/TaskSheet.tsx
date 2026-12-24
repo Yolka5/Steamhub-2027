@@ -333,6 +333,7 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
         readOnly={gh}
         aria-label="Task name"
         value={title}
+        data-saves=""
         onChange={(e) => setTitle(e.target.value.replace(/\n/g, ''))}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
@@ -533,6 +534,7 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
         <textarea
           className="field"
           rows={2}
+          data-saves=""
           value={notes}
           placeholder="Anything the next person needs to know."
           onChange={(e) => setNotes(e.target.value)}

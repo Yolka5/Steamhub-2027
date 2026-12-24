@@ -244,6 +244,7 @@ html[data-lab='on'] .lab-gears {
   fill: var(--surface-1);
 }
 .lab-gears svg[data-hot] {
+  fill: var(--surface-2);
   fill: color-mix(in srgb, var(--brand) 22%, var(--surface-1));
   stroke: var(--brand);
 }
@@ -253,5 +254,6 @@ html[data-lab='on'] .lab-gears {
   position: absolute;
   inset: 0;
   z-index: 1;
+  background: linear-gradient(90deg, var(--surface-1), transparent 40%);
   background: linear-gradient(90deg, var(--surface-1), transparent 32%, transparent 46%, color-mix(in srgb, var(--surface-1) 72%, transparent) 66%);
 }

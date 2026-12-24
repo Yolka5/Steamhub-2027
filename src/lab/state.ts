@@ -14,6 +14,8 @@ export const OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'
 export const DRAWER = 'cubic-bezier(0.32, 0.72, 0, 1)'
 /** A real spring (mass 1, stiffness 260, damping 22), sampled: a small overshoot, then still. */
 export const SPRING = (() => {
+  // Safari before 17.2 stops with an error on linear()
+  if (!CSS.supports('transition-timing-function', 'linear(0, 1)')) return 'cubic-bezier(0.34, 1.3, 0.64, 1)'
   const w = Math.sqrt(260), z = 22 / (2 * w), d = w * Math.sqrt(1 - z * z), end = 0.62
   const pts = Array.from({ length: 41 }, (_, i) => {
     const t = (i / 40) * end

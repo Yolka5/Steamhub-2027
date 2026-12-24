@@ -254,12 +254,12 @@ export default function Workshop() {
       <div className="page__head">
         <h1 className="page__title">Manufacturing</h1>
         <div className="mfg-head-end">
+          <MfgTabs />
           {phone && (
             <button type="button" className="q-btn" onClick={() => setMapOpen(true)}>
               Map
             </button>
           )}
-          <MfgTabs />
         </div>
       </div>
 

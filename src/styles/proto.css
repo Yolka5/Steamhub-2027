@@ -917,6 +917,7 @@
 
 .pt-result .pick {
   flex: 1;
+  justify-content: center;
   min-height: 3rem;
   font-size: 1rem;
 }

@@ -284,7 +284,7 @@ export default function Nest() {
   const missingCount = missing.reduce((s, [, n]) => s + n, 0)
 
   const download = () => {
-    if (!result?.placed.length) return toast(!length || !width ? 'Pick a plate first.' : !items.length ? 'Pick the parts first.' : 'Nothing fits on this plate yet.')
+    if (!result?.placed.length) return
     const text = writeDxf(
       order.map((i) => {
         const p = result.placed[i]
@@ -727,10 +727,18 @@ export default function Nest() {
           )}
 
           <div className="nest__actions">
-            <button type="button" className="q-btn q-btn--main" onClick={download}>
+            <button type="button" className="q-btn q-btn--main" disabled={!result?.placed.length} onClick={download}>
               <Icon name="download" size={18} /> Download DXF
             </button>
-            <span className="soft small">Origin at the plate's corner. Cut lines on CUT, pockets on their own layer by depth.</span>
+            <span className="soft small">
+              {result?.placed.length
+                ? "Origin at the plate's corner. Cut lines on CUT, pockets on their own layer by depth."
+                : !length || !width
+                  ? 'Pick a plate first.'
+                  : !items.length
+                    ? 'Pick the parts first.'
+                    : 'Nothing fits on this plate yet.'}
+            </span>
           </div>
           <p className="soft small">
             Parts come from the <Link to="/cnc">CNC list</Link>: released CNC parts that aren't done yet.

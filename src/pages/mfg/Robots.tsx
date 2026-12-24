@@ -44,7 +44,7 @@ export default function Robots() {
   }
 
   return (
-    <div className="page page--narrow">
+    <div className="page">
       <div className="page__head">
         <h1 className="page__title">Manufacturing</h1>
         <MfgTabs />

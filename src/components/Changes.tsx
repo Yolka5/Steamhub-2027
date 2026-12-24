@@ -217,6 +217,9 @@ function ChangeEditor({ change, cal, task, onClose }: { change: Change; cal: Cal
   const [busy, run] = useBusy()
   const [uploading, setUploading] = useState(0)
   const [confirm, setConfirm] = useState(false)
+  // Photos upload for a while: by then the change may have others.
+  const latest = useRef(change)
+  latest.current = change
   const group = cal.groups.find((g) => g.id === change.group_id)
   const review = cal.reviews.find((r) => r.id === change.review_id)
 
@@ -260,7 +263,7 @@ function ChangeEditor({ change, cal, task, onClose }: { change: Change; cal: Cal
       }
     }
     if (!added.length) return
-    const res = await updateChange(change.id, { photos: [...change.photos, ...added] })
+    const res = await updateChange(change.id, { photos: [...latest.current.photos, ...added] })
     if (res.error) {
       removeChangePhotos(added)
       return toast(res.error)
@@ -269,7 +272,7 @@ function ChangeEditor({ change, cal, task, onClose }: { change: Change; cal: Cal
   }
 
   const removePhoto = async (p: string) => {
-    const res = await updateChange(change.id, { photos: change.photos.filter((x) => x !== p) })
+    const res = await updateChange(change.id, { photos: latest.current.photos.filter((x) => x !== p) })
     if (res.error) return toast(res.error)
     putRows('changes', [res.data!])
     removeChangePhotos([p])
@@ -412,21 +415,22 @@ function Composer({ group, reviews, target, setTarget, field }: { group: CalGrou
   const [source, setSource] = useState<ReviewSource>('review')
   const [forId, setForId] = useState('')
   const [busy, setBusy] = useState(false)
+  const [next, setNext] = useState(false)
   // Pictures pasted or picked go with the change being typed.
   const [shots, setShots] = useState<{ file: File; url: string }[]>([])
   const part = usePartIn(text, group)
   const review = reviews.find((r) => r.id === target) ?? null
 
   // The lead hears once, when the typing has stopped, not per line.
-  const added = useRef({ n: 0, from: undefined as string | undefined })
+  const added = useRef({ n: 0, group, from: undefined as string | undefined })
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
   const whoRef = useRef(who)
   whoRef.current = who
   const tell = useCallback(() => {
     clearTimeout(timer.current)
-    if (added.current.n > 0 && whoRef.current) void tellLead(group, added.current.n, whoRef.current, added.current.from)
-    added.current = { n: 0, from: undefined }
-  }, [group])
+    if (added.current.n > 0 && whoRef.current) void tellLead(added.current.group, added.current.n, whoRef.current, added.current.from)
+    added.current = { ...added.current, n: 0, from: undefined }
+  }, [])
   useEffect(() => tell, [tell])
 
   const add = async (lines: string[]) => {
@@ -453,7 +457,7 @@ function Composer({ group, reviews, target, setTarget, field }: { group: CalGrou
         if (rows[0].assignee_id) void tellAssignee(rows.length > 1 ? { ...rows[0], text: `${rows[0].text}, and ${rows.length - 1} more` } : rows[0], group, who)
       }
       putRows('changes', rows)
-      added.current = { n: added.current.n + rows.length, from: to?.title }
+      added.current = { n: added.current.n + rows.length, group, from: to?.title }
       clearTimeout(timer.current)
       timer.current = setTimeout(tell, 60_000)
       return rows
@@ -468,12 +472,18 @@ function Composer({ group, reviews, target, setTarget, field }: { group: CalGrou
       toast(shots.length ? 'Type what to change next to the picture' : 'Type the change first, like Plate 3001 from 5 mm to 3')
       return field.current?.focus()
     }
+    // Enter while the last line is still saving: this one goes right after it.
+    if (busy) return setNext(true)
     const pics = shots
+    // The line clears at once, so the next one can be typed while this one saves.
+    setText('')
+    setShots([])
+    field.current?.focus()
     const ok = await add([line])
-    if (ok) {
-      setText('')
-      setShots([])
-      field.current?.focus()
+    if (!ok) {
+      setText((now) => (now ? `${line} ${now}` : line))
+      setShots((now) => [...pics, ...now].slice(0, CHANGE_PHOTOS_MAX))
+    } else {
       if (pics.length) {
         const paths: string[] = []
         for (const s of pics) {
@@ -488,6 +498,14 @@ function Composer({ group, reviews, target, setTarget, field }: { group: CalGrou
       }
     }
   }
+
+  const send = useRef(submit)
+  send.current = submit
+  useEffect(() => {
+    if (busy || !next) return
+    setNext(false)
+    void send.current()
+  }, [busy, next])
 
   const addShots = (files: File[]) => {
     const pics = files.filter((f) => f.type.startsWith('image/'))
@@ -517,7 +535,7 @@ function Composer({ group, reviews, target, setTarget, field }: { group: CalGrou
           applyRow('changes', 'delete', c)
           await deleteChange(c)
         }
-        added.current.n -= made.length
+        added.current.n = Math.max(0, added.current.n - made.length)
       },
     })
   }

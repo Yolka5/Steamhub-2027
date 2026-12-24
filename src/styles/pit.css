@@ -11,6 +11,7 @@
   --pit-red-solid: #c22334;
   --pit-blue-solid: #1d56c4;
   /* Us, in any list. */
+  --pit-us: var(--surface-2);
   --pit-us: color-mix(in srgb, var(--main) 15%, var(--surface-0));
 }
 :root[data-theme='dark'] {
@@ -684,6 +685,8 @@ textarea.field {
   stroke-linejoin: round;
 }
 .spark__area {
+  /* iOS 15 can't mix colours, and a shape with no fill is black */
+  fill: var(--surface-2);
   fill: var(--surface-3);
 }
 .spark__ends {
@@ -1145,9 +1148,31 @@ button.bmx {
     transform: translateX(-50%) scale(0.97);
   }
 }
+/* On a computer the alert waits at the bottom: at the top it covered the Pit's name and tabs */
+@media (min-width: 900px) {
+  .pit-alert {
+    top: auto;
+    bottom: 1.25rem;
+  }
+}
 @media (max-width: 640px) {
+  /* Dismiss sits beside the words, so the alert covers the top bar and not the page's name and tabs */
   .pit-alert {
     flex-wrap: wrap;
+    gap: 0.5rem 0.75rem;
+    padding: 0.5rem 0.6rem 0.5rem 0.9rem;
+  }
+  .pit-alert > div {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+  .pit-alert__title {
+    font-size: 1.25rem;
+  }
+  .pit-alert__sub {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
   }
   .pit-alert__ack {
     flex: 1;
@@ -1157,6 +1182,7 @@ button.bmx {
 
 /* On the pit TV the alert sits in the top bar's empty middle, so it covers nothing. */
 .pit-tv + .pit-alert {
+  bottom: auto;
   top: clamp(0.5rem, 0.8vw, 1.1rem);
   right: clamp(17rem, 21vw, 25rem);
   left: clamp(16rem, 22vw, 27rem);
@@ -2332,6 +2358,14 @@ html[data-lab='on'] .qs--now::after {
   font-family: var(--font-display);
   font-size: 2.75rem;
   font-weight: 400;
+}
+@media (max-width: 640px) {
+  .pit-main .bigstat {
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+  }
+  .pit-main .bigstat__lead {
+    grid-column: 1 / -1;
+  }
 }
 .bar__track i {
   background: var(--brand);

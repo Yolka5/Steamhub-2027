@@ -101,7 +101,7 @@ export function CotsSearch({
       ) : state === 'error' ? (
         <p className="soft">The catalog didn't answer. Try again in a moment.</p>
       ) : items.length === 0 ? (
-        <p className="soft">{state === 'loading' ? 'Looking' : `Nothing matches${cat ? ` in ${catLabel(cat)}` : ''}. Try fewer words or a SKU.`}</p>
+        <p className="soft">{state === 'loading' ? 'Looking' : !q.trim() && !cat ? 'Type a name or a SKU, or pick a kind above.' : `Nothing matches${cat ? ` in ${catLabel(cat)}` : ''}. Try fewer words or a SKU.`}</p>
       ) : (
         <>
           <ul className="rows cots__list" aria-busy={state === 'loading'}>

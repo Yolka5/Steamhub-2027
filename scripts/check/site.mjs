@@ -44,6 +44,34 @@ function sessionFor(who) {
 const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true }
 const DESK = { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 }
 
+/**
+ * OLD=1: Chrome without what an iPhone on iOS 15 lacks, so anything that leans on it fails here first.
+ * Not the same as the phone: how CSS looks there still has to be read or seen.
+ */
+function oldPhone() {
+  const drop = (o, ...names) => names.forEach((n) => delete o?.[n])
+  drop(HTMLElement.prototype, 'showPopover', 'hidePopover', 'togglePopover', 'popover')
+  drop(Document.prototype, 'startViewTransition')
+  drop(Array.prototype, 'toSorted', 'toReversed', 'toSpliced', 'with')
+  drop(Set.prototype, 'union', 'intersection', 'difference', 'symmetricDifference', 'isSubsetOf', 'isSupersetOf', 'isDisjointFrom')
+  drop(Array, 'fromAsync')
+  drop(Object, 'groupBy')
+  drop(Map, 'groupBy')
+  drop(Promise, 'withResolvers', 'try')
+  drop(AbortSignal, 'timeout', 'any')
+  drop(URL, 'canParse') // URL.parse stays: Playwright itself uses it
+  drop(window, 'requestIdleCallback', 'cancelIdleCallback', 'OffscreenCanvas', 'scheduler', 'Notification', 'BarcodeDetector', 'EyeDropper')
+  drop(Navigator.prototype, 'vibrate', 'setAppBadge', 'clearAppBadge', 'wakeLock', 'connection')
+  drop(Element.prototype, 'checkVisibility', 'moveBefore')
+  const animate = Element.prototype.animate
+  Element.prototype.animate = function (frames, how) {
+    if (String(how?.easing).includes('linear(')) throw new TypeError(`${how.easing.slice(0, 20)}: this easing is not on old iPhones`)
+    return animate.call(this, frames, how)
+  }
+  const supports = CSS.supports
+  CSS.supports = (...a) => (/linear\(|popover|color-mix|view-transition/.test(a.join()) ? false : supports.apply(CSS, a))
+}
+
 async function context(s) {
   const { db, files, ids } = seed()
   const who = s.user === 'pc' ? PC : ME
@@ -59,6 +87,7 @@ async function context(s) {
     timezoneId: 'Asia/Jerusalem',
     locale: 'en-GB',
   })
+  if (process.env.OLD) await ctx.addInitScript(oldPhone)
   await ctx.addInitScript(
     ([key, sess, signedIn, dark]) => {
       if (signedIn) localStorage.setItem(key, JSON.stringify(sess))
@@ -92,6 +121,9 @@ async function context(s) {
     } catch {
       body = null
     }
+    // `net` can hold an answer back or cut it: { wait: ms, down: true }
+    if (s.net?.wait) await new Promise((r) => setTimeout(r, s.net.wait))
+    if (s.net?.down) return route.abort().catch(() => {})
     let res
     if (url.includes('/rest/v1/')) res = mock.rest(req.method(), url, headers, body)
     else if (url.includes('/storage/v1/')) res = mock.storage(req.method(), url)
@@ -117,6 +149,6 @@ export async function open(path = '/', o = {}) {
   const errs = []
   page.on('pageerror', (e) => errs.push(`CRASH ${e.message}`))
   page.on('console', (m) => m.type() === 'error' && errs.push(m.text().slice(0, 200)))
-  await page.goto(BASE + (typeof path === 'function' ? path(ids) : path), { waitUntil: 'networkidle' })
+  await page.goto(BASE + (typeof path === 'function' ? path(ids) : path), { waitUntil: o.until ?? 'networkidle' })
   return { page, ctx, ids, db, errs }
 }

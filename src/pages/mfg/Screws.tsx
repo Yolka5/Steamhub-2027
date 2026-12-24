@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Select } from '../../components/Select'
-import { Sheet, useToast } from '../../components/ui'
+import { LoadError, Sheet, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
 import { hardwareRows, JOINT_WORD, resToSvg, saveHardwareStock, useHardwareStock, type JointRow, type Stock } from '../../lib/guide'
 import { ago, fileSafe, fmtMm, saveFile, type CadScrew } from '../../lib/mfg'
@@ -46,6 +46,7 @@ export default function Screws() {
   )
   const H = useMemo(() => (analysis && stock ? hardwareRows(analysis.joints, types, stock) : null), [analysis, types, stock])
 
+  if (state === 'error' && !sub) return <div className="page"><LoadError /></div>
   if (!sub || !robot || state === 'loading' || !stock) return <div className="page">{<p className="soft">Loading</p>}</div>
 
   const main = H?.rows.filter((r) => r.j.type !== 'open' && r.j.type !== 'tapOpen') ?? []

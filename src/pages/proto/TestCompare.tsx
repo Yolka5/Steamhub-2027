@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { ResultTag, Swatch, TestVideo } from '../../components/proto'
 import { ago } from '../../lib/mfg'
+import { LoadError } from '../../components/ui'
 import { fmtValue, measureScore, resultScore, usePrototype, type Test } from '../../lib/proto'
 
 // Tests of one prototype side by side. Most of the work happens here: a subsystem has two or
@@ -14,7 +15,7 @@ const MAX = 4
 
 export default function TestCompare() {
   const { id = '' } = useParams()
-  const { proto, loading, testsLoading, tests, params } = usePrototype(id)
+  const { proto, loading, error, testsLoading, tests, params, paramsLoading } = usePrototype(id)
   const [q, setQ] = useSearchParams()
   const [onlyDiff, setOnlyDiff] = useState(false)
 
@@ -68,8 +69,8 @@ export default function TestCompare() {
     vids.forEach((v) => v.play().catch(() => {}))
   }
 
-  if (!proto) return <div className="page">{loading ? <p className="soft">Loading</p> : <p className="soft">This prototype doesn't exist anymore.</p>}</div>
-  if (testsLoading) return <div className="page"><p className="soft">Loading</p></div>
+  if (!proto) return <div className="page">{error ? <LoadError /> : loading ? <p className="soft">Loading</p> : <p className="soft">This prototype doesn't exist anymore.</p>}</div>
+  if (testsLoading || paramsLoading) return <div className="page"><p className="soft">Loading</p></div>
   if (byN.length < 2)
     return (
       <div className="page">

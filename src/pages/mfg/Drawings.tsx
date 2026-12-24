@@ -100,7 +100,7 @@ export default function DrawingsPage() {
         ))}
       </div>
       {error && <LoadError onRetry={load} />}
-      {loading ? null : tab === 'upload' ? (
+      {loading || (error && !examples.length) ? null : tab === 'upload' ? (
         <UploadTab uploads={uploads} examples={examples} reload={load} toReview={() => setTab('review')} />
       ) : tab === 'notes' ? (
         <NotesTab lessons={lessons} reviews={reviews} reload={load} />

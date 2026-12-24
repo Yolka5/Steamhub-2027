@@ -17,14 +17,18 @@ export interface Note {
 interface Notes {
   notes: Note[]
   unread: number
+  /** An empty list is only "nothing yet" once an answer came. */
+  state: 'loading' | 'ready' | 'failed'
+  reload: () => void
   markRead: (ids?: number[]) => Promise<void>
 }
 
-const Ctx = createContext<Notes>({ notes: [], unread: 0, markRead: async () => {} })
+const Ctx = createContext<Notes>({ notes: [], unread: 0, state: 'loading', reload: () => {}, markRead: async () => {} })
 
 export function NotificationsProvider({ children }: { children: ReactNode }) {
   const { userId } = useAuth()
   const [notes, setNotes] = useState<Note[]>([])
+  const [state, setState] = useState<Notes['state']>('loading')
 
   const load = useCallback(() => {
     if (!userId) return
@@ -34,7 +38,11 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(60)
-      .then(({ data, error }) => !error && setNotes((data as Note[]) ?? []))
+      .then(({ data, error }) => {
+        if (error) return setState((s) => (s === 'ready' ? s : 'failed'))
+        setNotes((data as Note[]) ?? [])
+        setState('ready')
+      })
   }, [userId])
   // Notes sent while realtime was down (phone in a pocket, wifi blip) arrive here.
   useReloadOnReturn(load)
@@ -42,6 +50,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!userId) {
       setNotes([])
+      setState('loading')
       return
     }
     load()
@@ -67,7 +76,7 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
     [notes],
   )
 
-  const value = useMemo(() => ({ notes, unread: notes.filter((n) => !n.read_at).length, markRead }), [notes, markRead])
+  const value = useMemo(() => ({ notes, unread: notes.filter((n) => !n.read_at).length, state, reload: load, markRead }), [notes, state, load, markRead])
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 

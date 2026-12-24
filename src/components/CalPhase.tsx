@@ -791,6 +791,7 @@ function PhaseEditor({ p, cal, onDone }: { p: Phase; cal: Cal; onDone: () => voi
     <div className="cal-ph-edit">
       <input
         className="field cal-ph-edit__name"
+        data-saves=""
         aria-label="Phase name"
         value={name}
         onChange={(e) => setName(e.target.value)}

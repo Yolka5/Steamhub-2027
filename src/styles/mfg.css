@@ -152,6 +152,23 @@
   }
 }
 
+/* Small phones: with a button at the end, the number goes over the name, so the name has room for a line */
+@media (max-width: 430px) {
+  .mfg-row__link {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.1rem;
+  }
+  .mfg-row__link > .thumb {
+    grid-row: 1 / span 3;
+  }
+  .mfg-row__link > .mfg-row__no {
+    grid-row: 1;
+  }
+  .mfg-row__link > :is(.row__main, .mfg-row__tags) {
+    grid-column: 2;
+  }
+}
+
 .mfg-row__tags,
 .sp-row__tags {
   display: flex;
@@ -1122,9 +1139,32 @@ span.wish-row__pic {
   opacity: 0.55;
 }
 
-/* Phones: the name gets the full width, buttons drop below it. */
-.wish-row .row__main {
-  min-width: min(100%, 15rem);
+/* Phones: the name sits beside the tick, buttons drop below it. */
+@media (max-width: 599px) {
+  .wish-row .row__main {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+  .wish-row .row__end {
+    width: 100%;
+  }
+  span.wish-row__pic {
+    display: none;
+  }
+}
+@media (min-width: 600px) {
+  .wish-row .row__main {
+    min-width: 15rem;
+  }
+}
+
+.mfg-row__qty {
+  white-space: nowrap;
+}
+
+.cnc__acts {
+  display: flex;
+  gap: 0.35rem;
 }
 
 .mfg-filters__sub {
@@ -2517,6 +2557,11 @@ span.wish-row__pic {
   gap: 0.25rem 0.75rem;
   cursor: pointer;
   list-style: none;
+}
+
+.sub-check__sum .section__title {
+  margin: 0;
+  font-family: var(--font-heading, inherit);
 }
 
 .sub-check__sum::-webkit-details-marker {

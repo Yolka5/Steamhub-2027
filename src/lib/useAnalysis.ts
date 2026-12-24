@@ -19,7 +19,8 @@ export function useAnalysis(subId: string) {
     ;(async () => {
       const { data } = await supabase.from('subsystems').select('*, robot:robots(*)').eq('id', subId).maybeSingle()
       if (stop) return
-      if (data) {
+      if (!data) return setState('error')
+      {
         const { robot: r, ...s } = data as Subsystem & { robot: Robot }
         setSub(s)
         setRobot(r)

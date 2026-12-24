@@ -83,7 +83,7 @@ Broken on the live site today, fixed here:
 - iPhones below iOS 16.4: most likely a blank page since 2 December (read in the code, see TODO.md).
 - Back after opening Make left Steamhub. On bad internet a page said "doesn't exist anymore" about things that do.
 - Parts picked on a phone: the bar with Release stood as a tall column over the list. Cut list cards without a photo squeezed their words into a strip.
-- Home on a small laptop: the name ran into Team activity. Workshop now sat in half the width with nothing beside it.
+- Home on a small laptop: the name broke in two, "STEA / MHUB". Workshop now sat in half the width with nothing beside it.
 
 New:
 - Typing isn't lost: pop-ups ask before closing, and an open change keeps its text ("Not saved yet").

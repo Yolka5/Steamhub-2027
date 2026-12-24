@@ -12,7 +12,7 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 - [ ] **Pick the CAD people**: People → **CAD** next to each one. They can see everyone's changes on Home. Nobody is picked yet (24 Dec).
 - [ ] **Security migration**, `supabase/migrations/20261222120000_function_grants.sql`. Written, **not applied**. It stops 10 internal functions from being callable over the API and pins the search path on 8. Nothing in the app calls them. Say yes and Claude applies it.
 - [ ] **Knowledge articles**: read them and say what to fix, above all the similarity tables and the open points in the ranking. Tom's MDs come next.
-- [ ] **Onshape through your Chrome**: may Claude read it that way? Yes or no.
+- [ ] **Claude in Onshape** (ONSHAPE_CLAUDE.md): say go on step 1, the test on a copied document. Needs the new Enterprise account's plan, call limit and web address (not the key), and a copied document with 2-3 versions.
 - [ ] **Meeting summaries**: pick one Drive folder for them.
 - [ ] **Three old GitHub branches nobody merged.** Keep or delete?
   - `laughing-mccarthy-x9mpfv` (12 Nov): links reserved stock to parts on upload. Real work, never merged.

@@ -9,7 +9,8 @@ A living plan for making Claude a working member of the team, connected to Steam
 ## Status
 
 - **Phase:** **the connector (Way 2) is built and live on the server (2026-12-11)**; waiting on one dashboard switch and a push before anyone can add it in Claude.
-- **Last updated:** 2026-12-20.
+- **Last updated:** 2026-12-24.
+- **Claude in Onshape (2026-12-24, plan only, nothing built):** reading, editing CAD and tidying versions, from the regular Claude chat through this connector. The whole plan is in ONSHAPE_CLAUDE.md.
 - **Drawings through the connector (2026-12-20, built and deployed):** `get_drawing`, `draw_part`, `undo_drawing`, `reset_drawing`. Claude lays out drawings freehand, Steamhub measures every number and sends the sheet back as a picture. See DRAWING_TRAINING.md, "Claude draws through the connector". Tools now 27.
 - **Connector URL:** `https://pzsxenrkaiolqulgxlcr.supabase.co/functions/v1/mcp` (edge function `mcp`, deployed; source in `supabase/functions/mcp/index.ts`, uncommitted).
 - **How it signs in:** OAuth through Supabase Auth's own OAuth server. Claude finds it from the function's protected-resource metadata; the person approves on Steamhub's page `/oauth/consent` (`src/pages/OAuthConsent.tsx`). The function then queries with that person's token, so the database rules (RLS) are exactly the website's: Claude can do only what that person can.
@@ -65,6 +66,7 @@ A mentor uses AI heavily at his job. He built an extension that lets Claude work
 | 2026-12-03 | **No skill.** The know-how (drawing rules, conventions, logging rules) lives in a knowledge section inside Steamhub; the connector serves it, and calculations run in Steamhub as connector tools. |
 | 2026-12-03 | **No detail may be lost to summarizing.** Details are stored on the thing they belong to as they happen, plus full session logs; summaries are only a way in. |
 | 2026-12-20 | Drawings are made and changed by Claude **through the connector**, freehand (Yoni picked full freehand over engine-only dimensions). Live with undo, every drawn part, the website box stays. Every number is measured by Steamhub from the geometry. |
+| 2026-12-24 | Claude may edit CAD, from the regular Claude chat through this connector, under the safety rules in ONSHAPE_CLAUDE.md. A shared Enterprise key is OK. Onshape's own MCP servers are "off the table". |
 
 ---
 
@@ -252,6 +254,8 @@ A starting point for the next session to go over with Yoni.
 
 ## Onshape: what changes
 
+**Newer than this section: ONSHAPE_CLAUDE.md (2026-12-24).** Where they differ, that file wins.
+
 - 2026-11-14 (still true for Steamhub's own sync): Steamhub reads Onshape only, with read-only keys, and counts calls.
 - New: the mentor's browser extension lets Claude **edit** CAD inside the Onshape page, and it connects to Steamhub.
 - **Lead approval, fast** (agreed). Proposal: when Claude changes a part in CAD, Steamhub marks the part "changed by Claude" with what changed and the Onshape version, and the lead gets a push. One tap approves, from the push, the part page or the Home "waiting for your answer" list. A changed part that's already released waits for approval before the workshop sees the new drawing.
@@ -323,7 +327,7 @@ For the mentor, when he explains:
 - Commit and push only when Yoni asks (usually end of day). Pushing main deploys live.
 - Live data is real. Test records may be added on live but must be removed after, and real stock is never touched.
 - Load the claude-api skill before writing any Claude code.
-- Related plans: SERVER.md (workshop PC and WD My Cloud), ONSHAPE.md, STEAMLAB.md, DRAWING_TRAINING.md, PLAN.md.
+- Related plans: SERVER.md (workshop PC and WD My Cloud), ONSHAPE.md, ONSHAPE_CLAUDE.md, STEAMLAB.md, DRAWING_TRAINING.md, PLAN.md.
 
 ## Deploying the connector
 

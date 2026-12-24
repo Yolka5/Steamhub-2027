@@ -332,6 +332,8 @@ Not done:
 
 ## Not doing
 
+**Changed 2026-12-24:** this list is about Steamhub's own sync. Claude editing CAD, a browser extension and one shared Enterprise key are now planned in ONSHAPE_CLAUDE.md.
+
 - A browser extension, or anything that edits in the Onshape page. Someone's own Claude may open it in Chrome to read a dimension for the CAD list (CHANGES.md).
 - Our own FRCShaper. No inserting parts, no generating shafts or spacers, no editing CAD.
 - One shared team key.

@@ -1,0 +1,180 @@
+# Claude working in Onshape
+
+How Claude sees and edits the team's CAD through the Steamhub connector. Researched 2026-12-24. ONSHAPE.md is the other half: Steamhub's own read-only sync. CLAUDE_IN_STEAMHUB.md is the big picture.
+
+## Status
+
+- **Phase:** plan written, **nothing built, nothing tested on real CAD**. Waiting for Yoni's go on step 1.
+- **Waiting on Yoni:** the new Enterprise account (plan name, call limit, web address), and a copied test document with 2-3 saved versions.
+- **To do for Claude at "go":** the small test extension, and a question for Yoni to send Onshape.
+
+## What Yoni wants
+
+1. Claude sees the CAD and suggests improvements, based on how the team works.
+2. Click something, say "make this a countersunk M5", go to the bathroom. Claude chamfers the plate and adds the screw.
+3. Real version names and descriptions instead of v1, v2, v3, written from what changed.
+4. Everything lands in Steamhub too: notes on the part, the work log, the website.
+5. It all works **from the regular Claude chat**, connected to the Steamhub MCP. No separate app or separate Claude.
+
+## The design
+
+```
+Claude chat (PC or phone)
+      │  Steamhub connector (MCP)
+      ▼
+Steamhub ──► extension in the open Onshape tab ──► Onshape     main way
+      └────► API key ──────────────────────────► Onshape     backup, Chrome closed
+```
+
+- **Claude does the thinking**, Steamhub connects, the extension is only the eyes and hands.
+- **The extension** answers "what is selected?" and makes the edits with the login of the person whose Chrome it is.
+- **The API key** is the backup when Chrome is closed. It can't see a selection.
+- **Same tools either way.** Claude calls one tool, and Steamhub picks the route.
+- **One tool per job, not per click.** One "countersink" tool instead of 10 small steps. That's where the speed comes from.
+
+### One edit, start to finish
+
+1. Click a hole, face or part in Onshape.
+2. In the Claude chat: "make this a countersunk M5".
+3. Claude asks Steamhub what is selected, and the extension answers.
+4. Claude checks the team's CAD rules, and says no when it doesn't fit (an M5 countersunk head is about 3 mm deep, so a 3 mm plate is a no).
+5. Steamhub saves the way back, then the extension makes the edit.
+6. Claude checks that nothing broke, shows a picture, and logs it on the part.
+
+### Later: a box inside Onshape
+
+Select, press a shortcut, type the change, Enter. Shows **Keep** and **Undo**. It can't type into a Claude chat that's already open, so it starts a new session. Built only if the regular chat turns out to be annoying.
+
+| Who runs Claude for the box | Cost | Catch |
+| --- | --- | --- |
+| A Claude scheduled task, started by the box | The person's subscription | Slower start, preview feature, 30 starts an hour, runs as that person |
+| Steamhub runs Claude | About $0.15-0.50 an edit (estimate) | 1,000 edits is $150-500 |
+
+## Decisions
+
+| Date | Decision | State |
+| --- | --- | --- |
+| 2026-12-24 | Claude may edit CAD, under the safety rules below. Replaces "read only" for Claude, not for Steamhub's own sync. | Agreed |
+| 2026-12-24 | One shared key from the Enterprise account for the API route. | Agreed |
+| 2026-12-24 | Onshape's own MCP servers are "off the table": early access, they use API calls, and no feature tree or assembly editing was found. | Agreed |
+| 2026-12-24 | The changes work through the regular Claude, connected to the Steamhub MCP. | Agreed |
+| 2026-12-24 | The mentor's extension and ours: whichever works better gets used. | Agreed |
+| 2026-12-24 | The extension is the main way in, the API key is the backup. | Yoni asked for the extension, waiting for go |
+| 2026-12-24 | Regular chat first, the box inside Onshape after. | Proposal |
+| 2026-12-24 | Only Yoni uses it at first. | Proposal |
+
+## Safety rules (agreed)
+
+- Claude's features get a clear name, like "Claude: M5 countersink".
+- It saves the restore point first, checks the result and shows a picture.
+- Big jobs go on a branch that a person merges.
+- It never touches a released part without asking.
+- Every change is logged on the part in Steamhub.
+- Still true from 2026-12-03: the lead approves Claude's CAD changes, fast, in one tap.
+
+## Extension or API key
+
+| | API key | Extension |
+| --- | --- | --- |
+| Read features, sizes, materials, weight | Yes | Yes |
+| Edit a part (countersink, hole size, thickness) | Yes | Yes |
+| Know what is selected | **No** | **Yes** |
+| Works with the PC off | **Yes** | No, needs Chrome open and signed in to Onshape |
+| Yearly call limit | Yes | None expected, to test |
+| Compare versions | Parts only, assemblies need our own comparison | Same |
+| Rename an old version | Probably, to test | Same |
+| Add a standard screw and mate it | Looks possible, to test | Same, and FRCShaper does it through the page |
+| Can break | Rarely | When Onshape updates its page |
+| Onshape's rules | Official | To check |
+
+**The API is not faster.** Both routes use the same Onshape API; the extension just sends the requests from inside the tab. Guesses for one countersink: 20-60 s of Claude thinking, 5-15 s of Onshape, and 2-5 s more through the extension.
+
+### The call limit
+
+- Education Enterprise 10,000 a year for the whole enterprise. Student and Educator plans 2,500.
+- A guess of 8-15 calls per edit makes 10,000 calls about 650-1,250 edits. Twenty edits a day for 8 weeks is 1,120, so it could run out.
+- Onshape says calls made through a normal login don't count, only API keys and OAuth. Whether that covers an extension is a test.
+- **Steamhub's counter sees only its own calls.** Onshape's real number is in the account's Developer settings and can be a lot higher, so Steamhub's safety stop doesn't protect against other apps on the same account.
+
+## What could go wrong
+
+- **Onshape's rules.** Check with Onshape how they apply to an extension before going past the test. Ask Yoni for the details, they're left out here because this repo is public.
+- **Reading the selection** uses hidden parts of Onshape's page, so an update can break it mid-season. Backup: pin an Onshape comment on the hole. The API can read which geometry a comment is pinned to, reply and resolve it (not tested).
+- **Assemblies.** The extension we studied is built for single parts.
+- **Two hands on one part.** Don't edit a part while Claude is working on it.
+- **Undo.** Ctrl+Z may not undo Claude's edits, so we need our own Undo.
+- **Approvals.** Claude may stop to ask before using a tool. For jobs done while away, the edit tools need to be set to always allow in Claude.
+- **Claude doesn't know how the team CADs.** Steamhub has no article on screws, hole sizes, naming or versions. `design-lessons` says #10-32 for almost everything, which doesn't match "M5".
+
+## Plan
+
+1. **Test on a copied document.** Nothing else starts before this.
+   - [ ] The selection reads right: hole, face, feature, part in an assembly.
+   - [ ] 20 calls through the extension don't move Onshape's own counter.
+   - [ ] A countersink goes in, and our Undo takes it out.
+   - [ ] An old version gets a new name and description.
+   - [ ] A standard screw goes into an assembly and gets mated.
+   - [ ] A comment pinned on a hole tells the API which hole.
+   - [ ] Time a whole edit.
+2. **CAD rules article.** Interview Yoni: screws, hole sizes, countersink depth, naming, versions. He sees the text before it's saved.
+3. **First edits from the regular chat:** countersink, hole size, thickness, material, with Undo.
+4. **Versions:** read what changed, propose names and descriptions, Yoni says yes, then rename.
+5. **Screws in assemblies.**
+6. **The box inside Onshape,** if it's still wanted.
+7. **The rest of the team.**
+
+**Stop and rethink after step 1 if** the selection can't be read reliably, or the extension's calls do count.
+
+Steps 1 and 2 before kickoff, 9 Jan 2027. Real robot CAD only after step 3 works on copies.
+
+## Open questions
+
+- [ ] Enterprise account: plan name, yearly call limit, web address, who's the admin.
+- [ ] Does the Enterprise account have edit access to the robot folders? The team documents belong to people, not to a company.
+- [ ] Copied test document. As far as we know a copy doesn't bring old versions along, so make 2-3 changes and save a version after each.
+- [ ] Onshape's answer about extensions.
+- [ ] The mentor's extension: what it does today, and will he share it.
+- [ ] How do Undo and "restore version" behave when someone else edits at the same time?
+
+## For the session that builds it
+
+**Steamhub today**
+- `supabase/functions/onshape/index.ts` calls `https://cad.onshape.com/api/v10` only. An Enterprise account usually has its own address, so the host has to become a setting per key.
+- `WARN_AT` 2000 and `STOP_AT` 2400 are the same for every key. They have to be per key.
+- `connect` replaces the person's old key, so the Enterprise key needs its own place before anyone pastes it.
+- Keys go in through Steamhub's Connect Onshape form, never through chat.
+- Edge functions stop at 150 s, so a long job needs a row in a jobs table, not one open request.
+
+**Onshape endpoints** (from Onshape's API spec 1.216, not called yet)
+
+| Job | Endpoint |
+| --- | --- |
+| Compare two versions of a part studio | `GET /partstudios/d/{did}/{wvm}/{wvmid}/e/{eid}/compare` with `versionId`, `workspaceId` or `microversionId` |
+| Who changed what, when | `GET /documents/d/{did}/{wm}/{wmid}/documenthistory` |
+| List or create versions | `GET` / `POST /documents/d/{did}/versions` |
+| Rename a version (to test) | `POST /metadata/d/{did}/v/{vid}`; read it first for the property ids |
+| Restore | `POST /documents/{did}/w/{wid}/restore/{vm}/{vmid}` |
+| Add, change, delete a feature | `/partstudios/d/{did}/w/{wid}/e/{eid}/features` and `.../features/featureid/{fid}` |
+| Insert into an assembly | `POST /assemblies/d/{did}/w/{wid}/e/{eid}/instances` (document, version, element, part, configuration) |
+| Mates | `POST /assemblies/d/{did}/{wvm}/{wvmid}/e/{eid}/features` |
+| Find standard screws | `GET /standardcontent/list` |
+| Comments pinned to geometry | `GET /comments`, fields `elementQuery`, `elementOccurrences`, `elementFeature` |
+| Know about a new version (doesn't use calls) | Webhook `onshape.model.lifecycle.createversion` |
+
+**Example to learn from:** [onshape-cadscript](https://github.com/ricokahler/onshape-cadscript) 0.1.5, read but never run.
+- A content script on `cad.onshape.com` calls `fetch('/api/v15...')` with `credentials: 'include'` and sends the `XSRF-TOKEN` cookie back as the `X-XSRF-TOKEN` header.
+- A second script in the page's own world reads the selection from Onshape's Angular `SelectionService` (`getCurrentSelections()`): type, name, feature ids, deterministic id.
+- It only runs on `cad.onshape.com`. Ours also has to match the Enterprise address.
+
+**Watch out**
+- Some open source Onshape tools default to inches. Send millimetres with the unit written out.
+- Claude in Chrome can't take tools from another extension (Anthropic closed that request as not planned), so ours talks to Steamhub, not to Claude in Chrome.
+
+## Sources
+
+- [Onshape API limits](https://onshape-public.github.io/docs/auth/limits/) and [education plans](https://www.onshape.com/en/education/plans)
+- [FRCShaper](https://www.frcshaper.org/)
+- [Claude scheduled tasks, starting one by API](https://code.claude.com/docs/en/routines)
+- [Claude in Chrome](https://support.claude.com/en/articles/12012173)
+
+Onshape's pages were read through search results, because this session couldn't open them. Check the limits at the source before relying on them.

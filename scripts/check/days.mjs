@@ -1,5 +1,6 @@
 // Real days in the workshop, start to finish, on a phone with demo data. Each one presses what a
 // person would press and then looks at what was saved, not only at the screen.
+import { pick } from './pages.mjs'
 import { open } from './site.mjs'
 
 const wait = (p, ms = 500) => p.waitForTimeout(ms)
@@ -127,6 +128,53 @@ export const DAYS = [
     await button(p, 'Undo').click()
     await wait(p, 700)
     is('Undo opens it again', db.changes.find((x) => x.id === c.id).status === 'todo')
+  }),
+
+  day('prototype: a test with a video', (i) => `/prototypes/${pick(i).proto}/test`, async (p, db, is) => {
+    // The demo keeps no files, and the workshop PC isn't part of it
+    await p.route(/workshop/, (r) => (/supabase|localhost|127\.0\.0\.1/.test(r.request().url()) ? r.fallback() : r.abort()))
+    const before = db.prototype_tests.length
+    await p.locator('input[type=file]').last().setInputFiles(new URL('./clip.webm', import.meta.url).pathname)
+    await wait(p, 800)
+    is('the picked video shows before saving', /clip\.webm|1 video|Video 1/i.test(await p.locator('main').innerText()) || (await p.locator('main video').count()) > 0)
+    await p.getByRole('radio', { name: 'Worked' }).or(button(p, 'Worked')).first().click()
+    await p.getByLabel('Note').fill('Filmed from the side')
+    await button(p, 'Save test').click()
+    await wait(p, 900)
+    is('the test is saved without waiting for the video', db.prototype_tests.length === before + 1)
+    const test = db.prototype_tests.find((x) => x.note === 'Filmed from the side')
+    for (let i = 0; i < 30 && !test?.video_path; i++) await wait(p, 500)
+    is('then the video is on it', !!test?.video_path)
+    is('nothing says it failed', !/failed|Try again/i.test(await p.locator('main').innerText()))
+  }),
+
+  day('meeting: paste the summary, check it, save', '/calendar/changes/import', async (p, db, is) => {
+    const before = db.changes.length
+    await p.getByRole('tab', { name: 'Text' }).click()
+    await button(p, 'Read it').click()
+    await wait(p, 400)
+    is('an empty box saves nothing', !(await button(p, /^Save/).count()))
+    await p.locator('textarea').first().fill('Intake: plate 3001 to 3 mm, move the block 10 mm up. Shooter: thicker hood. Someone: order bearings')
+    await button(p, 'Read it').click()
+    await wait(p, 900)
+    const lines = p.getByLabel('Change', { exact: true })
+    is(`every line is there to check (${await lines.count()} of 4)`, (await lines.count()) === 4)
+    await button(p, /^Save/).click()
+    await wait(p, 500)
+    is("a line with no group isn't saved quietly", db.changes.length === before)
+    await button(p, 'Delete: Order bearings').click()
+    await lines.first().fill('Plate 3001 to 3 mm, both sides')
+    await button(p, /^Save/).click()
+    await wait(p, 1200)
+    const made = db.changes.slice(before).map((c) => c.text)
+    is(`the checked lines are saved (${made.length} of 3)`, made.length === 3)
+    is('with the correction', made.includes('Plate 3001 to 3 mm, both sides'))
+    is('each group gets its own review', db.change_reviews.filter((r) => r.title === 'CAD review 12 Nov').length === 2)
+  }, {
+    fn: (name, body, ids) =>
+      name === 'claude' && body?.feature === 'meeting_changes'
+        ? { title: 'CAD review 12 Nov', held_on: '2026-11-12', chars: 110, unsure: ['Order bearings'], groups: [{ group_id: ids.group('Intake'), changes: ['Plate 3001 to 3 mm', 'Move the block 10 mm up'] }, { group_id: ids.group('Shooter'), changes: ['Thicker hood'] }] }
+        : null,
   }),
 
   day('the daily update', '/calendar/update', async (p, db, is) => {

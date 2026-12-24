@@ -27,7 +27,7 @@ export default function Robots() {
     }, { made: 0, done: 0, doing: 0 })
     return (
       <li key={r.id}>
-        <Link to={`/manufacturing/r/${r.id}`} className="row row--tall">
+        <Link to={`/manufacturing/r/${r.id}`} className="row">
           <span className="row__main">
             <span className="strong">
               {r.name}

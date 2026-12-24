@@ -30,7 +30,7 @@ export default function Record() {
         <ul className="rows pt-record">
           {list.map((p) => (
             <li key={p.id}>
-              <Link to={`/prototypes/${p.id}/test`} className="row row--tall">
+              <Link to={`/prototypes/${p.id}/test`} className="row">
                 <Poster path={p.cover_path} className="pt-poster pt-poster--small" />
                 <span className="row__main">
                   <span className="strong" dir="auto">

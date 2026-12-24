@@ -116,7 +116,7 @@ a.tcol__name:hover {
 /* Phones: one column at a time, names as tabs. */
 .tboard__tabs {
   flex-wrap: nowrap;
-  margin: 0 -1rem 0.75rem;
+  margin: 0 max(-1rem, -5vw) 0.75rem;
   padding: 0 1rem;
   overflow-x: auto;
   scrollbar-width: none;

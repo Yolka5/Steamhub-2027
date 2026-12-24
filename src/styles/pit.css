@@ -1230,6 +1230,7 @@ button.bmx {
     width: 100%;
   }
   .pit-tabs .pick {
+    font-size: min(1em, 4.3vw);
     justify-content: center;
   }
   .pit-subtabs {
@@ -1974,7 +1975,7 @@ html[data-lab='on'] .qs--now::after {
 }
 @container (max-width: 36rem) {
   .pit-main .mrow {
-    grid-template-columns: 5.25em minmax(3em, 1fr) auto;
+    grid-template-columns: min(5.25em, 22vw) auto minmax(0, 1fr);
     column-gap: 0.6em;
   }
   .pit-main .mrow__teams {
@@ -1984,8 +1985,12 @@ html[data-lab='on'] .qs--now::after {
   .pit-main .mrow__teams > span {
     white-space: normal;
   }
-  .pit-main .mrow__res {
+  .pit-main .mrow__res,
+  .pit-main .mrow__res .pill {
+    flex-wrap: wrap;
     white-space: normal;
+  }
+  .pit-main .mrow__res {
     grid-row: 1;
     grid-column: 3;
   }

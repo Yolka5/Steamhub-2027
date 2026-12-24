@@ -140,7 +140,8 @@ async function context(s) {
     else if (url.includes('/storage/v1/')) res = mock.storage(req.method(), url)
     else if (url.includes('/auth/v1/user')) res = { status: 200, json: user }
     else if (url.includes('/auth/v1/token')) res = { status: 200, json: session }
-    else if (url.includes('/functions/v1/')) res = { status: 200, json: { ok: true } }
+    // `fn` answers for the edge functions: (name, body, ids) => json
+    else if (url.includes('/functions/v1/')) res = { status: 200, json: s.fn?.(url.split('/functions/v1/')[1].split('?')[0], body, ids) ?? { ok: true } }
     else res = { status: 200, json: {} }
     const h = { 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range', ...(res.headers ?? {}) }
     if (res.raw) return route.fulfill({ status: res.status, headers: h, body: res.raw })

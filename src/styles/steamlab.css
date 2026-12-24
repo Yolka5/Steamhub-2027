@@ -601,7 +601,7 @@ button.sl-feed__item {
   .sl-sched {
     display: flex;
     order: 2;
-    margin: 0 -1rem;
+    margin: 0 max(-1rem, -5vw);
     padding: 0 1rem 0.25rem;
     overflow-x: auto;
     scroll-padding-inline: 1rem;

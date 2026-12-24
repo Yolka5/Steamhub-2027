@@ -68,7 +68,7 @@ export default function NeedsPhoto() {
       )}
       <ul className="rows">
         {list.map((p) => (
-          <li key={p.id} className="row row--tall">
+          <li key={p.id} className="row">
             <Link to={`/stock/${p.id}`} className="row__main">
               <span className="num strong">{p.id}</span>
               <span className="num soft">

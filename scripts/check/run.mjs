@@ -30,7 +30,9 @@ else if (what === 'slow') jobs.push(...slowAll())
 else if (what === 'down') jobs.push(...downAll())
 if (!what || what === 'days') jobs.push(...(await import('./days.mjs')).DAYS)
 
-const list = only ? jobs.filter(([n]) => n.endsWith(` ${only}`)) : jobs
+// PART=1/2 runs the first half, so two can run side by side
+const [part, of] = (process.env.PART ?? '1/1').split('/').map(Number)
+const list = (only ? jobs.filter(([n]) => n.endsWith(` ${only}`)) : jobs).filter((_, i) => i % of === part - 1)
 let bad = 0
 let at = 0
 const work = async () => {

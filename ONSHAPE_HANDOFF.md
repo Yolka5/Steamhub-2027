@@ -15,7 +15,7 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 
 | Step | State |
 | --- | --- |
-| 1. Demo of the dock | **Built, redesigned as liquid glass, waiting for Yoni's review.** He's looking for designs online and may send references |
+| 1. Demo of the dock | **Built, redesigned twice, waiting for Yoni's review.** He may send design references |
 | 2. Test extension on a copied document | Not started. Needs Yoni's list below |
 | 3. Starting Claude and passing work back | Not started |
 | 4. CAD rules | Not started. Can start any time with an interview |
@@ -61,11 +61,10 @@ Look at [onshape-cadscript](https://www.npmjs.com/package/onshape-cadscript) 0.1
 ## What the demo decided
 
 Provisional until Yoni reviews it.
-- **Look (Yoni asked for it, so it beats the skill's "no glass" rule):** premium, gooey liquid glass and frosted glass, in Steamhub's orange `#fe6a00`, with dark text on orange. Icons are Lucide (ISC licence).
-- **How the glass works:** the bar and the panel are two boxes blended into one outline (a metaball). It's traced every frame and used as `clip-path` on the glass layers, and springs move the boxes. It's in the "Liquid glass" part of the demo's script.
-- Bending at the edges uses an SVG filter inside `backdrop-filter`, which only Chromium shows. Firefox gets plain frosted glass.
-- Tracing the outline takes about 1-2 ms a frame here. How smooth it is on a real graphics card, on top of Onshape's own 3D view, is **not tested**. Check it early.
-- The bar: Select, Describe, Jobs, Versions, New chat. The active one opens to show its name.
+- **Look (`extension/demo/index.html`):** solid bar and panels, thin line, soft shadow, no glow. The active tool gets a soft tinted square, like Claude's own dock. Steamhub's orange `#fe6a00`, flat, with dark text on it. Icons are Lucide (ISC licence), each shifted so its drawing is exactly centred.
+- **Saved second version (`extension/demo/liquid-glass.html`):** liquid glass. Yoni likes it too and asked to keep it, but called its glow and look "too AI". Don't build from it unless he says so.
+- **Animation:** the bar and the panel are two boxes blended into one outline (a metaball), traced every frame while moving and used as `clip-path`. Springs move the boxes. It's in the "Liquid dock" part of the script. Not tested on a real graphics card or on top of Onshape's 3D view, so check it early.
+- The bar: Select, a line, Jobs, Versions, New chat, and a "Describe a change" button.
 - With Select on, a click in the model opens the box and adds the thing as a label. Clicking it again removes it.
 - One card shows the job: Working, Needs you, Done with one before and after picture you drag across, or Didn't start.
 - Sending the next request keeps the last edit. Requests wait in line, one at a time.

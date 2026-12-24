@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Onshape dock demo</title>
-<meta name="claude:search" content="A clickable demo of a liquid glass dock on a pretend CAD page. Click holes on a 3D plate, describe a change, watch it happen, then keep or undo it. Also shows a job list, version renaming and a chat panel.">
+<meta name="claude:search" content="A clickable demo of a floating dock on a pretend CAD page. Click holes on a 3D plate, describe a change, watch it happen, then keep or undo it. Also shows a job list, version renaming and a chat panel.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400..700&display=swap">
 <style>@property --p{syntax:"<percentage>";inherits:true;initial-value:50%}
 /* Shared tokens. Every part of the library reads these, which is what makes the
@@ -599,62 +599,61 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;overf
 
 /* Steamhub's orange. It takes dark text: white on it is too weak to read. */
 :root{--brand:#fe6a00;--on-brand:#1c0d02;--brand-text:#a84300;--meaning-a:var(--brand);
- --tint:rgba(255,255,255,.46);--tint-2:rgba(255,255,255,.2);--rim:#fff;--rim-low:rgba(255,255,255,.5);--key:rgba(20,20,19,.075);--key-2:rgba(20,20,19,.13);--soft:#4c4c47;--shade:rgba(20,24,32,.3);
+ --tint:rgba(255,255,255,.46);--tint-2:rgba(255,255,255,.2);--rim:#fff;--rim-low:rgba(255,255,255,.5);--key:rgba(20,20,19,.075);--key-2:rgba(20,20,19,.13);--soft:var(--ink-soft);--shade:rgba(0,0,0,.17);
+ --edge:rgba(0,0,0,.1);
  --spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077,1.121,1.149 24.3%,1.159,1.163,1.161,1.154 29.9%,1.129 32.8%,1.051 39.6%,1.017 43.1%,.991,.977 51%,.974 53.8%,.975 57.1%,.997 69.8%,1.003 76.9%,1.004 83.8%,1);
  --swift:cubic-bezier(.22,1,.36,1)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--brand-text:#ff9a52;--tint:rgba(30,30,32,.6);--tint-2:rgba(60,60,64,.3);--rim:rgba(255,255,255,.75);--rim-low:rgba(255,255,255,.12);--key:rgba(255,255,255,.1);--key-2:rgba(255,255,255,.18);--soft:#c3c3c0;--shade:rgba(0,0,0,.6)}}
-:root[data-theme=dark]{--brand-text:#ff9a52;--tint:rgba(30,30,32,.6);--tint-2:rgba(60,60,64,.3);--rim:rgba(255,255,255,.75);--rim-low:rgba(255,255,255,.12);--key:rgba(255,255,255,.1);--key-2:rgba(255,255,255,.18);--soft:#c3c3c0;--shade:rgba(0,0,0,.6)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--brand-text:#ff9a52;--tint:rgba(30,30,32,.6);--tint-2:rgba(60,60,64,.3);--rim:rgba(255,255,255,.75);--rim-low:rgba(255,255,255,.12);--key:rgba(255,255,255,.1);--key-2:rgba(255,255,255,.18);--soft:#c3c3c0;--shade:rgba(0,0,0,.5);--edge:rgba(255,255,255,.13)}}
+:root[data-theme=dark]{--brand-text:#ff9a52;--tint:rgba(30,30,32,.6);--tint-2:rgba(60,60,64,.3);--rim:rgba(255,255,255,.75);--rim-low:rgba(255,255,255,.12);--key:rgba(255,255,255,.1);--key-2:rgba(255,255,255,.18);--soft:#c3c3c0;--shade:rgba(0,0,0,.5);--edge:rgba(255,255,255,.13)}
 
 /* The dock is one liquid shape. app.js works out its outline and every layer is cut to it. */
 .goo{position:absolute;inset:auto 0 0;margin:auto;pointer-events:none;z-index:5}
 .goo>*{position:absolute;inset:0}
 .goo>svg{overflow:visible;width:100%;height:100%}
-.lens{-webkit-backdrop-filter:blur(2px) saturate(1.5) brightness(1.04);backdrop-filter:blur(2px) saturate(1.5) brightness(1.04);background:var(--tint-2)}
-.frost{-webkit-backdrop-filter:blur(20px) saturate(1.7);backdrop-filter:blur(20px) saturate(1.7);background:linear-gradient(var(--tint),color-mix(in srgb,var(--tint) 82%,transparent))}
+.lens{background:var(--surface-float)}
 .glass{color:var(--ink)}
-.bar{width:max-content;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;pointer-events:auto}
-.blob{position:absolute;top:6px;height:42px;left:0;border-radius:21px;background:linear-gradient(#ff8a33,var(--brand));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -6px 10px rgba(190,60,0,.25),0 4px 14px rgba(254,106,0,.38);opacity:0;transition:opacity 160ms}
-.tool{position:relative;display:flex;align-items:center;height:42px;padding:0 11px;border:0;border-radius:21px;background:none;color:var(--ink);font:inherit;font-size:.9375rem;font-weight:550;white-space:nowrap;cursor:pointer;transition:color 160ms,transform 160ms var(--swift)}
-.tool>span{display:grid;grid-template-columns:0fr;transition:grid-template-columns 520ms var(--spring)}
-.tool>span>i{font-style:normal;overflow:hidden;opacity:0;padding-left:0;transition:opacity 160ms}
-.tool[data-on]{color:var(--on-brand)}
-.tool[data-on]>span{grid-template-columns:1fr}
-.tool[data-on]>span>i{opacity:1;padding:0 4px 0 8px;transition:opacity 220ms 90ms}
-.tool:active{transform:scale(.92)}
-.ic{display:block;width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
-@media(hover:hover) and (pointer:fine){.tool:not([data-on]):hover{background:var(--key)}.tool:hover .ic{animation:hop 420ms var(--spring)}#b-vers:hover .ic{animation:wind 620ms var(--swift)}}
+.bar{width:max-content;position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:5px;pointer-events:auto}
+.blob{position:absolute;top:5px;left:0;height:36px;border-radius:10px;background:color-mix(in srgb,var(--brand) 17%,transparent);opacity:0;transition:opacity 140ms}
+.tool{position:relative;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:10px;background:none;color:var(--ink-soft);cursor:pointer;transition:color 160ms,background 160ms,transform 160ms var(--swift)}
+.tool[data-on]{color:var(--brand-text)}
+#b-select[data-on]{background:color-mix(in srgb,var(--brand) 17%,transparent)}
+.tool--ask{width:auto;margin-left:4px;padding:0 14px;color:var(--ink);background:var(--surface-2);font:inherit;font-size:.9rem;font-weight:500;white-space:nowrap}
+.tool--ask[data-on]{background:transparent}
+.sep{width:1px;height:20px;margin:0 5px;background:var(--line)}
+.tool:active{transform:scale(.94)}
+.ic{display:block;width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media(hover:hover) and (pointer:fine){.tool:not([data-on]):hover{background:var(--surface-2);color:var(--ink)}.tool--ask:not([data-on]):hover{background:var(--surface-3)}.tool:hover .ic{animation:hop 420ms var(--spring)}#b-vers:hover .ic{animation:wind 620ms var(--swift)}}
 @keyframes hop{from{transform:scale(.86)}}
 @keyframes wind{from{transform:rotate(200deg)}}
 :is(.tool,.go,.chip button,.try,.send,.glass .x):focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
-.count{position:absolute;top:3px;left:25px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--brand);color:var(--on-brand);font-size:11px;line-height:16px;font-weight:700;text-align:center;animation:pop 460ms var(--spring)}
-.tool[data-on] .count{background:var(--on-brand);color:#fff}
+.count{position:absolute;top:-1px;right:-1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--brand);color:var(--on-brand);font-size:11px;line-height:16px;font-weight:700;text-align:center;animation:pop 460ms var(--spring)}
 @keyframes pop{from{transform:scale(.3)}}
 
 /* Panels sit above the bar. Only the open one shows. */
-.panel{position:absolute;left:50%;bottom:86px;padding:16px;translate:-50% 0;visibility:hidden;opacity:0;filter:blur(8px);transform:translateY(14px) scale(.97);transform-origin:50% 100%;transition:opacity 110ms,filter 110ms,transform 110ms,visibility 0s 110ms}
+.panel{position:absolute;left:50%;bottom:76px;padding:14px;translate:-50% 0;visibility:hidden;opacity:0;filter:blur(8px);transform:translateY(14px) scale(.97);transform-origin:50% 100%;transition:opacity 110ms,filter 110ms,transform 110ms,visibility 0s 110ms}
 .panel[data-on]{visibility:visible;opacity:1;filter:none;transform:none;pointer-events:auto;transition:opacity 260ms 70ms,filter 320ms 70ms,transform 460ms 40ms var(--swift)}
 .panel p{margin:0}.panel h3{font-size:1rem;font-weight:600;margin:0;overflow-wrap:anywhere}
 .soft,.panel small{color:var(--soft)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-height:32px}
-.chip{display:inline-flex;align-items:center;gap:2px;height:32px;padding:0 4px 0 12px;border-radius:16px;background:color-mix(in srgb,var(--brand) 20%,transparent);font-size:var(--text-small);font-weight:550;animation:chip 480ms var(--spring)}
+.chip{display:inline-flex;align-items:center;gap:2px;height:30px;padding:0 3px 0 10px;border-radius:8px;background:color-mix(in srgb,var(--brand) 20%,transparent);font-size:var(--text-small);font-weight:550;animation:chip 480ms var(--spring)}
 @keyframes chip{from{transform:scale(.7)}}
-.chip button{width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:12px;background:none;color:inherit;cursor:pointer}
+.chip button{width:24px;height:24px;display:grid;place-items:center;border:0;border-radius:6px;background:none;color:inherit;cursor:pointer}
 .chip .ic{width:14px;height:14px;stroke-width:2.25}
 .line{display:flex;align-items:center;gap:8px;margin:6px 0 10px}
 .line input{flex:1;min-width:0;height:44px;padding:0 4px;border:0;outline:0;background:none;color:var(--ink);font:inherit;font-size:1.125rem}
 .line input::placeholder{color:var(--soft)}
-.send{width:42px;height:42px;flex:none;display:grid;place-items:center;border:0;border-radius:21px;background:var(--key-2);color:var(--ink);cursor:pointer;transition:background 200ms,color 200ms,transform 420ms var(--spring),box-shadow 200ms}
-.line[data-ready] .send{background:linear-gradient(#ff8a33,var(--brand));color:var(--on-brand);transform:scale(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 14px rgba(254,106,0,.4)}
+.send{width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:18px;background:var(--surface-2);color:var(--ink);cursor:pointer;transition:background 200ms,color 200ms,transform 420ms var(--spring)}
+.line[data-ready] .send{background:var(--brand);color:var(--on-brand);transform:scale(1.06)}
 .send:active{transform:scale(.9)!important}
-.try{height:32px;padding:0 12px;border:0;border-radius:16px;background:var(--key);color:var(--ink);font:inherit;font-size:var(--text-small);cursor:pointer;transition:background 160ms,transform 160ms}
+.try{height:30px;padding:0 10px;border:0;border-radius:8px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:var(--text-small);cursor:pointer;transition:background 160ms,transform 160ms}
 .under{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:var(--text-small)}
 .msg{padding:0 4px 8px;font-size:var(--text-small);font-weight:550}
 .jobhead{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.go{min-height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--key);color:var(--ink);font:inherit;font-size:.9375rem;font-weight:550;cursor:pointer;transition:background 160ms,transform 160ms var(--swift)}
-.go--main{background:linear-gradient(#ff8a33,var(--brand));color:var(--on-brand);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 4px 14px rgba(254,106,0,.32)}
+.go{min-height:36px;padding:0 14px;border:0;border-radius:10px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:.9375rem;font-weight:550;cursor:pointer;transition:background 160ms,transform 160ms var(--swift)}
+.go--main{background:var(--brand);color:var(--on-brand)}
 .go:active,.try:active{transform:scale(.95)}
-@media(hover:hover) and (pointer:fine){.go:not(.go--main):hover,.try:hover,.chip button:hover{background:var(--key-2)}.go--main:hover{filter:brightness(1.06)}}
+@media(hover:hover) and (pointer:fine){.go:not(.go--main):hover,.try:hover,.chip button:hover{background:var(--surface-3)}.go--main:hover{filter:brightness(1.06)}}
 .tag{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:var(--text-small);font-weight:550;white-space:nowrap;color:var(--soft)}
 .tag .ic{width:15px;height:15px;stroke-width:2.4}
 .tag[data-k=ask]{color:var(--brand-text)}.tag[data-k=done],.tag[data-k=kept]{color:var(--ink)}.tag[data-k=error]{color:var(--danger-text)}
@@ -674,7 +673,7 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;overf
 .orb::before{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--brand)}
 @keyframes spin{to{transform:rotate(1turn)}}
 /* Before and after, one picture with a handle */
-.cmp{position:relative;margin:12px 0;border-radius:14px;overflow:hidden;aspect-ratio:16/6;--p:50%;background:var(--stage)}
+.cmp{position:relative;margin:12px 0;border-radius:10px;overflow:hidden;aspect-ratio:16/6;--p:50%;background:var(--stage)}
 .cmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none}
 .cmp img+img{clip-path:inset(0 0 0 var(--p))}
 .cmp::after{content:"";position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 8px rgba(0,0,0,.35)}
@@ -685,10 +684,9 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;overf
 .cmp span:nth-of-type(1){left:8px}.cmp span:nth-of-type(2){right:8px}
 .x{border:0;background:none;color:var(--ink-soft);width:32px;height:32px;border-radius:16px;cursor:pointer;display:grid;place-items:center}
 .x:hover{background:var(--surface-2);color:var(--ink)}
-.list>div{border-color:var(--key-2)!important}
+.list>div{border-color:var(--line)!important}
 .list .go{min-height:34px;padding:0 13px;font-size:var(--text-small)}
-.ver .field{background:var(--key);border-color:transparent;border-radius:12px}
-.chat .q-btn{border-radius:20px}.chat .field{border-radius:20px;padding-inline:1rem}
+.ver .field{background:var(--key);border-color:transparent;border-radius:10px}
 .log p{animation:step 300ms var(--swift)}
 @media(prefers-reduced-motion:reduce){.goo *,.goo *::before,.log p{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}.orb i{animation:none}}
 @media(max-width:560px){.tool{padding:0 9px}.under{flex-wrap:wrap}}
@@ -726,17 +724,13 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;overf
   <main class="view" id="view">
     <div class="goo" id="goo">
       <svg aria-hidden="true"><defs>
-        <filter id="shade" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1200" height="1200"><feGaussianBlur stdDeviation="16"/></filter>
+        <filter id="shade" filterUnits="userSpaceOnUse" x="-200" y="-200" width="1200" height="1200"><feGaussianBlur stdDeviation="10"/></filter>
         <filter id="melt"><feGaussianBlur in="SourceGraphic" stdDeviation="3.2"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 20 -8"/></filter>
-        <filter id="bend" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB"><feImage id="map" x="0" y="0" preserveAspectRatio="none" result="m"/><feDisplacementMap id="push" in="SourceGraphic" in2="m" scale="0" xChannelSelector="R" yChannelSelector="G"/></filter>
         <mask id="hole" maskUnits="userSpaceOnUse" x="-200" y="-200" width="2000" height="2000"><rect x="-200" y="-200" width="2000" height="2000" fill="#fff"/><path id="p-hole" fill="#000"/></mask>
-      </defs><g mask="url(#hole)"><path id="p-shade" fill="var(--shade)" filter="url(#shade)" transform="translate(0 10)"/></g></svg>
+      </defs><g mask="url(#hole)"><path id="p-shade" fill="var(--shade)" filter="url(#shade)" transform="translate(0 6)"/></g></svg>
       <div class="lens" id="lens"></div>
-      <div class="frost" id="frost"></div>
       <svg aria-hidden="true"><defs>
-        <linearGradient id="g-rim" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="var(--rim)"/><stop offset=".45" stop-color="var(--rim-low)"/><stop offset=".7" stop-color="var(--rim-low)"/><stop offset="1" stop-color="var(--rim)"/></linearGradient>
-        <filter id="glow" filterUnits="userSpaceOnUse" x="-50" y="-50" width="900" height="900"><feGaussianBlur stdDeviation="3"/></filter><clipPath id="in"><path id="p-in"/></clipPath>
-      </defs><g clip-path="url(#in)"><path id="p-glow" fill="none" stroke="url(#g-rim)" stroke-width="7" filter="url(#glow)"/></g><path id="p-rim" fill="none" stroke="url(#g-rim)" stroke-width="1.3"/></svg>
+</defs><path id="p-rim" fill="none" stroke="var(--edge)" stroke-width="1"/></svg>
       <div class="glass" id="glass">
         <section class="panel" id="card" data-w="460" aria-live="polite"></section>
         <section class="panel" id="jobs" data-w="520" aria-label="Jobs"></section>
@@ -748,7 +742,7 @@ body{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;overf
           <div class="under"><div class="chips" id="tries"></div><span class="soft" id="thread"></span></div>
         </section>
         <div class="bar" id="bar" role="toolbar" aria-label="Claude dock"><div class="blob" id="blob"></div>
-          <button class="tool" id="b-select" type="button" aria-label="Select" data-tip="Select"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.034 12.681a.498.498 0 0 1 .647-.647l9 3.5a.5.5 0 0 1-.033.943l-3.444 1.068a1 1 0 0 0-.66.66l-1.067 3.443a.5.5 0 0 1-.943.033z" /><path d="M5 3a2 2 0 0 0-2 2" /><path d="M19 3a2 2 0 0 1 2 2" /><path d="M5 21a2 2 0 0 1-2-2" /><path d="M9 3h1" /><path d="M9 21h2" /><path d="M14 3h1" /><path d="M3 9v1" /><path d="M21 9v2" /><path d="M3 14v1" /></svg><span><i>Select</i></span></button><button class="tool" id="b-ask" type="button" aria-label="Describe" data-tip="Describe"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 21h8" /><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z" /></svg><span><i>Describe</i></span></button><button class="tool" id="b-jobs" type="button" aria-label="Jobs" data-tip="Jobs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /></svg><span><i>Jobs</i></span></button><button class="tool" id="b-vers" type="button" aria-label="Versions" data-tip="Versions"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></svg><span><i>Versions</i></span></button><button class="tool" id="b-new" type="button" aria-label="New chat" data-tip="New chat"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719" /><path d="M8 12h8" /><path d="M12 8v8" /></svg><span><i>New chat</i></span></button>
+          <button class="tool" id="b-select" type="button" aria-label="Select" data-tip="Select"><svg class="ic" viewBox="0.503022 0.500729 24 24" aria-hidden="true"><path d="M13.97 15.76a3 3 0 0 1 1.8-1.8l5.71-2.08a1 1 0 0 0-.1-1.8l-17-7a1 1 0 0 0-1.3 1.3l7 17a1 1 0 0 0 1.86-.04z" /></svg></button><span class="sep"></span><button class="tool" id="b-jobs" type="button" aria-label="Jobs" data-tip="Jobs"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h8" /><path d="M13 12h8" /><path d="M13 19h8" /><path d="m3 17 2 2 4-4" /><path d="m3 7 2 2 4-4" /></svg></button><button class="tool" id="b-vers" type="button" aria-label="Versions" data-tip="Versions"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" /><path d="M12 7v5l4 2" /></svg></button><button class="tool" id="b-new" type="button" aria-label="New chat" data-tip="New chat"><svg class="ic" viewBox="0.497795 -0.497793 24 24" aria-hidden="true"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" /><path d="M18.375 2.625a1 1 0 0 1 3 3l-9.013 9.014a2 2 0 0 1-.853.505l-2.873.84a.5.5 0 0 1-.62-.62l.84-2.873a2 2 0 0 1 .506-.852z" /></svg></button><button class="tool tool--ask" id="b-ask" type="button">Describe a change</button>
         </div>
       </div>
     </div>
@@ -5618,7 +5612,7 @@ three/build/three.module.js:
 <script>
 {
 const $ = (i) => document.getElementById(i)
-const IC = { x: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>`, check: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>`, sides: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7-5 5 5 5" /><path d="m15 7 5 5-5 5" /></svg>` }
+const IC = { x: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg>`, check: `<svg class="ic" viewBox="0 -0.5 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>`, sides: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 7-5 5 5 5" /><path d="m15 7 5 5-5 5" /></svg>` }
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 
 /* ---------- The part. State = the original plus every edit that isn't undone, in order. ---------- */
@@ -5903,16 +5897,15 @@ $('cform').onsubmit = (e) => { e.preventDefault(); const t = $('cask').value.tri
 $('chatx').onclick = () => { $('chat').hidden = true; delete $('work').dataset.chat }
 document.querySelectorAll('[data-net]').forEach((b) => b.onclick = () => { net = b.dataset.net === '1'; document.querySelectorAll('[data-net]').forEach((x) => x.setAttribute('aria-checked', x === b)) })
 function start() { clearTimeout(timer); shown = null; jobs = []; sel = []; thread = []; seq = 0; current = null; versions = V(); selecting = false; $('ask').value = ''; ready(); $('chatx').onclick(); show(null); count(); chatLog(); home(); size(); redraw() }
-/* ---------- Liquid glass ----------
+/* ---------- Liquid dock ----------
    The bar and the open panel are two rounded boxes. Their distance fields are blended
    (a "metaball"), so they melt together when close. The outline of the blend is traced
-   each frame and every glass layer is cut to it. Springs move the boxes. */
-const goo = $('goo'), glass = $('glass'), STEP = 5, PAD = 0
-const chromium = !!navigator.userAgentData || /Chrome\//.test(navigator.userAgent)
+   each frame and every layer is cut to it. Springs move the boxes. */
+const goo = $('goo'), glass = $('glass'), STEP = 5
 const spring = (v, k = 320, c = 27) => ({ v, to: v, s: 0, k, c })
-const box = { on: false, x: spring(0), y: spring(0), w: spring(0, 300, 25), h: spring(0, 300, 25), r: spring(26) }
-const melt = spring(12, 90, 17), bend = spring(0, 140, 22), left = spring(0, 420, 32), right = spring(0, 420, 32)
-let GW = 0, GH = 0, field = new Float32Array(0), cols = 0, rows = 0, raf = 0, last = 0, mapped = false, face0 = null, blobOn = false
+const box = { on: false, x: spring(0), y: spring(0), w: spring(0, 300, 25), h: spring(0, 300, 25), r: spring(16) }
+const melt = spring(4, 90, 17), left = spring(0, 420, 32), right = spring(0, 420, 32)
+let GW = 0, GH = 0, field = new Float32Array(0), cols = 0, rows = 0, raf = 0, last = 0, face0 = null, blobOn = false
 const move = (s, dt) => { if (calm.matches) { s.v = s.to; s.s = 0; return false } s.s += (-s.k * (s.v - s.to) - s.c * s.s) * dt; s.v += s.s * dt; if (Math.abs(s.s) < 2 && Math.abs(s.v - s.to) < .15) { s.v = s.to; s.s = 0; return false } return true }
 const sd = (x, y, b) => { const qx = Math.abs(x - b.x) - b.w / 2 + b.r, qy = Math.abs(y - b.y) - b.h / 2 + b.r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - b.r }
 function measure(boxes, k) {
@@ -5935,61 +5928,49 @@ function outline(iso) { // marching squares, joined into loops, corners rounded 
     d += 'M' + m(p[p.length - 1], p[0]); p.forEach((a, i) => { d += 'Q' + a[0].toFixed(1) + ' ' + a[1].toFixed(1) + ' ' + m(a, p[(i + 1) % p.length]) }); d += 'Z' }
   return d
 }
-const mapC = document.createElement('canvas')
-function lensMap() { // red and green say how far each point near the edge looks sideways
-  mapC.width = cols; mapC.height = rows; const c = mapC.getContext('2d'), im = c.createImageData(cols, rows)
-  for (let j = 0, n = 0; j < rows; j++) for (let i = 0; i < cols; i++, n++) { let x = 0, y = 0; const d = -field[n]
-    if (d > -STEP * 2 && d < 20 && i && j && i < cols - 1 && j < rows - 1) { const gx = field[n + 1] - field[n - 1], gy = field[n + cols] - field[n - cols], l = Math.hypot(gx, gy) || 1, m = (1 - Math.max(0, d) / 20) ** 2; x = gx / l * m; y = gy / l * m }
-    im.data.set([128 + x * 127, 128 + y * 127, 128, 255], n * 4) }
-  c.putImageData(im, 0, 0); const f = $('map'); f.setAttribute('href', mapC.toDataURL()); f.setAttribute('width', cols * STEP); f.setAttribute('height', rows * STEP)
-}
-function trace() {
-  const g = goo.getBoundingClientRect(), b = $('bar').getBoundingClientRect(), bar = { x: b.left - g.left + b.width / 2, y: b.top - g.top + b.height / 2, w: b.width, h: b.height, r: b.height / 2 }
+// At rest the boxes don't touch, so draw them exactly.
+const exact = (b) => { const l = b.x - b.w / 2, t = b.y - b.h / 2, r = b.r, c = (x, y) => `a${r} ${r} 0 0 1 ${x} ${y}`; return `M${l + r} ${t}h${b.w - 2 * r}${c(r, r)}v${b.h - 2 * r}${c(-r, r)}h${2 * r - b.w}${c(-r, -r)}v${2 * r - b.h}${c(r, -r)}Z` }
+function trace(still) {
+  const g = goo.getBoundingClientRect(), b = $('bar').getBoundingClientRect(), bar = { x: b.left - g.left + b.width / 2, y: b.top - g.top + b.height / 2, w: b.width, h: b.height, r: 14 }
   const w = Math.max(20, box.w.v), h = Math.max(20, box.h.v), boxes = box.on ? [bar, { x: box.x.v, y: box.y.v, w, h, r: Math.min(box.r.v, w / 2, h / 2) }] : [bar]
-  measure(boxes, Math.max(2, melt.v))
-  const out = outline(0), inn = outline(-5)
-  for (const i of ['p-hole', 'p-shade', 'p-in', 'p-glow', 'p-rim']) $(i).setAttribute('d', out)
-  $('lens').style.clipPath = glass.style.clipPath = `path("${out}")`; $('frost').style.clipPath = `path("${inn}")`
+  if (!still) measure(boxes, Math.max(2, melt.v))
+  const out = still ? boxes.map(exact).join('') : outline(0)
+  for (const i of ['p-hole', 'p-shade', 'p-rim']) $(i).setAttribute('d', out)
+  $('lens').style.clipPath = glass.style.clipPath = `path("${out}")`
 }
 function frame(now) {
   const dt = Math.min(.032, (now - last) / 1000 || .016); last = now
   let busyNow = false; for (let i = 0; i < 4; i++) { busyNow = false; for (const s of [box.x, box.y, box.w, box.h, box.r, melt, left, right]) busyNow = move(s, dt / 4) || busyNow }
-  // The bar's own width is a CSS spring, so follow the lit button while it grows.
-  const lit = $('bar').querySelector('[data-on]'), t = $('bar').getAnimations({ subtree: true }).some((a) => a.transitionProperty === 'grid-template-columns')
+  const lit = $('bar').querySelector('[data-lit]')
   if (lit) { left.to = lit.offsetLeft; right.to = lit.offsetLeft + lit.offsetWidth }
   const l = Math.min(left.v, right.v - 30); $('blob').style.transform = `translateX(${l}px)`; $('blob').style.width = Math.max(30, right.v - l) + 'px'
-  const still = !busyNow && !t
+  const still = !busyNow
   if (still && box.on && !face0) box.on = false
-  bend.to = still ? 44 : 0; const bending = move(bend, dt)
-  trace()
-  if (chromium) { if (still && !mapped) { lensMap(); mapped = true } $('push').setAttribute('scale', bend.v.toFixed(1)) }
-  raf = still && !bending ? 0 : requestAnimationFrame(frame)
+  trace(still)
+  raf = still ? 0 : requestAnimationFrame(frame)
 }
-const wake = () => { if (!cols) return; mapped = false; if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame) } }
+const wake = () => { if (!cols) return; if (!raf) { last = performance.now(); raf = requestAnimationFrame(frame) } }
 /** Which panel should be open, and where its box goes. */
 function face() {
   const want = open || ($('card').dataset.empty ? null : 'card')
   for (const id of ['card', 'jobs', 'vers', 'prompt']) { const e = $(id); e.toggleAttribute('data-on', id === want); e.inert = id !== want }
-  for (const k in btns) { const e = $(btns[k]); e.toggleAttribute('data-on', open === k && !(k === 'prompt' && selecting)); e.setAttribute('aria-expanded', open === k) }
-  $('b-select').toggleAttribute('data-on', selecting && (!open || open === 'prompt')); $('b-select').setAttribute('aria-pressed', selecting)
-  const lit = $('bar').querySelector('[data-on]'); if (lit && !blobOn) { left.v = lit.offsetLeft + 12; right.v = lit.offsetLeft + lit.offsetWidth - 12 }
+  for (const k in btns) { const e = $(btns[k]); e.toggleAttribute('data-on', open === k); e.toggleAttribute('data-lit', open === k); e.setAttribute('aria-expanded', open === k) }
+  $('b-select').toggleAttribute('data-on', selecting); $('b-select').setAttribute('aria-pressed', selecting)
+  const lit = $('bar').querySelector('[data-lit]'); if (lit && !blobOn) { left.v = lit.offsetLeft + 6; right.v = lit.offsetLeft + lit.offsetWidth - 6 }
   blobOn = !!lit; $('blob').style.opacity = lit ? 1 : 0
-  const by = GH - 18 - 27
+  const by = GH - 18 - 23
   if (want) { const e = $(want), w = Math.min(+e.dataset.w, GW - 24); e.style.width = w + 'px'; const h = e.offsetHeight
-    if (!box.on) { box.x.v = GW / 2; box.y.v = by; box.w.v = 90; box.h.v = 40; box.r.v = 20; box.on = true }
+    if (!box.on) { box.x.v = GW / 2; box.y.v = by; box.w.v = 90; box.h.v = 40; box.r.v = 14; box.on = true }
     if (want !== face0) melt.v = face0 ? 34 : 80
-    box.x.to = GW / 2; box.w.to = w; box.h.to = h; box.y.to = GH - 86 - h / 2; box.r.to = h < 90 ? h / 2 : 26; melt.to = 12
-  } else if (box.on) { if (face0) melt.v = 60; box.y.to = by; box.w.to = 100; box.h.to = 34; box.r.to = 17; melt.to = 12 }
+    box.x.to = GW / 2; box.w.to = w; box.h.to = h; box.y.to = GH - 76 - h / 2; box.r.to = 16; melt.to = 4
+  } else if (box.on) { if (face0) melt.v = 60; box.y.to = by; box.w.to = 100; box.h.to = 34; box.r.to = 14; melt.to = 4 }
   face0 = want; wake()
 }
 const pool = new ResizeObserver(() => { const w = Math.min(view.clientWidth, 700), h = Math.min(view.clientHeight, 640)
-  if (w !== GW || h !== GH) { GW = w; GH = h; goo.style.width = w + 'px'; goo.style.height = h + 'px'; cols = Math.ceil(w / STEP) + 1; rows = Math.ceil(h / STEP) + 1; field = new Float32Array(cols * rows); if (chromium) $('lens').style.backdropFilter = 'blur(1.5px) url(#bend) saturate(1.5) brightness(1.04)' }
+  if (w !== GW || h !== GH) { GW = w; GH = h; goo.style.width = w + 'px'; goo.style.height = h + 'px'; cols = Math.ceil(w / STEP) + 1; rows = Math.ceil(h / STEP) + 1; field = new Float32Array(cols * rows) }
   face() })
 pool.observe(view); for (const id of ['card', 'jobs', 'vers', 'prompt']) pool.observe($(id))
 $('tries').addEventListener('click', () => wake())
-// The light on the rim leans toward the pointer.
-view.addEventListener('pointermove', (e) => { const g = goo.getBoundingClientRect(), a = Math.atan2(e.clientY - g.bottom + 60, e.clientX - g.left - GW / 2), x = GW / 2, y = GH - 160, G = $('g-rim'); G.setAttribute('x1', x + Math.cos(a) * 280); G.setAttribute('y1', y + Math.sin(a) * 200); G.setAttribute('x2', x - Math.cos(a) * 280); G.setAttribute('y2', y - Math.sin(a) * 200) })
-for (const [k, v] of [['x1', 180], ['y1', 200], ['x2', 520], ['y2', 640]]) $('g-rim').setAttribute(k, v)
 
 $('reset').onclick = start
 start()

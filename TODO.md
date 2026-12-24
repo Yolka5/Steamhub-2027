@@ -21,7 +21,7 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 ## Yoni: keys and accounts
 
 - [ ] **Upgrade Supabase to Pro before kickoff, 9 Jan 2027** (about $25 a month). The free plan is what fell over on 4 Dec, and it has no daily backups. supabase.com/dashboard → organization **Tomer Tamir Machinery** → **Billing** → **Change subscription plan** → **Pro**. The organization's owner may have to do it.
-- [ ] **Pit keys.** The Pit runs on demo data until these are in Supabase → **Edge Functions → Secrets**. Then tell Claude, to test on a real event.
+- [x] **Pit keys** (24 Dec): both are in Supabase. The Blue Alliance answers with real events. Next: Pit → Settings → pick the event.
   - `TBA_KEY`: https://www.thebluealliance.com/account → sign in → **Read API Keys** → add one (description "Steamhub").
   - `NEXUS_KEY` (queue times and pit map; the Pit works without it): https://frc.nexus/api → sign in → get a key.
 - [ ] **Google Calendar, sending from Steamhub.** The service account key is in and works for Drive. Reading Google Calendar works too. Sending Steamhub events to Google isn't on: steps 3 and 4 under "Google service account" below.
@@ -109,6 +109,7 @@ Lets people pick the meeting doc straight from Drive, private docs too. In the G
 
 ## Done lately
 
+- 24 Dec: 3D for about 3,000 of the 3,859 current catalog items, compliant wheels with straight bars, the live takes most of Pit TV, stock drawings fill the card on phones, both Pit keys in and answering.
 - [x] 2026-12-24: wheels, belts and motors in 3D, on the COTS shelf and on items in the Catalog, checked on about 1,000 real catalog names.
 - [x] 2026-12-24: changing pages no longer looks squished, small pictures in lists are line drawings again, stock in 3D, the Pit TV button is back at the top of the Pit.
 - [x] 2026-12-24: Claude's connector has the CAD Changes tools and the diameter label fix (went live with the knowledge articles, commit `ccf9437`).

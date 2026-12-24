@@ -122,6 +122,7 @@ async function context(s) {
   }
   await ctx.addInitScript(
     ([key, sess, signedIn, dark, today]) => {
+      if (window.top !== window) return // a blocked stream's frame has no storage
       if (signedIn) localStorage.setItem(key, JSON.stringify(sess))
       else localStorage.removeItem(key)
       localStorage.setItem('theme', dark ? 'dark' : 'light')

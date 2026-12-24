@@ -72,7 +72,13 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
       <header className="pit-tv__top">
         <span className="logo" style={{ width: 44, height: 44 }} aria-hidden="true" />
         <span className="brand__name pit-tv__brand">Pit</span>
-        <span className="pit-tv__event">{data.event.name}</span>
+        {big && news && now - news.t < 45 * 60000 ? (
+          <span className="pit-tv__event pit-tv__field">
+            <time className="num soft">{hm(news.t)}</time> {news.text}
+          </span>
+        ) : (
+          <span className="pit-tv__event">{data.event.name}</span>
+        )}
         <span className="grow" />
         {v.device.sound && !soundOk && (
           <button type="button" className="q-btn" onClick={unlockAudio}>
@@ -93,7 +99,7 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
         <div className="pit-tv__main">
           {picking ? <SelectionBoard tv /> : big ? <Stream /> : <Moment tv />}
           {!picking && <PitLines />}
-          {news && now - news.t < 45 * 60000 && (
+          {!big && news && now - news.t < 45 * 60000 && (
             <p className="pit-tv__news">
               <time className="num soft">{hm(news.t)}</time>
               {news.text}
@@ -102,22 +108,25 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
         </div>
         <div className="pit-tv__side">
           {big ? <Moment tv /> : live && <Stream />}
-          <section className="pit-tv__list">
-            <h2 className="pit-h">
-              Our matches{' '}
-              {big && r && (
-                <span className="soft num">
-                  Rank {r.rank}, {`${r.w}-${r.l}-${r.t}`}
-                </span>
-              )}
-            </h2>
-            <div className="mlist" ref={list}>
-              {M.ours.map((m) => (
-                <MatchRow key={m.key} m={m} />
-              ))}
-              {!M.ours.length && <p className="soft">No matches yet.</p>}
-            </div>
-          </section>
+          {big ? (
+            r && (
+              <section className="pit-tv__rank">
+                <span>Rank</span>
+                <b className="num">{r.rank}</b>
+                <span className="num">{`${r.w}-${r.l}-${r.t}`}</span>
+              </section>
+            )
+          ) : (
+            <section className="pit-tv__list">
+              <h2 className="pit-h">Our matches</h2>
+              <div className="mlist" ref={list}>
+                {M.ours.map((m) => (
+                  <MatchRow key={m.key} m={m} />
+                ))}
+                {!M.ours.length && <p className="soft">No matches yet.</p>}
+              </div>
+            </section>
+          )}
           {big ? null : M.P && !picking ? (
             <section>
               <h2 className="pit-h">Playoffs</h2>

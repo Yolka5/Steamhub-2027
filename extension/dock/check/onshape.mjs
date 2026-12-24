@@ -2,7 +2,7 @@
 // Counts how often it reads the feature list, because the real one allows about 100 a day.
 import fs from 'node:fs'
 import path from 'node:path'
-import { serve, state, DID, WID, STUDIO } from './fake-onshape.mjs'
+import { serve, state, DID, WID, STUDIO, ASM } from './fake-onshape.mjs'
 const server = serve(54511)
 const src = fs.readFileSync(path.join(import.meta.dirname, '..', 'onshape.js'), 'utf8')
 let limit = Infinity, reads = 0, pass = 0, fail = 0
@@ -92,4 +92,21 @@ const m3 = await said(O.edit('set', { feature: 'Fsketch', values: { 'dia.length'
 ok('a reference it has never seen, with the limit used up: nothing is touched', /23 hours/.test(m3) && now() === before3 && O.reads().until > Date.now(), m3)
 const back4 = await O.revert({ t: 'remove', eid: O.here().eid, id: 'Fsketch' })
 ok('undo takes a new sketch away even with the limit used up', back4 === null && !state.features.some((f) => f.featureId === 'Fsketch'), back4)
+// A screw and a spacer, copied together 3 times by a replicate.
+state.instances = [{ id: 'S0', name: 'Screw <1>', type: 'Part' }, { id: 'P0', name: 'Spacer <1>', type: 'Part' },
+  ...[1, 2, 3].flatMap((k) => [{ id: 'S' + k, name: `Screw <${k + 1}>`, type: 'Part', seeds: ['S0', 'P0'] }, { id: 'P' + k, name: `Spacer <${k + 1}>`, type: 'Part', seeds: ['S0', 'P0'] }])]
+const all = () => state.instances.map((i) => i.id + (i.suppressed ? '-' : '+')).join(' '), was0 = all(), screws = ['S0', 'S1', 'S2', 'S3']
+const m5 = await said(O.edit('suppress', { tab: ASM, instance_ids: screws, ids: screws }))
+ok('turning off screws that take spacers with them is taken back', /3x Spacer/.test(m5) && /Screw <1>/.test(m5) && all() === was0, m5)
+const s1 = await O.edit('suppress', { tab: ASM, ids: screws, others_ok: true })
+ok('with a yes it is done, and says so', s1.result.also_off === '3x Spacer', s1.result)
+const again = await O.revert(s1.undo)
+ok('undo brings every copy back on', all() === was0, all())
+const s2 = await O.revert(again); await O.revert(s2)
+ok('bring back and undo again too', all() === was0, all())
+const s3 = await O.edit('suppress', { tab: ASM, ids: ['S1', 'S2', 'S3'] })
+ok('only the copies: nothing else goes', !s3.result.also_off && state.instances.filter((i) => i.suppressed).length === 3, s3.result)
+await O.revert(s3.undo)
+const list1 = await O.look('assembly', { tab: ASM })
+ok('the assembly is one line per part, with counts', list1.total === 8 && list1.parts.length === 2 && list1.parts[0].count === 4 && list1.parts[0].instance_ids.length === 4, list1)
 console.log(`${pass} ok, ${fail} failed`); server.close(); process.exit(fail ? 1 : 0)

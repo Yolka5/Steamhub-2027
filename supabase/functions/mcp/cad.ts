@@ -245,7 +245,7 @@ export const cadTools: Record<string, Any> = {
       'Change the design in Onshape. After each edit the whole tab is checked, and an edit that makes a feature fail is taken back by itself. op: ' +
       'set (change sizes and options of a feature or sketch: feature, values {key: "8 mm"} with keys from cad_look), chamfer (ids of edges, size in mm; on the top edge of a hole it is a 90 degree countersink, where size is half of head diameter minus hole diameter), fillet (ids, size), ' +
       'remove (feature: yours is deleted, any other is suppressed), replace (a whole changed feature: definition), add (a whole new feature or mate: definition, name), ' +
-      'property (part, property, value), insert (into an assembly, copied from what assembly shows: document, version, from_tab, part, configuration), suppress (assembly parts: instance_ids, on false turns them back on), ' +
+      'property (part, property, value), insert (into an assembly, copied from what assembly shows: document, version, from_tab, part, configuration), suppress (assembly parts: instance_ids, on false turns them back on; it is taken back when other parts go away with them, because a replicate or pattern copies them together), ' +
       'rename_version (version, name, description), save_version (name, description). Get a yes with cad_ask before renaming versions.',
     input: {
       job: JOB, op: str('What to do.', { enum: EDITS }), say: SAY, tab: TAB,
@@ -253,6 +253,7 @@ export const cadTools: Record<string, Any> = {
       definition: { type: 'object', description: "The whole feature, in Onshape's own format." }, name: str('Name for a new feature or version.'), description: str('Version description.'), version: str('Version id.'),
       part: str('Part id.'), property: str('Property name, like Material.'), value: { description: 'The new value, in the same shape as the old one.' },
       document: str('Document id.'), from_tab: str('Tab id it comes from.'), configuration: str('Its configuration.'), is_assembly: { type: 'boolean' }, instance_ids: { type: 'array', items: { type: 'string' } }, on: { type: 'boolean' },
+      others_ok: { type: 'boolean', description: 'For suppress: the person said yes to the other parts going off too.' },
       released_ok: { type: 'boolean', description: 'The person said yes to changing a part that is already out to the workshop.' },
     },
     required: ['job', 'op', 'say'],

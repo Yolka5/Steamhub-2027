@@ -258,7 +258,22 @@ const Onshape = (() => {
       const t = await tab(a.tab)
       if (!t.assembly) throw new Error("That tab isn't an assembly")
       const [d, f] = [await get(t.path), await featureList(t.path)]
-      return { parts: d.rootAssembly.instances.map((i) => ({ id: i.id, name: i.name, type: i.type, partId: i.partId, document: i.documentId, version: i.documentVersion, tab: i.elementId, configuration: i.fullConfiguration || i.configuration, ...(i.isStandardContent ? { onshapeLibrary: true } : {}), ...(i.suppressed ? { suppressed: true } : {}) })), mates: short(f) }
+      // The same part 33 times is one line with a count, so a big assembly still fits in one answer.
+      const group = (list, ids) => {
+        const out = new Map()
+        for (const i of list) {
+          const row = { name: i.name.replace(/ <\d+>$/, ''), count: 0, type: i.type, part: i.partId, document: i.documentId, version: i.documentVersion, from_tab: i.elementId, configuration: i.fullConfiguration || i.configuration, ...(i.isStandardContent ? { onshapeLibrary: true } : {}) }
+          const k = JSON.stringify(row), g = out.get(k) || out.set(k, ids ? { ...row, instance_ids: [] } : { name: row.name, count: 0 }).get(k)
+          g.count++
+          if (ids) g.instance_ids.push(i.id)
+          if (i.suppressed) (g.suppressed ??= []).push(i.id)
+        }
+        return [...out.values()]
+      }
+      const top = d.rootAssembly.instances, conf = (x) => x.fullConfiguration || x.configuration
+      const inside = (d.subAssemblies || []).map((x) => ({ assembly: top.find((i) => i.type === 'Assembly' && i.elementId === x.elementId && conf(i) === conf(x))?.name || 'deeper down', parts: group(x.instances || []) }))
+      const idle = /^-?0(\.0*)?( \w+)?$/
+      return { total: top.length, parts: group(top, true), ...(inside.length ? { inside_subassemblies: inside } : {}), mates: short(f).map((m) => ({ ...m, sizes: Object.fromEntries(Object.entries(m.sizes).filter(([, v]) => !idle.test(v))) })) }
     },
     versions: async () => (await get(`/documents/d/${here().did}/versions`)).map((v) => ({ id: v.id, name: v.name, description: v.description, at: v.createdAt })),
     compare: async (a) => {
@@ -417,7 +432,22 @@ const Onshape = (() => {
     async suppress(a) {
       const t = await tab(a.tab)
       if (!t.assembly) throw new Error("That tab isn't an assembly")
-      return { undo: await suppress(t, a.ids, a.on !== false), result: { [a.on === false ? 'on' : 'off']: a.ids.length } }
+      const off = a.on !== false, ids = [...new Set((a.ids || []).map(String))], before = await instances(t)
+      const gone = ids.filter((id) => !before.has(id))
+      if (!ids.length || gone.length) throw new Error(ids.length ? `Not in this assembly: ${gone.slice(0, 5).join(', ')}. Read the assembly again` : 'Which parts? Send instance_ids')
+      const was = Object.fromEntries(ids.map((id) => [id, !!before.get(id).suppressed]))
+      await turnTo(t, Object.fromEntries(ids.map((id) => [id, off])))
+      const after = await instances(t)
+      // Turning off a part that a replicate or pattern copies takes away every copy, and what's copied with it.
+      const side = [...before.values()].filter((i) => !(i.id in was) && !i.suppressed && (!after.has(i.id) || after.get(i.id).suppressed))
+      for (const i of side) was[i.id] = false
+      const also = tally(side)
+      if (side.length && !a.others_ok) {
+        await turnTo(t, was)
+        const seeds = [...new Set(ids.filter((id) => after.get(id)?.suppressed).map((id) => before.get(id).name))].slice(0, 6).join(', ')
+        throw new Error(`Taken back, because these went away too: ${also}. A replicate or pattern copies them together with ${seeds}. Leave those out of instance_ids and only their copies go off, or ask the person and send others_ok: true`)
+      }
+      return { undo: { t: 'suppress', eid: t.eid, was }, result: { [off ? 'off' : 'on']: ids.length, ...(also ? { also_off: also } : {}) } }
     },
   }
 
@@ -434,9 +464,27 @@ const Onshape = (() => {
     if (!fresh.length) throw new Error('Onshape accepted it, but nothing new is in the assembly')
     return { undo: { t: 'take-out', eid: t.eid, ids: fresh.map((x) => x.id), from }, result: { inserted: fresh.map((x) => ({ id: x.id, name: x.name })), note: "It isn't mated yet" } }
   }
-  async function suppress(t, list, on) {
-    await call('POST', t.path + '/modify', { [on ? 'suppressInstances' : 'unsuppressInstances']: list })
-    return { t: 'suppress', eid: t.eid, ids: list, on: !on }
+  const instances = async (t) => new Map((await get(t.path)).rootAssembly.instances.map((i) => [i.id, i]))
+  const tally = (list) => {
+    const n = {}
+    for (const i of list) { const k = i.name.replace(/ <\d+>$/, ''); n[k] = (n[k] || 0) + 1 }
+    return Object.entries(n).map(([k, v]) => `${v}x ${k}`).join(', ')
+  }
+  /** Turns parts off (true) or on (false) and checks it really happened. Copies of a part only come back
+   *  once that part is on, still turned off themselves, so it can take a few rounds. */
+  async function turnTo(t, want) {
+    for (let round = 0; ; round++) {
+      const now = await instances(t), ids = Object.keys(want)
+      const on = ids.filter((id) => want[id] === false && now.get(id)?.suppressed), off = ids.filter((id) => want[id] === true && now.has(id) && !now.get(id).suppressed)
+      if (!on.length && !off.length) {
+        const lost = ids.filter((id) => want[id] === false && !now.has(id))
+        if (lost.length) throw new Error(`${lost.length} parts didn't come back on. Use Onshape's own undo`)
+        return
+      }
+      if (round > 4) throw new Error("Onshape didn't turn all the parts on or off. Check the assembly")
+      if (on.length) await call('POST', t.path + '/modify', { unsuppressInstances: on })
+      if (off.length) await call('POST', t.path + '/modify', { suppressInstances: off })
+    }
   }
 
   /** Takes one edit back and returns the record that brings it back. */
@@ -445,7 +493,13 @@ const Onshape = (() => {
     if (u.t === 'property') return property(u.path, u.name, u.value)
     if (u.t === 'version') return setVersion(u.vid, u.name, u.description)
     const t = await tab(u.eid)
-    if (u.t === 'suppress') return suppress(t, u.ids, u.on)
+    if (u.t === 'suppress') {
+      const want = u.was || Object.fromEntries(u.ids.map((id) => [id, u.on])), now = await instances(t)
+      // null is a copy that isn't there now, because the part it copies is off.
+      const was = Object.fromEntries(Object.keys(want).map((id) => [id, now.has(id) ? !!now.get(id).suppressed : null]))
+      await turnTo(t, want)
+      return { t: 'suppress', eid: t.eid, was }
+    }
     if (u.t === 'take-out') { for (const id of u.ids) await call('DELETE', `${t.path}/instance/nodeid/${q(id)}`); return { t: 'insert', eid: t.eid, from: u.from } }
     if (u.t === 'insert') return (await insert(t, u.from)).undo
     const l = await featureList(t.path)

@@ -49,7 +49,7 @@ function answer(method, path, q, input, headers) {
     if (p.includes('/instance/nodeid/')) { state.mv++; state.instances = state.instances.filter((i) => i.id !== p.split('/').pop()); return [200, {}] }
     if (p.endsWith('/modify')) { state.mv++; for (const i of state.instances) { if (input.suppressInstances?.includes(i.id)) i.suppressed = true; if (input.unsuppressInstances?.includes(i.id)) i.suppressed = false } return [200, {}] }
     if (p.endsWith('/features')) return [200, { features: [], featureStates: {} }]
-    return [200, { rootAssembly: { instances: state.instances } }]
+    return [200, { rootAssembly: { instances: state.instances.filter((i) => !i.seeds?.some((s) => state.instances.find((x) => x.id === s)?.suppressed)) } }]
   }
   const at = p.match(/\/features\/featureid\/(.+)$/)
   if (at) {

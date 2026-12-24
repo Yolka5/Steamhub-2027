@@ -26,7 +26,9 @@ function answer(req) {
   const u = new URL(req.url()), p = u.pathname.replace('/api/v15', ''), m = req.method(), b = req.postDataJSON()
   if (m !== 'GET') { writes.push(p); if (req.headers()['x-xsrf-token'] !== 'to/ken') noToken++ }
   const list = () => ({ features: db.features, featureStates: {}, serializationVersion: '1', sourceMicroversion: 'm' })
-  if (/^\/documents\/\w+$/.test(p)) return { name: p.includes(COPY) ? 'Test plate - Copy' : 'Robot 2027', owner: { name: 'Someone' } }
+  if (/^\/documents\/\w+$/.test(p)) return { name: p.includes(COPY) ? 'Test plate - Copy' : 'Robot 2027', parentId: 'F1', owner: { name: 'Someone' } }
+  if (p === '/users/sessioninfo') return { id: 'U1', name: 'Someone' }
+  if (p === '/globaltreenodes/folder/F1') return { pathToRoot: [{ name: 'Intake', owner: { name: 'Someone' } }] }
   if (p.endsWith('/versions')) return [{ id: 'x', name: 'Start' }, { ...db.version, creator: { name: 'Someone' } }]
   if (p.startsWith('/metadata')) {
     if (m === 'POST') for (const x of b.properties) db.version[x.propertyId] = x.value
@@ -94,6 +96,7 @@ r = await press('Take out what I inserted'); want('takes only those out', r.ok &
 r = await press('Make 20 calls'); want('makes 20 calls', r.ok, r)
 r = await press('Read the features'); want('reads the features', r.ok, r)
 r = await press('Read what is in it'); want('reads the assembly', r.ok && r.text.includes('1 from'), r)
+r = await press('Read who and where'); want('reads the account and the folder', r.ok && r.text.includes('can be read'), r)
 r = await press('Read the comments'); want('reads the comments', r.ok, r)
 await tab.screenshot({ path: process.argv[2] || join(tmpdir(), 'panel.png') })
 await tab.getByRole('button', { name: 'Copy results' }).click()

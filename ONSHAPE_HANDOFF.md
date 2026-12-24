@@ -55,7 +55,7 @@ It's in `extension/test-panel/`: `page.js` reads the selection inside Onshape's 
 4. Yoni reads Onshape's call counter in the account's Developer settings. Press **Make 20 calls**. He reads it again, now and an hour later.
 5. Select an edge: **Add a 0.5 mm chamfer**, then **Undo the chamfer**. Then the sketch size and the version name, each with its "put back" button.
 6. In the assembly: **Read what is in it**, then the two insert buttons and **Take out what I inserted**.
-7. Pin a comment on a hole by hand, then **Read the comments**.
+7. Pin a comment on a hole by hand, then **Read the comments**. In a document inside a subsystem's folder, press **Read who and where**: remembering answers (4b in the plan) depends on it. The copied results include folder names, so check them before committing.
 8. **Copy results**, and write each yes or no into the checklist in ONSHAPE_CLAUDE.md. Names of people and emails are left out, but this repo is public, so still read it before committing.
 
 Undo and "put back" are forgotten when the page reloads. Then use Onshape's own undo.

@@ -170,10 +170,30 @@ Direction approved by Yoni 2026-12-24 ("the plan is good... first is a demo, the
 - **Done when** a request typed in Onshape changes the copied document and the result comes back. If waiting for follow-ups doesn't work, every request is a new chat that reads the edit log.
 
 ### 4. CAD rules (target 5 Jan, can run beside step 3)
+- [ ] Rules are what we normally do, not laws: Claude uses them to know what to ask about.
 - [ ] Claude interviews Yoni: screws, clearance holes, countersinks, plate thicknesses, edge distances, bearings, naming, versions.
 - [ ] Yoni reads the text before it's saved in Steamhub.
 - [ ] Settle the "#10-32 for almost everything" line in `design-lessons` against M screws up to M6.
 - **Done when** the article is live and Claude opens it by itself before an edit.
+
+### 4b. Remembering answers (idea, Yoni hasn't approved the build yet)
+
+How Claude reviews is in the Steamhub article `reviewing-cad` (saved 24 Dec). It will change a lot while we test. Update it with `save_knowledge`, and show Yoni the text first.
+
+What Yoni said on 24 Dec:
+- Only the subsystem's lead CADs that subsystem, so the lead is the person.
+- Everyone uses the same Chrome profile, so one Claude account, but each person signs in to their own Onshape.
+- Folders: V1 and V2 are separate folders, with a folder per subsystem inside, and 3 to 5 documents with many Part Studios in each.
+- A part used in two subsystems is just one part. Changing it changes both, no question needed.
+- Keep today's sync, and also sync when someone opens a document or starts talking to the dock.
+
+The idea:
+- One table, no MD files. A row is one answer: robot, subsystem, document, part, feature, what was asked, the reason, the lead, the date, and what the feature looked like then.
+- Before a pass, Claude loads the rows for what's open. It asks again only if that feature changed.
+- The place comes from the document's folder. A subsystem's folder gets linked once and covers every document in it. If the folder can't be read, link each document the first time it's opened.
+- The person comes from the Onshape account that's signed in (`GET /users/sessioninfo`), matched to the Steamhub account connected to it. `onshape_accounts` only keeps the Onshape name today, so save the Onshape user id too.
+- The folder's id is `parentId` in `GET /documents/{did}`. **No confirmed way to read the folder's name or the folder above it**, so test that in step 2.
+- Opening a document checks for changes and syncs only if there are some. A check is 1 API call and a full sync about 6. If step 2 shows that calls from the tab don't count, do it from the tab.
 
 ### 5. The real dock in Chrome (first version before kickoff, 9 Jan)
 - [ ] The approved demo becomes the real dock.

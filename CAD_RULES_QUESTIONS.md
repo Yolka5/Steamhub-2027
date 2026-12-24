@@ -1,6 +1,6 @@
 # CAD rules: questions for Yoni
 
-Step 4 in ONSHAPE_CLAUDE.md. Claude checks every CAD edit against these rules, so it needs the team's real answers. **Nothing here is a rule yet.** The suggestions are standard values, not checked against what the team does. Answer "ok" or write the right number. Skip what you don't know.
+Step 4 in ONSHAPE_CLAUDE.md. These are what the team normally does, not laws. When something in the CAD is different, Claude asks why, so it needs the team's real answers. **Nothing here is a rule yet.** The suggestions are standard values, not checked against what the team does. Answer "ok" or write the right number. Skip what you don't know.
 
 ## 1. Screws
 

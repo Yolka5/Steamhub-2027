@@ -75,6 +75,14 @@ const checks = [
       const l = await get(studio() + '/features')
       return [`${l.features.length} features, ${broken(l).length} with errors`, l.features.map((f) => ({ id: f.featureId, type: f.featureType, name: f.name }))]
     }],
+    ['Read who and where', async () => {
+      const me = await get('/users/sessioninfo'), d = await get(`/documents/${where().did}`)
+      if (!me.id) throw new Error("Onshape doesn't say who is signed in")
+      if (!d.parentId) throw new Error("Knows who you are, but the document doesn't say which folder it's in")
+      // Not in Onshape's public API spec, so this part may fail.
+      const folder = await get(`/globaltreenodes/folder/${d.parentId}`).catch((e) => ({ failed: e.message }))
+      return [`Knows who you are and the folder's id. ${folder.failed ? "Can't read the folder itself" : 'The folder can be read too'}`, { parentId: d.parentId, folder }]
+    }],
     ['Read the comments', async () => {
       const c = await get(`/comments?did=${where().did}`)
       const items = c.items || c

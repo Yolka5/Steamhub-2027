@@ -19,6 +19,7 @@ export interface TeamMaterial {
 // One list for the whole app, kept live by realtime, so every picker shows a new material at once.
 let rows: TeamMaterial[] = []
 let loaded = false
+let asking = false
 const listeners = new Set<(r: TeamMaterial[]) => void>()
 let channel: ReturnType<typeof supabase.channel> | null = null
 
@@ -42,7 +43,11 @@ export function useTeamMaterials(): { list: TeamMaterial[]; loaded: boolean; rel
       setOk(true)
     }
     listeners.add(f)
-    load()
+    // Once for the whole page, not once per row: a full subsystem asked the server 270 times.
+    if (listeners.size === 1 || (!loaded && !asking)) {
+      asking = true
+      load().finally(() => (asking = false))
+    } else if (loaded) f(rows)
     if (!channel)
       channel = supabase
         .channel('part-materials')

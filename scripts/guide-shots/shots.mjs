@@ -27,7 +27,7 @@ export const SHOTS = [
     name: 'tabbar',
     path: '/',
     clip: '.tabbar',
-    marks: ['Home', 'Stock', 'Add', 'Make', 'Calendar'].map((t) => ({ sel: `.tabbar >> text=${t}` })),
+    marks: ['Home', 'Stock', 'Add', 'Make', 'Calendar', 'More'].map((t) => ({ sel: `.tabbar >> text=${t}` })),
   },
   {
     name: 'topbar',
@@ -53,8 +53,10 @@ export const SHOTS = [
   {
     name: 'home',
     path: '/',
-    height: 620,
-    marks: [{ sel: '.hero__search input' }, { sel: btn('Find') }, { sel: 'section:has(h2:has-text("Your tasks"))' }, { sel: 'section:has(h2:has-text("You\'re making"))' }],
+    viewport: { width: 390, height: 1400 },
+    css: NO_TABBAR,
+    height: 1240,
+    marks: [{ sel: '.hero__search input' }, { sel: btn('Find') }, { sel: 'h2:has-text("Your tasks")' }, { sel: 'h2:has-text("Changes")' }, { sel: 'h2:has-text("Your parts")' }],
   },
   {
     name: 'home-more',
@@ -70,8 +72,10 @@ export const SHOTS = [
   {
     name: 'stock-find',
     path: '/stock?q=20x40x1%20700',
-    height: 760,
-    marks: [{ sel: '.finder input[type=search]' }, { sel: 'role=radiogroup[name="Shape"]' }, { sel: '.finder__said' }, { sel: btn('Reserve'), arrow: 'left' }],
+    viewport: { width: 390, height: 1040 },
+    height: 1000,
+    css: NO_TABBAR,
+    marks: [{ sel: '.finder__dims' }, { sel: 'role=radiogroup[name="Shape"]' }, { sel: '.finder__said' }, { sel: btn('Reserve'), arrow: 'left' }],
   },
   {
     name: 'stock-options',
@@ -106,7 +110,7 @@ export const SHOTS = [
     name: 'stock-add',
     path: '/stock/add',
     act: async (page) => {
-      await page.getByRole('radio', { name: 'Profile' }).click()
+      await page.getByText('Profile', { exact: true }).click()
       const dims = page.locator('.dims input')
       await dims.nth(0).fill('20')
       await dims.nth(1).fill('40')
@@ -121,7 +125,7 @@ export const SHOTS = [
     path: '/stock/add',
     css: NO_TABBAR,
     act: async (page) => {
-      await page.getByRole('radio', { name: 'Profile' }).click()
+      await page.getByText('Profile', { exact: true }).click()
       const dims = page.locator('.dims input')
       await dims.nth(0).fill('20')
       await dims.nth(1).fill('40')
@@ -137,7 +141,7 @@ export const SHOTS = [
     path: '/stock/add',
     css: NO_TABBAR,
     act: async (page) => {
-      await page.getByRole('radio', { name: 'Profile' }).click()
+      await page.getByText('Profile', { exact: true }).click()
       const dims = page.locator('.dims input')
       await dims.nth(0).fill('20')
       await dims.nth(1).fill('40')
@@ -161,9 +165,9 @@ export const SHOTS = [
     name: 'stock-plates',
     path: '/stock/plates',
     height: 640,
-    marks: [{ sel: btn('Add plate') }, { sel: btn('Sync from sheet') }, { sel: 'text=End mills >> nth=0' }, { sel: 'text=Low stock' }],
+    marks: [{ sel: btn('Add plate') }, { sel: 'text=End mills >> nth=0' }, { sel: 'text=Low stock' }],
   },
-  { name: 'stock-mech', path: '/stock/mechanisms', height: 560, marks: [{ sel: 'text=1 Drivetrain' }] },
+  { name: 'stock-mech', path: '/stock/mechanisms', height: 760, marks: [{ sel: 'text=1 Drivetrain' }] },
 
   // ----- Manufacturing -----
   {
@@ -175,7 +179,7 @@ export const SHOTS = [
   {
     name: 'make-filters',
     path: '/manufacturing',
-    height: 520,
+    height: 640,
     act: click('.mfg-filters-fold summary'),
     marks: [{ sel: 'role=radiogroup[name="Machine"]' }, { sel: '.mfg-filters__sub' }, { sel: 'label.check:has-text("Show done")' }],
   },
@@ -192,7 +196,11 @@ export const SHOTS = [
     name: 'make-who',
     path: '/manufacturing',
     user: 'pc',
-    act: click(btn('Start')),
+    // A lathe part: a CNC part asks for its plate first
+    act: async (page) => {
+      await page.locator('li:has-text("Bumper spacer") >> role=button[name="Start"]').click()
+      await pause(page, 700)
+    },
     marks: [{ sel: '.sheet input >> nth=0' }, { sel: '.sheet >> text=Ariel Cohen' }, { sel: '.sheet input >> nth=1' }],
   },
   {
@@ -206,15 +214,17 @@ export const SHOTS = [
   },
   {
     name: 'make-part',
-    path: (ids) => `/manufacturing/p/${ids.part(3002)}`,
-    height: 720,
+    path: (ids) => `/manufacturing/p/${ids.part(3003)}`,
+    viewport: { width: 390, height: 1000 },
+    css: NO_TABBAR,
+    height: 960,
     wait: 1500,
     marks: [{ sel: btn("I'll make it") }, { sel: btn('Done') }, { sel: '.paper' }, { sel: btn('Drawing PDF') }, { sel: btn('DXF') }],
   },
   {
     name: 'make-part-more',
     path: (ids) => `/manufacturing/p/${ids.part(3001)}`,
-    viewport: { width: 390, height: 1000 },
+    viewport: { width: 390, height: 1300 },
     css: NO_BARS,
     wait: 1200,
     act: (page) => scrollTo(page, '.part__side', 16),
@@ -252,16 +262,17 @@ export const SHOTS = [
   {
     name: 'make-subsystem',
     path: (ids) => `/manufacturing/s/${ids.sub(3)}`,
-    viewport: { width: 390, height: 1240 },
+    viewport: { width: 390, height: 900 },
     css: NO_TABBAR,
-    height: 1200,
+    height: 860,
     wait: 1200,
-    marks: [{ sel: '.ctl:has-text("Lead")' }, { sel: 'h2:has-text("Prototypes")' }, { sel: 'text=Drop the assembly STEP here' }],
+    marks: [{ sel: '.ctl:has-text("Lead")' }, { sel: 'h2:has-text("Prototypes")' }],
   },
   {
     name: 'make-onshape',
     path: (ids) => `/manufacturing/s/${ids.sub(5)}`,
     wait: 1200,
+    act: (page) => scrollTo(page, '.mfg-help', 60),
     clip: '.mfg-help',
     pad: 12,
     css: NO_BARS,
@@ -286,14 +297,14 @@ export const SHOTS = [
   {
     name: 'make-wishlist',
     path: '/manufacturing/wishlist',
-    height: 640,
-    marks: [{ sel: btn('Add item') }, { sel: btn('Copy for Google Sheets') }, { sel: btn('Bought') }],
+    height: 760,
+    marks: [{ sel: btn('Add item') }, { sel: btn('Copy for Google Sheets') }, { sel: btn('Ordered') }],
   },
   {
     name: 'make-wish-add',
     path: '/manufacturing/wishlist',
     act: click(btn('Add item')),
-    marks: [{ sel: '.sheet .ctl:has-text("Item")' }, { sel: '.sheet .ctl:has-text("For which subsystem")' }, { sel: '.sheet button[type=submit]' }],
+    marks: [{ sel: '.sheet input >> nth=0' }, { sel: '.sheet >> text=Wheels' }, { sel: tap('Not in the catalog') }],
   },
 
   // ----- Prototypes -----
@@ -349,7 +360,7 @@ export const SHOTS = [
     name: 'proto-compare',
     path: (ids) => `/prototypes/compare?ids=${ids.proto.dbl},${ids.proto.sgl}`,
     desk: true,
-    marks: [{ sel: btn('Play together') }, { sel: 'tr:has-text("Test") >> nth=0' }, { sel: 'tr:has-text("Compression")' }],
+    marks: [{ sel: btn('Play together') }, { sel: 'tr:has(th:text-is("Test")) >> nth=0' }, { sel: 'tr:has-text("Compression")' }],
   },
   { name: 'proto-summary', path: '/prototypes/summary?sub=3', height: 760 },
   { name: 'proto-library', path: '/prototypes/library', height: 640, marks: [{ sel: btn('New') }] },
@@ -365,35 +376,30 @@ export const SHOTS = [
     name: 'cal-rows',
     path: '/calendar',
     css: NO_BARS,
-    act: (page) => scrollTo(page, '.cal-group:has-text("3 Intake")', 260),
-    clip: '.cal-group:has-text("3 Intake")',
+    act: (page) => scrollTo(page, '.cal-line--task >> nth=0', 120),
+    clip: '.cal-line--task >> nth=0',
     pad: 12,
-    marks: [
-      { sel: '.cal-group:has-text("3 Intake") .cal-row >> nth=0 >> button >> nth=0' },
-      { sel: '.cal-group:has-text("3 Intake") .cal-row__title >> nth=0' },
-      { sel: '.cal-group:has-text("3 Intake") >> text=High' },
-      { sel: '.cal-group:has-text("3 Intake") >> text=/waits for/' },
-    ],
+    marks: [{ sel: '.cal-line--task >> nth=0 >> .cal-line__title' }, { sel: '.cal-line--task >> nth=0 >> text=Not started' }, { sel: '.cal-line--task >> nth=0 >> text=/→/' }],
   },
   {
     name: 'cal-new',
     path: '/calendar',
     css: NO_BARS,
-    clip: '.cal-group:has-text("3 Intake")',
+    clip: '.cal-group[data-kind="subsystem"]:has-text("3 Intake")',
     pad: 12,
     act: async (page) => {
-      await scrollTo(page, '.cal-group:has-text("3 Intake")', 260)
-      await page.locator('.cal-group:has-text("3 Intake") >> role=button[name="Task"]').click()
+      await scrollTo(page, '.cal-group[data-kind="subsystem"]:has-text("3 Intake")', 260)
+      await page.locator('.cal-group[data-kind="subsystem"]:has-text("3 Intake") >> role=button[name="Task"]').click()
       await pause(page, 300)
       await page.keyboard.type('Roller test thu high @noa')
       await pause(page, 500)
     },
-    marks: [{ sel: '.cal-group:has-text("3 Intake") .cal-quick input' }, { sel: '.cal-group:has-text("3 Intake") .cal-quick >> role=button[name="Add"]' }],
+    marks: [{ sel: '.cal-group[data-kind="subsystem"]:has-text("3 Intake") .cal-quick input' }, { sel: '.cal-group[data-kind="subsystem"]:has-text("3 Intake") .cal-quick >> role=button[name="Add"]' }],
   },
   {
     name: 'cal-task',
     path: '/calendar',
-    act: click('.cal-group:has-text("3 Intake") .cal-row__title >> nth=1', 800),
+    act: click('.cal-line--task >> nth=0 >> .cal-line__title', 800),
     marks: [
       { sel: '.sheet [aria-label="Status"]' },
       { sel: '.sheet :text-is("Dates") >> xpath=following-sibling::*[1]' },
@@ -405,7 +411,8 @@ export const SHOTS = [
     name: 'cal-group',
     path: (ids) => `/calendar/g/${ids.group('Intake')}`,
     height: 760,
-    marks: [{ sel: tap("Today") }, { sel: '[aria-label="Show"]' }, { sel: 'main input.field >> nth=0' }],
+    act: click('[aria-label="Show"] >> text=Tasks', 700),
+    marks: [{ sel: tap("Today") }, { sel: '[aria-label="Show"]' }, { sel: 'main >> role=button[name="Task"] >> nth=0' }],
   },
   {
     name: 'cal-phases',
@@ -414,7 +421,7 @@ export const SHOTS = [
     css: NO_TABBAR,
     height: 1200,
     act: click('[aria-label="Show"] >> text=Phases', 700),
-    marks: [{ sel: 'h2:has-text("Phases")' }, { sel: btn('Finish') }, { sel: '[aria-label="New phase name"]' }],
+    marks: [{ sel: 'h2:has-text("Phases")' }, { sel: 'main >> text=In progress >> nth=0' }, { sel: '[aria-label="New phase name"]' }],
   },
   {
     name: 'cal-plan',
@@ -426,7 +433,9 @@ export const SHOTS = [
   {
     name: 'cal-update',
     path: '/calendar/update',
-    height: 620,
+    viewport: { width: 390, height: 1000 },
+    css: NO_TABBAR,
+    height: 860,
     marks: [{ sel: '[aria-label="Group"]' }, { sel: 'textarea' }, { sel: 'main button[type=submit]' }],
   },
   {
@@ -438,8 +447,10 @@ export const SHOTS = [
   {
     name: 'cal-month',
     path: '/calendar?view=calendar',
-    height: 760,
-    marks: [{ sel: tap('Event') }, { sel: '.cal-agenda >> nth=0' }],
+    viewport: { width: 390, height: 1240 },
+    css: NO_TABBAR,
+    height: 1200,
+    marks: [{ sel: '.cal-pm__list-head button' }, { sel: 'main >> text="12" >> nth=0' }],
   },
   {
     name: 'cal-event',
@@ -452,21 +463,80 @@ export const SHOTS = [
     path: '/calendar',
     desk: true,
     act: click('[aria-label="Calendar views"] >> text=Gantt', 1200),
-    marks: [{ sel: '.gantt__phase >> nth=0' }, { sel: '.gantt__today' }],
+    marks: [{ sel: '.gantt__phase:has-text("Manufacturing") >> nth=0' }, { sel: '.gantt__today' }],
   },
   {
     name: 'changes',
     path: (ids) => `/manufacturing/s/${ids.sub(3)}`,
     css: NO_BARS,
     height: 740,
-    act: (page) => scrollTo(page, 'h2:has-text("Changes")', 24),
-    marks: [{ sel: 'h2:has-text("Changes")' }, { sel: tap('New review') }, { sel: '.chg__tick >> nth=0' }],
+    act: (page) => scrollTo(page, ':text-is("Changes")', 24),
+    marks: [{ sel: '.chg-new__field' }, { sel: '.chg-new__bar' }, { sel: '.chg__tick >> nth=0' }],
   },
   {
     name: 'changes-import',
     path: '/calendar/changes/import',
     height: 540,
     marks: [{ sel: 'h1:has-text("Import meeting")' }, { sel: '.imp-src' }],
+  },
+
+  // ----- CNC, Catalog -----
+  {
+    name: 'cnc',
+    path: '/cnc',
+    height: 760,
+    marks: [{ sel: 'h2:has-text("On the machine")' }, { sel: tap('Nest') }, { sel: tap('DXF') }, { sel: btn('Start') }],
+  },
+  {
+    name: 'catalog',
+    path: '/catalog',
+    height: 560,
+    marks: [{ sel: 'main input >> nth=0' }, { sel: 'main >> text=Wheels' }],
+  },
+
+  // ----- Pit -----
+  {
+    name: 'pit',
+    path: '/pit',
+    viewport: { width: 390, height: 1300 },
+    css: `${NO_TABBAR}.pit-alert{display:none!important}`,
+    height: 1240,
+    marks: [{ sel: '.pit-now__state' }, { sel: '.pit-bumper' }, { sel: '.pit-side >> nth=0' }, { sel: '.pit-lines' }],
+  },
+  {
+    name: 'pit-robot',
+    path: '/pit/robot',
+    viewport: { width: 390, height: 1000 },
+    css: `${NO_TABBAR}.pit-alert{display:none!important}`,
+    height: 960,
+    marks: [{ sel: 'main select >> nth=0' }, { sel: '.chk >> nth=2' }],
+  },
+  {
+    name: 'pit-batteries',
+    path: '/pit/batteries',
+    css: '.pit-alert{display:none!important}',
+    height: 760,
+    marks: [{ sel: btn('Add battery') }, { sel: '.batt__seg >> nth=0' }, { sel: btn('Log reading') }],
+  },
+  {
+    name: 'pit-after',
+    path: '/pit?moment=after',
+    css: '.pit-alert{display:none!important}',
+    height: 760,
+    act: (page) => scrollTo(page, btn('Write the debrief'), 520),
+    marks: [{ sel: btn('Write the debrief') }],
+  },
+  {
+    name: 'pit-call',
+    path: '/pit',
+    css: '.pit-alert{display:none!important}',
+    act: click(btn('Call to pit'), 800),
+  },
+  {
+    name: 'pit-tv',
+    path: '/pit/tv',
+    desk: true,
+    css: '.pit-alert{display:none!important}',
   },
 
   // ----- Search -----
@@ -549,7 +619,7 @@ export const SHOTS = [
     name: 'notifications',
     path: '/notifications',
     height: 420,
-    marks: [{ sel: '[aria-label="Phone notifications"]' }, { sel: btn('Mark all read') }, { sel: 'main li >> nth=0' }],
+    marks: [{ sel: '.push-card' }, { sel: btn('Mark all read') }, { sel: 'main li >> nth=0' }],
   },
   {
     name: 'offline',

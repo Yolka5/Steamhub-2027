@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { PartThumb } from './PartThumb'
 import { useWho } from '../lib/auth'
 import { plateThickness, updatePart, type Part } from '../lib/mfg'
 import { cutFromPlate, fitGroups, leftText, plateArea, plateMaterialOf, platesAt, plateRow, tText, type Plate, type PlateState } from '../lib/plates'
@@ -134,7 +135,10 @@ export function usePlateAsk() {
     <Sheet open={!!asking} onClose={close} title={title}>
       {asking?.kind === 'start' && (
         <div className="plate-ask">
-          <p className="soft small num">Check it's this plate on the machine before you start. {t} mm plates that fit, partly used first.</p>
+          <div className="plate-ask__part">
+            {asking.part.geometry_path && <PartThumb part={asking.part} still />}
+            <p className="soft small num">Check it's this plate on the machine before you start. {t} mm plates that fit, partly used first.</p>
+          </div>
           <ul className="plate-ask__list">
             {asking.fits.map(({ plate: pl, n }) => (
               <li key={pl.id} className="stock-pick__row plate-ask__row">

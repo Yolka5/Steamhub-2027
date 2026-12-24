@@ -1,4 +1,5 @@
 import { Link, useSearchParams } from 'react-router-dom'
+import { copyText } from '../../lib/copy'
 import { Icon } from '../../components/Icon'
 import { CalTabs, useCalSeason } from '../../components/cal'
 import { CommentsHost, targetOf, useOpenComments } from '../../components/Comments'
@@ -57,10 +58,7 @@ export default function Summary() {
         for (const { n, t: on } of r.notes) lines.push(`  ${on.title} · ${firstName(nameOf(n.author_id))}: ${n.text || 'a photo'}`)
       }
     }
-    navigator.clipboard?.writeText(lines.join('\n')).then(
-      () => toast('Copied. Paste it in the team chat.'),
-      () => toast("Couldn't copy here. Select the text instead."),
-    )
+    copyText(lines.join('\n')).then((ok) => toast(ok ? 'Copied. Paste it in the team chat.' : "Couldn't copy here. Select the text instead."))
   }
 
   return (

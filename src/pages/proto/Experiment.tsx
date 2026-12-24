@@ -23,6 +23,10 @@ import {
 } from '../../lib/experiment'
 import { clipsOf, fmtValue, keyLines, type ParamDef, type Prototype, type Test } from '../../lib/proto'
 import { Indicator } from '../../components/Indicator'
+import { Sheet, useBusy, useToast } from '../../components/ui'
+import { useWho } from '../../lib/auth'
+import { groupByNumber, groupOfSubsystem, sendToList } from '../../lib/cad'
+import { splitLines } from '../../lib/changes'
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 
@@ -675,10 +679,17 @@ function PlanCard({ proto, a }: { proto: Prototype; a: Analysis }) {
 
 function ConclusionCard({ proto }: { proto: Prototype }) {
   const c = conclusionOf(proto)
+  const [asking, setAsking] = useState(false)
   if (!c?.text) return null
   return (
     <section className="ex-card">
-      <h2 className="section__title">Conclusion</h2>
+      <div className="your-tasks__head">
+        <h2 className="section__title">Conclusion</h2>
+        <button type="button" className="q-btn q-btn--small" onClick={() => setAsking(true)}>
+          Add to the CAD list
+        </button>
+      </div>
+      <ToCad proto={proto} open={asking} onClose={() => setAsking(false)} />
       <div className="ex-claude small" dir="auto">
         {c.text.split(/\n{2,}/).map((para, i) => (
           <p key={i}>{para}</p>
@@ -690,5 +701,46 @@ function ConclusionCard({ proto }: { proto: Prototype }) {
         </p>
       </div>
     </section>
+  )
+}
+
+/** What the test decided becomes a change on the real subsystem, so the CAD follows it (CHANGES.md). */
+function ToCad({ proto, open, onClose }: { proto: Prototype; open: boolean; onClose: () => void }) {
+  const toast = useToast()
+  const who = useWho()
+  const [text, setText] = useState('')
+  const [busy, run] = useBusy()
+  const send = () =>
+    run(async () => {
+      const lines = splitLines(text)
+      if (!lines.length) return toast('Type what to change in the CAD')
+      if (!who) return
+      const g = proto.project_sub ? await groupOfSubsystem(proto.project_sub) : proto.subsystem_number != null ? await groupByNumber(proto.season, proto.subsystem_number) : null
+      if (!g) return toast("This prototype's subsystem has no list in the Calendar")
+      const r = await sendToList(g, 'test', `Test: ${proto.name}`.slice(0, 120), lines, who)
+      if (r.error) return toast(r.error)
+      setText('')
+      onClose()
+      toast(`${r.data!.length === 1 ? 'Added' : `${r.data!.length} added`} to ${g.name}'s CAD list`)
+    })
+  return (
+    <Sheet open={open} onClose={onClose} title="Add to the CAD list">
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          send()
+        }}
+      >
+        <label className="label">
+          What to change in the CAD
+          <textarea className="field" rows={3} dir="auto" value={text} onChange={(e) => setText(e.target.value)} placeholder="Compression to 40 mm" data-autofocus />
+        </label>
+        <p className="soft small">One line per change.</p>
+        <button type="submit" className="q-btn q-btn--main">
+          {busy ? 'Adding…' : 'Add'}
+        </button>
+      </form>
+    </Sheet>
   )
 }

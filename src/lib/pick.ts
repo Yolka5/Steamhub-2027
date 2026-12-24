@@ -17,3 +17,6 @@ export function pickClick(picked: Set<string>, id: string, shift: boolean, order
   else n.add(id)
   return n
 }
+
+/** The search shortcut as this keyboard names it. */
+export const SEARCH_KEY = /Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'

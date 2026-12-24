@@ -165,7 +165,7 @@ export async function burnIn(video: Blob, title: string, lines: string[], onProg
     },
     audio: { codec: 'aac', bitrate: 96_000 },
   })
-  if (!conversion.isValid) throw new Error("This browser can't make video files. Try Chrome.")
+  if (!conversion.isValid) throw new Error("This device can't make video files. Update it, or do it on a computer.")
   conversion.onProgress = (p) => onProgress(p)
   await conversion.execute()
   const buf = (conversion.output.target as BufferTarget).buffer

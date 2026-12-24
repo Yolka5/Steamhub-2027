@@ -81,8 +81,22 @@ export default function Compare() {
     vids.forEach((v) => v.play().catch(() => {}))
   }
 
-  if (!ids.length) return <div className="page"><p className="soft">Pick prototypes to compare from the Prototypes list.</p></div>
-  if (loading || season == null) return <div className="page"><p className="soft">Loading</p></div>
+  if (!ids.length || loading || season == null)
+    return (
+      <div className="page">
+        <h1 className="page__title">Compare</h1>
+        {ids.length ? (
+          <p className="soft">Loading</p>
+        ) : (
+          <>
+            <p className="soft">Pick two or more prototypes on the Prototypes page, then press Compare.</p>
+            <Link to="/prototypes" className="q-btn">
+              Prototypes
+            </Link>
+          </>
+        )}
+      </div>
+    )
 
   return (
     <div className="page">

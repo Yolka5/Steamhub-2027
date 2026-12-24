@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { PartThumb } from './PartThumb'
 import { Icon } from './Icon'
 import { Select } from './Select'
 import { HighTag, StatusIcon, useOpenTask } from './cal'
@@ -333,6 +334,7 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
         readOnly={gh}
         aria-label="Task name"
         value={title}
+        data-saves=""
         onChange={(e) => setTitle(e.target.value.replace(/\n/g, ''))}
         onKeyDown={(e) => {
           if (e.key === 'Enter') {
@@ -533,6 +535,7 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
         <textarea
           className="field"
           rows={2}
+          data-saves=""
           value={notes}
           placeholder="Anything the next person needs to know."
           onChange={(e) => setNotes(e.target.value)}
@@ -569,18 +572,21 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
 }
 
 /** A task can point at a prototype or a part; the part number is typed, like everywhere else. */
+type LinkedPart = Pick<Part, 'id' | 'part_no' | 'name' | 'shown_name' | 'cls' | 'size' | 'qty' | 'machine' | 'material' | 'geometry_path'>
+const LINKED = 'id, part_no, name, shown_name, cls, size, qty, machine, material, geometry_path'
+
 function TaskLink({ task, cal, save }: { task: Task; cal: Cal; save: (p: Partial<Task>) => Promise<boolean> }) {
   const toast = useToast()
   const group = cal.groups.find((g) => g.id === task.group_id)
   const { prototypes } = usePrototypes(cal.season)
-  const [part, setPart] = useState<Pick<Part, 'id' | 'part_no' | 'name' | 'cls' | 'size'> | null>(null)
+  const [part, setPart] = useState<LinkedPart | null>(null)
   const [no, setNo] = useState('')
 
   useEffect(() => {
     if (!task.part_id) return setPart(null)
     supabase
       .from('parts')
-      .select('id, part_no, name, cls, size')
+      .select(LINKED)
       .eq('id', task.part_id)
       .maybeSingle()
       .then(({ data }) => setPart(data))
@@ -595,7 +601,7 @@ function TaskLink({ task, cal, save }: { task: Task; cal: Cal; save: (p: Partial
   const linkPart = async () => {
     const n = Number(no.trim())
     if (!n) return toast('Type a part number, like 3004')
-    const { data } = await supabase.from('parts').select('id, part_no, name, cls, size').eq('part_no', n).neq('status', 'cancelled').order('created_at', { ascending: false }).limit(1)
+    const { data } = await supabase.from('parts').select(LINKED).eq('part_no', n).neq('status', 'cancelled').order('created_at', { ascending: false }).limit(1)
     if (!data?.length) return toast(`No part ${n}`)
     if (await save({ part_id: data[0].id })) setNo('')
   }
@@ -619,7 +625,7 @@ function TaskLink({ task, cal, save }: { task: Task; cal: Cal; save: (p: Partial
           )}
           {part && (
             <li className="row tsheet__mini">
-              <Icon name="gear" size={18} />
+              <PartThumb part={part} />
               <Link to={`/manufacturing/p/${part.id}`} className="row__main tsheet__link">
                 <span>
                   <span className="num">{part.part_no}</span> {partName(part)}

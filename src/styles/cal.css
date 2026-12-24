@@ -121,6 +121,7 @@
 
 .cal-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
   min-height: 3rem;
@@ -131,7 +132,7 @@
 
 .cal-row__main {
   display: grid;
-  flex: 1;
+  flex: 1 1 7rem;
   gap: 0.05rem;
   min-width: 0;
   padding: 0.4rem 0.35rem;
@@ -166,6 +167,15 @@
   flex-shrink: 0;
   align-items: center;
   gap: 0.5rem;
+}
+
+/* Small phones: the tag over the date, so the task's name keeps its room */
+@media (max-width: 480px) {
+  .your-tasks .cal-row__end {
+    flex-direction: column;
+    gap: 0.2rem;
+    align-items: flex-end;
+  }
 }
 
 .cal-due {
@@ -410,6 +420,10 @@
   padding: 0.25rem 0.25rem 0.25rem 0.75rem;
 }
 
+.tsheet__mini .thumb {
+  margin-left: -0.35rem;
+}
+
 .tsheet__link {
   padding: 0.25rem 0;
   font: inherit;
@@ -502,7 +516,7 @@
 
 .cal-event__when {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
   gap: 0.75rem;
 }
 
@@ -915,7 +929,7 @@
   position: absolute;
   bottom: 0.3rem;
   width: var(--day);
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   color: var(--ink-soft);
   text-align: center;
   white-space: nowrap;
@@ -933,7 +947,7 @@
   display: flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 600;
   white-space: nowrap;
   transform: translateX(-0.35rem);
@@ -1464,6 +1478,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
   gap: 0.6rem;
+  align-items: start;
 }
 
 .cal-card {
@@ -1537,6 +1552,16 @@
 
 .sub-cal__phases li[data-current] {
   box-shadow: inset 4px 0 0 var(--tone-yellow-bar);
+}
+
+/* A phase with no progress bar still keeps its pills in their columns */
+@media (min-width: 600px) {
+  .sub-cal__phases li > :nth-last-child(1) {
+    grid-column: 4;
+  }
+  .sub-cal__phases li > :nth-last-child(2) {
+    grid-column: 3;
+  }
 }
 
 @media (max-width: 599px) {
@@ -1878,6 +1903,8 @@
     justify-content: center;
     min-height: 2.75rem;
     padding-inline: 0.25rem;
+    /* Four words side by side, also with large text */
+    font-size: min(1em, 4.3vw);
   }
 
   .cal-parts {
@@ -2116,7 +2143,7 @@
 
 .imp__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
   align-items: start;
   gap: 0.75rem;
 }
@@ -2192,7 +2219,7 @@
 .cal-group__lead .avatar {
   width: 1.4rem;
   height: 1.4rem;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
 }
 
 .cal-group__end {
@@ -2444,7 +2471,11 @@ button.cal-dp:active {
   position: relative;
   display: inline-flex;
   align-items: baseline;
-  gap: 0.4rem;
+  /* "2 days early" goes under the dates when they don't fit side by side. */
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.4rem;
+  line-height: 1.25;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -2527,6 +2558,7 @@ button.cal-dp:active {
 
 .cal-line__name {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
   min-width: 0;
@@ -2538,12 +2570,11 @@ button.cal-dp:active {
   gap: 0.3rem;
   min-width: 0;
   padding: 0;
-  overflow: hidden;
   font: inherit;
   font-weight: 600;
-  white-space: nowrap;
+  line-height: 1.3;
   text-align: left;
-  text-overflow: ellipsis;
+  overflow-wrap: break-word;
   color: var(--ink);
   background: none;
   border: 0;
@@ -2599,10 +2630,10 @@ button.cal-line__title {
   min-width: 0;
 }
 
+/* Two short lines on a small laptop, instead of "1 of 4 made · 1 ...". */
 .cal-line__meta {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  min-width: 0;
+  line-height: 1.3;
 }
 
 /* The bar on the left: yellow on every phase in progress, black on the next one when none is. */
@@ -2683,7 +2714,7 @@ button.cal-line__title {
 .cal-hi.tag {
   flex: none;
   padding: 0 0.4rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
@@ -2695,7 +2726,7 @@ button.cal-line__title {
 .cal-av.avatar {
   width: 1.5rem;
   height: 1.5rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   font-weight: 650;
 }
 
@@ -2762,7 +2793,7 @@ button.cal-line__title {
   }
 
   .cal-line {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+    grid-template-columns: minmax(5.75rem, 1fr) minmax(0, 1.4fr) auto;
     grid-template-areas:
       'name name chip'
       'mid mid mid'
@@ -3546,6 +3577,16 @@ button.cal-line__title {
   box-shadow: none;
 }
 
+/* Without colour mixing (iOS 15) the group's colour is a stripe. */
+@supports not (color: color-mix(in srgb, red 50%, blue)) {
+  .cal-bar-item.sec,
+  .cal-bar-item.sec[data-tone],
+  .cal-bar-item.sec[data-state],
+  .cal-bar-item--period.sec:not([data-tone]):not([data-state]) {
+    box-shadow: inset 4px 0 0 var(--sec);
+  }
+}
+
 :root[data-theme='dark'] .cal-bar-item.sec:not([data-tone='done']):not([data-state='done']) {
   background: color-mix(in srgb, var(--sec) 32%, var(--surface-0));
 }
@@ -3829,7 +3870,7 @@ button.cal-line__title {
 
 .cal-colors__grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(6.5rem, 100%), 1fr));
   gap: 0.35rem;
 }
 
@@ -4034,7 +4075,7 @@ button.cal-line__title {
 .cal-pm__bar-item.cal-bar-item {
   margin: 0 1px;
   padding: 0 0.2rem;
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 1.05rem;
   border-radius: 0.25rem;
   pointer-events: none;
@@ -4085,7 +4126,7 @@ button.cal-line__title {
 }
 
 .cal-pm__more {
-  font-size: 0.6875rem;
+  font-size: 0.75rem;
   line-height: 0.95rem;
   color: var(--ink-soft);
   text-align: center;
@@ -4157,13 +4198,15 @@ button.cal-line__title {
 .chg-review__head {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.25rem;
   min-height: 2.75rem;
 }
 
 .chg-review__fold {
   display: flex;
-  flex: 1;
+  /* With large text the count and buttons go under the name. */
+  flex: 1 1 9rem;
   align-items: center;
   gap: 0.45rem;
   min-width: 0;
@@ -4184,10 +4227,9 @@ button.cal-line__title {
 
 .chg-review__title {
   min-width: 0;
-  overflow: hidden;
   font-weight: 600;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  line-height: 1.3;
+  overflow-wrap: break-word;
 }
 
 .chg-review[data-done] .chg-review__title {
@@ -4349,20 +4391,10 @@ button.chg__main {
   gap: 0.5rem;
 }
 
-.chg-add {
-  margin-top: 0.15rem;
-}
-
 @media (max-width: 640px) {
   .chg__edit {
     padding: 0 0.6rem 0.75rem;
   }
-}
-
-.chg-home__links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem 0.75rem;
 }
 
 .chg-line {
@@ -4591,4 +4623,287 @@ button.chg__main {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+/* ===== Changes, the panel: one card, a line that's always ready, reviews under it ===== */
+.chg-panel {
+  padding: 1.25rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-shell);
+}
+.chg-panel__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 1rem;
+}
+.chg-panel__head .section__title {
+  margin: 0;
+}
+.chg-panel__sum {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 500;
+}
+.chg-panel__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+.chg-panel__empty {
+  max-width: 38rem;
+  margin: 0.9rem 0 0;
+}
+
+.chg-bar {
+  display: block;
+  width: 6rem;
+  height: 0.375rem;
+  overflow: hidden;
+  background: var(--surface-3);
+  border-radius: 99px;
+}
+.chg-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--meaning-b);
+  border-radius: inherit;
+  transform-origin: left;
+  transition: transform 260ms var(--ease-out);
+}
+
+/* The line to type in. The frame is the field, so its choices sit inside it. */
+.chg-new {
+  display: grid;
+  gap: 0.5rem;
+}
+.chg-new__review {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem;
+  gap: 0.5rem;
+}
+.chg-new__review .field {
+  background: var(--surface-0);
+}
+.chg-new__box {
+  padding: 0.35rem 0.5rem 0.5rem;
+  background: var(--surface-0);
+  border-radius: var(--radius-panel);
+  box-shadow: inset 0 0 0 1px var(--surface-3);
+}
+.chg-new__box:has(.chg-new__field:focus) {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.chg-new__field {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 0.6rem;
+  font: inherit;
+  font-size: 1.1875rem;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  outline: none;
+}
+.chg-new__field::placeholder {
+  color: var(--ink-soft);
+}
+.chg-new__part {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  margin: 0 0 0.5rem;
+  padding: 0 0.6rem;
+}
+.chg-new__shots {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0 0.6rem 0.6rem;
+}
+.chg-new__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.chg-new__bar .q-btn--main {
+  min-width: 5rem;
+  justify-content: center;
+  margin-inline-start: auto;
+}
+.chg-new__pic {
+  cursor: pointer;
+}
+
+/* Rows stand out from the card, and the text is what you read first. */
+.chg-panel .chg-review {
+  gap: 0.4rem;
+  margin-top: 1.25rem;
+}
+.chg-panel .chg-review__fold {
+  gap: 0.6rem;
+}
+.chg-panel .chg-review__fold:hover {
+  background: var(--surface-2);
+}
+.chg-review__name {
+  display: grid;
+  min-width: 0;
+}
+.chg-panel .chg-review__title {
+  font-size: 1.125rem;
+}
+.chg-review__count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-inline-end: 0.35rem;
+}
+.chg-review__count .chg-bar {
+  width: 3.5rem;
+}
+.chg-panel .chg-review__plain {
+  font-size: 1.125rem;
+}
+.chg-panel .chg,
+.chg-panel .chg-review__edit {
+  background: var(--surface-0);
+}
+.chg-panel .cal-done-fold {
+  justify-self: start;
+}
+.chg__line {
+  min-height: 3.5rem;
+}
+.chg__text {
+  font-size: 1.0625rem;
+}
+.chg[data-open] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.chg__looks {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.3rem;
+  font-weight: 500;
+  color: var(--meaning-b);
+}
+.chg__looks svg {
+  flex: none;
+  margin-top: 0.2em;
+}
+.chg__draft {
+  justify-self: start;
+  margin-top: 0.2rem;
+}
+.chg__thumb {
+  display: block;
+  width: 3.5rem;
+  height: 2.5rem;
+  overflow: hidden;
+  background: var(--surface-2);
+  border-radius: 8px;
+}
+.chg__thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The tick: a round box that fills, big enough to be the thing you press. */
+.chg__tick input {
+  display: grid;
+  place-items: center;
+  width: 1.625rem;
+  height: 1.625rem;
+  appearance: none;
+  background: var(--surface-0);
+  border: 2px solid var(--ink-soft);
+  border-radius: 50%;
+  transition: transform 140ms var(--ease-out);
+}
+.chg__tick input::after {
+  width: 0.75rem;
+  height: 0.375rem;
+  margin-top: -0.2rem;
+  content: '';
+  border: solid var(--surface-0);
+  border-width: 0 0 2.5px 2.5px;
+  opacity: 0;
+  transform: rotate(-45deg) scale(0.8);
+  transition:
+    transform 140ms var(--ease-out),
+    opacity 140ms var(--ease-out);
+}
+.chg__tick input:checked {
+  background: var(--meaning-b);
+  border-color: var(--meaning-b);
+}
+.chg__tick input:checked::after {
+  opacity: 1;
+  transform: rotate(-45deg) scale(1);
+}
+.chg__tick:active input {
+  transform: scale(0.92);
+}
+
+.chg-prompt {
+  max-height: 16rem;
+  margin: 0;
+  padding: 0.9rem;
+  overflow: auto;
+  font: 0.875rem/1.5 var(--font-work);
+  white-space: pre-wrap;
+  background: var(--surface-1);
+  border-radius: var(--radius-control);
+}
+.chg--plain {
+  padding: 0.7rem 0.9rem;
+  overflow-wrap: anywhere;
+}
+.chg__for {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+/* The reason is the point of the row, so it wraps instead of being cut. */
+.chg__meta {
+  white-space: normal;
+}
+
+@media (max-width: 640px) {
+  .chg-panel {
+    margin-inline: -0.5rem;
+    padding: 1rem 0.75rem;
+  }
+  .chg-panel__acts {
+    width: 100%;
+    margin: 0;
+  }
+  .chg-panel__acts .q-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .chg-new__review {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .chg-new__bar .field--inline {
+    flex: 1 1 calc(50% - 0.2rem);
+    min-width: 0;
+  }
+  .chg-review__count .chg-bar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chg-bar > span,
+  .chg__tick input,
+  .chg__tick input::after {
+    transition: none;
+  }
 }

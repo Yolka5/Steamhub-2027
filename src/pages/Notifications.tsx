@@ -2,9 +2,10 @@ import { useNavigate } from 'react-router-dom'
 import { ago } from '../lib/mfg'
 import { useNotifications } from '../lib/notifications'
 import { PushCard } from '../components/PushCard'
+import { LoadError } from '../components/ui'
 
 export default function Notifications() {
-  const { notes, unread, markRead } = useNotifications()
+  const { notes, unread, state, reload, markRead } = useNotifications()
   const navigate = useNavigate()
 
   return (
@@ -18,7 +19,11 @@ export default function Notifications() {
         )}
       </div>
       <PushCard />
-      {notes.length === 0 ? (
+      {state === 'failed' && notes.length === 0 ? (
+        <LoadError onRetry={reload} />
+      ) : state === 'loading' && notes.length === 0 ? (
+        <p className="soft">Loading</p>
+      ) : notes.length === 0 ? (
         <p className="soft">Nothing yet. You'll hear here about tasks you're given, reminders, and parts you lead or make.</p>
       ) : (
         <ul className="rows">

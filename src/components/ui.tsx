@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type FocusEvent, type MouseEvent, type PointerEvent, type ReactNode, type SyntheticEvent } from 'react'
 import { createPortal } from 'react-dom'
+import { copyText } from '../lib/copy'
 import { Icon } from './Icon'
 
 // ---------- Toast ----------
@@ -111,8 +112,7 @@ export function Copy({ value, children }: { value: string | number; children?: R
       onClick={(e) => {
         e.stopPropagation()
         e.preventDefault()
-        navigator.clipboard?.writeText(String(value))
-        toast(`Copied ${value}`)
+        copyText(String(value)).then((ok) => toast(ok ? `Copied ${value}` : `Couldn't copy ${value} here`))
       }}
     >
       {children ?? value}
@@ -135,15 +135,9 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
     }
     if (!open && d.open) d.close()
   }, [open])
+  const keep = useKeepTyped(open, onClose)
   return (
-    <dialog
-      ref={ref}
-      className={wide ? 'sheet sheet--wide' : 'sheet'}
-      onClose={onClose}
-      onClick={(e) => {
-        if (e.target === ref.current) onClose()
-      }}
-    >
+    <dialog ref={ref} className={wide ? 'sheet sheet--wide' : 'sheet'} onClose={onClose} {...keep.dialog}>
       <div className="sheet__head">
         <h2 className="sheet__title">{title}</h2>
         <button type="button" className="icon-btn" aria-label="Close" onClick={onClose}>
@@ -151,6 +145,59 @@ export function Sheet({ open, onClose, title, children, wide = false }: { open: 
         </button>
       </div>
       {open && children}
+      {keep.ask}
     </dialog>
   )
+}
+
+/**
+ * A tap beside a pop-up, Escape, or Back on Android closes it. When something was typed, it asks
+ * first: a debrief written in the pit was gone with one wrong tap. A field that saves on its own
+ * is marked data-saves.
+ */
+export function useKeepTyped(open: boolean, onClose: () => void) {
+  const [asking, setAsking] = useState(false)
+  // What each field said when it was first entered
+  const before = useRef(new Map<HTMLInputElement | HTMLTextAreaElement, string>())
+  const downOutside = useRef(false)
+  useEffect(() => {
+    if (open) return
+    before.current.clear()
+    setAsking(false)
+  }, [open])
+  const typed = () => [...before.current].some(([el, was]) => el.isConnected && el.value.trim() !== '' && el.value !== was)
+  return {
+    dialog: {
+      onFocus: (e: FocusEvent<HTMLDialogElement>) => {
+        const el = e.target as Element
+        const text = el instanceof HTMLTextAreaElement || (el instanceof HTMLInputElement && !/^(search|checkbox|radio|range|file|color|button|submit)$/.test(el.type))
+        if (text && !('saves' in el.dataset) && !before.current.has(el)) before.current.set(el, el.value)
+      },
+      onCancel: (e: SyntheticEvent<HTMLDialogElement>) => {
+        if (e.target !== e.currentTarget || asking || !typed()) return
+        e.preventDefault()
+        setAsking(true)
+      },
+      // Selecting text and letting go outside isn't a tap beside it
+      onPointerDown: (e: PointerEvent<HTMLDialogElement>) => {
+        downOutside.current = e.target === e.currentTarget
+      },
+      onClick: (e: MouseEvent<HTMLDialogElement>) => {
+        if (e.target !== e.currentTarget || !downOutside.current) return
+        if (typed()) setAsking(true)
+        else onClose()
+      },
+    },
+    ask: asking && (
+      <div className="sheet__ask" role="alert">
+        <span className="strong">Close without saving?</span>
+        <button type="button" className="q-btn" onClick={onClose}>
+          Close
+        </button>
+        <button type="button" className="q-btn q-btn--main" onClick={() => setAsking(false)}>
+          Keep writing
+        </button>
+      </div>
+    ),
+  }
 }

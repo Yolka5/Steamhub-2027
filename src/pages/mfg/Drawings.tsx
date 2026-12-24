@@ -1,5 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { SolidView, openSolid } from '../../components/Solid'
+import { AdminOnly } from '../../components/Gone'
 import { MaterialPicker } from '../../components/MaterialPicker'
+import { Select } from '../../components/Select'
 import { Link, useSearchParams } from 'react-router-dom'
 import { LoadError, useToast } from '../../components/ui'
 import { useAuth, useWho } from '../../lib/auth'
@@ -70,7 +73,7 @@ export default function DrawingsPage() {
     if (isAdmin) load()
   }, [load, isAdmin])
 
-  if (!isAdmin) return <div className="page page--narrow"><p className="soft">This page is for the admin.</p></div>
+  if (!isAdmin) return <AdminOnly />
 
   const todo = examples.filter((e) => e.status === 'todo').length
   const recheck = recheckList(examples, reviews).length
@@ -100,7 +103,7 @@ export default function DrawingsPage() {
         ))}
       </div>
       {error && <LoadError onRetry={load} />}
-      {loading ? null : tab === 'upload' ? (
+      {loading || (error && !examples.length) ? null : tab === 'upload' ? (
         <UploadTab uploads={uploads} examples={examples} reload={load} toReview={() => setTab('review')} />
       ) : tab === 'notes' ? (
         <NotesTab lessons={lessons} reviews={reviews} reload={load} />
@@ -443,18 +446,16 @@ function ReviewOne({ e, from, prev, who, go, saved, toast, canBack, canNext }: O
                       if (ev.key === 'Escape') { if (!openMark.note.trim()) dropMark(openMark.n); else setOpen(null) }
                     }}
                   />
-                  <select className="field" value={openMark.fix ?? ''} onChange={(ev) => {
-                    const f = ev.target.value || undefined
-                    editMark(openMark.n, { fix: f })
-                    if (f && !fixes.includes(f)) setFixes((l) => [...l, f])
-                  }}>
-                    <option value="">No fix chip</option>
-                    {fixGroups.map((g) => (
-                      <optgroup key={g.group} label={g.group}>
-                        {g.items.map((x) => <option key={x}>{x}</option>)}
-                      </optgroup>
-                    ))}
-                  </select>
+                  <Select
+                    label="Fix"
+                    value={openMark.fix ?? ''}
+                    onChange={(v) => {
+                      const f = v || undefined
+                      editMark(openMark.n, { fix: f })
+                      if (f && !fixes.includes(f)) setFixes((l) => [...l, f])
+                    }}
+                    options={[{ value: '', label: 'No fix chip' }, ...fixGroups.flatMap((g) => g.items.map((x) => ({ value: x, label: x, group: g.group })))]}
+                  />
                   <div className="dtrain__pop-row">
                     <button type="button" className="q-btn q-btn--small" onClick={() => dropMark(openMark.n)}>Delete</button>
                     <button type="button" className="q-btn q-btn--small q-btn--main" onClick={() => setOpen(null)}>Done</button>
@@ -474,6 +475,7 @@ function ReviewOne({ e, from, prev, who, go, saved, toast, canBack, canNext }: O
             )}
           </div>
         )}
+        {e.geometry_path && <SolidView part={e} className="dtrain__solid" onExpand={() => openSolid({ geometry_path: e.geometry_path, name: e.name, material: e.material, machine: e.machine, size: e.size, qty: e.qty })} />}
         <div className="dtrain__keys soft">
           <span><kbd>←</kbd> <kbd>→</kbd> move</span>
           <span><kbd>G</kbd> looks right</span>
@@ -1083,6 +1085,7 @@ function ClaudeTab({ examples, reload }: { examples: Example[]; reload: () => Pr
               </button>
             </span>
           </div>
+          <SolidView part={cur} className="dtrain__solid" onExpand={() => openSolid({ geometry_path: cur.geometry_path, name: cur.name, material: cur.material, machine: cur.machine, size: cur.size, qty: cur.qty })} />
           <div className="dtrain-ai__pair">
             <figure>
               <figcaption className="soft small">The engine</figcaption>

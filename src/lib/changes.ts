@@ -7,6 +7,8 @@ import { supabase } from './supabase'
 
 /** A checklist: to do or done (Yoni, 2026-12-02: no In progress). */
 export type ChangeStatus = 'todo' | 'done'
+/** Where a review's list came from. */
+export type ReviewSource = 'review' | 'meeting' | 'workshop' | 'test' | 'competition'
 
 export interface ChangeReview {
   id: string
@@ -15,6 +17,8 @@ export interface ChangeReview {
   held_on: string
   doc_key: string | null
   doc_name: string | null
+  /** Missing until the cad_list migration runs. */
+  source?: ReviewSource
   sort: number
   created_by: string | null
   created_at: string
@@ -37,7 +41,21 @@ export interface Change {
   created_by: string | null
   created_at: string
   updated_at: string
+  // The CAD list (src/lib/cad.ts). All missing until the cad_list migration runs.
+  /** Empty: the lead's. */
+  assignee_id?: string | null
+  /** The part when this was written. */
+  baseline?: { material?: string; size?: number[]; qty?: number; sig?: string; mass?: number | null; status?: string } | null
+  /** What someone, or their Claude, saw in Onshape. */
+  check_state?: 'done' | 'not_yet' | 'unsure' | null
+  check_note?: string | null
+  check_by?: string | null
+  check_at?: string | null
 }
+
+/** The database doesn't have the cad_list columns yet. */
+const noColumn = (e: { code?: string } | null) => e?.code === 'PGRST204' || e?.code === '42703'
+const NEEDS_UPDATE = "Steamhub's database needs its CAD list update first."
 
 type Res<T> = { data?: T; error?: string }
 
@@ -97,8 +115,9 @@ export const sameKey = (s: string) =>
 /** Part numbers in a change's text: four digits standing alone, like 3001. */
 export function partNumbersIn(text: string): number[] {
   const out: number[] = []
-  for (const m of text.matchAll(/(?<![\d.,])(\d{4})(?![\d.,]|\s?mm)/g)) {
-    const n = Number(m[1])
+  // No lookbehind, (?<!...): an iPhone below iOS 16.4 can't read it, and then the whole app is blank.
+  for (const m of text.matchAll(/(^|[^\d.,])(\d{4})(?!\d|[.,]\d|\s?mm)/g)) {
+    const n = Number(m[2])
     if (n >= 1001 && n <= 9999 && n % 1000 !== 0 && !out.includes(n)) out.push(n)
   }
   return out
@@ -152,19 +171,22 @@ export function defaultReviewTitle(day = today()) {
   return `Review · ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`
 }
 
-export async function createReview(input: { group_id: string; title: string; held_on?: string; doc_key?: string | null; doc_name?: string | null }): Promise<Res<ChangeReview>> {
+export async function createReview(input: { group_id: string; title: string; held_on?: string; doc_key?: string | null; doc_name?: string | null; source?: ReviewSource }): Promise<Res<ChangeReview>> {
   const title = input.title.trim()
   if (!title) return { error: 'Name the review first, like CDR with Omer' }
-  const { data, error } = await supabase
-    .from('change_reviews')
-    .insert({ held_on: today(), sort: Date.now() / 1000, doc_key: null, doc_name: null, ...input, title: title.slice(0, 120) })
-    .select()
-    .single()
+  const row: Partial<ChangeReview> = { held_on: today(), sort: Date.now() / 1000, doc_key: null, doc_name: null, ...input, title: title.slice(0, 120) }
+  const add = () => supabase.from('change_reviews').insert(row).select().single()
+  let { data, error } = await add()
+  if (noColumn(error)) {
+    delete row.source
+    ;({ data, error } = await add())
+  }
   return error ? { error: error.message } : { data: data as ChangeReview }
 }
 
-export async function updateReview(id: string, patch: Partial<Pick<ChangeReview, 'title' | 'held_on'>>): Promise<Res<ChangeReview>> {
+export async function updateReview(id: string, patch: Partial<Pick<ChangeReview, 'title' | 'held_on' | 'source'>>): Promise<Res<ChangeReview>> {
   const { data, error } = await supabase.from('change_reviews').update(patch).eq('id', id).select().maybeSingle()
+  if (noColumn(error)) return { error: NEEDS_UPDATE }
   if (error) return { error: error.message.includes('check') ? 'Give the review a name.' : error.message }
   if (!data) return { error: 'This review was deleted.' }
   return { data: data as ChangeReview }
@@ -213,11 +235,19 @@ export async function tellLead(group: Pick<CalGroup, 'id' | 'name' | 'lead_id'>,
   await notify([group.lead_id], 'changes_added', `${name} added ${what} to ${group.name}${from ? ` from ${from}` : ''}`, changesPath(group.id), who.userId)
 }
 
-export async function updateChange(id: string, patch: Partial<Pick<Change, 'text' | 'status' | 'part_id' | 'photos' | 'task_id' | 'review_id' | 'group_id' | 'sort'>>): Promise<Res<Change>> {
+export async function updateChange(id: string, patch: Partial<Pick<Change, 'text' | 'status' | 'part_id' | 'photos' | 'task_id' | 'review_id' | 'group_id' | 'sort' | 'assignee_id'>>): Promise<Res<Change>> {
   const { data, error } = await supabase.from('changes').update(patch).eq('id', id).select().maybeSingle()
+  if (noColumn(error)) return { error: NEEDS_UPDATE }
   if (error) return { error: error.message.includes('changes_text_check') ? 'A change needs some text.' : error.message }
   if (!data) return { error: 'This change was deleted.' }
   return { data: data as Change }
+}
+
+/** Someone was given a change: they hear about it, unless they took it themselves. */
+export async function tellAssignee(c: Change, group: Pick<CalGroup, 'name'> | undefined, who: Who) {
+  if (!c.assignee_id || c.assignee_id === who.userId) return
+  const name = who.name.split(' ')[0] || 'Someone'
+  await notify([c.assignee_id], 'changes_added', `${name} gave you a change${group ? ` in ${group.name}` : ''}: ${c.text.slice(0, 80)}`, changesPath(c.group_id), who.userId)
 }
 
 export async function deleteChange(c: Change) {
@@ -236,7 +266,14 @@ export async function removeChangePhotos(paths: string[]) {
   if (paths.length) await supabase.storage.from('prototypes').remove(paths)
 }
 
+/** When it was finished: a change that became a task is finished when its task is. */
+const finishedAt = (c: Change, tasks: Pick<Task, 'id' | 'done_at'>[]) => (c.task_id && tasks.find((t) => t.id === c.task_id)?.done_at) || c.done_at
+
 /** Changes finished on a day in a group, for its daily update. */
-export function doneOn(changes: Change[], groupId: string, day: string, tasks: Pick<Task, 'id' | 'status'>[]) {
-  return changes.filter((c) => c.group_id === groupId && changeStatus(c, tasks) === 'done' && !!c.done_at && new Date(c.done_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) === day)
+export function doneOn(changes: Change[], groupId: string, day: string, tasks: Pick<Task, 'id' | 'status' | 'done_at'>[]) {
+  return changes.filter((c) => {
+    if (c.group_id !== groupId || changeStatus(c, tasks) !== 'done') return false
+    const at = finishedAt(c, tasks)
+    return !!at && new Date(at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) === day
+  })
 }

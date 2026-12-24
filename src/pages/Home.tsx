@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { SEARCH_KEY } from '../lib/pick'
 import { Link, useNavigate } from 'react-router-dom'
 import { Activity } from '../components/Activity'
 import { Icon, type IconName } from '../components/Icon'
@@ -29,7 +30,7 @@ const QUICK: { to: string; label: string; hint: string; icon: IconName; tabbar?:
   { to: '/calendar', label: 'Calendar', hint: 'Tasks, Gantt, daily updates', icon: 'calendar', tabbar: true, dock: true },
   { to: '/prototypes/record', label: 'Record a test', hint: 'Prototype video and parameters', icon: 'video' },
   { to: '/tools', label: 'Tools', hint: 'Calculators, tap drills, links', icon: 'wrench', dock: true },
-  { to: '/handbook', label: 'Handbook', hint: 'המדריך ומקורות מידע', icon: 'book', dock: true },
+  { to: '/handbook', label: 'Handbook', hint: 'Design guide and FRC sources', icon: 'book', dock: true },
 ]
 /** Mentors, leads and admins (STEAMLAB.md). The phone tab bar has no room for it, so it's a tile. */
 const STEAMLAB_TILE: (typeof QUICK)[number] = { to: '/steamlab', label: 'SteamLab', hint: "The whole team's day, and Claude's recap", icon: 'chart' }
@@ -264,7 +265,7 @@ function TeamHome() {
           </button>
         </form>
         <p className="soft small">
-          {loading ? 'Loading stock…' : `${count(available, 'piece')} in stock.`}<span className="desk-only"> Press <kbd>Ctrl K</kbd> anywhere to search.</span>
+          {loading ? 'Loading stock…' : `${count(available, 'piece')} in stock.`}<span className="desk-only"> Press <kbd>{SEARCH_KEY}</kbd> anywhere to search.</span>
         </p>
       </section>
 

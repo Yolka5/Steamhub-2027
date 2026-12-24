@@ -77,7 +77,11 @@ function PartRowBody({ part, showMaker, showStatus, assignee }: { part: Part; sh
       <span className="row__main">
         <span className="mfg-row__name">{partName(part)}</span>
         <span className="soft small num">
-          {[part.machine, part.material, `×${part.qty}`].filter(Boolean).join(' · ')}
+          {[part.machine, part.material].filter(Boolean).join(' · ')}
+          {/* The dot stays with the count, so a line never starts with a dot */}
+          <span className="mfg-row__qty">
+            {part.machine || part.material ? ' · ' : ''}×{part.qty}
+          </span>
           {showMaker && part.maker_name ? ` · ${part.maker_name}` : ''}
         </span>
       </span>

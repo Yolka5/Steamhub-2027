@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { PartThumb } from './PartThumb'
 import { partName, type Machine, type Part } from '../lib/mfg'
 import { countedMs, firstName, lastUsedBy, loadRuns, machineView, MAP_MACHINES, span, startedAt, STATE_WORD, weekStart, type Run } from '../lib/workshopMap'
 import { CNC_ROOM } from '../lib/cncRoom'
@@ -168,6 +169,7 @@ function RoomCard({ machine, parts, now, lastUsed, onShow }: { machine: Machine;
   return (
     <button type="button" className="wpanel__room" onClick={() => target && onShow(target)}>
       <b>{machine}</b>
+      {v.cur && <PartThumb part={v.cur} still />}
       <span className="soft small num">
         {v.cur ? (
           <>

@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { SolidView, openSolid } from '../../components/Solid'
+import { Gone } from '../../components/Gone'
 import { Icon } from '../../components/Icon'
 import { PartStatusTag, UrgentTag } from '../../components/mfg'
 import { PartStock } from '../../components/PartStock'
@@ -50,6 +52,7 @@ import { supabase } from '../../lib/supabase'
 import { Select } from '../../components/Select'
 import { MaterialPicker } from '../../components/MaterialPicker'
 import { PartChanges } from '../../components/Changes'
+import { useReleaseGuard } from '../../components/ReleaseGuard'
 import { Indicator } from '../../components/Indicator'
 
 // One part: its drawing, one main action for where it stands, the files, and its history.
@@ -153,6 +156,7 @@ export default function PartPage() {
   const { id = '' } = useParams()
   const who = useWho()
   const toast = useToast()
+  const { guard, guardSheet } = useReleaseGuard()
   const [part, setPart] = useState<Part | null>(null)
   const [ctx, setCtx] = useState<(Ctx & { robot: Robot; sub: Subsystem }) | null>(null)
   const [missing, setMissing] = useState(false)
@@ -231,12 +235,13 @@ export default function PartPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawKey])
 
-  if (!part || !ctx)
+  if ((!part || !ctx) && missing && !loadErr)
     return (
-      <div className="page page--narrow">
-        {loadErr ? <LoadError /> : missing ? <p className="soft">This part doesn't exist anymore.</p> : <p className="soft">Loading</p>}
-      </div>
+      <Gone to="/manufacturing" label="Workshop list">
+        This part was deleted.
+      </Gone>
     )
+  if (!part || !ctx) return <div className="page page--narrow">{loadErr ? <LoadError /> : <p className="soft">Loading</p>}</div>
 
   const askClaude = async () => {
     if (drawing) return
@@ -374,7 +379,7 @@ export default function PartPage() {
     if (part.status !== 'missing') others.push({ label: 'Missing', run: () => status('missing', 'Marked missing') })
     if (part.status !== 'todo') others.push({ label: 'Still needed', run: () => status('todo', 'Back to needed') })
   } else if (!part.released_at) {
-    main = { label: 'Release to the workshop', run: () => who && act(() => releaseParts([part], who), 'Released') }
+    main = { label: 'Release to the workshop', run: () => who && guard([part], () => act(() => releaseParts([part], who), 'Released')) }
   } else if (!rules.canWork(part)) {
     // Someone else's part: it's theirs to start and finish (WORKSHOP_TASKS.md).
     main = null
@@ -534,6 +539,8 @@ export default function PartPage() {
       )}
 
       <div className="part__grid">
+        {/* Beside the drawing, or in its place when there is none */}
+        {part.geometry_path && canDraw(part) && <SolidView part={{ ...part, name: partName(part) }} className="part__solid" onExpand={() => openSolid(part)} />}
         <div className="part__drawing">
           {canDraw(part) && (claudeDraws(part.machine) || ai) && (
             <div className="part__claude">
@@ -579,6 +586,11 @@ export default function PartPage() {
             ) : (
               <div className="paper paper--empty soft">{drawErr ? `Couldn't draw this part: ${drawErr}` : 'Drawing'}</div>
             )
+          ) : part.geometry_path ? (
+            <>
+              <SolidView part={{ ...part, name: partName(part) }} className="part__solid part__solid--alone" onExpand={() => openSolid(part)} />
+              <p className="soft small">{bought ? 'Bought part, no drawing.' : '3D printed from the STEP file, no drawing.'}</p>
+            </>
           ) : (
             <div className="paper paper--empty soft">
               {bought ? 'Bought part, no drawing.' : part.machine === '3D print' ? '3D printed from the STEP file, no drawing.' : part.bad ? 'The geometry of this part could not be read from the STEP.' : 'No geometry saved for this part. Drop the STEP again on the subsystem page.'}
@@ -710,6 +722,7 @@ export default function PartPage() {
       </div>
 
       <PartChanges partId={part.id} />
+      {guardSheet}
 
       {requests.some((r) => r.status !== 'open') && (
         <section className="section">

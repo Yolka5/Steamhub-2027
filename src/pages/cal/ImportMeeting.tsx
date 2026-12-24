@@ -318,7 +318,7 @@ function Check({ draft, setDraft, cal, back }: { draft: Draft; setDraft: (d: Dra
         if (!lines.length) continue
         let review = cal.reviews.find((r) => r.group_id === g.id && r.doc_key === draft.key)
         if (!review) {
-          const r = await createReview({ group_id: g.id, title: draft.title.trim(), held_on: draft.day || todayIso(), doc_key: draft.key, doc_name: draft.name || null })
+          const r = await createReview({ group_id: g.id, title: draft.title.trim(), held_on: draft.day || todayIso(), doc_key: draft.key, doc_name: draft.name || null, source: 'meeting' })
           if (r.error) return toast(`${g.name}: ${r.error}`)
           review = r.data!
           putRows('change_reviews', [review])

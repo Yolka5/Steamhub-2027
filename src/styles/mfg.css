@@ -87,13 +87,15 @@
 
 /* Workshop rows: the link fills the row, the Start / Done button sits at its end. */
 .mfg-row--act {
+  /* Large text: the button goes under the part instead of squeezing its name */
+  flex-wrap: wrap;
   gap: 0.5rem;
   padding-right: 0.5rem;
 }
 
 .mfg-row__link {
   display: flex;
-  flex: 1;
+  flex: 1 1 11rem;
   align-items: center;
   gap: 0.25rem 0.75rem;
   min-width: 0;
@@ -147,6 +149,23 @@
 
   .mfg-row .mfg-row__tags:empty {
     display: none;
+  }
+}
+
+/* Small phones: with a button at the end, the number goes over the name, so the name has room for a line */
+@media (max-width: 430px) {
+  .mfg-row__link {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: 0.1rem;
+  }
+  .mfg-row__link > .thumb {
+    grid-row: 1 / span 3;
+  }
+  .mfg-row__link > .mfg-row__no {
+    grid-row: 1;
+  }
+  .mfg-row__link > :is(.row__main, .mfg-row__tags) {
+    grid-column: 2;
   }
 }
 
@@ -225,7 +244,7 @@
   font-size: 2.25rem;
   font-weight: 500;
   line-height: 1;
-  color: var(--brand);
+  color: var(--brand-text);
 }
 
 .mfg-sub__name {
@@ -402,6 +421,13 @@
   background: var(--surface-2);
 }
 
+/* A full subsystem or list is hundreds of rows. Those off screen skip layout and drawing until they scroll near. */
+.sp-row,
+.mfg-row {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 4rem;
+}
+
 /* Bought parts: Got it and Missing, the lit one says the state. Press it again to go back to Needed. */
 .sp-got {
   display: flex;
@@ -502,6 +528,14 @@
     display: none;
   }
 
+  /* Got it and Missing get a line of their own */
+  .sp-row:has(> .sp-got) {
+    grid-template-areas:
+      'pick thumb no name'
+      '. machine machine machine'
+      '. mat mat mat'
+      '. tags tags tags';
+  }
 }
 
 /* Floats over the list while parts are picked. */
@@ -513,6 +547,8 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
+  /* Without a width, left: 50% leaves it half the screen and the buttons pile up in a column */
+  width: max-content;
   max-width: calc(100% - 2rem);
   padding: 0.5rem 0.5rem 0.5rem 1rem;
   background: var(--surface-1);
@@ -627,7 +663,18 @@
 @media (min-width: 1100px) {
   .part__grid {
     grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-rows: auto 1fr;
     align-items: start;
+  }
+
+  /* The drawing on the left, the part in 3D over the facts on the right */
+  .part__grid > .part__drawing {
+    grid-row: 1 / 3;
+    grid-column: 1;
+  }
+
+  .part__grid > :is(.part__solid, .part__side) {
+    grid-column: 2;
   }
 }
 
@@ -876,6 +923,10 @@
   cursor: pointer;
 }
 
+.mill-size {
+  min-width: 0;
+}
+
 .plate-sheet__number {
   display: grid;
   gap: 0.375rem;
@@ -1005,6 +1056,7 @@ input.mill-qty__n:focus {
 /* ===== Stock on a part ===== */
 .stock-pick {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   padding: 0.9rem 1rem 1rem;
   background: var(--surface-1);
@@ -1116,9 +1168,32 @@ span.wish-row__pic {
   opacity: 0.55;
 }
 
-/* Phones: the name gets the full width, buttons drop below it. */
-.wish-row .row__main {
-  min-width: min(100%, 15rem);
+/* Phones: the name sits beside the tick, buttons drop below it. */
+@media (max-width: 599px) {
+  .wish-row .row__main {
+    flex: 1 1 9rem;
+    min-width: 0;
+  }
+  .wish-row .row__end {
+    width: 100%;
+  }
+  span.wish-row__pic {
+    display: none;
+  }
+}
+@media (min-width: 600px) {
+  .wish-row .row__main {
+    min-width: 15rem;
+  }
+}
+
+.mfg-row__qty {
+  white-space: nowrap;
+}
+
+.cnc__acts {
+  display: flex;
+  gap: 0.35rem;
 }
 
 .mfg-filters__sub {
@@ -1371,6 +1446,129 @@ span.wish-row__pic {
 .thumb svg {
   width: 100%;
   height: 100%;
+}
+
+/* The part in 3D: fills the tile, and a tap opens it big. */
+.thumb {
+  position: relative;
+}
+.thumb__line {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+.thumb--solid {
+  padding: 0;
+}
+.thumb img,
+.thumb__spin {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.thumb--open {
+  cursor: zoom-in;
+}
+.thumb__spin {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  border-radius: inherit;
+  opacity: 0;
+}
+.thumb__spin[data-on] {
+  opacity: 1;
+}
+
+.row--thumb {
+  gap: 0.6rem;
+}
+
+/* ===== A part in 3D ===== */
+.solid {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  height: 15rem;
+  cursor: grab;
+  background: radial-gradient(90% 80% at 35% 18%, var(--surface-0), var(--surface-1) 70%);
+  border-radius: var(--radius-panel);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.solid:active {
+  cursor: grabbing;
+}
+.solid--free {
+  height: min(62vh, 34rem);
+  touch-action: none;
+}
+.solid canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.solid.is-ready canvas {
+  opacity: 1;
+}
+.solid__line {
+  position: absolute;
+  inset: 12%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+}
+.solid__line svg {
+  width: 100%;
+  height: 100%;
+}
+.solid__note,
+.solid__hint {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.85rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+.solid__big {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+}
+
+.solid-sheet {
+  display: grid;
+  gap: 0.75rem;
+}
+.solid-sheet__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.solid-sheet__foot p {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.part__solid--alone {
+  height: clamp(18rem, 48vh, 32rem);
+}
+.label__solid {
+  grid-column: 1 / -1;
+  height: 18rem;
+}
+.dtrain__solid {
+  height: 14rem;
+  margin-top: 0.75rem;
 }
 
 .sp-row__thumb {
@@ -1704,6 +1902,17 @@ span.wish-row__pic {
   gap: 0.6rem;
 }
 
+.plate-ask__part {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.plate-ask__part .thumb {
+  width: 4.5rem;
+  height: 4.5rem;
+  background: var(--surface-1);
+}
+
 .plate-ask p {
   margin: 0;
 }
@@ -1746,6 +1955,10 @@ span.wish-row__pic {
 /* Cards a step up from the page, as in a person's list. */
 .cnc .task {
   background: var(--surface-1);
+}
+/* Large text: the button drops under the name before a word is cut in half */
+.main .cnc .task__link {
+  flex-basis: 9rem;
 }
 .cnc .task--done {
   background: transparent;
@@ -2511,6 +2724,11 @@ span.wish-row__pic {
   gap: 0.25rem 0.75rem;
   cursor: pointer;
   list-style: none;
+}
+
+.sub-check__sum .section__title {
+  margin: 0;
+  font-family: var(--font-heading, inherit);
 }
 
 .sub-check__sum::-webkit-details-marker {

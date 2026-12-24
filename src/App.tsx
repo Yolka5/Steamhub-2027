@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { SolidSheet } from './components/Solid'
+import { SEARCH_KEY } from './lib/pick'
 import { PaletteContext } from './lib/palette'
 import { supabase } from './lib/supabase'
 import { flushSync } from 'react-dom'
 import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Gone } from './components/Gone'
 import { Icon, type IconName } from './components/Icon'
 import { AccountMenu } from './components/AccountMenu'
+import { Crash } from './components/Crash'
 import { BackButton } from './components/BackButton'
 import { Indicator } from './components/Indicator'
 import { MoreSheet, MoreTab } from './components/MoreMenu'
@@ -347,7 +351,7 @@ export default function App() {
           <button type="button" className="rail__search" onClick={() => openPalette()} aria-label={railSmall ? 'Search' : undefined}>
             <Icon name="search" size={18} />
             <span className="rail__label">Search</span>
-            <kbd>Ctrl K</kbd>
+            <kbd>{SEARCH_KEY}</kbd>
           </button>
           <nav className="picks picks--stack">
             <Indicator selector='[aria-current="page"]' />
@@ -401,6 +405,7 @@ export default function App() {
 
         <main className="main">
           <BackButton />
+          <Crash at={location.pathname}>
           <Routes>
             <Route path="/" element={<Home key={homeReload} />} />
             <Route path="/cnc" element={<CncHome title="CNC Dashboard" />} />
@@ -458,11 +463,13 @@ export default function App() {
             <Route path="/calendar/sections" element={<CalSections />} />
             <Route path="/calendar/changes/import" element={<ImportMeeting />} />
             <Route path="/changes/:id" element={<ChangesLink />} />
+            <Route path="/cad" element={<Navigate replace to="/?changes=1" />} />
             <Route path="/steamlab" element={<SteamLab />} />
             <Route path="/pit" element={<Pit />} />
             <Route path="/pit/:view" element={<Pit />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Crash>
         </main>
 
         {tall ? (
@@ -501,6 +508,7 @@ export default function App() {
         )}
         {!tall && <MoreSheet open={moreOpen} items={more} onClose={closeMore} />}
       </div>
+      <SolidSheet />
       <Palette open={paletteOpen} animated={paletteAnim} initial={paletteText} steamlab={!!steamlab} onClose={() => setPaletteOpen(false)} />
     </ToastProvider>
     </PaletteContext.Provider>
@@ -539,17 +547,8 @@ function OldCatalogLink() {
 /** A mistyped or old link: say so, and offer the way back, instead of a blank page. */
 function NotFound() {
   return (
-    <div className="page page--narrow">
-      <h1 className="page__title">Not here</h1>
-      <p className="soft">There's no page at this link. It may have moved, or a part or prototype was deleted.</p>
-      <div className="page__actions">
-        <Link to="/" className="q-btn q-btn--main">
-          Home
-        </Link>
-        <Link to="/manufacturing" className="q-btn">
-          Workshop list
-        </Link>
-      </div>
-    </div>
+    <Gone to="/" label="Home">
+      There's no page at this link. It may have moved.
+    </Gone>
   )
 }

@@ -103,6 +103,11 @@ async function context(browser, s) {
     [`sb-${ref}-auth-token`, session, s.signedOut !== true, !!s.dark],
   )
   await ctx.routeWebSocket(/realtime/, () => {})
+  // Nothing outside this computer is ever reached
+  await ctx.route(
+    (url) => /^https?:$/.test(url.protocol) && !/^(localhost|127\.0\.0\.1)$/.test(url.hostname),
+    (route) => route.abort().catch(() => {}),
+  )
   await ctx.route(`${SUPA}/**`, async (route) => {
     const req = route.request()
     const url = req.url()
@@ -147,22 +152,26 @@ function toWebp(png, webp) {
 const sizes = existsSync(manifest) ? JSON.parse(readFileSync(manifest, 'utf8')) : {}
 const browser = await chromium.launch()
 const failed = []
-for (const s of SHOTS) {
-  if (only.size && !only.has(s.name)) continue
-  for (const dark of s.themes ?? (process.env.LIGHT ? [false] : [false, true])) {
+const jobs = SHOTS.filter((s) => !only.size || only.has(s.name)).flatMap((s) => (s.themes ?? (process.env.LIGHT ? [false] : [false, true])).map((dark) => [s, dark]))
+let next = 0
+// Six at a time: one by one it took five minutes
+const worker = async () => {
+  while (next < jobs.length) {
+    const [s, dark] = jobs[next++]
     const name = dark ? `${s.name}-dark` : s.name
     const { ctx, ids } = await context(browser, { ...s, dark })
     const page = await ctx.newPage()
+    page.setDefaultTimeout(8000)
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
     try {
       const path = typeof s.path === 'function' ? s.path(ids) : s.path
       await page.goto(BASE + path, { waitUntil: 'networkidle' })
-      await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' })
+      await page.addStyleTag({ content: '.lab-panel{display:none!important}*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' })
       if (s.css) await page.addStyleTag({ content: s.css })
       if (s.offline) await ctx.setOffline(true)
       if (s.act) await s.act(page, ids)
-      await page.waitForTimeout(s.wait ?? 500)
+      await page.waitForTimeout(s.wait ?? 900)
       const wide = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
       if (wide > 0) errors.push(`scrolls sideways by ${wide} px`)
       const png = join(out, `${name}.png`)
@@ -206,8 +215,9 @@ for (const s of SHOTS) {
     await ctx.close()
   }
 }
+await Promise.all(Array.from({ length: 6 }, worker))
 await browser.close()
 // A full run also forgets shots that were removed from the list.
 if (!OUT && !only.size) for (const k of Object.keys(sizes)) if (!SHOTS.some((s) => s.name === k)) delete sizes[k]
-if (!OUT) writeFileSync(manifest, `${JSON.stringify(sizes, null, 2)}\n`)
+if (!OUT) writeFileSync(manifest, `${JSON.stringify(Object.fromEntries(SHOTS.filter((s) => sizes[s.name]).map((s) => [s.name, sizes[s.name]])), null, 2)}\n`)
 if (failed.length) process.exitCode = 1

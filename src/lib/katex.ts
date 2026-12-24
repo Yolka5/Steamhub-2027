@@ -11,6 +11,8 @@ export function loadKatex(): Promise<Render> {
       (latex: string) =>
         k.default.renderToString(`\\displaystyle ${latex}`, { throwOnError: false, strict: false, output: 'html' }),
   )
+  // No internet right then: the next panel opened tries again.
+  load.catch(() => (load = null))
   return load
 }
 
@@ -21,7 +23,7 @@ export function loadKatex(): Promise<Render> {
  */
 export function preloadKatex() {
   const idle = () => {
-    const start = () => void loadKatex()
+    const start = () => void loadKatex().catch(() => {})
     if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 4000 })
     else start()
   }

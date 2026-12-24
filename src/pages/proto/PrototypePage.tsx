@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Gone } from '../../components/Gone'
+import { copyText } from '../../lib/copy'
 import { Icon } from '../../components/Icon'
 import { JobLine, ResultTag, Swatch, TestVideo } from '../../components/proto'
 import { Select } from '../../components/Select'
@@ -72,8 +74,8 @@ export default function PrototypePage() {
     return () => window.clearTimeout(t)
   }, [tests.length])
 
-  if (!proto)
-    return <div className="page">{error ? <LoadError /> : loading ? <p className="soft">Loading</p> : <p className="soft">This prototype doesn't exist anymore.</p>}</div>
+  if (!proto && !error && !loading) return <Gone to="/prototypes" label="Prototypes">This prototype was deleted.</Gone>
+  if (!proto) return <div className="page">{error ? <LoadError /> : <p className="soft">Loading</p>}</div>
 
   const subs = subsystemsOf(proto.season)
   const key = scopeOf(proto)
@@ -424,6 +426,8 @@ function TestCard({
   const [open, setOpen] = useState(false)
   const [moving, setMoving] = useState(false)
   const [sharing, setSharing] = useState<number | null>(null)
+  /** The finished video, when making it took longer than the phone keeps a tap valid for sharing. */
+  const [made, setMade] = useState<{ clip: string; data: ShareData } | null>(null)
   const changes = changedSince(test, tests, params)
   const changedIds = new Set(changes.map((c) => c.def.id))
   const filled = params.filter((d) => test.values[d.id] !== undefined && test.values[d.id] !== null && test.values[d.id] !== '')
@@ -433,9 +437,24 @@ function TestCard({
   const clip = clips[Math.min(pick, clips.length - 1)]
   const many = clips.length > 1
 
+  const ready = !!clip?.path && made?.clip === clip.path
+
+  /** Opens the share sheet. Too long after the tap the phone says no: then the button waits for one more. */
+  const send = async (data: ShareData, of: string) => {
+    try {
+      await navigator.share(data)
+      setMade(null)
+    } catch (e) {
+      const name = e instanceof Error ? e.name : ''
+      if (name === 'NotAllowedError' && made?.clip !== of) setMade({ clip: of, data })
+      else if (name !== 'AbortError') toast("This device didn't open sharing. Try again.")
+    }
+  }
+
   /** The clip shown, with the parameters burned in, through the phone's share sheet or as a download. */
   const share = async () => {
     if (!clip?.path || sharing != null) return
+    if (made && ready) return void send(made.data, clip.path)
     try {
       setSharing(0)
       const url = await signedUrl(clip.path)
@@ -448,11 +467,10 @@ function TestCard({
       const name = `${proto.name} test ${test.n}${which}.mp4`.replace(/[^\w.\- ]+/g, '_')
       const file = new File([out], name, { type: 'video/mp4' })
       const text = `${proto.name}, test ${test.n}: ${lines.join(', ')}`
-      if (navigator.canShare?.({ files: [file] })) await navigator.share({ files: [file], text }).catch(() => {})
+      if (navigator.canShare?.({ files: [file] })) await send({ files: [file], text }, clip.path)
       else {
         saveFile(name, out)
-        navigator.clipboard?.writeText(text)
-        toast('Video saved. The parameters are copied too.')
+        toast((await copyText(text)) ? 'Video saved. The parameters are copied too.' : 'Video saved')
       }
     } catch (e) {
       toast(e instanceof Error ? e.message : String(e))
@@ -553,8 +571,8 @@ function TestCard({
           </Link>
         )}
         {clip?.path && (
-          <button type="button" className="q-btn q-btn--small" onClick={share}>
-            <Icon name="share" size={18} /> {sharing != null ? `Making the video ${Math.round(sharing * 100)}%` : 'Share with parameters'}
+          <button type="button" className={`q-btn q-btn--small${ready ? ' q-btn--main' : ''}`} onClick={share}>
+            <Icon name="share" size={18} /> {sharing != null ? `Making the video ${Math.round(sharing * 100)}%` : ready ? 'Video ready, share it' : 'Share with parameters'}
           </button>
         )}
         {canDelete && (

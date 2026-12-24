@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Link, NavLink, useLocation, useParams } from 'react-router-dom'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/ui'
 import { useAuth } from '../../lib/auth'
 import { audioReady, unlockAudio, usePitAlerts } from '../../lib/pit/alerts'
-import { useDevice, useEventData, useNow } from '../../lib/pit/data'
+import { setDevice, useDevice, useEventData, useNow } from '../../lib/pit/data'
 import { buildModel, STAGE_LABEL } from '../../lib/pit/model'
 import { CALL_TTL, PitStoreProvider, usePit } from '../../lib/pit/store'
 import { PitViewCtx, type PitView } from './parts'
@@ -236,40 +236,25 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
           ))}
         </nav>
         <div className="page__actions pit-actions">
-          {device.sound && !soundOk && (
-            <button type="button" className="q-btn pit-soundbtn" onClick={unlockAudio} title="Browsers only play sound after a tap on the page">
-              Tap for sound
-            </button>
-          )}
-          <button type="button" className={`q-btn pit-callbtn${callsLive ? ' pit-callbtn--live' : ''}`} onClick={openCall}>
+          <button type="button" className={`q-btn${callsLive ? ' q-btn--main' : ''}`} onClick={openCall}>
             <Icon name="bell" size={18} />
             Call to pit
-            {callsLive ? <span className="pit-callbtn__n num">{callsLive}</span> : null}
+            {callsLive ? <span className="num">{callsLive}</span> : null}
           </button>
-          <Link to="/pit/tv" className="q-btn pit-tvlink" title="Full-screen dashboard for the pit screen">
-            Pit TV
-          </Link>
-          <NavLink to="/pit/settings" className="icon-btn" aria-label="Pit settings" aria-current={view === 'settings' ? 'page' : undefined}>
-            <Icon name="gear" />
-          </NavLink>
+          <PitMenu soundOk={soundOk} sound={device.sound} onSettings={view === 'settings'} />
         </div>
       </div>
 
       <div className="pit-bar">
-        <p className="pit-event">
-          <span className={`pit-chip pit-chip--${M.stage}`}>{STAGE_LABEL[M.stage]}</span>
-          <span className="pit-event__name">{data.event.name}</span>
+        <p className="pit-event soft">
+          {STAGE_LABEL[M.stage]} at {data.event.name}
           {data.demo && (
-            <Link to="/pit/settings" className="pit-chip pit-chip--warn" title="Made-up teams and stats. Pick the real event in Settings.">
+            <Link to="/pit/settings" title="Made-up teams and stats. Pick the real event in Settings.">
               Demo data
             </Link>
           )}
           {store.local && (
-            <Link
-              to="/pit/settings"
-              className="pit-chip pit-chip--warn"
-              title="The Pit's tables aren't on the server yet, so ticks, batteries and calls stay on this device."
-            >
+            <Link to="/pit/settings" title="The Pit's tables aren't on the server yet, so ticks, batteries and calls stay on this device.">
               Not synced
             </Link>
           )}
@@ -289,6 +274,55 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
       <div className="pit-main" key={pathname}>
         {body}
       </div>
+    </div>
+  )
+}
+
+/** Sound, the TV screen and settings: one menu, so the match comes first. */
+function PitMenu({ soundOk, sound, onSettings }: { soundOk: boolean; sound: boolean; onSettings: boolean }) {
+  const [open, setOpen] = useState(false)
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const down = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false)
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
+    document.addEventListener('pointerdown', down)
+    document.addEventListener('keydown', key)
+    return () => {
+      document.removeEventListener('pointerdown', down)
+      document.removeEventListener('keydown', key)
+    }
+  }, [open])
+  const close = () => setOpen(false)
+  return (
+    <div className="account" ref={ref}>
+      <button type="button" className="icon-btn" aria-label="Pit options" aria-haspopup="menu" aria-expanded={open} aria-current={onSettings ? 'page' : undefined} onClick={() => setOpen((o) => !o)}>
+        <Icon name="gear" />
+      </button>
+      {open && (
+        <div className="menu account__menu account__menu--down" role="menu">
+          <button
+            type="button"
+            role="menuitem"
+            className="pick"
+            onClick={() => {
+              unlockAudio()
+              setDevice({ sound: !sound })
+            }}
+          >
+            <span>
+              Alert sounds {sound ? 'on' : 'off'}
+              {sound && !soundOk && <small>Your browser starts them after a tap on the page</small>}
+            </span>
+          </button>
+          <Link to="/pit/tv" role="menuitem" className="pick" onClick={close}>
+            Pit TV
+          </Link>
+          <Link to="/pit/settings" role="menuitem" className="pick" onClick={close}>
+            Settings
+          </Link>
+        </div>
+      )}
     </div>
   )
 }

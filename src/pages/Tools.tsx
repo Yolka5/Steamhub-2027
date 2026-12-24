@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { copyText } from '../lib/copy'
 import { Icon, type IconName } from '../components/Icon'
 import { useToast } from '../components/ui'
 
@@ -70,12 +71,7 @@ const CONNECTOR_URL = 'https://pzsxenrkaiolqulgxlcr.supabase.co/functions/v1/mcp
 function ClaudeConnector() {
   const toast = useToast()
   const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(CONNECTOR_URL)
-      toast('Address copied. Paste it in Claude.')
-    } catch {
-      toast("This device didn't allow copying. Select the address and copy it.")
-    }
+    toast((await copyText(CONNECTOR_URL)) ? 'Address copied. Paste it in Claude.' : "This device didn't allow copying. Select the address and copy it.")
   }
   return (
     <div className="connector">

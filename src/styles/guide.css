@@ -84,7 +84,7 @@
     position: sticky;
     top: 3.6rem;
     z-index: 5;
-    margin: 0 -1rem;
+    margin: 0 max(-1rem, -5vw);
     padding: 0.4rem 1rem;
     overflow-x: auto;
     background: var(--surface-0);
@@ -562,5 +562,11 @@
     box-shadow: none;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
+  }
+}
+
+@media (max-width: 600px) {
+  .guide-step__text code {
+    white-space: normal;
   }
 }

@@ -1,5 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { isAuthRetryableFetchError, type Session } from '@supabase/supabase-js'
+import { forgetPictures } from './solid/pictures'
+import { forgetKept } from './kept'
 import { PROFILE_COLUMNS, type Profile } from './mfg'
 import { savedSession, supabase } from './supabase'
 import { clearSavedData } from './pwa'
@@ -60,6 +62,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       // A failed refresh offline reports "no session" too; only a real sign-out clears it.
+      if (event === 'SIGNED_OUT') forgetKept()
       if (s || event === 'SIGNED_OUT') setSession(s)
     })
     return () => data.subscription.unsubscribe()
@@ -122,6 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     async signOut() {
       clearSavedData()
+      forgetPictures()
       try {
         localStorage.removeItem(ROOM_KEY)
       } catch {

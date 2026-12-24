@@ -1,7 +1,12 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useCalSeason } from '../../components/cal'
 import { Icon } from '../../components/Icon'
+import { Select } from '../../components/Select'
 import { useToast, useBusy } from '../../components/ui'
+import { changesPath } from '../../lib/changes'
+import { fixesOf } from '../../lib/pit/fixes'
+import { useCal } from '../../lib/useCal'
 import { setDevice } from '../../lib/pit/data'
 import { battLabel, battWarn, checkProgress, f1, fmtEl, hm, shortLabel, sortBatteries } from '../../lib/pit/model'
 import { DEFAULT_CONFIG } from '../../lib/pit/store'
@@ -11,74 +16,74 @@ import { unlockAudio } from '../../lib/pit/alerts'
 import {
   BracketBox,
   EpaBars,
-  EventSummary,
   MatchRow,
   News,
-  NextCard,
   Notices,
   PlayoffStatus,
   RankWindow,
   Result,
   SelectionBoard,
+  Sources,
   Spark,
-  Src,
   Stream,
+  streamLive,
   pitOf,
   useView,
 } from './parts'
+import { BatteryMark, Bumper, Moment, PitLines, Ring } from './Moment'
 import { BatterySheet, DebriefSheet, PitSheet, ReadingSheet } from './sheets'
 import { Indicator } from '../../components/Indicator'
 
 // ---------- Matches ----------
 
 export function MatchesView() {
-  const { M, data, device } = useView()
-  const cast = data.event.webcasts[0]
+  const v = useView()
+  const { M, data, device } = v
   const r = M.myRank
+  const cast = streamLive(v)
   return (
-    <div className="pit-cols">
-      <div className="pit-cols__main">
-        <Notices />
-        {M.stage === 'selection' ? <SelectionBoard /> : M.stage === 'done' && !M.next ? <EventSummary /> : <NextCard />}
-        <div className="pit-row-head">
-          <h2 className="pit-h">Our matches</h2>
-          <span className="soft small">
-            {M.ours.filter((m) => m.played).length} of {M.ours.length} played
-          </span>
-        </div>
-        <div className="mlist">
-          {M.ours.length ? M.ours.map((m) => <MatchRow key={m.key} m={m} />) : <p className="soft">No matches for team {M.T} yet.</p>}
-        </div>
-      </div>
-      <aside className="pit-cols__side">
-        <section className={`pit-stream${device.streamHidden ? ' pit-stream--hidden' : ''}`}>
-          {!device.streamHidden && <Stream />}
-          <div className="pit-stream__bar">
-            <span className="soft small">{cast ? `${cast.type} ${cast.channel}` : 'No stream'}</span>
-            <button type="button" className="q-btn" onClick={() => setDevice({ streamHidden: !device.streamHidden })}>
-              {device.streamHidden ? 'Show stream' : 'Hide stream'}
-            </button>
+    <>
+      <Notices />
+      {M.stage === 'selection' ? <SelectionBoard /> : <Moment />}
+      {M.stage !== 'selection' && <PitLines />}
+      <div className="pit-cols">
+        <section className="pit-card">
+          <div className="pit-card__head">
+            <h2 className="pit-h">Our matches</h2>
+            <span className="soft small">
+              {M.ours.filter((m) => m.played).length} of {M.ours.length} played
+            </span>
           </div>
+          <div className="mlist">{M.ours.length ? M.ours.map((m) => <MatchRow key={m.key} m={m} />) : <p className="soft">No matches for team {M.T} yet.</p>}</div>
         </section>
-        {r && data.rankings && (
-          <section className="pit-card">
-            <div className="pit-card__head">
-              <h2 className="pit-h">
-                Rank <span className="num">#{r.rank}</span>
-              </h2>
-              <Link to="/pit/standings" className="soft small">
-                of {data.rankings.rows.length} · {r.w}-{r.l}-{r.t}
-              </Link>
-            </div>
-            <RankWindow />
-          </section>
-        )}
-        <News />
-        <p className="soft small pit-updated">
-          Updated {hm(data.updated.tba)} <Src>TBA</Src> · {hm(data.updated.nexus)} <Src>Nexus</Src> · {hm(data.updated.sb)} <Src>Statbotics</Src>
-        </p>
-      </aside>
-    </div>
+        <aside className="pit-cols__side">
+          {r && data.rankings && (
+            <section className="pit-card">
+              <div className="pit-card__head">
+                <h2 className="pit-h">Ranking</h2>
+                <Link to="/pit/standings" className="soft small num">
+                  {r.rank} of {data.rankings.rows.length}, {r.w}-{r.l}-{r.t}
+                </Link>
+              </div>
+              <RankWindow />
+            </section>
+          )}
+          <News />
+          {cast && (
+            <section className="pit-card">
+              <div className="pit-card__head">
+                <h2 className="pit-h">Stream</h2>
+                <button type="button" className="q-btn q-btn--small" onClick={() => setDevice({ streamHidden: !device.streamHidden })}>
+                  {device.streamHidden ? 'Show' : 'Hide'}
+                </button>
+              </div>
+              {!device.streamHidden && <Stream />}
+            </section>
+          )}
+        </aside>
+      </div>
+      <Sources />
+    </>
   )
 }
 
@@ -141,28 +146,29 @@ export function ChecklistView() {
       </div>
       <section className="pit-card ckcard">
         <div className="ckcard__side">
-          <div className="pit-card__head">
-            <h2 className="pit-h">{m.label}</h2>
-            <span className="soft small">Queue ~{hm(m.queue)}</span>
+          <div className={`ckready${ck.done ? ' ckready--done' : ''}`}>
+            <Ring n={ck.n} total={ck.total} size={88} />
+            <div>
+              <h2 className="pit-h">{m.label}</h2>
+              <p>{ck.done ? 'Robot ready' : `${ck.n} of ${ck.total} ticked`}</p>
+              <p className="num">Queue at {hm(m.queue)}</p>
+            </div>
           </div>
-          <div className={`bigbumper bigbumper--${m.color}`}>
-            {m.color === 'red' ? 'Red' : 'Blue'} bumpers, station {m.station}
-          </div>
-          {ck.done && <div className="ready">Robot ready</div>}
-          <div className={`progress${ck.done ? ' progress--full' : ''}`}>
-            <i style={{ width: `${ck.total ? (ck.n / ck.total) * 100 : 0}%` }} />
-          </div>
+          <Bumper m={m} team={M.T} />
           <label className="ctl">
             <span className="ctl__name">Battery for this match</span>
-            <select className="field" value={ck.battery ?? ''} onChange={(e) => pickBattery(e.target.value)}>
-              <option value="">Pick a battery</option>
-              {batts.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name} · {battLabel(b, store.config.charge_min, now)}
-                  {b.status === 'charging' ? ` ${fmtEl(now - b.since)}` : ''}
-                </option>
-              ))}
-            </select>
+            <Select
+              label="Battery for this match"
+              value={ck.battery ?? ''}
+              onChange={pickBattery}
+              options={[
+                { value: '', label: 'Pick a battery' },
+                ...batts.map((b) => ({
+                  value: b.id,
+                  label: `${b.name} · ${battLabel(b, store.config.charge_min, now)}${b.status === 'charging' ? ` ${fmtEl(now - b.since)}` : ''}`,
+                })),
+              ]}
+            />
           </label>
           {warn.map((w) => (
             <p key={w} className="bwarn">
@@ -221,9 +227,20 @@ export function BatteriesView() {
   return (
     <>
       <div className="pit-row-head">
-        <p className="soft small">
-          {cnt('ready')} ready · {cnt('charging')} charging · {cnt('robot')} in the robot · charge target {store.config.charge_min} min
-        </p>
+        <dl className="pit-facts">
+          {(
+            [
+              ['Ready', cnt('ready'), 'ok'],
+              ['Charging', cnt('charging'), 'warn'],
+              ['In the robot', cnt('robot'), 'blue'],
+            ] as const
+          ).map(([label, n, tone]) => (
+            <div key={label}>
+              <dt>{label}</dt>
+              <dd className={`num${n ? ` is-${tone}` : ''}`}>{n}</dd>
+            </div>
+          ))}
+        </dl>
         <button type="button" className="q-btn q-btn--main" onClick={() => setSheet({ kind: 'add' })}>
           Add battery
         </button>
@@ -235,6 +252,7 @@ export function BatteriesView() {
           return (
             <section key={b.id} className={`batt batt--${b.status}`}>
               <div className="batt__head">
+                <BatteryMark level={b.status === 'ready' ? 'full' : b.status === 'charging' ? 'half' : 'empty'} />
                 <span className="batt__name num">{b.name}</span>
                 <span className={`st st--${b.status}`}>{battLabel(b, store.config.charge_min, now)}</span>
                 {b.status !== 'retired' && <span className="batt__el num soft">{fmtEl(now - b.since)}</span>}
@@ -293,7 +311,8 @@ export function BatteriesView() {
 }
 
 export function DebriefsView() {
-  const { M, store } = useView()
+  const { M, store, data } = useView()
+  const cal = useCal(useCalSeason())
   const [open, setOpen] = useState<string | null>(null)
   const list = [...M.ours].sort((a, b) => Number(b.played) - Number(a.played) || (a.played ? b.order - a.order : a.order - b.order))
   return (
@@ -315,6 +334,7 @@ export function DebriefsView() {
                 )}
               </div>
               {d && <DebriefText d={d} />}
+              <Fixes list={fixesOf(cal, data.event.name, m.label)} />
             </section>
           )
         })}
@@ -322,6 +342,29 @@ export function DebriefsView() {
       </div>
       <DebriefSheet matchKey={open} onClose={() => setOpen(null)} />
     </>
+  )
+}
+
+/** What this match sent to be fixed, and whether it is. */
+function Fixes({ list }: { list: ReturnType<typeof fixesOf> }) {
+  if (!list.length) return null
+  const by = [...new Set(list.map((x) => x.c.group_id))].map((id) => list.filter((x) => x.c.group_id === id))
+  return (
+    <ul className="fixes">
+      {by.map((of) => {
+        const fixed = of.filter((x) => x.done).length
+        const all = fixed === of.length
+        return (
+          <li key={of[0].c.group_id}>
+            <Link to={changesPath(of[0].c.group_id)} className="fixes__one" data-done={all || undefined}>
+              <Icon name={all ? 'check' : 'wrench'} size={16} />
+              <b>{of[0].group?.name ?? 'Deleted group'}</b>
+              <span className="num">{all ? 'fixed' : of.length === 1 ? 'to fix' : `${fixed} of ${of.length} fixed`}</span>
+            </Link>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
 
@@ -397,7 +440,7 @@ export function RankCard() {
       <RankWindow />
       {M.expWins != null && (
         <p className="soft small">
-          {(r.w + M.expWins).toFixed(1)} wins projected with {M.remainingQ.length} quals left. <Src>Statbotics</Src>
+          {(r.w + M.expWins).toFixed(1)} wins projected with {M.remainingQ.length} quals left.
         </p>
       )}
     </>
@@ -411,10 +454,7 @@ function EpaCard() {
   const delta = s.trend.length > 1 ? s.trend[s.trend.length - 1] - s.trend[0] : 0
   return (
     <section className="pit-card">
-      <div className="pit-card__head">
-        <h2 className="pit-h">Our EPA</h2>
-        <Src>Statbotics</Src>
-      </div>
+      <h2 className="pit-h">Our EPA</h2>
       <div className="bigstat">
         <div className="bigstat__lead">
           <b className="num">{f1(s.epa)}</b>
@@ -652,16 +692,16 @@ export function PitsView() {
     const nm = M.all.find((m) => !m.played && (m.red.includes(n) || m.blue.includes(n)))
     return (
       <button key={`${n}${tag ?? ''}`} type="button" className={`prow${n === M.T ? ' prow--us' : ''}`} onClick={() => setEdit(n)}>
-        <span className={`ppit${p ? '' : ' ppit--none'}`}>{p ?? '?'}</span>
-        <span>
+        <span className={`ppit${p ? '' : ' ppit--none'}${p && nx && n !== M.T ? (nx.allies.includes(n) ? ` ppit--${nx.color}` : nx.opps.includes(n) ? ` ppit--${nx.color === 'red' ? 'blue' : 'red'}` : '') : ''}`}>{p ?? '?'}</span>
+        <span className="prow__team">
           <b className="num">{n}</b> <span className="soft small">{data.teams[n] ?? ''}</span>
           {r && <span className="soft small"> #{r.rank}</span>}
         </span>
         <span className="grow" />
         {tag ? (
-          <span className={tag === 'partner' ? 'tag tag--ok' : 'tag'}>{tag === 'partner' ? 'Partner' : 'Opponent'}</span>
+          <span>{tag === 'partner' ? 'Partner' : 'Opponent'}</span>
         ) : (
-          <span className="soft small">{nm ? `next ${shortLabel(nm.label)} ${hm(nm.start)}` : ''}</span>
+          <span className="soft small prow__next">{nm ? `next ${shortLabel(nm.label)} ${hm(nm.start)}` : ''}</span>
         )}
       </button>
     )
@@ -882,6 +922,25 @@ export function SettingsView() {
                 <button key={k} type="button" role="radio" className="pick" aria-checked={device.demoPhase === k} onClick={() => setDevice({ demoPhase: k })}>
                   {l}
                 </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {data.demo && device.demoPhase !== 'selection' && (
+          <div className="ctl">
+            <span className="ctl__name">See a moment on the demo event</span>
+            <div className="pit-moments">
+              {(
+                [
+                  ['wait', 'Between matches'],
+                  ['go', 'Go to queue'],
+                  ['field', 'On the field'],
+                  ['after', 'Just played'],
+                ] as const
+              ).map(([k, l]) => (
+                <Link key={k} to={`/pit?moment=${k}`} className="q-btn">
+                  {l}
+                </Link>
               ))}
             </div>
           </div>

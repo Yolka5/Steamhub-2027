@@ -29,6 +29,13 @@ function setState(s: State) {
   watchers.forEach((w) => w())
 }
 
+/** AbortSignal.timeout, which iPhones on iOS 15 don't have. */
+function within(ms: number) {
+  const c = new AbortController()
+  window.setTimeout(() => c.abort(), ms)
+  return c.signal
+}
+
 /** Whether the workshop PC answered recently. Asks again after a minute (10 s after a miss). */
 export function workshopReady(): Promise<boolean> {
   const fresh = Date.now() - checkedAt < (state === 'up' ? 60_000 : 10_000)
@@ -36,7 +43,7 @@ export function workshopReady(): Promise<boolean> {
   if (checking) return checking
   checking = (async () => {
     try {
-      const r = await fetch(`${WORKSHOP}/health`, { signal: AbortSignal.timeout(4000), cache: 'no-store' })
+      const r = await fetch(`${WORKSHOP}/health`, { signal: within(4000), cache: 'no-store' })
       const j = r.ok ? await r.json() : null
       setState(j?.ok ? 'up' : 'down')
     } catch {
@@ -103,7 +110,7 @@ export async function signWorkshop(paths: string[]): Promise<Record<string, stri
       method: 'POST',
       headers: { Authorization: `Bearer ${await token()}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ keys: want.map(keyOf) }),
-      signal: AbortSignal.timeout(8000),
+      signal: within(8000),
     })
     if (!r.ok) return {}
     const { urls } = (await r.json()) as { urls: Record<string, string> }
@@ -130,7 +137,7 @@ export async function removeStored(bucket: string, paths: (string | null | undef
     const t = await token()
     await Promise.all(
       ws.map((p) =>
-        fetch(`${WORKSHOP}/files/${enc(keyOf(p))}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` }, signal: AbortSignal.timeout(8000) }).catch(() => null),
+        fetch(`${WORKSHOP}/files/${enc(keyOf(p))}`, { method: 'DELETE', headers: { Authorization: `Bearer ${t}` }, signal: within(8000) }).catch(() => null),
       ),
     )
   } catch {

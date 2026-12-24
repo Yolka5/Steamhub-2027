@@ -64,10 +64,10 @@ export function TaskCard({
   extra?: ReactNode
 }) {
   const done = part.status === 'done'
-  const meta = [part.machine, `×${part.qty}`, sub].filter(Boolean).join(' · ')
+  const meta = [part.machine, `×${part.qty}`, sub?.replace(' ', '\u00a0')].filter(Boolean).join(' · ')
   const body = (
     <>
-      <PartThumb part={part} />
+      <PartThumb part={part} still={!!select} />
       <span className="task__no num">{partNo(part)}</span>
       <span className="task__main">
         <span className="task__name">{partName(part)}</span>

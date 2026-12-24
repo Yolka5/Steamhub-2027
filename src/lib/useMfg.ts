@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PROFILE_COLUMNS, type Part, type Profile, type Robot, type Subsystem, type Upload } from './mfg'
+import { useKept } from './kept'
 import { selectAll, supabase } from './supabase'
 import { useReloadOnReturn } from './useReturn'
 
@@ -24,10 +25,10 @@ export function usePeople() {
 
 /** Parts matching a filter, kept in sync with everyone else's changes. */
 export function useParts(filter: { subsystemId?: string; released?: boolean }) {
-  const [parts, setParts] = useState<Part[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const { subsystemId, released } = filter
+  const [parts, setParts, had] = useKept<Part[]>(`parts-${subsystemId ?? 'all'}-${released ? 'r' : 'a'}`, [])
+  const [loading, setLoading] = useState(!had)
+  const [error, setError] = useState<string | null>(null)
 
   const reload = useCallback(async () => {
     const { data, error } = await selectAll<Part>(() => {
@@ -40,7 +41,7 @@ export function useParts(filter: { subsystemId?: string; released?: boolean }) {
     if (data) setParts(data)
     setError(error?.message ?? null)
     setLoading(false)
-  }, [subsystemId, released])
+  }, [subsystemId, released, setParts])
   useReloadOnReturn(reload)
 
   useEffect(() => {
@@ -64,7 +65,7 @@ export function useParts(filter: { subsystemId?: string; released?: boolean }) {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [reload, subsystemId, released])
+  }, [reload, subsystemId, released, setParts])
 
   /** Applies a saved row right away, before realtime echoes it. */
   const put = useCallback((rows: Part | Part[]) => {
@@ -78,15 +79,15 @@ export function useParts(filter: { subsystemId?: string; released?: boolean }) {
       }
       return next.sort((a, b) => a.part_no - b.part_no)
     })
-  }, [])
+  }, [setParts])
 
   return { parts, loading, error, reload, put }
 }
 
 export function useRobots() {
-  const [robots, setRobots] = useState<Robot[]>([])
-  const [subs, setSubs] = useState<Subsystem[]>([])
-  const [loading, setLoading] = useState(true)
+  const [robots, setRobots, had] = useKept<Robot[]>('robots', [])
+  const [subs, setSubs, hadSubs] = useKept<Subsystem[]>('subsystems', [])
+  const [loading, setLoading] = useState(!had || !hadSubs)
   const [error, setError] = useState<string | null>(null)
   const reload = useCallback(async () => {
     const [r, s] = await Promise.all([
@@ -97,7 +98,7 @@ export function useRobots() {
     if (s.data) setSubs(s.data as Subsystem[])
     setError(r.error?.message ?? s.error?.message ?? null)
     setLoading(false)
-  }, [])
+  }, [setRobots, setSubs])
   useEffect(() => {
     reload()
   }, [reload])

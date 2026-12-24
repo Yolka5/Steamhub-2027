@@ -43,7 +43,7 @@ export function Working({ id, lines, title = "How it's worked out", children }: 
   useEffect(() => {
     if (!open || render) return
     let stop = false
-    loadKatex().then((r) => !stop && setRender(() => r))
+    loadKatex().then((r) => !stop && setRender(() => r), () => {})
     return () => {
       stop = true
     }

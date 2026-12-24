@@ -6,7 +6,6 @@ import { usePrototypes } from './proto'
 import { selectAll, supabase } from './supabase'
 import { useRobots } from './useMfg'
 import type { Cal } from './useCal'
-import { count } from './words'
 
 // Progress inside each phase, from what Steamhub already knows. Nobody types a percentage.
 //   Prototypes     prototypes and tests for the subsystem, and the chosen one
@@ -93,7 +92,7 @@ export function useLinked(season: number | null, cal: Pick<Cal, 'groups' | 'phas
         if (ph.kind === 'cad') {
           out.set(ph.id, {
             share: c.made ? c.released / c.made : null,
-            line: c.made ? `${c.released} of ${count(c.made, 'part')} released` : 'No STEP uploaded yet',
+            line: c.made ? `${c.released} of ${c.made} released` : 'No STEP uploaded yet',
             suggest: c.made && c.released === c.made ? `${c.made === 1 ? 'The part is' : `All ${c.made} parts`} released. Finish ${ph.name}?` : null,
             key: `c:${c.released}/${c.made}`,
             doneAt: latest(mineParts.map((p) => p.released_at)),
@@ -103,7 +102,7 @@ export function useLinked(season: number | null, cal: Pick<Cal, 'groups' | 'phas
           out.set(ph.id, {
             share: c.made ? c.done / c.made : null,
             doing: c.made ? c.doing / c.made : null,
-            line: c.made ? `${c.done} of ${count(c.made, 'part')} made${c.doing ? ` · ${c.doing} in progress` : ''}${c.bought ? ` · ${c.got} of ${c.bought} bought in` : ''}` : 'Nothing released yet',
+            line: c.made ? `${c.done} of ${c.made} made${c.doing ? ` · ${c.doing} in progress` : ''}${c.bought ? ` · ${c.got} of ${c.bought} bought in` : ''}` : 'Nothing released yet',
             suggest: ready ? `Every part is made${c.bought ? ' and in' : ''}. Finish ${ph.name}?` : null,
             key: `m:${c.done}/${c.made}/${c.got}/${c.bought}`,
             doneAt: latest(mineParts.map((p) => p.done_at)),
@@ -117,7 +116,7 @@ export function useLinked(season: number | null, cal: Pick<Cal, 'groups' | 'phas
       out.set(ph.id, {
         share: list.length ? done / list.length : null,
         doing: list.length ? doing / list.length : null,
-        line: list.length ? `${done} of ${count(list.length, 'task')} done${doing ? ` · ${doing} in progress` : ''}` : 'No tasks yet',
+        line: list.length ? `${done} of ${list.length} done${doing ? ` · ${doing} in progress` : ''}` : 'No tasks yet',
         suggest: list.length && done === list.length ? `Every task is done. Finish ${ph.name}?` : null,
         key: `t:${done}/${list.length}`,
         doneAt: latest(list.map((t) => t.done_at)),

@@ -1,9 +1,10 @@
+import { Gone } from '../../components/Gone'
 import { readTyped } from '../../lib/units'
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Poster, ValueInput } from '../../components/proto'
-import { Sheet, useBusy, useToast } from '../../components/ui'
+import { LoadError, Sheet, useBusy, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
 import {
   addLibItems,
@@ -37,7 +38,7 @@ import { ParamForm } from './Params'
 
 export default function TestForm() {
   const { id = '', testId } = useParams()
-  const { proto, loading, testsLoading, tests, params, paramsLoading } = usePrototype(id)
+  const { proto, loading, error, testsLoading, tests, params, paramsLoading } = usePrototype(id)
   const { subsystemsOf } = useSeasons()
   const library = useLibrary().items
   const who = useWho()
@@ -80,7 +81,8 @@ export default function TestForm() {
     setReady(true)
   }, [ready, loading, testsLoading, base, existing, testId])
 
-  if (!proto) return <div className="page">{loading ? <p className="soft">Loading</p> : <p className="soft">This prototype doesn't exist anymore.</p>}</div>
+  if (!proto && !error && !loading) return <Gone to="/prototypes" label="Prototypes">This prototype was deleted.</Gone>
+  if (!proto) return <div className="page">{error ? <LoadError /> : <p className="soft">Loading</p>}</div>
 
   const prev = existing ? tests.filter((t) => t.n < existing.n).sort((a, b) => b.n - a.n)[0] : last
   const changed = (pid: string) => !!prev && String(prev.values[pid] ?? '') !== String(values[pid] ?? '')

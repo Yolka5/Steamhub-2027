@@ -135,3 +135,71 @@ Each phase goes live on its own. Check on demo data first (`scripts/guide-shots/
 - Import meeting is open to everyone, capped at **20 imports per person per 24 hours** (`CAP.meeting_changes = 20` in the `claude` function). It's a safety net against a retry loop or repeated presses, about $2 at most, and normal use never gets near it. The message at the limit: "That's today's limit of meeting imports. It resets tomorrow."
 
 Built 2026-12-02. What is left is under To go live at the top.
+
+## The new Changes panel (built 2026-12-23)
+
+Yoni asked for Changes itself to get better, not for a second place. A separate `/cad` page was built the same day and removed; `/cad` now opens Home.
+
+- **The panel** (`ChangesPanel` in `src/components/Changes.tsx`, on a subsystem's page and on Calendar groups): a progress bar, a line that's always ready to type in, then the reviews. Under the line: which review (or **New review**), who it's for, a picture. While typing it shows the part it found. The lead is told once, a minute after the typing stops.
+- **Home** shows your open changes: given to you, or to nobody in a group you lead. CAD people (a button on People) can switch to everyone's. `/?changes=1` opens the whole list.
+- **Where a review came from**: CAD go-over, meeting, workshop, test or competition.
+- **Marks**: a change remembers its part as it was (`changes.baseline`, a trigger). After an Onshape sync or STEP upload: **Looks done** (the number the change asks for is in the part now), **Not yet** (read again, same part), **Can't tell** (something else moved). A mark never ticks anything.
+- **Checking the rest**: **Check in Onshape** copies a prompt for a Claude with the connector and Chrome. Tools: `list_changes`, `add_changes`, `update_change`, `mark_change` in `supabase/functions/mcp`. **Written, not deployed.** They only read Onshape.
+- **Into the list from elsewhere**: the button on a prototype's conclusion, and parts the workshop sends back. Releasing a part that has an open change asks first.
+- **Database**: `20261224090000_cad_list.sql`, applied 2026-12-23.
+- **Not built**: reading meeting summaries from a Drive folder by itself.
+
+## The plan it was built from
+
+Yoni wants every to-do from a meeting or a CAD go-over in one list on Home for the CAD lead and the CAD people, sorted by where it came from, and checked against Onshape. Changes already does the first half. On 2026-12-23 nobody had used it on live yet (0 changes, 0 reviews).
+
+### What's missing today
+
+- Home shows Your changes only to a group's **lead**. A CAD person who isn't the lead sees nothing.
+- A change has no person and no source type, only the review's title.
+- Claude's connector has no tools for changes, so a meeting summary can only come in through Import meeting on the site.
+- Nothing compares a change with the CAD.
+
+### 1. The list
+
+- **Source** on each review: Meeting, CAD go-over, Workshop, Test, Competition. Filter by it.
+- **Who**: optional on a change. Empty means the lead's, as today.
+- **CAD list on Home**: what's yours, plus everything open in the subsystems you lead. The CAD lead sees every subsystem. Grouped by subsystem, source under each line.
+- **Go-over mode**: New review, then type a line and press Enter, as today, plus paste a screenshot onto the line.
+
+### 2. Meeting summaries
+
+- **On the site**: Import meeting, already built.
+- **In your own Claude**: send it the summary, it shows the list by subsystem, you say yes, it saves. New tools: `list_changes`, `add_changes`, `update_change`. It uses the person's own Claude, so it doesn't spend the team's API credit.
+
+### 3. Did it happen in the CAD?
+
+Each open change gets a mark beside it: **Looks done**, **Not yet** or **Can't tell**, with the reason ("3001 is 3 mm in Onshape since Tuesday"). A person still ticks it.
+
+| Check | Catches | Cost |
+|---|---|---|
+| Onshape sync, by itself every night | Material, thickness in the material name, weight, part added or removed | None on top of the sync |
+| New STEP against the last one | Size, hole diameters, hole count, position in the part | None |
+| Claude in Chrome, when asked | What needs eyes: "the belt clears the bumper", mates, a sketch dimension | The person's own Claude |
+
+"Check my list" is a prompt for a Claude that has both Chrome and the Steamhub connector: read the open changes, open each document, look, write back a mark, a reason and a screenshot (`mark_change`). It only reads Onshape. It never edits CAD and never ticks a change.
+
+It's weak at judging geometry by looking, so it should read a dimension or say Can't tell. ONSHAPE.md says "nothing that drives the Onshape page"; this changes that rule to "reading is fine, editing isn't", which needs Yoni's yes.
+
+### 4. What else the four can do together (Onshape, Claude, Steamhub, Drive)
+
+1. **Test to CAD**: a prototype's conclusion (compression 40 mm) becomes a change on the real subsystem, and the check compares the CAD with the number that won.
+2. **Go-over sheet**: before a mentor comes, one page with what changed in the CAD since last time, what's still open, and the test results behind it.
+3. **Release guard**: releasing a part with an open change on it asks first.
+4. **Workshop to CAD**: a rejected part becomes a change with the workshop's reason.
+5. **Meeting folder in Drive**: a new summary shows up on Home as "12 changes found, check them". Needs one shared folder, which the team doesn't have.
+
+### Order
+
+1 and 2 first (they're useful with no Onshape link), then the two free checks, then Claude in Chrome, then section 4 from the top.
+
+### Questions
+
+1. Who counts as a CAD person: chosen by hand on People, or anyone who released a part in that subsystem?
+2. Can Claude in Chrome read Onshape pages for this?
+3. Is there one Drive folder for meeting summaries, or can there be?

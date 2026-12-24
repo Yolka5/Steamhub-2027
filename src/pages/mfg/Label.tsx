@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { SolidView, openSolid } from '../../components/Solid'
 import { Indicator } from '../../components/Indicator'
 import { LoadError, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
@@ -232,6 +233,7 @@ export default function LabelPage() {
       {cur && (
         <div className="label__grid">
           <div className="label__pics">
+            {cur.geometry_path && <SolidView part={cur} className="label__solid" onExpand={() => openSolid(cur)} />}
             {!cur.geometry_path ? (
               <div className="paper paper--empty soft">No geometry for this part</div>
             ) : !pics ? (

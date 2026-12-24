@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from 'react-router-dom'
 import { ProtoStatusTag, ResultTag, TestVideo } from '../../components/proto'
+import { LoadError } from '../../components/ui'
 import { Select } from '../../components/Select'
 import { bestTest, keyLines, measureScore, paramsOf, scopeOf, subLabel, usePrototypes, useSeasons, type ParamDef, type Prototype, type Test } from '../../lib/proto'
 
@@ -14,14 +15,15 @@ export default function Summary() {
   const [q, setQ] = useSearchParams()
   const { current, subsystemsOf } = useSeasons()
   const season = Number(q.get('season')) || current
-  const { prototypes, tests, params, loading } = usePrototypes(season)
+  const { prototypes, tests, params, loading, error, reload } = usePrototypes(season)
   const subs = subsystemsOf(season)
   const subParam = q.get('sub')
-  const subNo = subParam ?? 'none'
 
   // Subsystems that have prototypes this season, for the switcher.
   const rank = (k: string) => (k === 'none' ? 1e9 : (subs.findIndex((s) => s.key === k) + 1 || 1e8))
   const withProtos = [...new Set(prototypes.map(scopeOf))].sort((a, b) => rank(a) - rank(b))
+  // Opened without a subsystem: the first one that has something to read
+  const subNo = subParam ?? withProtos[0] ?? 'none'
   const mine = prototypes.filter((p) => scopeOf(p) === subNo).sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.created_at.localeCompare(b.created_at))
   const testsOf = (id: string) => tests.filter((t) => t.prototype_id === id)
   const allTests = mine.flatMap((p) => testsOf(p.id))
@@ -60,7 +62,9 @@ export default function Summary() {
         )}
       </div>
 
-      {loading ? (
+      {error && !prototypes.length ? (
+        <LoadError onRetry={reload} />
+      ) : loading ? (
         <p className="soft">Loading</p>
       ) : mine.length === 0 ? (
         <div className="mfg-empty">

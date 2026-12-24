@@ -2,6 +2,8 @@
 // It covers what Steamhub's queries use: select with embeds, eq/neq/in/is/gt/lt/cs filters,
 // or, order, limit, Range, single rows, and insert/update/upsert/delete.
 
+/** What the real database fills in by itself. */
+const DEFAULTS = { prototype_blocks: { data: {} }, pieces: { status: 'available' } }
 const FK = { robots: 'robot_id', subsystems: 'subsystem_id', parts: 'part_id', prototypes: 'prototype_id', pieces: 'piece_id', plates: 'plate_id', cal_groups: 'group_id' }
 const PK = { pieces: 'id', locations: 'name', materials: 'name', settings: 'key', calc_robots: 'id' }
 
@@ -200,7 +202,7 @@ export function createMock({ db, files, me }) {
           if (!prefer.includes('ignore-duplicates')) Object.assign(hit, it)
           done.push(hit)
         } else {
-          const row = { ...it }
+          const row = { ...(DEFAULTS[table] ?? {}), ...it }
           if (!PK[table] && row.id == null) row.id = typeof rows[0]?.id === 'number' ? Math.max(0, ...rows.map((r) => r.id)) + 1 : newId()
           for (const k of ['created_at', 'updated_at', 'at']) if (k in (rows[0] ?? {}) && row[k] == null) row[k] = new Date().toISOString()
           rows.push(row)

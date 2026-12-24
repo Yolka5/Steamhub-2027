@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Icon } from './Icon'
 import { Unit } from './Odometer'
+import { GearTrain } from '../lab/GearTrain'
 import { SeasonCard } from './SeasonCard'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
@@ -8,6 +10,11 @@ import { supabase } from '../lib/supabase'
 // 2027 kickoff: FIRST CANOPY season, BIOCORE game reveal, 12:00 ET on 9 January 2027.
 export const KICKOFF = new Date('2027-01-09T17:00:00Z')
 const DAY = 86_400_000
+/** How long the reveal stays on Home once it starts, the same two hours as the calendar entry below. */
+const LIVE = 2 * 3_600_000
+const WATCH_URL = 'https://www.youtube.com/@FIRSTRoboticsCompetition'
+/** Days since kickoff by the calendar: the morning after is day 2, not still day 1 until the evening. */
+const daysSince = (now: number) => Math.round((new Date(now).setHours(12, 0, 0, 0) - new Date(KICKOFF).setHours(12, 0, 0, 0)) / DAY)
 
 const CALENDAR_URL =
   'https://calendar.google.com/calendar/render?action=TEMPLATE' +
@@ -42,6 +49,7 @@ export function Season() {
     const seconds = Math.floor((left % 60_000) / 1000)
     return (
       <section className="countdown" aria-label={`${days} days, ${hours} hours to kickoff`}>
+        <GearTrain />
         <div className="countdown__units">
           <Unit value={days} label="Days" digits={days > 99 ? 3 : 2} />
           <Unit value={hours} label="Hours" />
@@ -63,11 +71,27 @@ export function Season() {
     )
   }
 
+  // The reveal itself: a way in, for everyone.
+  if (left > -LIVE)
+    return (
+      <section className="countdown countdown--live" aria-label="Kickoff is live">
+        <GearTrain />
+        <p className="countdown__live">Live now</p>
+        <div className="countdown__info">
+          <h2 className="countdown__title">Kickoff</h2>
+          <p className="soft">The BIOCORE reveal is on.</p>
+          <a className="q-btn q-btn--main" href={WATCH_URL} target="_blank" rel="noreferrer">
+            <Icon name="video" size={18} /> Watch
+          </a>
+        </div>
+      </section>
+    )
+
   // Nobody sets up robots from the shared workshop PCs: they count down to the next competition.
   if (shared) return <CompetitionCountdown now={now} />
 
   // After kickoff the countdown's place is the season card: set up V1, then follow it, then V2.
-  return <SeasonCard since={Math.floor((now - KICKOFF.getTime()) / DAY)} season={KICKOFF.getUTCFullYear()} />
+  return <SeasonCard since={daysSince(now)} season={KICKOFF.getUTCFullYear()} />
 }
 
 interface Competition {

@@ -35,7 +35,6 @@ import type { Profile } from '../lib/mfg'
 import { applyRow, putRows, type Cal } from '../lib/useCal'
 import { deleteLater } from '../lib/later'
 import { QuickAdd } from '../pages/cal/Board'
-import { count } from '../lib/words'
 
 // The Calendar's rows, shared by the Board and the group page so they read the same everywhere:
 //   name · progress · notes · status · dates
@@ -601,7 +600,7 @@ export function PhaseRow({
   const tasks = filterTasks ? listed.filter(filterTasks) : listed
   const all = listed.filter((t) => t.status !== 'cancelled')
   const doneCount = all.filter((t) => t.status === 'done').length
-  const line = prog?.line ?? (all.length ? `${doneCount} of ${count(all.length, 'task')} done` : 'No tasks yet')
+  const line = prog?.line ?? (all.length ? `${doneCount} of ${all.length} done` : 'No tasks yet')
   const share = prog ? prog.share : all.length ? doneCount / all.length : null
   const doingShare = prog ? (prog.doing ?? 0) : all.length ? all.filter((t) => t.status === 'doing').length / all.length : 0
   const suggest = !big && showSuggest(p, prog)
@@ -791,6 +790,7 @@ function PhaseEditor({ p, cal, onDone }: { p: Phase; cal: Cal; onDone: () => voi
     <div className="cal-ph-edit">
       <input
         className="field cal-ph-edit__name"
+        data-saves=""
         aria-label="Phase name"
         value={name}
         onChange={(e) => setName(e.target.value)}

@@ -1,6 +1,5 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter } from 'react-router-dom'
 import './styles/fonts.css'
 import './styles/tokens.css'
 import './styles/controls.css'
@@ -19,7 +18,13 @@ import './styles/steamlab.css'
 import './styles/pit.css'
 import './styles/tv.css'
 import './styles/nest.css'
+import './lab/lab.css'
+import { LabRouter } from './lab/LabRouter'
+import { LabPanel } from './lab/LabPanel'
+import { initLab } from './lab/effects'
+import { SPRING } from './lab/state'
 import App from './App'
+import { Crash } from './components/Crash'
 import { AuthProvider } from './lib/auth'
 import { NotificationsProvider } from './lib/notifications'
 import { StoreProvider } from './lib/store'
@@ -33,18 +38,34 @@ watchTall()
 initPointerGlow()
 preloadKatex()
 registerServiceWorker()
+document.documentElement.style.setProperty('--lab-spring', SPRING)
+initLab()
+// Paper is white: from dark mode it came out as pale grey ink.
+let screenTheme: string | undefined
+window.addEventListener('beforeprint', () => {
+  screenTheme = document.documentElement.dataset.theme
+  document.documentElement.dataset.theme = 'light'
+})
+window.addEventListener('afterprint', () => {
+  if (screenTheme) document.documentElement.dataset.theme = screenTheme
+  else delete document.documentElement.dataset.theme
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter>
+    <LabRouter>
       <AuthProvider>
         <StoreProvider>
           <NotificationsProvider>
-            <App />
+            <Crash at="Steamhub">
+              <App />
+            </Crash>
             <AppStatus />
+            {/* Compare with today's animations: only on test copies, never on the team's site. */}
+            {!/steamhub1577\.com$|^steamhub2027\.vercel\.app$/.test(location.hostname) && <LabPanel />}
           </NotificationsProvider>
         </StoreProvider>
       </AuthProvider>
-    </BrowserRouter>
+    </LabRouter>
   </StrictMode>,
 )

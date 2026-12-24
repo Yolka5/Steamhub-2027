@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { PartThumb } from '../components/PartThumb'
 import { Working } from '../components/Working'
 import { Select } from '../components/Select'
 import { weightWorking } from '../lib/workings'
@@ -26,10 +27,10 @@ interface CadRow {
   /** 'sub': the subsystem's own link. 'robot': its row in the robot assembly. */
   from: 'sub' | 'robot'
   syncedAt: string | null
-  heavy: { id: string; part_no: number; name: string; grams: number; qty: number }[]
+  heavy: (HeavyPart & { grams: number })[]
 }
 
-type HeavyPart = Pick<Part, 'id' | 'subsystem_id' | 'part_no' | 'name' | 'qty' | 'machine' | 'os_mass_g'>
+type HeavyPart = Pick<Part, 'id' | 'subsystem_id' | 'part_no' | 'name' | 'qty' | 'machine' | 'os_mass_g' | 'material' | 'geometry_path'>
 
 function useCad(robotId: string | null, subs: Subsystem[]) {
   const [links, setLinks] = useState<OsLink[]>([])
@@ -44,7 +45,7 @@ function useCad(robotId: string | null, subs: Subsystem[]) {
     Promise.all([
       supabase.from('onshape_links').select('*').or(`robot_id.eq.${robotId}${ids.length ? `,subsystem_id.in.(${ids.join(',')})` : ''}`),
       ids.length
-        ? supabase.from('parts').select('id, subsystem_id, part_no, name, qty, machine, os_mass_g').in('subsystem_id', ids).not('os_mass_g', 'is', null)
+        ? supabase.from('parts').select('id, subsystem_id, part_no, name, qty, machine, os_mass_g, material, geometry_path').in('subsystem_id', ids).not('os_mass_g', 'is', null)
         : Promise.resolve({ data: [] }),
     ]).then(([l, p]) => {
       if (!live) return
@@ -66,7 +67,7 @@ function cadRows(robotId: string, subs: Subsystem[], links: OsLink[], parts: Hea
   const heavyOf = (subId: string) =>
     parts
       .filter((p) => p.subsystem_id === subId && p.machine !== '3D print' && p.os_mass_g != null)
-      .map((p) => ({ id: p.id, part_no: p.part_no, name: p.name, qty: p.qty, grams: p.os_mass_g! * p.qty }))
+      .map((p) => ({ ...p, grams: p.os_mass_g! * p.qty }))
       .sort((a, b) => b.grams - a.grams)
       .slice(0, 5)
   for (const s of subs) {
@@ -158,7 +159,8 @@ function CadWeights() {
                     <ul className="rows">
                       {r.heavy.map((h) => (
                         <li key={h.id}>
-                          <Link to={`/manufacturing/p/${h.id}`} className="row">
+                          <Link to={`/manufacturing/p/${h.id}`} className="row row--thumb">
+                            <PartThumb part={h} />
                             <span>
                               <span className="num strong">{h.part_no}</span> {h.name}
                               {h.qty > 1 && <span className="soft"> ×{h.qty}</span>}

@@ -4,42 +4,16 @@ import { plateFitWorking } from '../lib/workings'
 import { Link } from 'react-router-dom'
 import { putBack, releasePiece, reservePiece } from '../lib/actions'
 import { useWho } from '../lib/auth'
-import { loadGeometry } from '../lib/drawing'
-import { barDims, bentThickness, hexDims, stockLength, updatePart, type Part, type Subsystem } from '../lib/mfg'
+import { bentThickness, stockLength, updatePart, type Part, type Subsystem } from '../lib/mfg'
 import { cutFromPlate, fitGroups, plateArea, plateLeft, plateMaterialOf, STATE_WORD, tText, usePlates, type PlateState } from '../lib/plates'
-import { tubeWall } from '../lib/step/engine'
 import { findMatches, sizeLabel, type Query } from '../lib/stock'
+import { holdFor, stockQuery, takenIds, TOL } from '../lib/stockLinks'
 import { useStore } from '../lib/store'
 import { useBusy, useToast } from './ui'
 import type { Piece } from '../lib/stock'
 
 // Where a part's material comes from: plates that fit for CNC parts, tube, rod or hex stock for
 // the rest. Reserving a stock piece ties it to the part; Done on the part cuts it (see PartPage).
-
-/** What to look for in stock, from the part's shape. Null when it isn't cut from bar stock. */
-async function stockQuery(p: Part): Promise<Query | null> {
-  if (p.machine === 'CNC' || p.machine === 'Bought' || p.machine === '3D print') return null
-  const {
-    section: [y, z],
-  } = barDims(p.size)
-  const length = stockLength(p)
-  if (p.cls === 'tube') {
-    let wall: number | undefined
-    if (p.geometry_path) {
-      try {
-        wall = tubeWall(await loadGeometry(p.geometry_path)) ?? undefined
-      } catch {
-        wall = undefined
-      }
-    }
-    return { kind: 'rect_tube', a: y, b: z, wall: wall ? Math.round(wall * 100) / 100 : undefined, length }
-  }
-  const hex = hexDims(p.size)
-  if (hex) return { kind: 'hex', a: hex.flats, length }
-  // Round when the section is a circle and it's turned; a milled square bar isn't round stock.
-  if (Math.abs(y - z) < 0.05 && (p.cls === 'round' || p.machine === 'Lathe')) return { kind: 'round', a: y, length }
-  return null
-}
 
 export function PartStock({ part, sub, onPart }: { part: Part; sub: Subsystem; onPart: (p: Part) => void }) {
   if (part.status === 'cancelled' || part.machine === 'Bought' || part.machine === '3D print') return null
@@ -196,8 +170,20 @@ function BarPick({ part, sub, onPart }: { part: Part; sub: Subsystem; onPart: (p
   }, [part])
 
   const held = part.piece_id ? byId(part.piece_id) : undefined
-  // Round and hex bar has to be the size; a profile can be off a little.
-  const matches = useMemo(() => (q ? findMatches(pieces, q, q.kind === 'rect_tube' ? 0.5 : 0.2).slice(0, 4) : []), [pieces, q])
+  const matches = useMemo(() => (q ? findMatches(pieces, q, TOL(q)).slice(0, 4) : []), [pieces, q])
+  // Already reserved for this subsystem, and no other part is cut from it
+  const [taken, setTaken] = useState<Set<string> | null>(null)
+  const reserved = useMemo(() => (q ? pieces.filter((p) => p.id !== part.piece_id && holdFor(p, part, q)) : []), [pieces, q, part])
+  const ask = reserved.map((p) => p.id).join()
+  useEffect(() => {
+    if (!ask) return
+    let stop = false
+    takenIds(ask.split(',')).then((t) => !stop && setTaken(t))
+    return () => {
+      stop = true
+    }
+  }, [ask])
+  const waiting = taken ? reserved.filter((p) => !taken.has(p.id)).slice(0, 4) : []
   const [busy, run] = useBusy()
   if (q === undefined || (q === null && !held)) return null
   const need = stockLength(part)
@@ -247,6 +233,22 @@ function BarPick({ part, sub, onPart }: { part: Part; sub: Subsystem; onPart: (p
       onPart(r2.data!)
       toast(`${got} reserved. It gets cut when the part is done.`, { undo: () => back(held, freed, res.piece!, from) })
     })
+  /** A piece the subsystem already holds: only the part changes. */
+  const use = (id: string) =>
+    run(async () => {
+      const before = part.piece_id
+      const r = await updatePart(part.id, { piece_id: id })
+      if (r.error) return toast(r.error)
+      setChanging(false)
+      onPart(r.data!)
+      toast(`Cut from ${id} when the part is done`, {
+        undo: async () => {
+          const p = await updatePart(part.id, { piece_id: before })
+          if (p.data) onPart(p.data)
+          toast(p.error ?? 'Back as it was')
+        },
+      })
+    })
   const remove = () =>
     run(async () => {
       const r = await updatePart(part.id, { piece_id: null })
@@ -275,7 +277,7 @@ function BarPick({ part, sub, onPart }: { part: Part; sub: Subsystem; onPart: (p
           </span>
           {open && (
             <span className="stock-pick__btns">
-              {matches.length > 0 && (
+              {matches.length + waiting.length > 0 && (
                 <button type="button" className="q-btn q-btn--small" aria-expanded={changing} onClick={() => setChanging(!changing)}>
                   {changing ? 'Keep it' : 'Change'}
                 </button>
@@ -287,7 +289,7 @@ function BarPick({ part, sub, onPart }: { part: Part; sub: Subsystem; onPart: (p
           )}
         </div>
       ) : null}
-      {held && !(open && changing) ? null : matches.length === 0 ? (
+      {held && !(open && changing) ? null : matches.length + waiting.length === 0 ? (
         <p className="soft small num">
           No stock this size, {need} mm or longer. <Link to="/stock">Search stock</Link>
         </p>
@@ -296,6 +298,21 @@ function BarPick({ part, sub, onPart }: { part: Part; sub: Subsystem; onPart: (p
           <p className="soft small num">
             Needs {need} mm{part.qty > 1 ? ` for all ${part.qty}` : ''}. Least waste first.
           </p>
+          {waiting.map((p) => (
+            <div key={p.id} className="stock-pick__row">
+              <span className="num">
+                <Link to={`/stock/${p.id}`}>
+                  <strong>{p.id}</strong>
+                </Link>{' '}
+                <span className="soft">
+                  {sizeLabel(p)}{p.material ? `, ${p.material}` : ''}, {p.length} mm, already reserved for this subsystem
+                </span>
+              </span>
+              <button type="button" className="q-btn q-btn--small" disabled={busy} onClick={() => use(p.id)}>
+                Use this one
+              </button>
+            </div>
+          ))}
           {matches.map((m) => (
             <div key={m.piece.id} className="stock-pick__row">
               <span className="num">

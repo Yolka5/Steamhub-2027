@@ -1,11 +1,27 @@
 import { useCallback, useEffect, useState } from 'react'
 import { PROFILE_COLUMNS, type Part, type Profile, type Robot, type Subsystem, type Upload } from './mfg'
-import { useKept } from './kept'
+import { keptLike, useKept } from './kept'
 import { selectAll, supabase } from './supabase'
 import { useReloadOnReturn } from './useReturn'
 
 // Small loaders for the Manufacturing pages. Lists are small (hundreds of parts), so each page
 // loads what it shows and keeps it live with realtime.
+
+/** The subsystem page's own, which isn't in a kept list when it was opened straight away. */
+const seenSubs = new Map<string, { sub: Subsystem; robot: Robot }>()
+
+/**
+ * A part the lists already loaded, with its subsystem and robot, so its page is there from the
+ * first frame and the picture that was pressed has somewhere to land. The fresh one replaces it.
+ */
+export function knownPart(id: string): { part: Part; sub: Subsystem; robot: Robot } | null {
+  const part = keptLike<Part[]>('parts-').flat().filter((p) => p.id === id).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1))[0]
+  if (!part) return null
+  const seen = seenSubs.get(part.subsystem_id)
+  const sub = keptLike<Subsystem[]>('subsystems').flat().find((s) => s.id === part.subsystem_id) ?? seen?.sub
+  const robot = keptLike<Robot[]>('robots').flat().find((r) => r.id === sub?.robot_id) ?? seen?.robot
+  return sub && robot ? { part, sub, robot } : null
+}
 
 let peopleCache: Promise<Profile[]> | null = null
 const loadPeople = () => Promise.resolve(supabase.from('profiles').select(PROFILE_COLUMNS).order('name')).then(({ data }) => (data as Profile[] | null) ?? [])
@@ -120,6 +136,7 @@ export function useSubsystem(id: string) {
     ])
     if (data) {
       const { robot: r, ...s } = data as Subsystem & { robot: Robot }
+      seenSubs.set(s.id, { sub: s, robot: r })
       setSub(s)
       setRobot(r)
     }

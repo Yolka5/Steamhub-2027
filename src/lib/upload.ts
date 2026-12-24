@@ -1,5 +1,6 @@
 import { bentThickness, fileSafe, fromMethod, guessMaterial, gzip, isScrew, logPart, MACHINES, notify, partName, type CadScrew, type Part, type Subsystem, type UploadSummary, type Who } from './mfg'
 import type { Analysis, Res, WorkerMsg, WorkerPart } from './step/worker'
+import { matchReserved } from './stockLinks'
 import { supabase } from './supabase'
 import { putWorkshop, removeStored, workshopReady, WORKSHOP_MAX_PUT } from './workshop'
 
@@ -324,7 +325,15 @@ async function afterParse(parsed: Parsed, steps: File[], sub: Subsystem, allExis
     }
   }
 
+  let stock = 0
+  try {
+    stock = await matchReserved(sub, who)
+  } catch {
+    // The parts are saved; stock can still be picked on each part's page.
+  }
+
   const summary: UploadSummary = {
+    stock,
     added: fresh.length,
     changed: plans.filter((p) => p.kind === 'changed').length,
     same: plans.filter((p) => p.kind === 'same').length,

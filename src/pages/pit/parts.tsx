@@ -165,7 +165,8 @@ export function MatchRow({ m }: { m: PMatch }) {
 /** Only when something is wrong; the field's delay is part of the moment on top. */
 export function Notices() {
   const { data } = useView()
-  const failed = Object.keys(data.errors)
+  // Weeks before an event Nexus and Statbotics don't have it yet. That's normal, not a failure.
+  const failed = Object.keys(data.errors).filter((k) => data.matches.length || !/Nexus|Statbotics/.test(k))
   return failed.length ? <p className="pit-note pit-note--bad">Couldn't refresh {failed.join(' and ')}. Showing what came in last.</p> : null
 }
 
@@ -180,7 +181,9 @@ export function Sources() {
   if (data.demo) return <p className="soft small pit-updated">Made-up teams and numbers. Pick the real event in Settings.</p>
   return (
     <p className="soft small pit-updated">
-      Matches and rankings from The Blue Alliance at {hm(data.updated.tba)}, queue from Nexus at {hm(data.updated.nexus)}, win chances from Statbotics at {hm(data.updated.sb)}.
+      Matches and rankings from The Blue Alliance at {hm(data.updated.tba)}
+      {data.updated.nexus ? `, queue from Nexus at ${hm(data.updated.nexus)}` : ''}
+      {data.updated.sb ? `, win chances from Statbotics at ${hm(data.updated.sb)}` : ''}.
     </p>
   )
 }

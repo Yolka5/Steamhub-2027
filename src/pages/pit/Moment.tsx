@@ -140,6 +140,7 @@ export function Moment({ tv = false }: { tv?: boolean }) {
       <div className="pit-now__only">
         <h2 className="pit-now__title">{M.ours.length ? 'No more matches scheduled' : "Schedule isn't posted yet"}</h2>
         <p className="soft">{m ? `Last: ${m.label}, ${m.us}-${m.them}.` : 'The first match shows up here as soon as the event posts it.'}</p>
+        {!M.all.length && <Teams />}
       </div>,
       'none',
     )
@@ -307,5 +308,24 @@ export function PitLines() {
         </span>
       </Link>
     </nav>
+  )
+}
+
+/** Weeks before the event: who's coming, since there's nothing else to show yet. */
+function Teams() {
+  const { data, M } = useView()
+  const list = Object.entries(data.teams)
+  if (!list.length) return null
+  return (
+    <>
+      <h3 className="pit-teams__head">{list.length} teams are coming</h3>
+      <ul className="pit-teams">
+        {list.map(([no, name]) => (
+          <li key={no} className={Number(no) === M.T ? 'is-us' : undefined}>
+            <b className="num">{no}</b> <span dir="auto">{name}</span>
+          </li>
+        ))}
+      </ul>
+    </>
   )
 }

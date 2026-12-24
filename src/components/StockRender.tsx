@@ -3,8 +3,8 @@ import { stockDrawing } from '../lib/stockDraw'
 import { sizeLabel, type Piece } from '../lib/stock'
 
 /** The whole piece, drawn from its profile and length. Shades come from the theme, so it works in dark mode too. */
-export const StockRender = memo(function StockRender({ piece, className = '' }: { piece: Piece; className?: string }) {
-  const d = useMemo(() => stockDrawing(piece), [piece])
+export const StockRender = memo(function StockRender({ piece, className = '', tall }: { piece: Piece; className?: string; tall?: boolean }) {
+  const d = useMemo(() => stockDrawing(piece, tall), [piece, tall])
   return (
     <svg
       className={`stock-render ${className}`}
@@ -40,7 +40,7 @@ const watch = () =>
   ))
 
 /** The same drawing in a long list: made when its card comes near the screen. `now` for the first ones. */
-export function LazyStockRender({ piece, now }: { piece: Piece; now?: boolean }) {
+export function LazyStockRender({ piece, now, tall }: { piece: Piece; now?: boolean; tall?: boolean }) {
   const [near, setNear] = useState(!!now)
   const box = useRef<HTMLSpanElement>(null)
   useEffect(() => {
@@ -50,5 +50,5 @@ export function LazyStockRender({ piece, now }: { piece: Piece; now?: boolean })
     watch().observe(el)
     return () => watcher?.unobserve(el)
   }, [near])
-  return near ? <StockRender piece={piece} /> : <span ref={box} className="stock-render" />
+  return near ? <StockRender piece={piece} tall={tall} /> : <span ref={box} className="stock-render" />
 }

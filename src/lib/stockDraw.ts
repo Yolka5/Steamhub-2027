@@ -75,10 +75,19 @@ export function section(p: Piece): { outer: P2[]; holes: P2[][]; round: boolean 
   }
 }
 
-// Isometric: x runs along the bar, y across it, z up. Screen y points down.
-const C30 = Math.cos(Math.PI / 6)
-const proj = (x: number, y: number, z: number): P2 => [(x - y) * C30, (x + y) * 0.5 - z]
-const EYE = [1, 1, 1].map((v) => v / Math.sqrt(3))
+// Seen from above, x runs along the bar, y across it, z up. Screen y points down.
+type View = { eye: number[]; proj: (x: number, y: number, z: number) => P2 }
+const view = (degrees: number): View => {
+  const c = Math.cos((degrees * Math.PI) / 180)
+  const s = Math.sin((degrees * Math.PI) / 180)
+  const [k, up] = [Math.sqrt(1.5), Math.sqrt(1 / 3)]
+  const flat = Math.sqrt(2 / 3)
+  return { eye: [s * flat, c * flat, up], proj: (x, y, z) => [(x * c - y * s) * k, (x * s + y * c) * k * up - z] }
+}
+/** An isometric corner, for wide boxes. */
+const WIDE = view(45)
+/** More from the bar's end, so it climbs steeply and fills a tall box. */
+const TALL = view(70)
 const LIGHT = (() => {
   const l = [0.35, 0.55, 1]
   const n = Math.hypot(...l)
@@ -97,7 +106,8 @@ export function shownLength(p: Piece, outer: P2[]) {
   return Math.min(ratio, 2.5 + 2.2 * Math.log(1 + ratio)) * extent
 }
 
-export function stockDrawing(p: Piece): StockDrawing {
+export function stockDrawing(p: Piece, tall = false): StockDrawing {
+  const { eye: EYE, proj } = tall ? TALL : WIDE
   const { outer, holes, round } = section(p)
   const L = shownLength(p, outer)
 

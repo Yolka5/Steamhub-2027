@@ -5,7 +5,7 @@ import { CalTabs, useCalSeason } from '../../components/cal'
 import { CommentsHost, targetOf, useOpenComments } from '../../components/Comments'
 import { UpdatePhotos } from '../../components/UpdatePhotos'
 import { LoadError, useToast } from '../../components/ui'
-import { addDays, canEditUpdate, openDatePicker, firstName, groupOrder, isoDay, longDay, sectionList, sectionName, todayIso, type CalComment } from '../../lib/cal'
+import { addDays, canEditUpdate, openDatePicker, firstName, groupOrder, isoDay, longDay, updatesDay, sectionList, sectionName, todayIso, type CalComment } from '../../lib/cal'
 import { useCal } from '../../lib/useCal'
 import { useAuth } from '../../lib/auth'
 import { usePhone } from '../../lib/usePhone'
@@ -25,8 +25,10 @@ export default function Summary() {
   const phone = usePhone()
   const [params, setParams] = useSearchParams()
   const today = todayIso()
-  const day = params.get('d') ?? today
-  const go = (d: string) => setParams(d === today ? {} : { d }, { replace: true })
+  // Opens on yesterday until today's updates start coming in. The arrows still reach today.
+  const opens = updatesDay(cal.updates)
+  const day = params.get('d') ?? opens
+  const go = (d: string) => setParams(d === opens ? {} : { d }, { replace: true })
 
   if (cal.error && !cal.groups.length) return <LoadError onRetry={cal.reload} />
 
@@ -78,7 +80,7 @@ export default function Summary() {
           <Icon name="back" />
         </button>
         <label className="cal-summary__day">
-          <span className="strong">{day === today ? 'Today' : longDay(day)}</span>
+          <span className="strong">{day === today ? 'Today' : day === addDays(today, -1) ? 'Yesterday' : longDay(day)}</span>
           <input type="date" className="cal-summary__pick" onClick={openDatePicker} aria-label="Pick a day" value={day} max={today} onChange={(e) => e.target.value && go(e.target.value)} />
         </label>
         <button type="button" className="icon-btn cal-flip" aria-label="Day after" onClick={() => day < today && go(addDays(day, 1))} hidden={day >= today}>

@@ -123,23 +123,48 @@ html[data-nav='out'] {
   }
 }
 /* What was pressed flies to its place. */
-html[data-nav]::view-transition-group(lab-pic),
-html[data-nav]::view-transition-group(lab-name) {
+html:is([data-nav], [data-fly])::view-transition-group(lab-pic),
+html:is([data-nav], [data-fly])::view-transition-group(lab-name) {
   z-index: 4;
   animation-duration: 480ms;
   animation-timing-function: var(--ease-drawer);
 }
-html[data-nav]::view-transition-old(lab-pic),
-html[data-nav]::view-transition-new(lab-pic) {
+html:is([data-nav], [data-fly])::view-transition-old(lab-pic),
+html:is([data-nav], [data-fly])::view-transition-new(lab-pic) {
   height: 100%;
   object-fit: contain;
   animation-duration: 300ms;
 }
-html[data-nav]::view-transition-old(lab-name),
-html[data-nav]::view-transition-new(lab-name) {
+/* The small picture is soft once it's blown up: the sharp one takes over early. */
+html:is([data-nav='in'], [data-nav='up'], [data-nav='down'], [data-fly])::view-transition-old(lab-pic) {
+  animation-duration: 160ms;
+}
+html:is([data-nav], [data-fly])::view-transition-old(lab-name),
+html:is([data-nav], [data-fly])::view-transition-new(lab-name) {
   width: auto;
   height: 100%;
   animation-duration: 260ms;
+}
+
+/* The big 3D view: only the picture moves, the window fades in around it. */
+html[data-fly]::view-transition {
+  pointer-events: none;
+}
+html[data-fly] .sheet,
+html[data-fly] .sheet::backdrop {
+  transition: none;
+}
+html[data-fly]::view-transition-old(root) {
+  animation: none;
+}
+html[data-fly]::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: 220ms var(--ease-out) both lab-fade;
+}
+@keyframes lab-fade {
+  from {
+    opacity: 0;
+  }
 }
 
 /* One entrance at a time: the lab's replace today's. */

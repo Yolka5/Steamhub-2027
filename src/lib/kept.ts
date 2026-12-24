@@ -9,6 +9,9 @@ const kept = new Map<string, unknown>()
 /** Signing out forgets everything, so the next person on a shared PC starts empty. */
 export const forgetKept = () => kept.clear()
 
+/** What's remembered under every key that starts like this, newest list last. */
+export const keptLike = <T,>(start: string) => [...kept].filter(([k]) => k.startsWith(start)).map(([, v]) => v as T)
+
 type Next<T> = T | ((cur: T) => T)
 interface Held<T> {
   key: string | null

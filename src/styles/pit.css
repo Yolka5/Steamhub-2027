@@ -1310,6 +1310,9 @@ button.bmx {
   gap: 0.75em;
   padding: 2em 2.25em;
 }
+.pit-now__only > .pit-teams {
+  justify-self: stretch;
+}
 
 /* Left: what to do. The whole half takes the colour when there is something to do. */
 .pit-now__do {
@@ -2228,10 +2231,67 @@ html[data-lab='on'] .qs--now::after {
 .pit-tv__news time {
   margin-right: 0.75rem;
 }
+.stream iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
 .pit-tv .stream {
   flex: none;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius-panel);
+}
+/* While it's played: the live stream takes most of the screen, the rest stands beside and under it. */
+.pit-tv__grid--live {
+  grid-template-columns: minmax(0, 4fr) minmax(0, 1fr);
+}
+.pit-tv__grid--live .stream {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  background: #000;
+}
+.pit-tv__grid--live .pit-now--tv {
+  flex: none;
+  font-size: 0.82em;
+}
+.pit-tv__grid--live .pit-line {
+  padding-block: 0.45em;
+  font-size: 0.9em;
+}
+/* Beside the stream only what's needed at a glance: when, which bumpers, with whom. */
+.pit-tv__grid--live .qsteps,
+.pit-tv__grid--live .pit-now__late,
+.pit-tv__grid--live .pit-team > span {
+  display: none;
+}
+.pit-tv__grid--live .pit-now__state {
+  padding-block: 1em;
+}
+.pit-tv__grid--live .pit-now__match {
+  gap: 0.9em;
+  padding: 1.1em 1.25em;
+}
+.pit-tv__field {
+  font-size: 1.1em;
+}
+.pit-tv .pit-tv__grid--live .pit-tv__side > .pit-now {
+  padding: 0;
+}
+.pit-tv__rank {
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 1.2em;
+}
+.pit-tv__rank b {
+  margin-right: auto;
+  font-size: 1.9em;
+  line-height: 1;
 }
 .pit-tv__side > section {
   padding: 1em;
@@ -2546,4 +2606,42 @@ html[data-lab='on'] .qs--now::after {
   .pit-tv + .pit-alert > div {
     display: block;
   }
+}
+
+/* Before the schedule: who's coming */
+.pit-teams__head {
+  margin: 1em 0 0.5em;
+  font: 500 1.05em var(--font-work);
+}
+.pit-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12em), 1fr));
+  gap: 0.4em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pit-teams li {
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+  min-width: 0;
+  padding: 0.5em 0.75em;
+  border-radius: 0.6em;
+  background: var(--surface-2);
+}
+.pit-teams span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pit-teams .is-us {
+  color: #16110d;
+  background: var(--brand);
+}
+.pit-now--tv .pit-now__only {
+  align-content: start;
+}
+.pit-now--tv .pit-teams {
+  grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
 }

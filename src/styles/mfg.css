@@ -2892,6 +2892,12 @@ span.wish-row__pic {
   object-fit: contain;
 }
 
+.cots-item__solid {
+  display: grid;
+  gap: 0.35rem;
+  margin: 0;
+}
+
 .cots-item__price {
   display: flex;
   align-items: baseline;

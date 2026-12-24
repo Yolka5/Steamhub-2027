@@ -68,7 +68,7 @@ const MOTORS: [RegExp, string][] = [
   [/\b775\b/, '775'],
   [/bag motor/, 'BAG'],
 ]
-const ACCESSORY = /pinion|plate|spacer|adapter|mount|bracket|cable|wire|magnet|kit|pack|gear|pulley|cover|shaft|coupler|encoder|riser|block|screw|hardware|fan|cooling|terminal|actuator|servo/
+const ACCESSORY = /pinion|plate|spacer|adapter|mount|bracket|cable|wire|magnet|kit|pack|gear|pulley|cover|shaft|coupler|encoder|riser|block|screw|hardware|fan|cool|bundle|terminal|actuator|servo/
 
 const BORES: [RegExp, string][] = [
   [/splinexl/, 'SplineXL'],
@@ -80,7 +80,7 @@ const BORES: [RegExp, string][] = [
   [/\bhxl\b/, 'HXL'],
   [/0\.5" rounded hex|rounded 0\.5" hex|13\.75mm/, '1/2" rounded hex'],
   [/0\.5" hex|0\.5 hex|hex 0\.5"/, '1/2" hex'],
-  [/0\.375" hex|hex 0\.375"/, '3/8" hex'],
+  [/0\.375"? hex|hex 0\.375"/, '3/8" hex'],
   [/5mm hex/, '5mm hex'],
   [/1\.125" bearing|bearing bore/, 'Bearing bore'],
   [/0\.25" round/, '1/4" round'],
@@ -101,16 +101,16 @@ const COLORS: [RegExp, string][] = [
 /** Compliant wheels are remembered by colour; durometer is what the colour means. */
 export const DURO_COLOR: Record<string, string> = { '30a': 'Purple', '35a': 'Green', '40a': 'Orange', '45a': 'Red', '50a': 'Blue', '60a': 'Black' }
 const WHEEL_TYPES: [RegExp, string][] = [
-  [/omni/, 'Omni'],
+  [/omni|dualie/, 'Omni'],
   [/mecanum/, 'Mecanum'],
   [/vector(?:ed)? intake/, 'Vectored'],
+  [/\bstar\b/, 'Star'],
   [/compliant/, 'Compliant'],
   [/stealth|sushi/, 'Stealth'],
   [/flex wheel|flex\b/, 'Flex'],
   [/colson/, 'Colson'],
   [/traction|higrip|plaction|performance wheel/, 'Traction'],
   [/flywheel/, 'Flywheel'],
-  [/star/, 'Star'],
   [/intake wheel|roller/, 'Intake'],
 ]
 
@@ -118,10 +118,10 @@ const pick = <T,>(rules: [RegExp, T][], s: string) => rules.find(([r]) => r.test
 
 /** The shelf kind a catalog item belongs to. */
 export function kindOfCots(c: Pick<CotsItem, 'category'> & { norm?: string | null; title: string }): ShelfKind {
-  const n = c.norm ?? c.title.toLowerCase()
+  const n = (c.norm ?? c.title.toLowerCase()).replace(/no pinion/, '')
   if (/maxplanetary/.test(n)) return 'maxplanetary'
   if (c.category === 'wheels') return 'wheel'
-  if (c.category === 'belts') return 'belt'
+  if (c.category === 'belts' || (c.category === 'motors' && /timing belt/.test(n))) return 'belt'
   if (c.category === 'pulleys') return 'pulley'
   if (c.category === 'sprockets') return 'sprocket'
   if (/pinion/.test(n) && (c.category === 'gears' || c.category === 'motors')) return 'pinion'
@@ -134,13 +134,16 @@ export function kindOfCots(c: Pick<CotsItem, 'category'> & { norm?: string | nul
 export function specsOf(norm: string, raw = ''): Specs {
   const s: Specs = {}
   const n = ` ${norm} `
-  const teeth = / (\d{1,3})t(?= )/.exec(n)
+  // "15t spline" is the bore, and an RT25 belt's teeth come without a t
+  const teeth = / (\d{1,3})t(?= )/.exec(n.replace(/ 15t spline\w*/g, '')) ?? /rt25 belt .*? width (\d{2,3}) /.exec(n)
   if (teeth) s.teeth = Number(teeth[1])
   const w = /(\d+(?:\.\d+)?)mm wid(?:e|th)|wid(?:e|th) (\d+(?:\.\d+)?)mm|(\d+(?:\.\d+)?)mm width/.exec(n)
   if (w) s.width = `${w[1] ?? w[2] ?? w[3]}mm`
   else {
     const wi = /(\d+(?:\.\d+)?)" wid(?:e|th)|(?:^| )(\d+(?:\.\d+)?)" wd(?= )/.exec(n)
+    const htd = /htd.* (9|15|18)mm(?= )/.exec(n)
     if (wi) s.width = `${inch(Number(wi[1] ?? wi[2]))}`
+    else if (htd) s.width = `${htd[1]}mm`
   }
   if (/htd/.test(n)) s.pitch = 'HTD 5mm'
   else if (/gt2|2gt/.test(n)) s.pitch = /3mm/.test(n) ? 'GT2 3mm' : 'GT2 2mm'

@@ -109,6 +109,7 @@ Lets people pick the meeting doc straight from Drive, private docs too. In the G
 
 ## Done lately
 
+- [x] 2026-12-24: wheels, belts and motors in 3D, on the COTS shelf and on items in the Catalog, checked on about 1,000 real catalog names.
 - [x] 2026-12-24: changing pages no longer looks squished, small pictures in lists are line drawings again, stock in 3D, the Pit TV button is back at the top of the Pit.
 - [x] 2026-12-24: Claude's connector has the CAD Changes tools and the diameter label fix (went live with the knowledge articles, commit `ccf9437`).
 - [x] 2026-12-24: security migration applied (`function_grants`).

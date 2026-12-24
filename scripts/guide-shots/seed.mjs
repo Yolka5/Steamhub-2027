@@ -468,6 +468,8 @@ export function seed() {
     ['sprocket', '18T #25 sprocket', { teeth: 18, pitch: '#25', bore: '1/2" hex' }, 4],
     ['gear', '60T gear', { teeth: 60, width: '1/2"', bore: '1/2" hex' }, 3],
     ['wheel', '4 in compliant wheel', { dia: 4, type: 'Compliant', color: 'Green', bore: '1/2" hex' }, 1],
+    ['belt', '110T HTD 5mm belt, 9 mm wide', { teeth: 110, pitch: 'HTD 5mm', width: '9mm' }, 5],
+    ['motor', 'Kraken X60', { motor: 'Kraken X60' }, 8],
   ].map(([kind, name, specs, qty]) => ({ id: uuid(), kind, name, specs, qty, cots_key: null, printed: kind === 'pulley', ...counted }))
   return { db, files, ids: { group: (name) => db.cal_groups.find((g) => g.name === name)?.id ?? GONE, part: (no) => P(no)?.id ?? GONE, sub: (num) => sub(num)?.id ?? GONE, robot: robot.id, proto: { dbl: dbl.id, sgl: sgl.id } } }
 }

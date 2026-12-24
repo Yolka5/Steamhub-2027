@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { hasShelfSolid, shelfSolid } from '../lib/solid/stockSolid'
+import { hasShelfSolid, shelfSolid } from '../lib/solid/shelfSolid'
 import { SolidView } from './Solid'
 import { CotsRow } from './CotsSearch'
 import { CountField } from './CountField'
@@ -178,8 +178,8 @@ function ShelfDetails({ item, onDone }: { item: ShelfItem; onDone: () => void })
       <div className="shelf-big">
         <ShelfRender kind={item.kind} specs={item.specs} />
       </div>
-      {hasShelfSolid(item.kind, item.specs) && (
-        <SolidView part={{ geometry_path: null, id: `${item.id}|${JSON.stringify(item.specs)}`, name: item.name, material: item.printed ? 'PLA' : 'Aluminum', make: () => shelfSolid(item.kind, item.specs) }} />
+      {hasShelfSolid(item.kind, item.specs, item.name) && (
+        <SolidView part={{ geometry_path: null, id: `${item.id}|${JSON.stringify(item.specs)}`, name: item.name, make: () => shelfSolid(item.kind, item.specs, item.name, item.printed) }} />
       )}
       <p className="soft small num">{[kindLabel(item.kind), specsText(item.kind, item.specs)].filter(Boolean).join(' · ')}</p>
       {item.cots_key && (

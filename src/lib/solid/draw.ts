@@ -208,11 +208,15 @@ export function drawSolid(target: HTMLCanvasElement, m: Mesh, look: Look): boole
   }
   gl.disable(gl.BLEND)
   common(k.face)
-  gl.uniform3fv(gl.getUniformLocation(k.face, 'tint'), look.tint)
-  gl.uniform1f(gl.getUniformLocation(k.face, 'shine'), 0.06 + 0.3 * look.shine)
   attr(0, b.pos)
   attr(1, b.nrm)
-  gl.drawArrays(gl.TRIANGLES, 0, m.pos.length / 3)
+  let first = 0
+  for (const x of m.paint ?? [{ count: m.pos.length / 3, tint: look.tint, shine: look.shine }]) {
+    gl.uniform3fv(gl.getUniformLocation(k.face, 'tint'), x.tint)
+    gl.uniform1f(gl.getUniformLocation(k.face, 'shine'), 0.06 + 0.3 * x.shine)
+    gl.drawArrays(gl.TRIANGLES, first, x.count)
+    first += x.count
+  }
 
   gl.enable(gl.BLEND)
   gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA)

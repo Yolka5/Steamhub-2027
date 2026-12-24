@@ -3,6 +3,8 @@
 //            phone its person turned notifications on for, once (notifications.pushed_at).
 //   { key }  the app asks for the public VAPID key before subscribing. The key pair is made here
 //            on first use and kept in Supabase Vault, so nobody has to handle keys by hand.
+// A call to the pit (kind pit-call) is sent again every 12 seconds until it's answered, cleared, or
+// two minutes passed: one notification is easy to miss in a loud hall.
 // Deployed with verify_jwt off: the trigger has no user token. Nothing here can be abused beyond
 // re-checking a notification that was already sent (it's claimed once) or reading a public key.
 
@@ -15,6 +17,10 @@ const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
+/** How often and how many times a call to the pit rings. Together under the function's 150 s limit. */
+const RING_EVERY = 12_000
+const RINGS = 10
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
 async function keys(): Promise<{ publicKey: string; privateKey: string }> {
@@ -56,13 +62,24 @@ Deno.serve(async (req) => {
   const k = await keys()
   webpush.setVapidDetails('https://steamhub1577.com', k.publicKey, k.privateKey)
   const { count } = await db.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', note.user_id).is('read_at', null)
-  const payload = JSON.stringify({ title: 'Steamhub', body: note.text, url: note.link ?? '/notifications', tag: `${note.kind}-${note.id}`, badge: count ?? 0 })
+  const isCall = note.kind === 'pit-call'
+  const payload = (ring: number) =>
+    JSON.stringify({
+      title: isCall ? 'Come to the pit' : 'Steamhub',
+      body: note.text,
+      url: note.link ?? '/notifications',
+      // A new tag each time: the same one would swap the old notification without a sound.
+      tag: `${note.kind}-${note.id}${ring ? `-${ring}` : ''}`,
+      badge: count ?? 0,
+      ...(isCall ? { call: note.id } : {}),
+    })
 
-  let sent = 0
-  await Promise.all(
+  const send = async (ring: number) => {
+    let sent = 0
+    await Promise.all(
     subs.map(async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, { TTL: 60 * 60 * 24, urgency: 'high' })
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload(ring), { TTL: isCall ? 60 : 60 * 60 * 24, urgency: 'high' })
         sent++
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode
@@ -71,6 +88,30 @@ Deno.serve(async (req) => {
         else console.error('push failed', code, (e as Error).message)
       }
     }),
-  )
+    )
+    return sent
+  }
+
+  /** Read (answering does that), or the caller cleared it. */
+  const over = async () => {
+    const { data: n } = await db.from('notifications').select('read_at').eq('id', note.id).maybeSingle()
+    if (!n || n.read_at) return true
+    const call = /[?&]call=([0-9a-f-]{36})/.exec(note.link ?? '')?.[1]
+    if (!call) return false
+    const { data: c } = await db.from('pit_calls').select('done').eq('id', call).maybeSingle()
+    return !!c?.done
+  }
+
+  const sent = await send(0)
+  if (isCall)
+    EdgeRuntime.waitUntil(
+      (async () => {
+        for (let ring = 1; ring < RINGS; ring++) {
+          await new Promise((r) => setTimeout(r, RING_EVERY))
+          if (await over()) return
+          await send(ring)
+        }
+      })(),
+    )
   return json({ sent })
 })

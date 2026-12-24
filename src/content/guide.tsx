@@ -935,7 +935,7 @@ export const CHAPTERS: Chapter[] = [
         title: 'Call someone to the pit',
         how: [
           <>
-            Press <B>Call to pit</B>, pick one person or everyone, and say why. Their phone rings if notifications are on.
+            Press <B>Call to pit</B>, and say why. It calls the pit and CAD people; you can also pick everyone or one person. Their phones ring until they answer, if notifications are on. Set yours up in Notifications.
           </>,
         ],
         shot: { name: 'pit-call', alt: 'The Call to pit sheet.' },

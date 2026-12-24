@@ -219,7 +219,7 @@ async function offline(l) {
   await tap('parts', 'Done')
   await tap('pit', 'Call to pit')
   await sleep(600)
-  await tap('pit', 'Call everyone')
+  await tap('pit', 'Call 3 people')
   await sleep(1200)
   is('it says a change is waiting', /waiting to send/.test(await text('parts')) && /waiting to send/.test(await text('pit')))
   is('no "undefined" on screen', !/undefined/.test((await text('parts')) + (await text('pit'))))

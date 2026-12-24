@@ -143,13 +143,20 @@ self.addEventListener('push', (event) => {
   } catch {
     data = { body: event.data ? event.data.text() : '' }
   }
-  const show = self.registration.showNotification(data.title || 'Steamhub', {
+  const options = {
     body: data.body || '',
     icon: '/icon-192.png',
     badge: '/favicon-64.png',
     tag: data.tag,
-    data: { url: data.url || '/notifications' },
-  })
+    data: { url: data.url || '/notifications', call: data.call },
+  }
+  // A call to the pit comes again every few seconds until it's answered. The one before it goes
+  // away first, so each ring is a new notification with its own sound and there's only ever one.
+  if (data.call) Object.assign(options, { requireInteraction: true, vibrate: [800, 200, 800, 200, 800, 200, 800], actions: String(data.url).includes('call=') ? [{ action: 'coming', title: 'On my way' }] : [] })
+  const before = data.call
+    ? self.registration.getNotifications().then((all) => all.forEach((n) => n.data && n.data.call === data.call && n.close())).catch(() => {})
+    : Promise.resolve()
+  const show = before.then(() => self.registration.showNotification(data.title || 'Steamhub', options))
   // The app icon's number, where the phone supports it.
   const badge = 'setAppBadge' in self.navigator && data.badge ? self.navigator.setAppBadge(data.badge).catch(() => {}) : Promise.resolve()
   event.waitUntil(Promise.all([show, badge]))
@@ -157,7 +164,9 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
-  const url = new URL(event.notification.data?.url || '/', self.location.origin).href
+  const target = new URL(event.notification.data?.url || '/', self.location.origin)
+  if (event.action === 'coming') target.searchParams.set('coming', '1')
+  const url = target.href
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
       const win = wins.find((w) => new URL(w.url).origin === self.location.origin)

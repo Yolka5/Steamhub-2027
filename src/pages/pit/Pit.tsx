@@ -2,11 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/ui'
+import { useCadPeople, usePitPeople } from '../../lib/cad'
+import { usePeople } from '../../lib/useMfg'
 import { useAuth } from '../../lib/auth'
 import { audioReady, unlockAudio, usePitAlerts } from '../../lib/pit/alerts'
 import { setDevice, useDevice, useEventData, useNow } from '../../lib/pit/data'
 import { buildModel, STAGE_LABEL } from '../../lib/pit/model'
-import { CALL_TTL, PitStoreProvider, usePit } from '../../lib/pit/store'
+import { CALL_TTL, callOver, PitStoreProvider, usePit } from '../../lib/pit/store'
 import { PitViewCtx, type PitView } from './parts'
 import { CallSheet, MatchSheet, TeamSheet } from './sheets'
 import { BatteriesView, ChecklistView, DebriefsView, MatchesView, PitsView, PlayoffsView, SettingsView, StandingsView } from './views'
@@ -30,6 +32,10 @@ function Frame({ tv, children }: { tv: boolean; children: (v: PitView, extra: { 
   const device = useDevice()
   const { userId, name } = useAuth()
   const toast = useToast()
+  // Loaded with the Pit, so a call can still be made when the hall's internet drops.
+  usePeople()
+  usePitPeople()
+  useCadPeople()
   const now = useNow(1000)
   const { data, error, loading, reload } = useEventData(store.ready ? store.config.event_key : '', store.config.team, device.demoPhase)
   const M = useMemo(() => (data ? buildModel(data, store.config.team, store.config.queue_lead) : null), [data, store.config.team, store.config.queue_lead])
@@ -109,7 +115,7 @@ function Frame({ tv, children }: { tv: boolean; children: (v: PitView, extra: { 
     openMatch,
     openTeam,
   }
-  const callsLive = store.calls.filter((c) => !c.done && !c.ack_name && now - c.created < CALL_TTL).length
+  const callsLive = store.calls.filter((c) => !callOver(c) && now - c.created < CALL_TTL).length
   return (
     <PitViewCtx.Provider value={view}>
       {children(view, {
@@ -122,18 +128,6 @@ function Frame({ tv, children }: { tv: boolean; children: (v: PitView, extra: { 
             <p className="pit-alert__title">{alert.title}</p>
             {alert.sub && <p className="pit-alert__sub">{alert.sub}</p>}
           </div>
-          {alert.callId && (
-            <button
-              type="button"
-              className="pit-alert__ack"
-              onClick={async () => {
-                dismiss()
-                toast((await store.ackCall(alert.callId!, me.name)) ?? 'Sent: on my way')
-              }}
-            >
-              On my way
-            </button>
-          )}
           <button type="button" className="pit-alert__close" onClick={dismiss}>
             Dismiss
           </button>

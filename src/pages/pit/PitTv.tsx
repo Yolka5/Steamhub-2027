@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { audioReady, unlockAudio } from '../../lib/pit/alerts'
 import { hm } from '../../lib/pit/model'
-import { MatchRow, PlayoffStatus, RankWindow, SelectionBoard, Stream, streamLive, type PitView } from './parts'
+import { MatchRow, PlayoffStatus, RankScroll, SelectionBoard, Stream, streamLive, type PitView } from './parts'
 import { Moment, PitLines } from './Moment'
 import { PitFrame } from './Pit'
 
@@ -111,9 +111,7 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
           {big ? (
             r && (
               <section className="pit-tv__rank">
-                <span>Rank</span>
-                <b className="num">{r.rank}</b>
-                <span className="num">{`${r.w}-${r.l}-${r.t}`}</span>
+                <RankScroll />
               </section>
             )
           ) : (
@@ -139,7 +137,7 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
                 <h2 className="pit-h">
                   Ranking <span className="soft num">{`${M.myRank.w}-${M.myRank.l}-${M.myRank.t}`}</span>
                 </h2>
-                <RankWindow />
+                <RankScroll />
               </section>
             )
           )}

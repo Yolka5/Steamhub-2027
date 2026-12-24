@@ -956,6 +956,9 @@ export function SettingsView() {
           >
             Test alert
           </button>
+          <Link to="/notifications" className="q-btn">
+            Set up the pit alarm
+          </Link>
           <Link to="/pit/tv" className="q-btn">
             <Icon name="expand" size={18} />
             Open pit TV

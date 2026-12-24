@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { hm, type Model } from './model'
+import { callOver } from './store'
 import type { Call } from './types'
 
 // Queue alerts and calls to the pit: a bar across the top and a two-tone ding loud enough for a
@@ -113,8 +114,6 @@ export interface Alert {
   title: string
   sub?: string
   urgent: boolean
-  /** A call for this person: shows On my way. */
-  callId?: string
 }
 
 interface Opts {
@@ -132,23 +131,13 @@ interface Opts {
 export function usePitAlerts({ model, eventKey, alertLead, sound, calls, me, tv, onToast }: Opts) {
   const [alert, setAlert] = useState<Alert | null>(null)
   const timer = useRef(0)
-  const ring = useRef(0)
   const soundRef = useRef(sound)
   soundRef.current = sound
 
-  const stopRing = useCallback(() => {
-    window.clearInterval(ring.current)
-    ring.current = 0
-    try {
-      navigator.vibrate?.(0)
-    } catch {
-      /* no vibration */
-    }
-  }, [])
   const dismiss = useCallback(() => {
     setAlert(null)
-    stopRing()
-  }, [stopRing])
+    navigator.vibrate?.(0)
+  }, [])
   const show = useCallback(
     (a: Alert) => {
       setAlert(a)
@@ -158,7 +147,7 @@ export function usePitAlerts({ model, eventKey, alertLead, sound, calls, me, tv,
     },
     [],
   )
-  useEffect(() => () => (window.clearTimeout(timer.current), stopRing()), [stopRing])
+  useEffect(() => () => window.clearTimeout(timer.current), [])
 
   // Queue times and Nexus states for our next match. Checked each second by the caller's re-render.
   const next = model?.next
@@ -191,44 +180,24 @@ export function usePitAlerts({ model, eventKey, alertLead, sound, calls, me, tv,
     prevPlayed.current = played
   }, [model, show])
 
-  // Calls to the pit.
+  // Calls to the pit. The person called gets the full-screen alarm (PitAlarm), so this is the TV's
+  // bar, and the word that someone answered.
   useEffect(() => {
     for (const c of calls) {
       if (c.done) continue
-      if (c.ack_name) {
-        if (once(`call:${c.id}:ack`) && c.ack_name !== me.name) onToast(`${c.ack_name} is on the way to the pit`)
-        continue
-      }
-      const mine = c.to_user === null ? c.by_name !== me.name : c.to_user === me.id
-      if ((mine || tv) && once(`call:${c.id}`)) {
+      for (const [id, a] of Object.entries(c.acks))
+        if (once(`call:${c.id}:ack:${id}`) && id !== me.id) onToast(a.coming ? `${a.name} is on the way to the pit` : `${a.name} can't come to the pit`)
+      if (tv && !callOver(c) && once(`call:${c.id}`))
         show({
           id: `call:${c.id}`,
-          title: `${c.to_user ? c.to_name : 'Everyone'}, back to the pit now`,
+          title: `${c.to_name}, back to the pit now`,
           sub: `${c.reason ? `${c.reason} · ` : ''}called by ${c.by_name || 'someone'} at ${hm(c.created)}`,
           urgent: true,
-          callId: mine ? c.id : undefined,
         })
-        if (mine) {
-          stopRing()
-          const t0 = Date.now()
-          ring.current = window.setInterval(() => {
-            if (Date.now() - t0 > 120000) return stopRing()
-            beep(true, soundRef.current)
-          }, 5000)
-        }
-      }
     }
-    // Answered or cleared elsewhere: stop ringing here.
-    setAlert((a) => {
-      if (!a?.id.startsWith('call:')) return a
-      const c = calls.find((x) => `call:${x.id}` === a.id)
-      if (c && (c.ack_name || c.done)) {
-        stopRing()
-        return null
-      }
-      return a
-    })
-  }, [calls, me.id, me.name, tv, show, stopRing, onToast])
+    // Answered or cleared: nothing left to say here.
+    setAlert((a) => (a?.id.startsWith('call:') && calls.some((c) => `call:${c.id}` === a.id && callOver(c)) ? null : a))
+  }, [calls, me.id, tv, show, onToast])
 
   return { alert, dismiss, show }
 }

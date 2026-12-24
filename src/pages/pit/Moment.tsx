@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
 import { Rolling, Unit } from '../../components/Odometer'
-import { checkProgress, fmtCD, hm, isHot, pct, shortLabel, type PMatch } from '../../lib/pit/model'
+import { checkProgress, fmtCD, hm, isHot, shortLabel, type PMatch } from '../../lib/pit/model'
 import { EventSummary, PlayoffLine, QueueSteps, pitOf, useView, type PitView } from './parts'
 import { sparks } from '../../lab/sparks'
 import { DebriefSheet } from './sheets'
@@ -104,6 +104,25 @@ function Countdown({ ms }: { ms: number }) {
   )
 }
 
+/**
+ * The countdown to our next match, in the same place whatever is happening: to this match while we
+ * wait or queue, and to the one after it once we're on the field or done.
+ */
+function NextIn({ kind, m }: { kind: MomentKind; m: PMatch }) {
+  const { M, now } = useView()
+  const same = kind === 'wait' || kind === 'go'
+  const n = same ? m : M.ours.slice(M.ours.indexOf(m) + 1).find((x) => !x.played)
+  if (!n?.start) return null
+  return (
+    <p className="pit-next">
+      <span>{same ? 'Match in' : `Next match, ${shortLabel(n.label)}, in`}</span>
+      <b className="num" role="timer">
+        {fmtCD(n.start - now)}
+      </b>
+    </p>
+  )
+}
+
 export function Moment({ tv = false }: { tv?: boolean }) {
   const v = useView()
   const { M, data, now, store } = v
@@ -155,6 +174,7 @@ export function Moment({ tv = false }: { tv?: boolean }) {
           <div className="pit-now__state">
             <span className="pit-now__word">{won ? 'Won' : m.result === 'L' ? 'Lost' : 'Tied'}</span>
             <span className="pit-now__sub">{m.label}</span>
+            <NextIn kind={kind} m={m} />
           </div>
         </div>
         <div className="pit-now__match">
@@ -186,11 +206,12 @@ export function Moment({ tv = false }: { tv?: boolean }) {
 
   const ck = checkProgress(m, store.checks, store.config.checklist)
   const left = store.config.checklist.filter((_, i) => !ck.items[`c${i}`])
+  // The TV's column is narrow: one thing by name, the rest as a number.
+  const show = tv ? 1 : 2
   const late = M.delay != null && Math.abs(M.delay) >= 3 * MIN ? `The field runs ${Math.round(Math.abs(M.delay) / MIN)} min ${M.delay > 0 ? 'behind' : 'ahead'}, already counted in.` : ''
   const facts: [string, string][] = [
     ['Match', hm(m.start)],
     ...(m.nx ? [] : ([['Queue', hm(m.queue)]] as [string, string][])),
-    ...(m.winProb != null ? ([['To win', pct(m.winProb)]] as [string, string][]) : []),
   ]
   const onDeck = /on deck/i.test(m.nx?.status ?? '')
   // On the left what to do, over the bumper colour. On the right the match and who is in it.
@@ -202,7 +223,7 @@ export function Moment({ tv = false }: { tv?: boolean }) {
             <>
               <span className="pit-now__word">{onDeck ? 'On deck' : 'Go to queue'}</span>
               <span className="pit-now__sub">
-                {ck.done ? 'The robot is ready.' : ck.n ? `Still to tick: ${left.slice(0, 2).join(', ')}${left.length > 2 ? `, ${left.length - 2} more` : ''}` : 'Nothing is ticked on the checklist yet.'}
+                {ck.done ? 'The robot is ready.' : ck.n ? `Still to tick: ${left.slice(0, show).join(', ')}${left.length > show ? `, ${left.length - show} more` : ''}` : 'Nothing is ticked on the checklist yet.'}
               </span>
             </>
           ) : kind === 'field' ? (
@@ -223,6 +244,7 @@ export function Moment({ tv = false }: { tv?: boolean }) {
               <span className="pit-now__sub">The match time isn't posted yet.</span>
             </>
           )}
+          <NextIn kind={kind} m={m} />
         </div>
         <Bumper m={m} team={M.T} />
       </div>

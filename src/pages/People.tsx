@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AdminOnly } from '../components/Gone'
 import { MaterialsAdmin } from '../components/MaterialsAdmin'
 import { useToast } from '../components/ui'
-import { useCadPeople } from '../lib/cad'
+import { useCadPeople, usePitPeople } from '../lib/cad'
 import { useAuth } from '../lib/auth'
 import { ago, saveFile, type Profile } from '../lib/mfg'
 import { buildZip } from '../lib/step/engine'
@@ -23,6 +23,7 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
   const toast = useToast()
   const [people, setPeople] = useState<Profile[]>([])
   const cad = useCadPeople()
+  const pit = usePitPeople()
   const [armed, setArmed] = useState<string | null>(null)
   // Bumped when a request is approved, so Who can join (lower down) shows the new email.
   const [approved, setApproved] = useState(0)
@@ -78,6 +79,14 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
     toast(on ? `${p.name} gets the CAD list on Home` : `${p.name} no longer gets the whole CAD list`)
   }
 
+  // Pit people are who Call to pit rings, with the CAD people (PIT.md).
+  const setPit = async (p: Profile, on: boolean) => {
+    const { error } = await supabase.from('profiles').update({ pit: on }).eq('id', p.id)
+    if (error) return toast(error.message)
+    await pit.reload()
+    toast(on ? `${p.name} is called when the pit needs people` : `${p.name} is no longer a pit person`)
+  }
+
   // Mentors open SteamLab (STEAMLAB.md). Leads and admins can without the switch.
   const setMentor = async (p: Profile, mentor: boolean) => {
     const { error } = await supabase.from('profiles').update({ mentor }).eq('id', p.id)
@@ -112,11 +121,15 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
             {p.workshop_lead && <span className="tag">Workshop lead</span>}
             {p.mentor && <span className="tag">Mentor</span>}
             {cad.ids.includes(p.id) && <span className="tag">CAD</span>}
-            {/* Your own row and the captain's have only this one: it's a list on Home, not a right. */}
+            {pit.ids.includes(p.id) && <span className="tag">Pit</span>}
+            {/* Your own row and the captain's have only these two: they're lists, not rights. */}
             {edits && !p.shared && (p.id === userId || p.captain) && (
               <span className="row__end people__acts">
                 <button type="button" className="q-btn q-btn--small" onClick={() => setCad(p, !cad.ids.includes(p.id))}>
                   {cad.ids.includes(p.id) ? 'Not CAD' : 'CAD'}
+                </button>
+                <button type="button" className="q-btn q-btn--small" onClick={() => setPit(p, !pit.ids.includes(p.id))}>
+                  {pit.ids.includes(p.id) ? 'Not pit' : 'Pit'}
                 </button>
               </span>
             )}
@@ -126,6 +139,11 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
                 {!p.shared && (
                   <button type="button" className="q-btn q-btn--small" onClick={() => setCad(p, !cad.ids.includes(p.id))}>
                     {cad.ids.includes(p.id) ? 'Not CAD' : 'CAD'}
+                  </button>
+                )}
+                {!p.shared && (
+                  <button type="button" className="q-btn q-btn--small" onClick={() => setPit(p, !pit.ids.includes(p.id))}>
+                    {pit.ids.includes(p.id) ? 'Not pit' : 'Pit'}
                   </button>
                 )}
                 {!p.shared && (

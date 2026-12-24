@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom'
 import { ago } from '../lib/mfg'
 import { useNotifications } from '../lib/notifications'
+import { PitAlarmCard } from '../components/PitAlarmCard'
 import { PushCard } from '../components/PushCard'
 import { LoadError } from '../components/ui'
 
@@ -19,6 +20,7 @@ export default function Notifications() {
         )}
       </div>
       <PushCard />
+      <PitAlarmCard />
       {state === 'failed' && notes.length === 0 ? (
         <LoadError onRetry={reload} />
       ) : state === 'loading' && notes.length === 0 ? (

@@ -23,7 +23,7 @@ The browser never holds an API key. It calls the `pit-data` edge function, which
 | Source | What we take | Key |
 |---|---|---|
 | The Blue Alliance | Event, teams, schedule, scores and score breakdowns, alliances, rankings, OPR/DPR/CCWM, webcasts, team history and awards | `TBA_KEY` secret, sent as `X-TBA-Auth-Key` |
-| Statbotics (v3) | EPA with auto, teleop and endgame, trend, match win chances | none |
+| Statbotics (v3) | EPA with auto, teleop and endgame, trend, predicted scores | none |
 | Nexus | Live queue status and times for every step, announcements, pit locations | `NEXUS_KEY` secret, sent as `Nexus-Api-Key`. Skipped if missing. |
 
 The page asks every 45 seconds, and the function caches answers for a short time so phones in the pit don't each hit the APIs. Event key `demo` or no event uses the built-in demo event.
@@ -38,7 +38,11 @@ If the tables don't exist yet the section switches to local mode and says so: ev
 
 ## Call to pit
 
-Anyone can call one person or everyone to the pit with a reason. It inserts a `pit_calls` row and a `notifications` row (kind `pit-call`, link `/pit`), so the bell rings and the push goes out through the existing `notify_push` trigger. The person called also gets a ringing alert bar in the Pit with "On my way". Calls drop off after 20 minutes.
+Anyone can call the pit people, the CAD people (both on by default), everyone, or people by name, with a reason. Pit and CAD people are picked on People (`profiles.pit`, `profiles.cad`). The sheet says whose phone can't ring (`pit_phones()`: who has notifications on).
+
+A call is a `pit_calls` row and one `notifications` row per person (kind `pit-call`, link `/pit?call=<id>`). `send-push` sends a call again every 12 seconds, 10 times, until the notification is read or the call is cleared. With Steamhub open, `PitAlarm` takes the whole screen on any page: flashing, ringing, vibrating, and blinking the flash where the browser allows it (Android Chrome, camera allowed). Each person answers for themselves (`pit_answer()` writes `acks`), and answering stops that person's phone only. Calls drop off after 20 minutes.
+
+What a website can't do: ring through silent mode or Do Not Disturb, or use the flash of a locked phone. The phone's own setting does the flash (iPhone: LED Flash for Alerts, Android: Flash notifications); Notifications has the steps and Try the alarm.
 
 ## Sidebar
 
@@ -56,7 +60,7 @@ Tested so far: demo data and local mode in a browser at desktop, phone and 1080p
 
 **The design Yoni likes is commit `a156816`.** What to do fills the left half, our bumper colour is the band under it, the alliances are two solid bars, the queue is a line with stops. Improve on it, don't replace it. To go back: `git checkout a156816 -- src/pages/pit src/styles/pit.css`.
 
-Built straight away at Yoni's word, without the clickable demo. The top is `src/pages/pit/Moment.tsx`, on the Pit and on Pit TV. To see each moment on the demo event: `/pit?moment=wait`, `go`, `field` or `after` (also on `/pit/tv`, and as buttons in Pit settings). A finished match stays on top for 15 minutes or until its debrief is written, unless queue is under 5 minutes away. The stream shows while a match is within 45 minutes; nothing says whether a stream is really on. On Pit TV the stream takes most of the screen (24 Dec, Yoni's ask), with the countdown, alliances and rank in a narrow column beside it; with no stream, or during alliance selection, the old layout shows. Sparks on a win wait for the animation version. The first version of this was too grey and hard to read, and Yoni said so: the solid red and blue team blocks, cards, bold plain digits and larger text of the old Pit came back the same day. Keep it that way: nothing important in small grey text. Below is the plan it came from.
+Built straight away at Yoni's word, without the clickable demo. The top is `src/pages/pit/Moment.tsx`, on the Pit and on Pit TV. To see each moment on the demo event: `/pit?moment=wait`, `go`, `field` or `after` (also on `/pit/tv`, and as buttons in Pit settings). A finished match stays on top for 15 minutes or until its debrief is written, unless queue is under 5 minutes away. The stream shows while a match is within 45 minutes; nothing says whether a stream is really on. On Pit TV the stream takes most of the screen (24 Dec, Yoni's ask), with the moment, the alliances and the ranking in a narrow column beside it. The ranking shows two teams above us and two below, scrolls, and goes back to us 4 seconds after the last scroll. A countdown to our next match is on the card in every moment. No win chances anywhere (24 Dec, Yoni's ask); with no stream, or during alliance selection, the old layout shows. Sparks on a win wait for the animation version. The first version of this was too grey and hard to read, and Yoni said so: the solid red and blue team blocks, cards, bold plain digits and larger text of the old Pit came back the same day. Keep it that way: nothing important in small grey text. Below is the plan it came from.
 
 Yoni: it doesn't fit the site, and it should feel premium.
 
@@ -76,7 +80,7 @@ The page always answers one question, and it changes with the event:
 |---|---|
 | Between matches | Countdown to queue, in the same big numerals as Kickoff on Home |
 | Time to queue | "Go to queue", Red 2, bumpers red, what's still not ticked |
-| On the field | The match, both alliances, win chance |
+| On the field | The match, both alliances, countdown to the one after |
 | Just played | Score, ranking change, and one button: write the debrief |
 
 - **Under it**, three quiet lines: robot ready (5 of 7), battery picked, who to visit in the pits.

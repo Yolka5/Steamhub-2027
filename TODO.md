@@ -10,6 +10,8 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 - [x] **Animations** (24 Dec): all of them stay.
 - [ ] **Pick the CAD people**: People → **CAD** next to each one. They can see everyone's changes on Home. Nobody is picked yet (24 Dec).
+- [ ] **Pick the pit people**: People → **Pit** next to each one. Call to pit rings them and the CAD people. Nobody is picked yet (24 Dec).
+- [ ] **Everyone turns on phone notifications**: Notifications → **Turn on**, then the steps under **Pit alarm** and **Try the alarm**. Only 11 of 33 people had them on (24 Dec), and a phone without them can't ring.
 - [ ] **Knowledge articles**: read them and say what to fix, above all the similarity tables and the open points in the ranking. Tom's MDs come next.
 - [ ] **Claude in Onshape** (ONSHAPE_HANDOFF.md): tested on the real "extention test" on 24 Dec and going live that day. Next: the first real request from the dock, then 20 different ones.
 - [x] **Onshape through your Chrome** (24 Dec): yes, Claude may read it that way.

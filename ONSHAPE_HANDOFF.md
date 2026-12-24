@@ -11,6 +11,20 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 5. Call `whoami` on the Steamhub connector, so you know it works.
 6. Tell Yoni in a few lines what you understood and what's missing from his list, then start step 2.
 
+## Next: put it live and test (as of 24 Dec)
+
+Testing comes before building anything new. **Yoni has not said yes to going live yet**, so ask him first.
+
+1. After his yes, do "To make it live" below, in that order. The website part means merging to `main`, so that needs his yes too.
+2. Chrome, `chrome://extensions`, Developer mode on, **Load unpacked**, pick `extension/dock`. The settings page opens by itself.
+3. Sign in to Steamhub there, with the same account Claude's Steamhub connector uses.
+4. Yoni reconnects the Steamhub connector in Claude, so it sees the `cad_` tools.
+5. Yoni makes the Claude task with an API trigger and the Steamhub connector (its text is below), and pastes the address and token into the settings page, never into chat.
+6. Open "extention test", press Select, pick the hole's edge, ask "make this hole 5.5 mm". Then Undo.
+7. Write down what broke. Then the 20 different requests from step 5 of the plan.
+
+The test panel (step 2 below) can run before going live, because it doesn't need Steamhub. Its call counter test is still worth doing first.
+
 ## Where it stands
 
 | Step | State |
@@ -58,7 +72,7 @@ If the selection isn't reliable or the calls count, stop and rethink with Yoni.
 ## Yoni's list
 
 - [x] Review the demo.
-- [ ] Copied Onshape document: one plate, one small assembly with a screw and an FRCDesignLib part, 3 versions saved after copying, and "copy" in the document's name.
+- [x] Onshape test document, made by Yoni on 24 Dec. It's called **"extention test"** (his spelling) and has very little in it. The lock in `extension/dock/onshape.js` and the test panel accept that exact name, or any name with "copy" in it. Check that it has a hole, an assembly with a screw and 2-3 versions before testing those.
 - [ ] Send Onshape the question about extensions.
 - [ ] PC: Chrome signed in to Onshape with the personal account, this repo with push access, Node, and Claude with the Steamhub and Supabase connectors.
 - [ ] About 20 minutes for the CAD rules questions (CAD_RULES_QUESTIONS.md).

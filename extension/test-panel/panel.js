@@ -253,7 +253,7 @@ function showDoc() {
   doc.replaceChildren(el('p', { textContent: allowed ? `May change: ${allowed.name}` : "Can't change anything yet. Open the copied document and press this:" }),
     el('div', { className: 'row' }, el('button', { textContent: allowed ? 'Use the open document instead' : 'This is the test document', onclick: () => run('Test document', async () => {
       const { did } = where(), d = await get(`/documents/${did}`)
-      if (!/copy/i.test(d.name)) throw new Error(`"${d.name}" doesn't have "copy" in its name, so it could be real CAD. Rename the copy and try again`)
+      if (!/copy|^\s*exten[ts]ion test\s*$/i.test(d.name)) throw new Error(`"${d.name}" doesn't have "copy" in its name, so it could be real CAD. Rename the copy and try again`)
       if (made || sketch || version || inserted.length) throw new Error('Undo the open changes first')
       allowed = { did, name: d.name }
       await chrome.storage.local.set({ allowed })

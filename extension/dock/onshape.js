@@ -345,7 +345,7 @@ const Onshape = (() => {
     async edit(op, args = {}) {
       if (!Object.hasOwn(edits, op)) throw new Error(`Can't do "${op}"`)
       const h = writable()
-      if (CONFIG.ONLY_COPIES) { const d = await get(`/documents/${h.did}`); if (!/copy/i.test(d.name)) throw new Error('For now Claude only changes documents with "copy" in their name') }
+      if (CONFIG.ONLY_COPIES) { const d = await get(`/documents/${h.did}`); if (!/copy|^\s*exten[ts]ion test\s*$/i.test(d.name)) throw new Error('For now Claude only changes documents with "copy" in their name, and "extention test"') }
       return edits[op](args)
     },
   }

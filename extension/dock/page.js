@@ -9,11 +9,14 @@ addEventListener('steamhub-dock-read', () => {
     if (!service) throw new Error("Onshape's SelectionService wasn't found")
     const list = service.constructor.getCurrentSelections() || []
     out = { selections: list.map((s) => {
-      const m = s.entityMetaData || {}
+      const m = s.entityMetaData || {}, kind = s.getType?.() ?? s.type
+      const id = s.getIdString?.() ?? (typeof s.selectionId === 'string' ? s.selectionId : null)
+      // Seen on the real page on 24 Dec 2026: 0 is a face, edge or body, and its id is the
+      // deterministic one. 1 is a feature. 3 is a part in an assembly, its selectionId is an object.
       return {
-        type: s.type, entityType: s.getType?.() ?? null, name: s.name, featureType: s.featureType,
-        selectionId: s.selectionId, idString: s.getIdString?.() ?? null,
-        deterministicId: m.deterministicId ?? null, featureIds: m.featureIds ?? [],
+        type: s.type, entityType: { 1: 'FEATURE', 3: 'INSTANCE' }[kind] ?? (kind === 0 ? null : kind ?? null), name: s.name, featureType: s.featureType,
+        selectionId: id, idString: id,
+        deterministicId: m.deterministicId ?? (kind === 0 ? id : null), featureIds: m.featureIds ?? [],
       }
     }) }
   } catch (e) { out = { error: String(e?.message || e) } }

@@ -21,7 +21,7 @@ let card = '', closed = new Set(), seen = new Set(), pictures = {}, vers = null,
 /* ---------- What's picked in Onshape ---------- */
 
 const KIND = { FACE: 'Face', EDGE: 'Edge', VERTEX: 'Point', BODY: 'Part', PART: 'Part', FEATURE: 'Feature', INSTANCE: 'Part' }
-const label = (s) => s.name || KIND[String(s.entityType || s.type || '').toUpperCase()] || 'Something'
+const label = (s) => s.name || (s.featureType === 'newSketch' ? 'Sketch' : s.featureType && s.featureType[0].toUpperCase() + s.featureType.slice(1)) || KIND[String(s.entityType || s.type || '').toUpperCase()] || 'Something'
 const key = (s) => s.deterministicId || s.selectionId || s.idString || label(s)
 addEventListener('steamhub-dock-selection', (e) => {
   let d; try { d = JSON.parse(e.detail) } catch { return }

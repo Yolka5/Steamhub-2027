@@ -66,7 +66,12 @@ export function Indicator({ selector = '[aria-current="page"], [aria-checked="tr
       if (key) last.set(key, { ...spot, at: Date.now() })
     }
 
-    const ro = new ResizeObserver(() => place())
+    // On the next frame: moving the fill while sizes are being read makes Safari complain
+    let frame = 0
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(place)
+    })
     place()
     const mo = new MutationObserver(place)
     // childList too: a tab added later (SteamLab once access loads) moves the others along.
@@ -75,6 +80,7 @@ export function Indicator({ selector = '[aria-current="page"], [aria-checked="tr
     return () => {
       mo.disconnect()
       ro.disconnect()
+      cancelAnimationFrame(frame)
       const key = keyOf(parent)
       // Stamp the time of leaving, so the next page's group knows it's a fresh hand-over.
       const s = key ? last.get(key) : undefined

@@ -183,7 +183,7 @@ How that works:
 - The same knowledge also feeds Way 1 (Claude inside Steamhub) and the existing gateway prompts, so there's one source of truth.
 - Trade-offs accepted: reading an article is a tool call (a little slower, uses a bit of the seat's allowance), and it needs internet, which the connector needs anyway.
 
-### Knowledge instead of skills (built 2026-12-24, not live yet)
+### Knowledge instead of skills (live 2026-12-24)
 
 Yoni: load the MDs into Steamhub instead of making skills, and the connector knows them by itself. Backend only, no page: he adds and changes articles by telling Claude.
 
@@ -193,7 +193,9 @@ Yoni: load the MDs into Steamhub instead of making skills, and the connector kno
 - **History:** every change keeps the version before it. Undo works on removed articles too.
 - **Tools:** everyone has `read_knowledge` and `suggest_knowledge`. The admin also has `save_knowledge`, `undo_knowledge`, `remove_knowledge` and `knowledge_suggestions`. For the admin, the list shows how often each article was opened in 30 days.
 - **The texts are not in this repo**, because it's public. They live in the database only.
-- **Migration:** `20261224120000_knowledge_skills.sql`. Apply it before deploying `mcp`.
+- **Migration:** `20261224115329_knowledge_skills.sql`, applied.
+- **Live `mcp`** is version 8, deployed from commit `ccf9437`. To go back: deploy the one line with `ccb1b06`. The database change can stay, except that mentors and captains no longer edit articles.
+- **Don't deploy `mcp` from a copy without this work**, or the articles stop loading by themselves.
 - **Tested** on a local database with the real function: rights, suggestions, undo and files. 12 fresh Claude Code chats with ordinary requests in English and Hebrew all opened the right article. Not tried in the Claude app.
 
 ### Way 1: Claude inside Steamhub (API). When the account lands.

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { dismissFailed, send, useOfflineQueue } from '../lib/offline'
 import { applyUpdate, useOnline, useShowingSaved, useUpdateReady } from '../lib/pwa'
 import { Sheet } from './ui'
@@ -106,9 +106,24 @@ export function AppStatus() {
       </div>
     )
 
+  // On a phone the page moves down by the bar's height, so it never sits on a button (Call to pit was under it).
+  const box = useRef<HTMLDivElement>(null)
+  const shown = !!bar
+  useLayoutEffect(() => {
+    const el = box.current?.firstElementChild
+    if (!shown || !el) return
+    const root = document.documentElement.style
+    const seen = new ResizeObserver(() => root.setProperty('--status-h', `${Math.ceil(el.getBoundingClientRect().height) + 8}px`))
+    seen.observe(el)
+    return () => {
+      seen.disconnect()
+      root.removeProperty('--status-h')
+    }
+  }, [shown, q.failed.length > 0, online, q.waiting > 0, saved]) // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
     <>
-      {bar}
+      <div ref={box}>{bar}</div>
       {list}
     </>
   )

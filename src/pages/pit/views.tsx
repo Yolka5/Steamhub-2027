@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useCalSeason } from '../../components/cal'
 import { Icon } from '../../components/Icon'
+import { Select } from '../../components/Select'
 import { useToast, useBusy } from '../../components/ui'
 import { changesPath } from '../../lib/changes'
 import { fixesOf } from '../../lib/pit/fixes'
@@ -156,15 +157,18 @@ export function ChecklistView() {
           <Bumper m={m} team={M.T} />
           <label className="ctl">
             <span className="ctl__name">Battery for this match</span>
-            <select className="field" value={ck.battery ?? ''} onChange={(e) => pickBattery(e.target.value)}>
-              <option value="">Pick a battery</option>
-              {batts.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name} · {battLabel(b, store.config.charge_min, now)}
-                  {b.status === 'charging' ? ` ${fmtEl(now - b.since)}` : ''}
-                </option>
-              ))}
-            </select>
+            <Select
+              label="Battery for this match"
+              value={ck.battery ?? ''}
+              onChange={pickBattery}
+              options={[
+                { value: '', label: 'Pick a battery' },
+                ...batts.map((b) => ({
+                  value: b.id,
+                  label: `${b.name} · ${battLabel(b, store.config.charge_min, now)}${b.status === 'charging' ? ` ${fmtEl(now - b.since)}` : ''}`,
+                })),
+              ]}
+            />
           </label>
           {warn.map((w) => (
             <p key={w} className="bwarn">

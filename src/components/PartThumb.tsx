@@ -35,8 +35,8 @@ export function PartThumb({ part }: { part: Pick<Part, 'geometry_path' | 'name' 
 
   if (!path || failed)
     return (
-      <span className="thumb thumb--empty" title={part.machine === 'Bought' ? 'Bought part' : 'No geometry'}>
-        <Icon name={part.machine === 'Bought' ? 'stock' : 'screw'} size={18} />
+      <span className="thumb thumb--empty" title={part.machine === 'Bought' ? 'Bought part' : failed ? "The picture didn't load" : 'No picture yet'}>
+        <Icon name={part.machine === 'Bought' ? 'stock' : 'gear'} size={18} />
       </span>
     )
   return svg ? <span ref={ref} className="thumb" dangerouslySetInnerHTML={{ __html: svg }} /> : <span ref={ref} className="thumb thumb--loading" />

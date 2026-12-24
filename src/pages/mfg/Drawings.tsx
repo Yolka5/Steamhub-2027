@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
 import { MaterialPicker } from '../../components/MaterialPicker'
+import { Select } from '../../components/Select'
 import { Link, useSearchParams } from 'react-router-dom'
 import { LoadError, useToast } from '../../components/ui'
 import { useAuth, useWho } from '../../lib/auth'
@@ -443,18 +444,16 @@ function ReviewOne({ e, from, prev, who, go, saved, toast, canBack, canNext }: O
                       if (ev.key === 'Escape') { if (!openMark.note.trim()) dropMark(openMark.n); else setOpen(null) }
                     }}
                   />
-                  <select className="field" value={openMark.fix ?? ''} onChange={(ev) => {
-                    const f = ev.target.value || undefined
-                    editMark(openMark.n, { fix: f })
-                    if (f && !fixes.includes(f)) setFixes((l) => [...l, f])
-                  }}>
-                    <option value="">No fix chip</option>
-                    {fixGroups.map((g) => (
-                      <optgroup key={g.group} label={g.group}>
-                        {g.items.map((x) => <option key={x}>{x}</option>)}
-                      </optgroup>
-                    ))}
-                  </select>
+                  <Select
+                    label="Fix"
+                    value={openMark.fix ?? ''}
+                    onChange={(v) => {
+                      const f = v || undefined
+                      editMark(openMark.n, { fix: f })
+                      if (f && !fixes.includes(f)) setFixes((l) => [...l, f])
+                    }}
+                    options={[{ value: '', label: 'No fix chip' }, ...fixGroups.flatMap((g) => g.items.map((x) => ({ value: x, label: x, group: g.group })))]}
+                  />
                   <div className="dtrain__pop-row">
                     <button type="button" className="q-btn q-btn--small" onClick={() => dropMark(openMark.n)}>Delete</button>
                     <button type="button" className="q-btn q-btn--small q-btn--main" onClick={() => setOpen(null)}>Done</button>

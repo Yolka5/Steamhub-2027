@@ -191,8 +191,27 @@ export async function uploadPhoto(id: string, file: File): Promise<{ url?: strin
   return { url: supabase.storage.from('photos').getPublicUrl(path).data.publicUrl }
 }
 
+/** Some iPhone photos (HEIC) and odd files open only as a normal picture, or not at all. */
+async function readPicture(file: File): Promise<ImageBitmap | HTMLImageElement> {
+  try {
+    return await createImageBitmap(file)
+  } catch {
+    const url = URL.createObjectURL(file)
+    try {
+      const img = new Image()
+      img.src = url
+      await img.decode()
+      return img
+    } catch {
+      throw new Error("That photo couldn't be read. Try a screenshot of it, or a JPG.")
+    } finally {
+      URL.revokeObjectURL(url)
+    }
+  }
+}
+
 export async function shrink(file: File, max: number): Promise<Blob> {
-  const bmp = await createImageBitmap(file)
+  const bmp = await readPicture(file)
   const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
   const canvas = document.createElement('canvas')
   canvas.width = Math.round(bmp.width * scale)

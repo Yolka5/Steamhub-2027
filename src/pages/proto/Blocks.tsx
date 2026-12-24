@@ -551,7 +551,9 @@ function Photos({ block, save, protoId }: { block: Block; save: Save; protoId: s
     setBusy(list.length)
     const added: Photo[] = []
     for (const f of list) {
-      const res = await uploadPhotoFile(protoId, await shrink(f, 1600))
+      const res = await shrink(f, 1600)
+        .then((b) => uploadPhotoFile(protoId, b))
+        .catch((e) => ({ path: undefined, error: e instanceof Error ? e.message : "That photo couldn't be read" }))
       if (res.error) toast(res.error)
       else added.push({ path: res.path! })
       setBusy((n) => n - 1)

@@ -266,7 +266,14 @@ export async function removeChangePhotos(paths: string[]) {
   if (paths.length) await supabase.storage.from('prototypes').remove(paths)
 }
 
+/** When it was finished: a change that became a task is finished when its task is. */
+const finishedAt = (c: Change, tasks: Pick<Task, 'id' | 'done_at'>[]) => (c.task_id && tasks.find((t) => t.id === c.task_id)?.done_at) || c.done_at
+
 /** Changes finished on a day in a group, for its daily update. */
-export function doneOn(changes: Change[], groupId: string, day: string, tasks: Pick<Task, 'id' | 'status'>[]) {
-  return changes.filter((c) => c.group_id === groupId && changeStatus(c, tasks) === 'done' && !!c.done_at && new Date(c.done_at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) === day)
+export function doneOn(changes: Change[], groupId: string, day: string, tasks: Pick<Task, 'id' | 'status' | 'done_at'>[]) {
+  return changes.filter((c) => {
+    if (c.group_id !== groupId || changeStatus(c, tasks) !== 'done') return false
+    const at = finishedAt(c, tasks)
+    return !!at && new Date(at).toLocaleDateString('en-CA', { timeZone: 'Asia/Jerusalem' }) === day
+  })
 }

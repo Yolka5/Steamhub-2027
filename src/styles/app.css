@@ -2231,6 +2231,13 @@ dialog {
   flex: none;
 }
 
+/* The page starts under the bar, so it never sits on a button. */
+@media (max-width: 899px) {
+  .main {
+    padding-top: calc(1.25rem + var(--status-h, 0px));
+  }
+}
+
 @media (min-width: 900px) {
   .app-status {
     left: calc(50% + 7.5rem);

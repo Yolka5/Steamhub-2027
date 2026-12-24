@@ -34,7 +34,8 @@ interface Item {
   method: Method
   url: string
   headers: Record<string, string>
-  body: Blob | null
+  /** Text or bytes: Safari can't keep a Blob on the device in a private window. (Blob: saved by an older version.) */
+  body: string | ArrayBuffer | Blob | null
   /** What the person sees in the waiting list, like "Change to stock piece TB-014". */
   label: string
   kind: 'rest' | 'storage'
@@ -83,8 +84,8 @@ async function tx<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectS
     const t = d.transaction(store, mode)
     const req = fn(t.objectStore(store))
     t.oncomplete = () => resolve(req.result)
-    t.onerror = () => reject(t.error)
-    t.onabort = () => reject(t.error)
+    t.onerror = () => reject(t.error ?? new Error('Storage on this device failed'))
+    t.onabort = () => reject(t.error ?? new Error('Storage on this device failed'))
   })
 }
 
@@ -122,7 +123,7 @@ function load() {
 }
 
 export async function dismissFailed(id?: number) {
-  await tx('failed', 'readwrite', (s) => (id == null ? s.clear() : s.delete(id)))
+  await tx('failed', 'readwrite', (s) => (id == null ? s.clear() : s.delete(id))).catch(() => {})
   failed = id == null ? [] : failed.filter((f) => f.id !== id)
   emit()
 }
@@ -346,7 +347,7 @@ async function keep(req: Request): Promise<Response> {
   const headers = plainHeaders(req.headers)
 
   if (isUpload(url, method)) {
-    const body = await req.blob()
+    const body = await req.arrayBuffer()
     const path = decodeURIComponent(url.pathname.slice(STORAGE.length))
     await add({ at: Date.now(), user, method, url: req.url, headers, body, label: labelOf(method, path, [], 'storage'), kind: 'storage', table: path, rows: [] })
     return new Response(JSON.stringify({ Id: crypto.randomUUID(), Key: path }), { status: 200, headers: { 'content-type': 'application/json', 'x-steamhub-offline': '1' } })
@@ -413,12 +414,18 @@ async function keep(req: Request): Promise<Response> {
     return fetchNow(req)
   }
 
-  await add({ at: Date.now(), user, method, url: req.url, headers, body: body == null ? null : new Blob([body], { type: 'application/json' }), label: labelOf(method, table, rows, 'rest'), kind: 'rest', table, rows, temp, patch })
+  await add({ at: Date.now(), user, method, url: req.url, headers, body, label: labelOf(method, table, rows, 'rest'), kind: 'rest', table, rows, temp, patch })
   return answer(req, rows, status)
 }
 
+let memorySeq = -1
 async function add(item: Item) {
-  item.seq = (await tx('queue', 'readwrite', (s) => s.add(item))) as number
+  try {
+    item.seq = (await tx('queue', 'readwrite', (s) => s.add(item))) as number
+  } catch {
+    // This browser won't keep it on the device: it waits for as long as Steamhub stays open.
+    item.seq = memorySeq--
+  }
   queue.push(item)
   emit()
   soon()
@@ -524,14 +531,14 @@ export async function send() {
     for (const item of [...queue]) {
       if (item.user && item.user !== who.user) continue
       let url = item.url
-      let body: Blob | string | null = item.body
+      let body = item.body
       if (ids.size) {
-        let text = body ? await body.text() : null
+        let text = typeof body === 'string' ? body : body instanceof Blob ? await body.text() : null
         for (const [t, real] of ids) {
           url = url.replace(new RegExp(`=eq\\.${t}(?=&|$)`), `=eq.${real}`)
           if (text) text = text.replace(new RegExp(`(:\\s*)${t}(?=[,}\\]])`, 'g'), `$1${JSON.stringify(real)}`)
         }
-        body = text
+        if (text != null) body = text
       }
       const headers = new Headers(item.headers)
       headers.set('authorization', `Bearer ${who.token}`)
@@ -566,10 +573,10 @@ export async function send() {
       }
       if (why) {
         const f: Failed = { at: Date.now(), label: item.label, why }
-        f.id = (await tx('failed', 'readwrite', (s) => s.add(f))) as number
+        f.id = await tx('failed', 'readwrite', (s) => s.add(f)).then(Number, () => -Date.now())
         failed = [...failed, f]
       }
-      await tx('queue', 'readwrite', (s) => s.delete(item.seq!))
+      await tx('queue', 'readwrite', (s) => s.delete(item.seq!)).catch(() => {})
       queue = queue.filter((q) => q.seq !== item.seq)
       sent++
       emit()

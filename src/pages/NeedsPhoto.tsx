@@ -86,7 +86,7 @@ export default function NeedsPhoto() {
                   const file = e.target.files?.[0]
                   if (!file || !userId || !name) return
                   setBusyId(p.id)
-                  const up = await uploadPhoto(p.id, file)
+                  const up = await uploadPhoto(p.id, file).catch((err) => ({ url: undefined, error: err instanceof Error ? err.message : "That photo couldn't be read" }))
                   if (up.error) {
                     setBusyId(null)
                     return toast(up.error)

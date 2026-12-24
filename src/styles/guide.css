@@ -564,3 +564,9 @@
     print-color-adjust: exact;
   }
 }
+
+@media (max-width: 600px) {
+  .guide-step__text code {
+    white-space: normal;
+  }
+}

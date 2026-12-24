@@ -352,7 +352,7 @@ a.tcol__name:hover {
   padding: 0.5rem 0.5rem 0.5rem 0.75rem;
 }
 .task--big .task__no {
-  min-width: 3.5rem;
+  min-width: 3rem;
   font-size: 1.25rem;
 }
 .task--big .task__name {
@@ -360,7 +360,7 @@ a.tcol__name:hover {
   white-space: normal;
 }
 .task--big .task__act {
-  min-width: 5.5rem;
+  min-width: 5rem;
 }
 
 /* Part pictures on cards: a step darker than the card on the board, lighter in the big list. */

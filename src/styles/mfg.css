@@ -521,6 +521,14 @@
     display: none;
   }
 
+  /* Got it and Missing get a line of their own */
+  .sp-row:has(> .sp-got) {
+    grid-template-areas:
+      'pick thumb no name'
+      '. machine machine machine'
+      '. mat mat mat'
+      '. tags tags tags';
+  }
 }
 
 /* Floats over the list while parts are picked. */
@@ -1028,6 +1036,7 @@ input.mill-qty__n:focus {
 /* ===== Stock on a part ===== */
 .stock-pick {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   padding: 0.9rem 1rem 1rem;
   background: var(--surface-1);

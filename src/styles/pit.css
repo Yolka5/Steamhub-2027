@@ -11,7 +11,6 @@
   --pit-red-solid: #c22334;
   --pit-blue-solid: #1d56c4;
   /* Us, in any list. */
-  --pit-us: var(--surface-2);
   --pit-us: color-mix(in srgb, var(--main) 15%, var(--surface-0));
 }
 :root[data-theme='dark'] {
@@ -91,7 +90,7 @@
 }
 @media (min-width: 900px) {
   .plist--grid {
-    grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
     column-gap: 0.5rem;
   }
 }
@@ -217,7 +216,7 @@ dialog .pit-card {
 }
 .pit-two {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr));
   gap: 0.75rem;
   margin-top: 0.75rem;
 }
@@ -461,7 +460,7 @@ textarea.field {
 /* ===== Batteries ===== */
 .bgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
   gap: 0.75rem;
 }
 .batt {
@@ -685,8 +684,6 @@ textarea.field {
   stroke-linejoin: round;
 }
 .spark__area {
-  /* iOS 15 can't mix colours, and a shape with no fill is black */
-  fill: var(--surface-2);
   fill: var(--surface-3);
 }
 .spark__ends {
@@ -914,7 +911,7 @@ button.bmx {
 }
 .mdgrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
   gap: 0.75rem;
 }
 .mdal {
@@ -999,7 +996,7 @@ button.bmx {
 }
 .robots {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
   gap: 0.75rem;
   margin-top: 0.75rem;
 }
@@ -1179,6 +1176,17 @@ button.bmx {
     margin-left: 0;
   }
 }
+@media (max-width: 345px) {
+  .pit-alert {
+    gap: 0.5rem;
+  }
+  .pit-alert__title {
+    font-size: 1.0625rem;
+  }
+  .pit-alert button {
+    padding-inline: 0.7rem;
+  }
+}
 
 /* On the pit TV the alert sits in the top bar's empty middle, so it covers nothing. */
 .pit-tv + .pit-alert {
@@ -1239,7 +1247,7 @@ button.bmx {
 @media (max-width: 560px) {
   .bigstat {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(4.5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(4.5rem, 100%), 1fr));
     gap: 0.5rem 0.75rem;
   }
   .bigstat b {
@@ -2361,7 +2369,7 @@ html[data-lab='on'] .qs--now::after {
 }
 @media (max-width: 640px) {
   .pit-main .bigstat {
-    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(5.5rem, 100%), 1fr));
   }
   .pit-main .bigstat__lead {
     grid-column: 1 / -1;
@@ -2481,4 +2489,51 @@ html[data-lab='on'] .qs--now::after {
 .fixes__one[data-done] {
   color: var(--meaning-b);
   background: var(--meaning-b-soft);
+}
+
+/* A match row with very large text: the score or the odds under the teams */
+@container (max-width: 15rem) {
+  .pit-main .mrow {
+    grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  }
+  .pit-main .mrow__res {
+    grid-row: auto;
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* The TV page opened on a phone: one column that scrolls */
+@media (max-width: 700px) {
+  .pit-tv {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+    font-size: 1rem;
+  }
+  .pit-tv__top {
+    gap: 0.6rem;
+  }
+  .pit-tv__event,
+  .pit-tv__top .logo {
+    display: none;
+  }
+  .pit-tv__top {
+    flex-wrap: wrap;
+  }
+  .pit-tv__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pit-tv__news {
+    white-space: normal;
+  }
+  .pit-tv + .pit-alert {
+    top: auto;
+    right: 0.6rem;
+    bottom: calc(0.75rem + env(safe-area-inset-bottom));
+    left: 0.6rem;
+  }
+  .pit-tv + .pit-alert > div {
+    display: block;
+  }
 }

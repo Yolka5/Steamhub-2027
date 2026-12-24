@@ -72,6 +72,8 @@ function oldPhone() {
   CSS.supports = (...a) => (/linear\(|popover|color-mix|view-transition/.test(a.join()) ? false : supports.apply(CSS, a))
 }
 
+const oldCss = {}
+
 async function context(s) {
   const { db, files, ids } = seed()
   const who = s.user === 'pc' ? PC : ME
@@ -87,7 +89,16 @@ async function context(s) {
     timezoneId: 'Asia/Jerusalem',
     locale: 'en-GB',
   })
-  if (process.env.OLD) await ctx.addInitScript(oldPhone)
+  if (process.env.OLD) {
+    await ctx.addInitScript(oldPhone)
+    // CSS it doesn't know becomes CSS nobody knows, so the plain twins from vite.config.ts are used
+    await ctx.route('**/*.css', async (route) => {
+      const body = await (oldCss[route.request().url()] ??= fetch(route.request().url()).then(async (r) =>
+        (await r.text()).replace(/color-mix\(/g, 'color-nix(').replace(/@container/g, '@nontainer').replace(/container-type/g, 'nontainer-type').replace(/dvh/g, 'xvh'),
+      ))
+      return route.fulfill({ contentType: 'text/css', body }).catch(() => {})
+    })
+  }
   await ctx.addInitScript(
     ([key, sess, signedIn, dark]) => {
       if (signedIn) localStorage.setItem(key, JSON.stringify(sess))

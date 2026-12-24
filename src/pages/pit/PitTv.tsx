@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from '../../components/Icon'
+import { audioReady, unlockAudio } from '../../lib/pit/alerts'
 import { hm } from '../../lib/pit/model'
 import { MatchRow, PlayoffStatus, RankWindow, SelectionBoard, Stream, streamLive, type PitView } from './parts'
 import { Moment, PitLines } from './Moment'
@@ -52,6 +53,13 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
     if (el && nx) el.scrollTop = Math.max(0, nx.offsetTop - el.offsetTop - 2 * (nx.offsetHeight + 4))
   }, [M.next?.key])
 
+  // Nobody touches a TV, and a browser stays silent until someone clicks the page once
+  const [soundOk, setSoundOk] = useState(audioReady)
+  useEffect(() => {
+    const t = window.setInterval(() => setSoundOk(audioReady()), 1000)
+    return () => window.clearInterval(t)
+  }, [])
+
   const news = [...(data.nexus?.announcements ?? [])].sort((a, b) => b.t - a.t)[0]
   const clock = new Date(now)
   return (
@@ -61,6 +69,11 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
         <span className="brand__name pit-tv__brand">Pit</span>
         <span className="pit-tv__event">{data.event.name}</span>
         <span className="grow" />
+        {v.device.sound && !soundOk && (
+          <button type="button" className="q-btn" onClick={unlockAudio}>
+            Click once for sound
+          </button>
+        )}
         <button type="button" className={`q-btn${callsLive ? ' q-btn--main' : ''}`} onClick={openCall}>
           <Icon name="bell" size={18} />
           Call to pit{callsLive ? <span className="num">{callsLive}</span> : null}

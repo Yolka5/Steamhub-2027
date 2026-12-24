@@ -19,7 +19,7 @@ const FORMS = [
   ['give to someone', (i) => `/manufacturing/p/${i.part}`, 'Give to someone'],
   ['library item', '/prototypes/library', 'New'],
   ['add battery', '/pit/batteries', 'Add battery'],
-  ['debrief', '/pit/debriefs', 'Write debrief'],
+  ['debrief', '/pit/debriefs', 'Edit'],
   ['call to pit', '/pit', 'Call to pit'],
 ]
 

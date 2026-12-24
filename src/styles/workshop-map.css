@@ -650,7 +650,7 @@
 /* Recent picks: big name buttons above the search, so the regulars are one tap. */
 .who__recent {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr));
   gap: 0.5rem;
   margin-bottom: 0.75rem;
 }
@@ -709,6 +709,25 @@
 
 .people__acts .q-btn {
   white-space: nowrap;
+}
+
+/* All five fit in one row on a phone, so Ban isn't alone under the rest */
+@media (max-width: 480px) {
+  .people__acts {
+    gap: 0.3rem;
+    width: 100%;
+  }
+
+  .people__acts .q-btn {
+    flex: 1 1 auto;
+    padding-inline: 0.3rem;
+    font-size: 0.875rem;
+  }
+
+  .people__acts .q-btn:only-child {
+    flex: none;
+    padding-inline: 0.9rem;
+  }
 }
 
 .people__add {

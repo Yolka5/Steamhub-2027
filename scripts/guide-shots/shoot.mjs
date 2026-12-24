@@ -158,7 +158,7 @@ for (const s of SHOTS) {
     try {
       const path = typeof s.path === 'function' ? s.path(ids) : s.path
       await page.goto(BASE + path, { waitUntil: 'networkidle' })
-      await page.addStyleTag({ content: '*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' })
+      await page.addStyleTag({ content: '.lab-panel{display:none!important}*,*::before,*::after{transition:none!important;animation:none!important;caret-color:transparent!important}' })
       if (s.css) await page.addStyleTag({ content: s.css })
       if (s.offline) await ctx.setOffline(true)
       if (s.act) await s.act(page, ids)

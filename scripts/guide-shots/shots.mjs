@@ -106,7 +106,7 @@ export const SHOTS = [
     name: 'stock-add',
     path: '/stock/add',
     act: async (page) => {
-      await page.getByRole('radio', { name: 'Profile' }).click()
+      await page.getByText('Profile', { exact: true }).click()
       const dims = page.locator('.dims input')
       await dims.nth(0).fill('20')
       await dims.nth(1).fill('40')
@@ -121,7 +121,7 @@ export const SHOTS = [
     path: '/stock/add',
     css: NO_TABBAR,
     act: async (page) => {
-      await page.getByRole('radio', { name: 'Profile' }).click()
+      await page.getByText('Profile', { exact: true }).click()
       const dims = page.locator('.dims input')
       await dims.nth(0).fill('20')
       await dims.nth(1).fill('40')
@@ -137,7 +137,7 @@ export const SHOTS = [
     path: '/stock/add',
     css: NO_TABBAR,
     act: async (page) => {
-      await page.getByRole('radio', { name: 'Profile' }).click()
+      await page.getByText('Profile', { exact: true }).click()
       const dims = page.locator('.dims input')
       await dims.nth(0).fill('20')
       await dims.nth(1).fill('40')
@@ -192,7 +192,11 @@ export const SHOTS = [
     name: 'make-who',
     path: '/manufacturing',
     user: 'pc',
-    act: click(btn('Start')),
+    // A lathe part: a CNC part asks for its plate first
+    act: async (page) => {
+      await page.locator('li:has-text("Bumper spacer") >> role=button[name="Start"]').click()
+      await pause(page, 700)
+    },
     marks: [{ sel: '.sheet input >> nth=0' }, { sel: '.sheet >> text=Ariel Cohen' }, { sel: '.sheet input >> nth=1' }],
   },
   {
@@ -365,35 +369,35 @@ export const SHOTS = [
     name: 'cal-rows',
     path: '/calendar',
     css: NO_BARS,
-    act: (page) => scrollTo(page, '.cal-group:has-text("3 Intake")', 260),
-    clip: '.cal-group:has-text("3 Intake")',
+    act: (page) => scrollTo(page, '.cal-group[data-kind="subsystem"]:has-text("3 Intake")', 260),
+    clip: '.cal-group[data-kind="subsystem"]:has-text("3 Intake")',
     pad: 12,
     marks: [
-      { sel: '.cal-group:has-text("3 Intake") .cal-row >> nth=0 >> button >> nth=0' },
-      { sel: '.cal-group:has-text("3 Intake") .cal-row__title >> nth=0' },
-      { sel: '.cal-group:has-text("3 Intake") >> text=High' },
-      { sel: '.cal-group:has-text("3 Intake") >> text=/waits for/' },
+      { sel: '.cal-group[data-kind="subsystem"]:has-text("3 Intake") .cal-row >> nth=0 >> button >> nth=0' },
+      { sel: '.cal-group[data-kind="subsystem"]:has-text("3 Intake") .cal-row__title >> nth=0' },
+      { sel: '.cal-group[data-kind="subsystem"]:has-text("3 Intake") >> text=High' },
+      { sel: '.cal-group[data-kind="subsystem"]:has-text("3 Intake") >> text=/waits for/' },
     ],
   },
   {
     name: 'cal-new',
     path: '/calendar',
     css: NO_BARS,
-    clip: '.cal-group:has-text("3 Intake")',
+    clip: '.cal-group[data-kind="subsystem"]:has-text("3 Intake")',
     pad: 12,
     act: async (page) => {
-      await scrollTo(page, '.cal-group:has-text("3 Intake")', 260)
-      await page.locator('.cal-group:has-text("3 Intake") >> role=button[name="Task"]').click()
+      await scrollTo(page, '.cal-group[data-kind="subsystem"]:has-text("3 Intake")', 260)
+      await page.locator('.cal-group[data-kind="subsystem"]:has-text("3 Intake") >> role=button[name="Task"]').click()
       await pause(page, 300)
       await page.keyboard.type('Roller test thu high @noa')
       await pause(page, 500)
     },
-    marks: [{ sel: '.cal-group:has-text("3 Intake") .cal-quick input' }, { sel: '.cal-group:has-text("3 Intake") .cal-quick >> role=button[name="Add"]' }],
+    marks: [{ sel: '.cal-group[data-kind="subsystem"]:has-text("3 Intake") .cal-quick input' }, { sel: '.cal-group[data-kind="subsystem"]:has-text("3 Intake") .cal-quick >> role=button[name="Add"]' }],
   },
   {
     name: 'cal-task',
     path: '/calendar',
-    act: click('.cal-group:has-text("3 Intake") .cal-row__title >> nth=1', 800),
+    act: click('.cal-group[data-kind="subsystem"]:has-text("3 Intake") .cal-row__title >> nth=0', 800),
     marks: [
       { sel: '.sheet [aria-label="Status"]' },
       { sel: '.sheet :text-is("Dates") >> xpath=following-sibling::*[1]' },
@@ -460,7 +464,7 @@ export const SHOTS = [
     css: NO_BARS,
     height: 740,
     act: (page) => scrollTo(page, 'h2:has-text("Changes")', 24),
-    marks: [{ sel: 'h2:has-text("Changes")' }, { sel: tap('New review') }, { sel: '.chg__tick >> nth=0' }],
+    marks: [{ sel: 'h2:has-text("Changes")' }, { sel: '.chg-add, .chg-new >> nth=0' }, { sel: '.chg__tick >> nth=0' }],
   },
   {
     name: 'changes-import',

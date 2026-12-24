@@ -142,7 +142,7 @@ export const DAYS = [
 
   day('competition: checklist, battery, debrief', '/pit/robot', async (p, db, is) => {
     await button(p, 'Dismiss').click().catch(() => {})
-    for (const step of ['Battery in and strapped down', 'Bumpers on, right colour', 'Radio powered and linked', 'Latest code deployed']) await p.locator('main').getByRole('button', { name: step }).first().click()
+    for (const step of ['Radio powered and linked', 'Latest code deployed']) await p.locator('main').getByRole('button', { name: step }).first().click()
     await wait(p, 700)
     const check = (db.pit_checks ?? []).at(-1)
     is(`ticks are saved (${Object.keys(check?.items ?? {}).length} of 4)`, Object.values(check?.items ?? {}).filter(Boolean).length === 4)
@@ -157,11 +157,12 @@ export const DAYS = [
     await p.goto(new URL('/pit/debriefs', p.url()).href)
     await wait(p, 700)
     await button(p, 'Dismiss').click({ timeout: 800 }).catch(() => {})
-    await button(p, 'Write debrief').click()
+    // Qual 3 has one already; adding to it keeps the rest
+    await button(p, 'Edit').click()
     await p.getByLabel('What broke or needs fixing').fill('Intake belt slipped')
     await button(p, 'Save debrief').click()
     await wait(p, 700)
-    is('the debrief is saved', (db.pit_debriefs ?? []).some((d) => d.broke === 'Intake belt slipped'))
+    is('the debrief is saved', (db.pit_debriefs ?? []).some((d) => d.broke === 'Intake belt slipped' && d.worked === 'Auto scored both'))
     is('and shows on its match', (await p.locator('main').innerText()).includes('Intake belt slipped'))
   }),
 

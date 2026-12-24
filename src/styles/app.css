@@ -56,8 +56,8 @@ code {
   text-decoration: none;
 }
 
-/* On a phone the four buttons keep their size and the name gives way: smaller below 376 px (most
-   Samsungs are 360 wide), and with no room at all it wraps out of sight and the gear stays. */
+/* On a phone the four buttons keep their size and the name gives way: smaller up to 411 px (most
+   Samsungs are 360 wide, most iPhones 390), and with no room at all it wraps out of sight and the gear stays. */
 @media (max-width: 599px) {
   .topbar .brand {
     flex: 1;
@@ -72,7 +72,7 @@ code {
   }
 }
 
-@media (max-width: 379px) {
+@media (max-width: 411px) {
   .topbar {
     gap: 0.25rem;
     padding-inline: 0.75rem 0.5rem;
@@ -603,7 +603,8 @@ code {
 }
 
 .page__title {
-  font-size: clamp(2rem, 6vw, 2.75rem);
+  /* The last cap keeps MANUFACTURING on the screen when the phone's text is turned up */
+  font-size: min(clamp(2rem, 6vw, 2.75rem), 10.2vw);
   color: var(--brand-text);
 }
 
@@ -680,7 +681,7 @@ code {
 
 @media (min-width: 900px) {
   .quick {
-    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(14rem, 100%), 1fr));
   }
 }
 
@@ -925,7 +926,7 @@ code {
 
 .facts {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   gap: 0.45rem 1.25rem;
   margin: 0.5rem 0;
   padding: 1rem 1.1rem;
@@ -965,7 +966,7 @@ code {
 
 .dims {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
   gap: 0.75rem;
 }
 
@@ -2541,3 +2542,36 @@ dialog {
   display: grid;
   gap: 0.15rem;
 }
+
+/* ===== Text turned up on a phone: what has to stay on one line gives way ===== */
+.facts .select {
+  max-width: 100%;
+}
+
+:is(.stock-pick__btns, .sp-got, .chk, .batt__head, .chg__line, .chg-review__head, .prow, .pit-alert) {
+  flex-wrap: wrap;
+}
+
+/* flex-wrap: nowrap on a row's own switch beats .picks--seg, so it may shrink instead */
+.row > .picks--seg.picks--seg.picks--seg {
+  flex-wrap: wrap;
+}
+
+.imp strong {
+  overflow-wrap: anywhere;
+}
+
+.chk > span:not([class]),
+.chg__line > .chg__main {
+  flex: 1 1 6rem;
+}
+
+.imp__status-main,
+.facts dd {
+  overflow-wrap: anywhere;
+}
+
+.mfg-row__tags .tag {
+  white-space: normal;
+}
+

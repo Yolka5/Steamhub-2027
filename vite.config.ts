@@ -76,6 +76,10 @@ function oldPhones(): PostcssPlugin {
         wrap.append(twin)
         rule.after(wrap)
       })
+      // dvh came with 15.4
+      root.walkDecls((d) => {
+        if (d.value.includes('dvh')) d.cloneBefore({ value: d.value.replace(/dvh/g, 'vh') })
+      })
       root.walkAtRules('container', (at) => {
         const wrap = new AtRule({ name: 'supports', params: 'not (container-type: inline-size)' })
         wrap.append(at.clone({ name: 'media' }))

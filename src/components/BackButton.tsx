@@ -24,8 +24,10 @@ export function BackButton() {
   // The Pit's tabs are all one section, so none of them gets a back button.
   if (TOP.includes(location.pathname) || /^\/pit(\/|$)/.test(location.pathname)) return null
 
-  // React Router gives the first page of a visit the key "default".
-  const hasHistory = location.key !== 'default'
+  // React Router numbers the pages of a visit from 0. The page's key isn't enough: a page that
+  // forwards to another one (Make, from a link) gives the new page a key with nothing behind it,
+  // and Back then left Steamhub.
+  const hasHistory = (window.history.state?.idx ?? 0) > 0
 
   return (
     <button type="button" className="back" onClick={() => (hasHistory ? navigate(-1) : navigate(parentOf(location.pathname)))}>

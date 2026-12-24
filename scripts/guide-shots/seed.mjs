@@ -132,6 +132,10 @@ export function seed() {
       released_by: s.lead_id,
       urgent: false,
       maker_id: null,
+      assignee_id: null,
+      assigned_at: null,
+      assigned_by: null,
+      queue_pos: null,
       maker_name: null,
       drawn_by: people.find((p) => p.id === s.lead_id).name,
       notes: '',
@@ -174,6 +178,10 @@ export function seed() {
   part(s2, 2002, 'Stage spacer', 'Lathe', 'round', [12, 12, 30], 'done', { qty: 8, geo: spacer(12, 5.1, 30) })
   db.parts = parts
   const P = (no) => parts.find((p) => p.part_no === no)
+
+  // Handed out by the workshop lead: whoever makes a part has it, plus what's next on their list
+  for (const [no, who, pos] of [[3001, ME, 1], [3002, ME, 2], [3005, people[3], 1], [3004, people[3], 2], [4001, people[3], 3], [1003, people[1], 1], [3007, people[2], 1]])
+    Object.assign(P(no), { assignee_id: who.id, assigned_at: ago(180), assigned_by: people[4].id, queue_pos: pos })
 
   db.part_events = [
     { part_id: P(3001).id, action: 'claimed', by: ME, min: 40 },
@@ -432,6 +440,19 @@ export function seed() {
   change(G('Shooter'), sh, 'Hood pivot 8 mm lower', 'todo')
   change(G('Shooter'), sh, 'Flywheel guard from polycarb')
   db.change_imports = []
+
+  // The Pit at the demo event: batteries in every state, one checklist half done, one debrief
+  const battery = (name, status, min, extra = {}) => ({ id: uuid(), name, notes: '', status, since: ago(min), readings: [], uses: [], created_at: ago(60 * 48), ...extra })
+  db.pit_batteries = [
+    battery('B01', 'robot', 12, { readings: [{ t: Date.parse(ago(20)), v: 12.9, ir: 0.014, by: 'Noa' }] }),
+    battery('B02', 'ready', 50),
+    battery('B03', 'charging', 20),
+    battery('B04', 'charging', 65),
+    battery('B05', 'resting', 8, { notes: 'Drops under load, last choice' }),
+  ]
+  db.pit_checks = [{ event_key: 'demo', match_key: 'demo_qm9', battery: db.pit_batteries[0].id, updated_at: ago(3), items: { c0: { by: 'Omer', t: Date.parse(ago(4)) }, c1: { by: 'Noa', t: Date.parse(ago(3)) } } }]
+  db.pit_debriefs = [{ event_key: 'demo', match_key: 'demo_qm3', rating: 3, worked: 'Auto scored both', broke: 'Intake belt slipped once', driver: 'Turning felt slow at the end', by_name: 'Noa Ben David', updated_at: ago(30) }]
+  db.pit_notes = [{ event_key: 'demo', team: 5654, text: 'Fast on the ground, no climb', by_name: 'Maya', updated_at: ago(90) }]
 
   return { db, files, ids: { group: (name) => db.cal_groups.find((g) => g.name === name).id, part: (no) => P(no).id, sub: (num) => sub(num).id, robot: robot.id, proto: { dbl: dbl.id, sgl: sgl.id } } }
 }

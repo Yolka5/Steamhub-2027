@@ -18,11 +18,12 @@ export default function Summary() {
   const { prototypes, tests, params, loading, error, reload } = usePrototypes(season)
   const subs = subsystemsOf(season)
   const subParam = q.get('sub')
-  const subNo = subParam ?? 'none'
 
   // Subsystems that have prototypes this season, for the switcher.
   const rank = (k: string) => (k === 'none' ? 1e9 : (subs.findIndex((s) => s.key === k) + 1 || 1e8))
   const withProtos = [...new Set(prototypes.map(scopeOf))].sort((a, b) => rank(a) - rank(b))
+  // Opened without a subsystem: the first one that has something to read
+  const subNo = subParam ?? withProtos[0] ?? 'none'
   const mine = prototypes.filter((p) => scopeOf(p) === subNo).sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.created_at.localeCompare(b.created_at))
   const testsOf = (id: string) => tests.filter((t) => t.prototype_id === id)
   const allTests = mine.flatMap((p) => testsOf(p.id))

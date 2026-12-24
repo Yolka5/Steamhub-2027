@@ -9,6 +9,8 @@ import { pushState, testPush, turnOffPush, turnOnPush, type PushState } from '..
 
 const DISMISS_KEY = 'push-card-dismissed'
 
+const DEVICE = matchMedia('(hover: hover) and (pointer: fine)').matches ? 'computer' : 'phone'
+
 export function PushCard({ home = false }: { home?: boolean }) {
   const { userId } = useAuth()
   const toast = useToast()
@@ -43,25 +45,25 @@ export function PushCard({ home = false }: { home?: boolean }) {
       if (!userId) return
       const err = await turnOnPush(userId)
       setState(await pushState())
-      toast(err ?? 'Notifications are on for this phone')
+      toast(err ?? `Notifications are on for this ${DEVICE}`)
     })
 
   return (
-    <section className="push-card" aria-label="Phone notifications">
+    <section className="push-card" aria-label="Notifications">
       <span className="push-card__icon">
         <Icon name="bell" />
       </span>
       <div className="push-card__text">
-        <h2 className="push-card__title">{state === 'on' ? 'Phone notifications are on' : 'Get notifications on this phone'}</h2>
+        <h2 className="push-card__title">{state === 'on' ? 'Notifications are on' : `Get notifications on this ${DEVICE}`}</h2>
         <p className="soft small">
           {state === 'ios-install'
             ? 'On iPhone, add Steamhub to the home screen first: Share, then Add to Home Screen. Open it from there and turn notifications on.'
             : state === 'denied'
-              ? 'They’re blocked for Steamhub. Allow notifications in the browser or phone settings, then come back.'
+              ? 'They’re blocked for Steamhub. Allow notifications in the browser’s settings, then come back.'
               : state === 'unsupported'
                 ? 'This browser can’t show them. Use Chrome on Android, or Steamhub from the iPhone home screen.'
                 : state === 'on'
-                  ? 'Tasks, reminders, your update, urgent parts and CAD changes reach this phone.'
+                  ? `Tasks, reminders, your update, urgent parts and CAD changes reach this ${DEVICE}.`
                   : 'Reminders to send your update, tasks you’re given, urgent parts and CAD changes, even when Steamhub is closed.'}
         </p>
       </div>
@@ -93,7 +95,7 @@ export function PushCard({ home = false }: { home?: boolean }) {
                 run(async () => {
                   await turnOffPush()
                   setState(await pushState())
-                  toast('Off for this phone')
+                  toast(`Off for this ${DEVICE}`)
                 })
               }
             >

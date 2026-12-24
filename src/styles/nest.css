@@ -247,7 +247,6 @@
 
 /* Marked by hand and not saved on the plate yet. */
 .nest__used--new {
-  fill: var(--surface-3);
   fill: color-mix(in srgb, var(--surface-3) 70%, transparent);
   stroke-dasharray: 5 4;
 }

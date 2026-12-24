@@ -691,7 +691,9 @@ function ReadingForm({ id, onDone }: { id: string; onDone: () => void }) {
             run(async () => {
               const b = store.batteries.find((x) => x.id === id)
               const vv = parseFloat(v.replace(',', '.'))
-              const rr = parseFloat(ir.replace(',', '.'))
+              const typed = parseFloat(ir.replace(',', '.'))
+              // A Battery Beak shows 0.014, an analyzer 14 (milliohms). A battery is never over 1 Ω.
+              const rr = typed >= 1 ? typed / 1000 : typed
               if (!b) return
               if (isNaN(vv) && isNaN(rr)) return setErr('Type a voltage or a resistance first.')
               const readings = [...b.readings, { t: Date.now(), v: isNaN(vv) ? null : vv, ir: isNaN(rr) ? null : rr, by: me.name }].slice(-30)

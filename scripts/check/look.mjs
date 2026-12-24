@@ -15,6 +15,7 @@ const inspect = ([m, W]) => { const o=[],vis=e=>{const r=e.getBoundingClientRect
 const skip=e=>e.closest('.brand,.brand__name');const nm=e=>`${e.tagName.toLowerCase()}.${String(e.className?.baseVal??e.className).split(' ')[0]} "${(e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,30).replace(/\n/g,' ')}"`
 if(document.documentElement.scrollWidth>W)o.push('WIDE '+document.documentElement.scrollWidth)
 const inScroll=e=>{for(let p=e.parentElement;p&&p!==document.body&&!p.matches('.main');p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowX))return true}return false}
+const bn=document.querySelector('.topbar .brand__name');if(bn&&W>=344&&vis(bn)&&bn.getBoundingClientRect().top>bn.closest('.brand').getBoundingClientRect().bottom)o.push('NAME gone from the top bar');
 const T=document.body.innerText;for(const w of ['undefined','NaN','[object','null ','Infinity'])if(T.includes(w))o.push('TEXT '+w)
 const seen=new Set,add=x=>{const k=x.replace(/".*"/,'');if(!seen.has(k)||seen.size<0){seen.add(k);o.push(x)}}
 for(const e of document.querySelectorAll('body *')){if(!vis(e)||e.closest('svg')&&e.tagName!=='svg')continue;const r=e.getBoundingClientRect(),c=getComputedStyle(e)

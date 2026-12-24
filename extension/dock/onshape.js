@@ -510,7 +510,12 @@ const Onshape = (() => {
       await call('DELETE', at(t, u.id))
       return f && { t: 'add', eid: t.eid, feature: f }
     }
-    if (u.t === 'add') { const { featureId: _, nodeId: __, ...rest } = u.feature; const r = await call('POST', t.path + '/features', pack(l, rest)); return { t: 'remove', eid: t.eid, id: r.feature.featureId } }
+    if (u.t === 'add') {
+      const r = await call('POST', t.path + '/features', pack(l, bare(u.feature))), id = r.feature.featureId
+      if (r.featureState?.featureStatus === 'ERROR') { await call('DELETE', at(t, id)); throw new Error(`"${u.feature.name}" doesn't work any more, so it wasn't added`) }
+      await remember(t.path, { ...u.feature, featureId: id })
+      return { t: 'remove', eid: t.eid, id, was: u.feature.featureId }
+    }
     if (u.t === 'set') {
       const now = structuredClone(find(l, u.feature.featureId))
       // Compared in full when both came from the same place, otherwise by the sizes.
@@ -526,8 +531,25 @@ const Onshape = (() => {
     throw new Error("Don't know how to take that back")
   }
 
+  /** Takes back (or brings back) several edits in order: all of them, or none.
+   *  Onshape gives a feature that's added again a new id, so the edits after it are pointed at that one. */
+  async function revertAll(list, force = false) {
+    const ids = new Map(), point = (u) => { let s = JSON.stringify(u); for (const [a, b] of ids) s = s.replaceAll(a, b); return JSON.parse(s) }
+    const done = [], step = async (u, f) => { const r = await revert(point(u), f); if (r?.was && r.t === 'remove') ids.set(r.was, r.id); return r }
+    try { for (const u of list) done.push(await step(u, force)) } catch (e) {
+      const again = [...list]
+      for (let i = done.length - 1; i >= 0; i--) {
+        try { if (!done[i]) throw 0; again[i] = await step(done[i], true) } catch { throw new Error(`${e.message}. Part of it is already changed and couldn't be put back. Use Onshape's own undo`) }
+      }
+      // What was put back can have new ids, so the records have to follow.
+      throw Object.assign(e, ids.size ? { records: again.map((r) => r && point(r)) } : {})
+    }
+    // An early record can hold an id that changed later on.
+    return done.map((r) => r && point(r))
+  }
+
   return {
-    here, place, who, picture, revert,
+    here, place, who, picture, revert, revertAll,
     /** { left, until }, or null when we haven't asked today. */
     reads: () => reads,
     versions: looks.versions,

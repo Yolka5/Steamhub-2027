@@ -9,7 +9,7 @@ const Onshape = (() => {
     return m && { did: m[1], wvm: m[2], wid: m[3], eid: m[4] ?? null }
   }
 
-  async function call(method, path, body) {
+  async function call(method, path, body, tries = 0) {
     const headers = { Accept: 'application/json' }
     if (method !== 'GET') {
       const token = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/)
@@ -19,12 +19,32 @@ const Onshape = (() => {
     const r = await fetch(API + path, { method, headers, credentials: 'include', body: body === undefined ? undefined : JSON.stringify(body) })
     const text = await r.text()
     if (!r.ok) {
-      const why = { 401: "Onshape says you're signed out", 403: "Your Onshape account isn't allowed to do that", 429: 'Onshape is limiting requests, wait a minute' }[r.status]
+      if (r.status === 429) {
+        const wait = +r.headers.get('retry-after') || 60
+        if (wait <= 20 && tries < 3) { await new Promise((ok) => setTimeout(ok, wait * 1000)); return call(method, path, body, tries + 1) }
+        const left = wait < 90 ? 'a minute' : wait < 5400 ? `${Math.ceil(wait / 60)} minutes` : `${Math.round(wait / 3600)} hours`
+        throw new Error(`Onshape's limit for this kind of request is used up. It opens again in about ${left}. Trying again before that won't help`)
+      }
+      const why = { 401: "Onshape says you're signed out", 403: "Your Onshape account isn't allowed to do that" }[r.status]
       throw new Error(`${why || `Onshape answered ${r.status}`}: ${text.slice(0, 400)}`)
     }
     try { return JSON.parse(text) } catch { return text }
   }
   const get = (path) => call('GET', path)
+
+  // Onshape lets one account read feature lists only about 100 times a day (found on 24 Dec 2026),
+  // so a list is read again only after something in the document changed.
+  const lists = new Map()
+  async function featureList(path) {
+    const h = here()
+    const now = h.wvm === 'w' ? (await get(`/documents/d/${h.did}/w/${h.wid}/currentmicroversion`)).microversion : h.wid
+    const kept = lists.get(path)
+    // The point in history is asked for first, so a change in between only means reading again.
+    if (now && kept?.at === now) return structuredClone(kept.list)
+    const list = await get(path + '/features')
+    lists.set(path, { at: now, list })
+    return structuredClone(list)
+  }
   const q = encodeURIComponent
 
   /* ---------- Where things are ---------- */
@@ -142,8 +162,8 @@ const Onshape = (() => {
   /* ---------- Looking ---------- */
 
   const looks = {
-    features: async (a) => short(await get((await tab(a.tab)).path + '/features')),
-    feature: async (a) => find(await get((await tab(a.tab)).path + '/features'), a.feature),
+    features: async (a) => short(await featureList((await tab(a.tab)).path)),
+    feature: async (a) => find(await featureList((await tab(a.tab)).path), a.feature),
     about: async (a) => (await script((await tab(a.tab)).path, ABOUT((a.ids || []).map(String).filter((x) => /^[\w+/=]{2,40}$/.test(x)).slice(0, 40)))).value,
     script: async (a) => script((await tab(a.tab)).path, String(a.script)),
     tabs: async () => { const h = here(); return (await get(`/documents/d/${h.did}/${h.wvm}/${h.wid}/elements`)).map((e) => ({ id: e.id, name: e.name, type: e.elementType })) },
@@ -156,7 +176,7 @@ const Onshape = (() => {
     assembly: async (a) => {
       const t = await tab(a.tab)
       if (!t.assembly) throw new Error("That tab isn't an assembly")
-      const [d, f] = [await get(t.path), await get(t.path + '/features')]
+      const [d, f] = [await get(t.path), await featureList(t.path)]
       return { parts: d.rootAssembly.instances.map((i) => ({ id: i.id, name: i.name, type: i.type, partId: i.partId, document: i.documentId, version: i.documentVersion, tab: i.elementId, configuration: i.fullConfiguration || i.configuration, ...(i.isStandardContent ? { onshapeLibrary: true } : {}), ...(i.suppressed ? { suppressed: true } : {}) })), mates: short(f) }
     },
     versions: async () => (await get(`/documents/d/${here().did}/versions`)).map((v) => ({ id: v.id, name: v.name, description: v.description, at: v.createdAt })),
@@ -173,7 +193,7 @@ const Onshape = (() => {
     prints: async (a) => {
       const out = {}
       for (const eid of [...new Set(a.features.map((x) => x.tab))]) {
-        const l = await tab(eid).then((t) => get(t.path + '/features')).catch(() => null)
+        const l = await tab(eid).then((t) => featureList(t.path)).catch(() => null)
         for (const x of a.features.filter((y) => y.tab === eid)) { const f = l?.features.find((y) => y.featureId === x.feature); out[x.feature] = f ? print(f) : null }
       }
       return out
@@ -192,18 +212,29 @@ const Onshape = (() => {
   }
   const at = (t, id) => `${t.path}/features/featureid/${q(id)}`
 
+  /** Takes back what was just sent, without reading anything. */
+  const back = (t, before, u) => (u.t === 'remove' ? call('DELETE', at(t, u.id))
+    : u.t === 'set' ? call('POST', at(t, u.feature.featureId), pack(before, u.feature))
+      : call('POST', t.path + '/features', pack(before, bare(u.feature))))
+  const bare = ({ featureId: _, nodeId: __, ...rest }) => rest
+
   /** Sends one feature change and checks the whole tab after it. If something new breaks, takes it back. */
   async function guarded(t, before, send, undoOf) {
     const was = new Set(broken(before))
     const r = await send()
-    const after = await get(t.path + '/features')
-    const undo = undoOf(r, after)
+    const undo = undoOf(r)
+    let after
+    try { after = await featureList(t.path) } catch (e) {
+      // Without this check the edit can't be trusted, so it goes back right away, with no more reading.
+      await back(t, before, undo)
+      throw new Error(`Couldn't check the edit, so it was taken back. ${e.message}`)
+    }
     const bad = broken(after).filter((id) => !was.has(id))
     const own = r?.feature?.featureId && r.featureState?.featureStatus === 'ERROR' ? [r.feature.featureId] : []
     const all = [...new Set([...own, ...bad])]
     if (all.length) {
       const names = all.map((id) => after.features.find((f) => f.featureId === id)?.name || id).join(', ')
-      await revert(undo, true)
+      await back(t, before, undo)
       throw new Error(`It made these fail, so it was taken back: ${names}`)
     }
     return { undo, after, feature: r?.feature }
@@ -212,11 +243,12 @@ const Onshape = (() => {
   async function setFeature(t, before, next) {
     const old = find(before, next.featureId)
     const r = await guarded(t, before, () => call('POST', at(t, next.featureId), pack(before, next)),
-      (_, after) => ({ t: 'set', eid: t.eid, feature: old, left: print(find(after, next.featureId)) }))
+      () => ({ t: 'set', eid: t.eid, feature: old }))
+    r.undo.left = print(find(r.after, next.featureId))
     return { undo: r.undo, result: { changed: next.name } }
   }
   async function addFeature(t, feature) {
-    const before = await get(t.path + '/features')
+    const before = await featureList(t.path)
     const { featureId: _, nodeId: __, ...rest } = feature
     const r = await guarded(t, before, () => call('POST', t.path + '/features', pack(before, { ...rest, name: mine(feature.name) })),
       (x) => ({ t: 'remove', eid: t.eid, id: x.feature.featureId }))
@@ -240,7 +272,7 @@ const Onshape = (() => {
   const edits = {
     /** values: { key: new value }, with the keys that `features` or `feature` show. */
     async set(a) {
-      const t = await tab(a.tab), l = await get(t.path + '/features'), next = structuredClone(find(l, a.feature))
+      const t = await tab(a.tab), l = await featureList(t.path), next = structuredClone(find(l, a.feature))
       const have = values(next)
       for (const [key, value] of Object.entries(a.values || {})) {
         const v = have.find((x) => x.key === key)
@@ -253,7 +285,7 @@ const Onshape = (() => {
     async replace(a) {
       const t = await tab(a.tab)
       if (!a.definition?.featureId) throw new Error("Send the whole feature, with its featureId")
-      return setFeature(t, await get(t.path + '/features'), a.definition)
+      return setFeature(t, await featureList(t.path), a.definition)
     },
     async add(a) {
       if (!a.definition?.btType) throw new Error('Send the whole feature, with its btType')
@@ -267,7 +299,7 @@ const Onshape = (() => {
     },
     /** Deletes only what Claude made. Anything else is turned off, so its place in the list and what uses it stay. */
     async remove(a) {
-      const t = await tab(a.tab), l = await get(t.path + '/features'), f = find(l, a.feature)
+      const t = await tab(a.tab), l = await featureList(t.path), f = find(l, a.feature)
       if (!f.name.startsWith(MINE)) { const r = await setFeature(t, l, { ...structuredClone(f), suppressed: true }); return { undo: r.undo, result: { suppressed: f.name } } }
       const r = await guarded(t, l, () => call('DELETE', at(t, a.feature)), () => ({ t: 'add', eid: t.eid, feature: f }))
       return { undo: r.undo, result: { deleted: f.name } }
@@ -328,7 +360,7 @@ const Onshape = (() => {
     if (u.t === 'suppress') return suppress(t, u.ids, u.on)
     if (u.t === 'take-out') { for (const id of u.ids) await call('DELETE', `${t.path}/instance/nodeid/${q(id)}`); return { t: 'insert', eid: t.eid, from: u.from } }
     if (u.t === 'insert') return (await insert(t, u.from)).undo
-    const l = await get(t.path + '/features')
+    const l = await featureList(t.path)
     if (u.t === 'remove') {
       const f = l.features.find((x) => x.featureId === u.id)
       if (!f) throw new Error('That feature is already gone')
@@ -340,8 +372,9 @@ const Onshape = (() => {
       const now = find(l, u.feature.featureId)
       if (!force && u.left && print(now) !== u.left) throw new Error(`Someone changed "${now.name}" after Claude did. Undo would take that back too`)
       await call('POST', at(t, u.feature.featureId), pack(l, u.feature))
-      const after = await get(t.path + '/features')
-      return { t: 'set', eid: t.eid, feature: now, left: print(find(after, u.feature.featureId)) }
+      // It's back already. Not being able to read it again only means redo can't check for others' changes.
+      const after = await featureList(t.path).catch(() => null)
+      return { t: 'set', eid: t.eid, feature: now, ...(after ? { left: print(find(after, u.feature.featureId)) } : {}) }
     }
     throw new Error("Don't know how to take that back")
   }

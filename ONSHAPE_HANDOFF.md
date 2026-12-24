@@ -22,6 +22,16 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 
 **Checked on the real Onshape by running `onshape.js` inside the page:** changing a sketch size, chamfer, a failed fillet that's taken back, version names, inserting a library screw, each with undo, and reading features, holes, pictures, parts, mass, versions and compare. **Fixed on the way:** ids of picked things, `about` (it failed on `TransientId`), and sketch sizes that were cut off at 40 because label positions were counted.
 
+**The daily limit, the big find:** calls from the page don't move the yearly counter, but Onshape limits each kind of call for each account. Reading a Part Studio's feature list ran out after about 100 reads (our count, Onshape doesn't publish it) and answered `retry-after` 23.5 hours. Other calls had 990 to 3,000 left. It ran out on 24 Dec and opens again on 25 Dec at about 17:40, so **no edit in a Part Studio works on Yoni's account before that**. The dock now keeps the list until the document changes, and takes an edit back if the limit hits in the middle. `node extension/dock/check/onshape.mjs` checks that. Don't test in loops on the real page.
+
+**Also tried on 24 Dec, went in and out:** bearing bore 28.575 to 28.6, plate 4 to 5 mm, a 2.5 mm chamfer as a countersink, a small fillet, chamfer on 35 holes, pattern counts 6 to 5 and 12 to 10, spacing 12.7 to 15, a size in inches.
+
+**Open, check first after the limit opens:**
+- After the plate thickness was changed and undone, the feature list was no longer the same text as before, though the volume is exactly the same (82,564 mm3). Maybe Onshape only rewrote the extrude's fields. Compare the extrude with the one in version V2.
+- A sketch size of "-5 mm" is accepted and changes nothing visible. The dock should refuse sizes of 0 or less for a diameter.
+- A new sketch with a circle plus a cut went in, but the volume didn't change, so the cut missed the plate.
+- Part number and part name: the test was cut off by the limit, no result.
+
 **Never run:** a request from the dock through Claude and back, on the real services. `check/check.mjs` wasn't run again after these fixes, because this PC has no Postgres, PostgREST or Deno.
 
 ## Where it stands

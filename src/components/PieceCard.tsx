@@ -35,16 +35,15 @@ const onPhone = (tell: () => void) => {
   return () => phone.removeEventListener?.('change', tell)
 }
 
-/** The drawing and the real photo, so you can still spot the piece on the rack. */
+/** The drawing. On a computer the real photo sits in its corner; on a phone it's on the piece's own page. */
 function Visual({ piece, first }: { piece: Piece; first?: boolean }) {
   const [failed, setFailed] = useState(false)
   const narrow = useSyncExternalStore(onPhone, () => phone.matches)
-  const src = photoSrc(piece.photo_url, narrow ? 320 : 160)
-  const photo = !!src && !failed
+  const src = narrow ? null : photoSrc(piece.photo_url, 160)
   return (
-    <Link to={`/stock/${piece.id}`} className="card__link card__visual" data-photo={photo || undefined} aria-label={`Open ${piece.id}`}>
-      <LazyStockRender piece={piece} now={first} tall={narrow && !photo} />
-      {photo && <img className="card__inset" src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
+    <Link to={`/stock/${piece.id}`} className="card__link card__visual" aria-label={`Open ${piece.id}`}>
+      <LazyStockRender piece={piece} now={first} tall={narrow} />
+      {src && !failed && <img className="card__inset" src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
     </Link>
   )
 }

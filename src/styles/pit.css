@@ -2228,10 +2228,38 @@ html[data-lab='on'] .qs--now::after {
 .pit-tv__news time {
   margin-right: 0.75rem;
 }
+.stream iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
 .pit-tv .stream {
   flex: none;
+  aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius-panel);
+}
+/* While it's played: the live stream takes most of the screen, the rest stands beside and under it. */
+.pit-tv__grid--live {
+  grid-template-columns: minmax(0, 3.35fr) minmax(0, 1fr);
+}
+.pit-tv__grid--live .stream {
+  flex: 1;
+  height: auto;
+  min-height: 0;
+  aspect-ratio: auto;
+  background: #000;
+}
+.pit-tv__grid--live .pit-now--tv {
+  flex: none;
+  font-size: 0.82em;
+}
+.pit-tv__grid--live .pit-line {
+  font-size: 0.9em;
+}
+.pit-tv__grid--live .mrow {
+  font-size: 1em;
 }
 .pit-tv__side > section {
   padding: 1em;

@@ -8,8 +8,8 @@ import { Moment, PitLines } from './Moment'
 import { PitFrame } from './Pit'
 
 // The pit TV (PIT.md): one landscape screen that needs no scrolling, always dark, kept awake,
-// readable from 5 metres. The moment fills the left; our matches and ranking are on the right,
-// with the stream above them only while the event is being played.
+// readable from 5 metres. While the event is being played the live stream takes most of the screen,
+// with the moment and our matches beside it. Before and after, the moment is the big thing.
 
 export default function PitTv() {
   // Always dark, whatever the rest of Steamhub is set to. Put back on the way out.
@@ -62,6 +62,11 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
 
   const news = [...(data.nexus?.announcements ?? [])].sort((a, b) => b.t - a.t)[0]
   const clock = new Date(now)
+  // The demo event has a stream too, so the screen can be set up before the season
+  const live = data.event.webcasts.length > 0 && (data.demo || streamLive(v))
+  const picking = M.stage === 'selection'
+  const big = live && !picking
+  const r = M.myRank
   return (
     <div className="pit-tv">
       <header className="pit-tv__top">
@@ -84,10 +89,10 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
         <time className="pit-tv__clock num">{clock.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}</time>
       </header>
 
-      <div className="pit-tv__grid">
+      <div className={`pit-tv__grid${big ? ' pit-tv__grid--live' : ''}`}>
         <div className="pit-tv__main">
-          {M.stage === 'selection' ? <SelectionBoard tv /> : <Moment tv />}
-          {M.stage !== 'selection' && <PitLines />}
+          {picking ? <SelectionBoard tv /> : big ? <Stream /> : <Moment tv />}
+          {!picking && <PitLines />}
           {news && now - news.t < 45 * 60000 && (
             <p className="pit-tv__news">
               <time className="num soft">{hm(news.t)}</time>
@@ -96,9 +101,16 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
           )}
         </div>
         <div className="pit-tv__side">
-          {streamLive(v) && <Stream />}
+          {big ? <Moment tv /> : live && <Stream />}
           <section className="pit-tv__list">
-            <h2 className="pit-h">Our matches</h2>
+            <h2 className="pit-h">
+              Our matches{' '}
+              {big && r && (
+                <span className="soft num">
+                  Rank {r.rank}, {`${r.w}-${r.l}-${r.t}`}
+                </span>
+              )}
+            </h2>
             <div className="mlist" ref={list}>
               {M.ours.map((m) => (
                 <MatchRow key={m.key} m={m} />
@@ -106,7 +118,7 @@ function Tv({ v, callsLive, openCall }: { v: PitView; callsLive: number; openCal
               {!M.ours.length && <p className="soft">No matches yet.</p>}
             </div>
           </section>
-          {M.P && M.stage !== 'selection' ? (
+          {big ? null : M.P && !picking ? (
             <section>
               <h2 className="pit-h">Playoffs</h2>
               <PlayoffStatus P={M.P} />

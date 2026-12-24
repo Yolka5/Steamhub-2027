@@ -72,7 +72,7 @@ const ACCESSORY = /pinion|plate|spacer|adapter|mount|bracket|cable|wire|magnet|k
 
 const BORES: [RegExp, string][] = [
   [/splinexl/, 'SplineXL'],
-  [/splinexs|splinex\b/, 'SplineXS'],
+  [/splinexs|splinex\b|spline xs/, 'SplineXS'],
   [/maxspline/, 'MAXSpline'],
   [/kraken spline/, 'Kraken spline'],
   [/falcon (?:spline|bore)/, 'Falcon spline'],
@@ -85,7 +85,10 @@ const BORES: [RegExp, string][] = [
   [/1\.125" bearing|bearing bore/, 'Bearing bore'],
   [/0\.25" round/, '1/4" round'],
   [/0\.875" round/, '7/8" round'],
+  [/1\.25" round/, '1-1/4" round'],
   [/8mm round/, '8mm round'],
+  [/7mm hex/, '7mm hex'],
+  [/nub bore/, 'Nub bore'],
 ]
 const COLORS: [RegExp, string][] = [
   [/\bgreen\b/, 'Green'],
@@ -107,7 +110,7 @@ const WHEEL_TYPES: [RegExp, string][] = [
   [/\bstar\b/, 'Star'],
   [/compliant/, 'Compliant'],
   [/stealth|sushi/, 'Stealth'],
-  [/flex wheel|flex\b/, 'Flex'],
+  [/flex wheel|flex\b|squish/, 'Flex'],
   [/colson/, 'Colson'],
   [/traction|higrip|plaction|performance wheel/, 'Traction'],
   [/flywheel/, 'Flywheel'],
@@ -122,10 +125,10 @@ export function kindOfCots(c: Pick<CotsItem, 'category'> & { norm?: string | nul
   if (/maxplanetary/.test(n)) return 'maxplanetary'
   if (c.category === 'wheels') return 'wheel'
   if (c.category === 'belts' || (c.category === 'motors' && /timing belt/.test(n))) return 'belt'
-  if (c.category === 'pulleys') return 'pulley'
+  if (c.category === 'pulleys' || (c.category === 'motors' && /aluminum (?:htd )?pulley/.test(n))) return 'pulley'
   if (c.category === 'sprockets') return 'sprocket'
   if (/pinion/.test(n) && (c.category === 'gears' || c.category === 'motors')) return 'pinion'
-  if (c.category === 'gears') return 'gear'
+  if (c.category === 'gears' || (c.category === 'motors' && /spur gear/.test(n))) return 'gear'
   if (c.category === 'motors' && pick(MOTORS, n) && !ACCESSORY.test(n)) return 'motor'
   return 'other'
 }
@@ -134,8 +137,8 @@ export function kindOfCots(c: Pick<CotsItem, 'category'> & { norm?: string | nul
 export function specsOf(norm: string, raw = ''): Specs {
   const s: Specs = {}
   const n = ` ${norm} `
-  // "15t spline" is the bore, and an RT25 belt's teeth come without a t
-  const teeth = / (\d{1,3})t(?= )/.exec(n.replace(/ 15t spline\w*/g, '')) ?? /rt25 belt .*? width (\d{2,3}) /.exec(n)
+  // "15t spline" is the bore. RT25 belts, 25 serie sprockets and AndyMark gears give their teeth without a t
+  const teeth = / (\d{1,3})t(?= )/.exec(n.replace(/ 15t spline\w*/g, '')) ?? /rt25 belt .*? width (\d{2,3}) /.exec(n) ?? /gear stock .* pa (\d{1,3}) /.exec(n) ?? /timing belt (?:gate|generic) (\d{2,3}) /.exec(n) ?? /dp gear .* (\d{2,3}) (?:yes |no |am-|$)/.exec(n) ?? /(?:dp pinion gear|serie .*sprocket) .*?(\d{1,2}) (?:black |am-|$)/.exec(n)
   if (teeth) s.teeth = Number(teeth[1])
   const w = /(\d+(?:\.\d+)?)mm wid(?:e|th)|wid(?:e|th) (\d+(?:\.\d+)?)mm|(\d+(?:\.\d+)?)mm width/.exec(n)
   if (w) s.width = `${w[1] ?? w[2] ?? w[3]}mm`
@@ -153,13 +156,16 @@ export function specsOf(norm: string, raw = ''): Specs {
   s.bore = pick(BORES, n)
   const duro = /(?:^| )(\d{2}a)(?= )/.exec(n)
   if (duro) s.durometer = duro[1].toUpperCase()
-  s.color = pick(COLORS, n) ?? (duro ? DURO_COLOR[duro[1]] : undefined)
+  // Flex and squish wheels are black however hard they are
+  s.color = pick(COLORS, n) ?? (duro && !/flex|squish|urethane/.test(n) ? DURO_COLOR[duro[1]] : undefined)
   s.type = pick(WHEEL_TYPES, n)
   s.motor = pick(MOTORS, n)
   // A wheel's diameter: an inch size that isn't the bore or the width.
   const cleaned = n.replace(/0\.5" (?:rounded )?hex|0\.375" hex|1\.125" bearing|\d+(?:\.\d+)?" wid(?:e|th)|\d+(?:\.\d+)?" long|\d+(?:\.\d+)?" l(?= )|0\.25" round|0\.875" round/g, ' ')
+  const sushi = /sushi .*(?:hex|bore) (1)" /.exec(n)
   const dias = [...cleaned.matchAll(/(\d+(?:\.\d+)?)"/g)].map((m) => Number(m[1])).filter((v) => v >= 1.5 && v <= 8)
-  if (dias.length) s.dia = Math.max(...dias)
+  if (sushi) s.dia = 1
+  else if (dias.length) s.dia = Math.max(...dias)
   const ratio = /(\d+(?:\.\d+)?)\s*:\s*1/.exec(raw)
   if (ratio) s.ratio = `${ratio[1]}:1`
   for (const k of Object.keys(s) as (keyof Specs)[]) if (s[k] == null) delete s[k]

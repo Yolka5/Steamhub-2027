@@ -4,8 +4,10 @@ Step 4 in ONSHAPE_CLAUDE.md. These are what the team normally does, not laws. Wh
 
 ## 1. Screws
 
-1. Which sizes do we use? Suggestion: M3, M4, M5, M6, and #10-32 only for bought FRC parts. M2 and M2.5 only for electronics.
-2. `design-lessons` in Steamhub says "#10-32 for almost everything" (from FRCDesign). You said M screws up to M6. Which one wins for our own parts?
+**Answered 24 Dec:** #10-32 is the default only for the end screws of shafts, the ones by the bearings. Everywhere else there's no universal size: it depends on the space and the force. Saved in Steamhub's `reviewing-cad`.
+
+1. Which sizes do we have in the workshop? You said all M sizes up to M6.
+2. How do you judge the force: by feel, by calculating, or by copying a design that worked? Is there a size you'd never go under for something structural?
 3. Normal head: socket, button or something else? When do we use countersunk?
 4. Which lengths do we have in the workshop?
 5. Nuts: nylock always? When do we tap the plate instead, and when do we use rivets?

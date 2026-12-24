@@ -173,10 +173,13 @@ Direction approved by Yoni 2026-12-24 ("the plan is good... first is a demo, the
 - [ ] Rules are what we normally do, not laws: Claude uses them to know what to ask about.
 - [ ] Claude interviews Yoni: screws, clearance holes, countersinks, plate thicknesses, edge distances, bearings, naming, versions.
 - [ ] Yoni reads the text before it's saved in Steamhub.
-- [ ] Settle the "#10-32 for almost everything" line in `design-lessons` against M screws up to M6.
+- [x] Settle the "#10-32 for almost everything" line in `design-lessons`. Yoni, 24 Dec: #10-32 only for the end screws of shafts by the bearings, everything else by space and force. It's in `reviewing-cad`, which wins. `design-lessons` itself still has the old line.
+- [ ] Claude looks before it asks: a motor's own threads are in its CAD or data, so that's never a question.
 - **Done when** the article is live and Claude opens it by itself before an edit.
 
-### 4b. Remembering answers (idea, Yoni hasn't approved the build yet)
+### 4b. Remembering answers (approved by Yoni 24 Dec, built in step 3)
+
+Yoni sees the exact database change before it goes live.
 
 How Claude reviews is in the Steamhub article `reviewing-cad` (saved 24 Dec). It will change a lot while we test. Update it with `save_knowledge`, and show Yoni the text first.
 

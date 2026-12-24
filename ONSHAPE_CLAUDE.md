@@ -4,7 +4,7 @@ How Claude sees and edits the team's CAD through the Steamhub connector. Researc
 
 ## Status
 
-- **Phase:** plan written, **nothing built, nothing tested on real CAD**. Work plan approved in direction; step 1, the demo, is next.
+- **Phase:** plan written, **nothing built, nothing tested on real CAD**. The demo of the dock is in `extension/demo/index.html`, waiting for Yoni's review. **Taking over? Read ONSHAPE_HANDOFF.md first.**
 - **Waiting on Yoni:** the new Enterprise account (plan name, call limit, web address), and a copied test document with 2-3 saved versions.
 - **To do for Claude at "go":** the small test extension, and a question for Yoni to send Onshape.
 
@@ -139,11 +139,11 @@ The differences are small. The extra work is signing and testing everything twic
 
 ## Work plan
 
-Direction approved by Yoni 2026-12-24 ("the plan is good... first is a demo, then we start working on the real extension"). Dates are suggested targets. Kickoff is 9 Jan 2027.
+Direction approved by Yoni 2026-12-24 ("the plan is good... first is a demo, then we start working on the real extension"). Yoni's target is **everything by Sunday, 27 Dec 2026**, which replaces the dates below. The checks stay. Kickoff is 9 Jan 2027.
 
 ### 1. Demo of the dock (target 25 Dec)
-- [ ] Claude: a clickable page with a fake Onshape part, using the TTM design dock. Nothing real is connected.
-- [ ] It shows: selecting one or several things, typing a change, Working, a question when a rule breaks, the picture with Keep and Undo, a follow-up, New chat, Jobs, Versions, and an error when Onshape is closed.
+- [x] Claude: a clickable page with a fake Onshape part, using the TTM design dock. Nothing real is connected.
+- [x] It shows: selecting one or several things, typing a change, Working, a question when a rule breaks, the picture with Keep and Undo, a follow-up, New chat, Jobs, Versions, and an error when Claude doesn't start.
 - [ ] Yoni: try it and say what to change.
 - **Done when** Yoni says the dock is right.
 

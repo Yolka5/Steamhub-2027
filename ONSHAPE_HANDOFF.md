@@ -1,0 +1,83 @@
+# Handoff: Claude in Onshape
+
+For the Claude session on Yoni's PC that takes over this work. Written 2026-12-24. The plan and all decisions are in ONSHAPE_CLAUDE.md. This file says where things stand and what to do first.
+
+## Start here
+
+1. Run `git status` first. If this folder has uncommitted work, stop and ask Yoni before switching branches.
+2. `git fetch origin claude/affectionate-hypatia-ypxh1w`, then check it out. Nothing from this work is on `main`.
+3. Read ONSHAPE_CLAUDE.md in full, then ONSHAPE.md and the Onshape part of CLAUDE_IN_STEAMHUB.md.
+4. Open `extension/demo/index.html` in Chrome and try it.
+5. Call `whoami` on the Steamhub connector, so you know it works.
+6. Tell Yoni in a few lines what you understood and what's missing from his list, then start step 2.
+
+## Where it stands
+
+| Step | State |
+| --- | --- |
+| 1. Demo of the dock | **Built and tested, waiting for Yoni's review** |
+| 2. Test extension on a copied document | Not started. Needs Yoni's list below |
+| 3. Starting Claude and passing work back | Not started |
+| 4. CAD rules | Not started. Can start any time with an interview |
+| 5 to 10 | Not started |
+
+**Yoni wants all of it by Sunday, 27 Dec 2026.** These dates replace the ones in the plan. Go in the plan's order and never skip the checks to make the date. Say early if something won't make it. Mozilla's signing can take a day or more by itself, and Onshape may not answer before Sunday.
+
+## What was never tested
+
+No Onshape call has been made and no extension exists. These are guesses until step 2 proves them:
+- Reading the selection from the open page, for parts and for assemblies.
+- That calls from the page don't count against Onshape's yearly limit.
+- Editing sketches, renaming old versions, adding library screws, taking parts from FRCDesignLib.
+- A real start of Claude from an extension. Only a fake token was tried: the address answered "invalid token" with a Chrome or Firefox origin. It refused the browser's preflight (405), so the call has to come from the background script with host permission.
+- A chat that waits for the next request. Fallback: every request is a new chat that reads the edit log.
+
+If the selection isn't reliable or the calls count, stop and rethink with Yoni.
+
+## Yoni's list
+
+- [ ] Review the demo.
+- [ ] Copied Onshape document: one plate, one small assembly with a screw and an FRCDesignLib part, 3 versions saved after copying. Send the link.
+- [ ] Enterprise account: plan name, yearly call limit, web address, and whether it can edit the robot folders. Not the key.
+- [ ] Send Onshape the question about extensions.
+- [ ] PC: Chrome signed in to Onshape with the personal account, this repo with push access, Node, and Claude with the Steamhub and Supabase connectors.
+- [ ] About 20 minutes for the CAD rules interview.
+- [ ] Later, at step 3: make the saved Claude task and paste its token into the extension. Claude writes the task's text.
+
+## Step 2: the smallest test extension
+
+Put it in `extension/`, plain JavaScript, Manifest V3, no build step unless it's needed.
+
+- **Page script** (`world: "MAIN"`): reads the selection.
+- **Content script:** calls Onshape with `fetch(location.origin + '/api/...', { credentials: 'include' })` and the `XSRF-TOKEN` cookie as `X-XSRF-TOKEN`. Firefox needs the full address, so always use it.
+- **Test panel:** one button per line of the step 2 checklist, showing the raw answer. The real dock comes in step 5.
+- **Only the copied document:** hard-code its id and refuse every other one.
+- Note Onshape's own call counter before and after 20 calls. Yoni reads it in the account's Developer settings.
+- Write each result into the checklist in ONSHAPE_CLAUDE.md as it comes in.
+
+Look at [onshape-cadscript](https://www.npmjs.com/package/onshape-cadscript) 0.1.5 for how the selection is read (`dist/extension/chrome/selection-adapter.js`). Read it, don't install or run it, and check its licence before copying code. The endpoints are listed at the end of ONSHAPE_CLAUDE.md. Check them against Onshape's current API docs.
+
+## What the demo decided
+
+Provisional until Yoni reviews it.
+- The bar: Select, Jobs, Versions, New chat, and a "Describe a change" button.
+- With Select on, a click in the model opens the box and adds the thing as a label. Clicking it again removes it.
+- One card shows the job: Working, Needs you, Done with before and after pictures, or Didn't start.
+- Sending the next request keeps the last edit. Requests wait in line, one at a time.
+- Undo removes one edit and leaves later ones. Jobs can undo or bring back any of them.
+- Version names can be changed before anything is renamed.
+- **No letter shortcuts**, because they would clash with Onshape's own.
+- In the real page the dock needs a shadow root, so Onshape's styles and ours don't mix.
+- If the Onshape tab is closed there is no dock. A request from the Claude app then has to say that Onshape isn't open.
+
+The demo's answers are scripted, and its screw sizes are sample data, not the team's rules. Its own code is the last script in the file; the big one before it is three.js.
+
+## Rules
+
+- **Ask Yoni first** before a database migration, deploying a live edge function, anything on `main` (it deploys the live site), or touching real robot CAD.
+- Real CAD only after 18 of 20 requests on copies are right and Undo worked every time.
+- No keys or tokens in chat, code or commits. **This repo is public**, so no account details, usage numbers or email contents either.
+- The Enterprise key can't go into Connect Onshape yet: it would replace Yoni's own key, and the address is fixed in the code.
+- Use the `ttm-design` skill for anything visual, and read `claude-api` before writing code that calls Claude.
+- Talk to Yoni plainly, short and concrete. Regular dashes only. Show how a flow looks instead of describing it in the abstract.
+- After each step, update the table above and the checklist in ONSHAPE_CLAUDE.md.

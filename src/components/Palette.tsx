@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { PartThumb } from './PartThumb'
 import { findMatches, parseQuery, queryIsEmpty, sizeLabel } from '../lib/stock'
 import { useStore } from '../lib/store'
 import { findThreads, looksLikeThread } from '../lib/threads'
@@ -14,7 +15,7 @@ import { changesPath } from '../lib/changes'
 import { cotsName, searchCots, type CotsItem } from '../lib/cots'
 
 /** A part as Ctrl K needs it: enough to find it by number or name and say where it belongs. */
-type FoundPart = Pick<Part, 'id' | 'part_no' | 'name' | 'shown_name' | 'cls' | 'size' | 'machine' | 'status'> & {
+type FoundPart = Pick<Part, 'id' | 'part_no' | 'name' | 'shown_name' | 'cls' | 'size' | 'machine' | 'status' | 'material' | 'geometry_path'> & {
   sub: { number: number; name: string; robot: { name: string; archived: boolean } | null } | null
 }
 
@@ -29,6 +30,8 @@ interface Item {
   external?: boolean
   /** Extra words that match, English and Hebrew. */
   keywords?: string
+  /** Shown with its picture. */
+  part?: FoundPart
 }
 
 const PAGES: Item[] = [
@@ -244,6 +247,7 @@ export function Palette({ open, animated, initial = '', steamlab, onClose }: { o
         label: `${p.part_no}  ${partName(p)}`,
         hint: [p.sub ? `${p.sub.number} ${p.sub.name}` : '', robots.size > 1 ? p.sub?.robot?.name : '', p.machine].filter(Boolean).join(' · '),
         to: `/manufacturing/p/${p.id}`,
+        part: p,
       }))
     // A plate by the number written on it, or its material and thickness: "pc 5" or "polycarb 5".
     const words = t.split(/\s+/)
@@ -358,6 +362,7 @@ export function Palette({ open, animated, initial = '', steamlab, onClose }: { o
               onMouseMove={() => setSel(i)}
               onClick={() => go(it)}
             >
+              {it.part && <PartThumb part={it.part} still />}
               <span className="num">{it.label}</span>
               {it.hint && <span className="pick__end num">{it.hint}</span>}
             </button>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as RPointerEvent } from 'react'
+import { SolidView, openSolid } from '../../components/Solid'
 import { AdminOnly } from '../../components/Gone'
 import { MaterialPicker } from '../../components/MaterialPicker'
 import { Select } from '../../components/Select'
@@ -474,6 +475,7 @@ function ReviewOne({ e, from, prev, who, go, saved, toast, canBack, canNext }: O
             )}
           </div>
         )}
+        {e.geometry_path && <SolidView part={e} className="dtrain__solid" onExpand={() => openSolid({ geometry_path: e.geometry_path, name: e.name, material: e.material, machine: e.machine, size: e.size, qty: e.qty })} />}
         <div className="dtrain__keys soft">
           <span><kbd>←</kbd> <kbd>→</kbd> move</span>
           <span><kbd>G</kbd> looks right</span>
@@ -1083,6 +1085,7 @@ function ClaudeTab({ examples, reload }: { examples: Example[]; reload: () => Pr
               </button>
             </span>
           </div>
+          <SolidView part={cur} className="dtrain__solid" onExpand={() => openSolid({ geometry_path: cur.geometry_path, name: cur.name, material: cur.material, machine: cur.machine, size: cur.size, qty: cur.qty })} />
           <div className="dtrain-ai__pair">
             <figure>
               <figcaption className="soft small">The engine</figcaption>

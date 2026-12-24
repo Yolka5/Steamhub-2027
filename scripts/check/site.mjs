@@ -96,6 +96,7 @@ async function context(s) {
   const as = s.as ?? process.env.AS ?? 'admin'
   dress(db, as)
   if (process.env.EMPTY) for (const t of Object.keys(db)) if (!KEEP.includes(t) && Array.isArray(db[t])) db[t] = []
+  s.tweak?.(db, files, ids)
   const who = s.user === 'pc' || as === 'pc' || as === 'cnc' ? PC : as === 'new' ? NEW : ME
   const session = sessionFor(who, s.now ?? NOW)
   const user = session.user

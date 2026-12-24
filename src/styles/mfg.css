@@ -663,7 +663,18 @@
 @media (min-width: 1100px) {
   .part__grid {
     grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-rows: auto 1fr;
     align-items: start;
+  }
+
+  /* The drawing on the left, the part in 3D over the facts on the right */
+  .part__grid > .part__drawing {
+    grid-row: 1 / 3;
+    grid-column: 1;
+  }
+
+  .part__grid > :is(.part__solid, .part__side) {
+    grid-column: 2;
   }
 }
 
@@ -1437,6 +1448,129 @@ span.wish-row__pic {
   height: 100%;
 }
 
+/* The part in 3D: fills the tile, and a tap opens it big. */
+.thumb {
+  position: relative;
+}
+.thumb__line {
+  display: grid;
+  width: 100%;
+  height: 100%;
+}
+.thumb--solid {
+  padding: 0;
+}
+.thumb img,
+.thumb__spin {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.thumb--open {
+  cursor: zoom-in;
+}
+.thumb__spin {
+  position: absolute;
+  inset: 0;
+  background: inherit;
+  border-radius: inherit;
+  opacity: 0;
+}
+.thumb__spin[data-on] {
+  opacity: 1;
+}
+
+.row--thumb {
+  gap: 0.6rem;
+}
+
+/* ===== A part in 3D ===== */
+.solid {
+  position: relative;
+  overflow: hidden;
+  min-width: 0;
+  height: 15rem;
+  cursor: grab;
+  background: radial-gradient(90% 80% at 35% 18%, var(--surface-0), var(--surface-1) 70%);
+  border-radius: var(--radius-panel);
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.solid:active {
+  cursor: grabbing;
+}
+.solid--free {
+  height: min(62vh, 34rem);
+  touch-action: none;
+}
+.solid canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 320ms ease;
+}
+.solid.is-ready canvas {
+  opacity: 1;
+}
+.solid__line {
+  position: absolute;
+  inset: 12%;
+  display: grid;
+  place-items: center;
+  color: var(--ink-soft);
+}
+.solid__line svg {
+  width: 100%;
+  height: 100%;
+}
+.solid__note,
+.solid__hint {
+  position: absolute;
+  bottom: 0.6rem;
+  left: 0.85rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  pointer-events: none;
+}
+.solid__big {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+}
+
+.solid-sheet {
+  display: grid;
+  gap: 0.75rem;
+}
+.solid-sheet__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.solid-sheet__foot p {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+}
+
+.part__solid--alone {
+  height: clamp(18rem, 48vh, 32rem);
+}
+.label__solid {
+  grid-column: 1 / -1;
+  height: 18rem;
+}
+.dtrain__solid {
+  height: 14rem;
+  margin-top: 0.75rem;
+}
+
 .sp-row__thumb {
   display: block;
   line-height: 0;
@@ -1766,6 +1900,17 @@ span.wish-row__pic {
 .plate-ask {
   display: grid;
   gap: 0.6rem;
+}
+
+.plate-ask__part {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.plate-ask__part .thumb {
+  width: 4.5rem;
+  height: 4.5rem;
+  background: var(--surface-1);
 }
 
 .plate-ask p {

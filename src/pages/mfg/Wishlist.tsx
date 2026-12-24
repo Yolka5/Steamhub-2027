@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { PartThumb } from '../../components/PartThumb'
+import type { OpenPart } from '../../components/Solid'
 import { copyText } from '../../lib/copy'
 import { CotsRow, CotsSearch } from '../../components/CotsSearch'
 import { AddCotsWish, PRIORITIES, type WishPriority } from '../../components/CotsItem'
@@ -75,6 +77,23 @@ export default function Wishlist() {
   const [adding, setAdding] = useState(false)
   const [addingAll, setAddingAll] = useState(false)
   const [editing, setEditing] = useState<Wish | null>(null)
+
+  // Lines that came from a part and have no store picture show the part itself
+  const [shapes, setShapes] = useState<ReadonlyMap<string, OpenPart>>(new Map())
+  const wanted = useMemo(() => [...new Set(list.filter((w) => w.part_id && !w.image).map((w) => w.part_id!))].sort().join(), [list])
+  useEffect(() => {
+    if (!wanted) return
+    let live = true
+    supabase
+      .from('parts')
+      .select('id, part_no, name, shown_name, cls, size, qty, machine, material, geometry_path')
+      .in('id', wanted.split(',').slice(0, 200))
+      .not('geometry_path', 'is', null)
+      .then(({ data }) => live && data && setShapes(new Map(data.map((p) => [p.id as string, p as OpenPart]))))
+    return () => {
+      live = false
+    }
+  }, [wanted])
 
   const [error, setError] = useState<string | null>(null)
   const reload = useCallback(async () => {
@@ -349,6 +368,7 @@ export default function Wishlist() {
                 <WishRow
                   key={w.id}
                   w={w}
+                  part={shapes.get(w.part_id ?? '')}
                   rate={rate}
                   sub={by === 'sub' ? '' : subName(w.subsystem_id)}
                   ticked={ticked.has(w.id)}
@@ -468,6 +488,7 @@ function SomeArrived({ w, onSave }: { w: Wish; onSave: (n: number) => void }) {
 
 function WishRow({
   w,
+  part,
   rate,
   sub,
   ticked,
@@ -478,6 +499,7 @@ function WishRow({
   onRemove,
 }: {
   w: Wish
+  part?: OpenPart
   rate: number | null
   sub: string
   ticked: boolean
@@ -495,7 +517,7 @@ function WishRow({
       <label className="check wish-row__tick">
         <input type="checkbox" checked={ticked} onChange={(e) => onTick(e.target.checked)} aria-label={`Tick ${w.item}`} />
       </label>
-      {pic ? <img className="wish-row__pic" src={pic} alt="" loading="lazy" /> : <span className="wish-row__pic" aria-hidden="true" />}
+      {pic ? <img className="wish-row__pic" src={pic} alt="" loading="lazy" /> : part ? <PartThumb part={part} /> : <span className="wish-row__pic" aria-hidden="true" />}
       <span className="row__main">
         <span className="strong">
           {w.part_id ? <Link to={`/manufacturing/p/${w.part_id}`}>{w.item}</Link> : w.cots_key ? <Link to={`/catalog?item=${encodeURIComponent(w.cots_key)}`}>{w.item}</Link> : w.item}

@@ -1249,6 +1249,12 @@ dialog {
   min-height: 2.75rem;
 }
 
+.palette__list .thumb {
+  width: 2.25rem;
+  height: 2.25rem;
+  margin-block: -0.25rem;
+}
+
 .palette__empty {
   margin: 0;
   padding: 0.75rem;

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { SolidSheet } from './components/Solid'
 import { SEARCH_KEY } from './lib/pick'
 import { PaletteContext } from './lib/palette'
 import { supabase } from './lib/supabase'
@@ -507,6 +508,7 @@ export default function App() {
         )}
         {!tall && <MoreSheet open={moreOpen} items={more} onClose={closeMore} />}
       </div>
+      <SolidSheet />
       <Palette open={paletteOpen} animated={paletteAnim} initial={paletteText} steamlab={!!steamlab} onClose={() => setPaletteOpen(false)} />
     </ToastProvider>
     </PaletteContext.Provider>

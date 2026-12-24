@@ -452,7 +452,7 @@ export const CHAPTERS: Chapter[] = [
           <>
             <B>Done</B>.
           </>,
-          <>The drawing, always from the latest upload.</>,
+          <>The drawing, always from the latest upload. Next to it is the part in 3D: drag to turn it. In lists, tap the small picture for a big one.</>,
           <>
             <B>Drawing PDF</B> to print or open on the machine’s computer.
           </>,

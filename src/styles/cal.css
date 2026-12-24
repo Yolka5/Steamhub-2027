@@ -420,6 +420,10 @@
   padding: 0.25rem 0.25rem 0.25rem 0.75rem;
 }
 
+.tsheet__mini .thumb {
+  margin-left: -0.35rem;
+}
+
 .tsheet__link {
   padding: 0.25rem 0;
   font: inherit;

@@ -292,6 +292,11 @@ textarea.field {
 .sheet--wide {
   width: min(58rem, calc(100% - 2rem));
 }
+@media (max-width: 640px) {
+  .sheet--wide {
+    width: 100%;
+  }
+}
 
 .poline {
   margin: 0.5rem 0;

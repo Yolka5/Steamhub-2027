@@ -112,3 +112,12 @@ Checks: `scripts/check/run.mjs` with `look:<size>`, `press`, `days`, `forms`, `k
 - [x] Mid-season size (600 parts, 500 pieces, 600 tasks, 400 changes): a subsystem's page asked the server for materials once per part (270 times). Now once. Stock draws only what's near the screen.
 - [x] Names, dates and progress cut with "..." on a laptop or phone take a second line.
 - [x] The checks can't reach anything outside this computer.
+
+## 24 December, fourth round
+
+- [x] Every part in 3D (`src/lib/solid`): on the part page, in every list, CNC, Nest, Your parts, Board, search, labels, drawing training, wishlist, linked tasks. Made in the browser from the geometry already saved with each part, so nothing is uploaded again. Pictures are kept on the device.
+  Balls and freeform surfaces have only their outline saved, so those faces are a guess. A phone without 3D keeps the line picture.
+- [x] The Kickoff card says "Live now" with a Watch button for two hours, then counts days by the calendar.
+- [x] A deleted part, subsystem, robot, prototype or piece says so and offers a way on.
+- [x] The white pill behind a tab follows a label that grows.
+- Checks can be another person, another day or an empty season: see the top of `scripts/check/run.mjs`.

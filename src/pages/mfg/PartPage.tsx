@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { SolidView, openSolid } from '../../components/Solid'
 import { Gone } from '../../components/Gone'
 import { Icon } from '../../components/Icon'
 import { PartStatusTag, UrgentTag } from '../../components/mfg'
@@ -538,6 +539,8 @@ export default function PartPage() {
       )}
 
       <div className="part__grid">
+        {/* Beside the drawing, or in its place when there is none */}
+        {part.geometry_path && canDraw(part) && <SolidView part={{ ...part, name: partName(part) }} className="part__solid" onExpand={() => openSolid(part)} />}
         <div className="part__drawing">
           {canDraw(part) && (claudeDraws(part.machine) || ai) && (
             <div className="part__claude">
@@ -583,6 +586,11 @@ export default function PartPage() {
             ) : (
               <div className="paper paper--empty soft">{drawErr ? `Couldn't draw this part: ${drawErr}` : 'Drawing'}</div>
             )
+          ) : part.geometry_path ? (
+            <>
+              <SolidView part={{ ...part, name: partName(part) }} className="part__solid part__solid--alone" onExpand={() => openSolid(part)} />
+              <p className="soft small">{bought ? 'Bought part, no drawing.' : '3D printed from the STEP file, no drawing.'}</p>
+            </>
           ) : (
             <div className="paper paper--empty soft">
               {bought ? 'Bought part, no drawing.' : part.machine === '3D print' ? '3D printed from the STEP file, no drawing.' : part.bad ? 'The geometry of this part could not be read from the STEP.' : 'No geometry saved for this part. Drop the STEP again on the subsystem page.'}

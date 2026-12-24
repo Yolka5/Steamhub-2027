@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { PartThumb } from '../components/PartThumb'
 import { Icon } from '../components/Icon'
 import { NumField } from '../components/NumField'
 import { Select, type Option } from '../components/Select'
 import { useToast } from '../components/ui'
 import { useWho } from '../lib/auth'
 import { canDxf, partDxfText } from '../lib/drawing'
-import { fileSafe, fmtMm, partName, plateThickness, saveFile } from '../lib/mfg'
+import { fileSafe, fmtMm, partName, plateThickness, saveFile, type Part } from '../lib/mfg'
 import { cutSequence, outline, parseDxf, polyArea, routeOrder, tessellate, writeDxf, type Ent, type P } from '../lib/nest/dxf'
 import { placePoly, type NestItem, type NestResult } from '../lib/nest/engine'
 import type { NestMsg } from '../lib/nest/worker'
@@ -43,6 +44,8 @@ interface Row {
   name: string
   shape: Shape | null
   problem: string | null
+  /** From the workshop's list, not an added file. */
+  part?: Part
 }
 
 const ANY = Array.from({ length: 24 }, (_, i) => i * 15)
@@ -157,7 +160,7 @@ export default function Nest() {
     const fromParts = parts.map((p): Row => {
       const key = `part:${p.id}`
       const s = shapes.get(key)
-      return { key, no: String(p.part_no), name: partName(p), shape: typeof s === 'object' ? s : null, problem: typeof s === 'string' && s !== 'Reading' ? s : null }
+      return { key, part: p, no: String(p.part_no), name: partName(p), shape: typeof s === 'object' ? s : null, problem: typeof s === 'string' && s !== 'Reading' ? s : null }
     })
     const fromFiles = files.map((f): Row => ({ key: f.key, no: '', name: f.name, shape: f.shape, problem: f.problem }))
     return [...fromParts, ...fromFiles]
@@ -536,6 +539,7 @@ export default function Nest() {
                       <span className="nest__box" aria-hidden="true">
                         {q > 0 && <Icon name="check" size={14} />}
                       </span>
+                      {r.part?.geometry_path && <PartThumb part={r.part} still />}
                       {r.no && <span className="num nest__no">{r.no}</span>}
                       <span className="nest__name">{r.name}</span>
                     </button>

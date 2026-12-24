@@ -9,6 +9,7 @@
 //   node scripts/check/run.mjs print           what comes out of the printer (PICS=dir keeps the PDFs)
 //   node scripts/check/run.mjs slow            every page on slow internet (down: the internet drops)
 //   OLD=1 node scripts/check/run.mjs press     the same without what an old iPhone lacks
+//   AS=student NOW=2027-01-10T10:00:00Z EMPTY=1   as someone else (mentor captain lead new pc cnc banned), on another day, in an empty season
 //   node scripts/check/run.mjs days            the start-to-finish days (days.mjs)
 import { browser } from './site.mjs'
 import { lookAll } from './look.mjs'

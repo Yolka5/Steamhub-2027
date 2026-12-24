@@ -34,6 +34,8 @@ export function Indicator({ selector = '[aria-current="page"], [aria-checked="tr
       el.style.transform = `translate(${s.x}px, ${s.y}px)`
     }
 
+    // The picked one can grow on its own ("Review" becomes "Review, 3 left") while the group doesn't
+    let seen: HTMLElement | null = null
     const place = () => {
       const target = parent.querySelector<HTMLElement>(selector)
       if (!target) {
@@ -41,6 +43,11 @@ export function Indicator({ selector = '[aria-current="page"], [aria-checked="tr
         return
       }
       delete el.dataset.hidden
+      if (target !== seen) {
+        if (seen) ro.unobserve(seen)
+        seen = target
+        ro.observe(target)
+      }
       const spot = { x: target.offsetLeft, y: target.offsetTop, w: target.offsetWidth, h: target.offsetHeight }
       const key = keyOf(parent)
       if (!el.dataset.ready) {
@@ -59,11 +66,11 @@ export function Indicator({ selector = '[aria-current="page"], [aria-checked="tr
       if (key) last.set(key, { ...spot, at: Date.now() })
     }
 
+    const ro = new ResizeObserver(() => place())
     place()
     const mo = new MutationObserver(place)
     // childList too: a tab added later (SteamLab once access loads) moves the others along.
     mo.observe(parent, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-current', 'aria-checked', 'aria-selected'] })
-    const ro = new ResizeObserver(place)
     ro.observe(parent)
     return () => {
       mo.disconnect()

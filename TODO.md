@@ -10,6 +10,7 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 - [ ] **Animations**: all of them are live. To compare them, open a preview of the site and use New / Today's / Slow motion at the bottom right. Say which stay.
 - [ ] **Pick the CAD people**: People → **CAD** next to each one. They can see everyone's changes on Home. Nobody is picked yet (24 Dec).
+- [ ] **Knowledge articles**: read them and say what to fix, above all the similarity tables and the open points in the ranking. Tom's MDs come next.
 - [ ] **Onshape through your Chrome**: may Claude read it that way? Yes or no.
 - [ ] **Meeting summaries**: pick one Drive folder for them.
 - [ ] **Three old GitHub branches nobody merged.** Keep or delete?
@@ -111,6 +112,7 @@ Lets people pick the meeting doc straight from Drive, private docs too. In the G
 - [x] 2026-12-24: changing pages no longer looks squished, small pictures in lists are line drawings again, stock in 3D, the Pit TV button is back at the top of the Pit.
 - [x] 2026-12-24: Claude's connector has the CAD Changes tools and the diameter label fix (went live with the knowledge articles, commit `ccf9437`).
 - [x] 2026-12-24: security migration applied (`function_grants`).
+- [x] 2026-12-24, live: knowledge articles that Claude opens by itself, the four CAD list tools and the drawing label fix, all in the connector.
 - [x] 2026-12-24, live: animations, Pit, Changes in place, every part in 3D, From match to fix, old iPhone and narrow phone fixes, a safety net for broken pages, automatic checks (`scripts/check`).
   To undo it all: the live site before this was `ccb1b06`.
 - [x] 2026-12-23: 48 small fixes across the site, pushed and live (ccb1b06).

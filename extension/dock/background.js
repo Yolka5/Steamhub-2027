@@ -106,7 +106,7 @@ let saving = Promise.resolve()
 const change = (fn) => (saving = saving.then(async () => { const t = await open(); fn(t); await chrome.storage.session.set({ tabs: t }) }).catch(() => {}))
 const tell = (id, msg) => chrome.tabs.sendMessage(Number(id), msg).catch(() => change((t) => { delete t[id] }))
 
-const FIELDS = 'id,chat_id,text,picked,did,status,step,question,result,source,created_at,updated_at,chat:cad_chats(url),calls:cad_calls(id,kind,op,say,status,undone_at,created_at)'
+const FIELDS = 'id,chat_id,text,picked,did,place,status,step,question,result,source,created_at,updated_at,chat:cad_chats(url),calls:cad_calls(id,kind,op,say,status,undone_at,created_at)'
 let running = false, beat = 0, alive = 0, rouse = null
 async function loop() {
   if (running) return
@@ -126,10 +126,14 @@ async function loop() {
         busy = jobs.some((j) => ['queued', 'working', 'asking'].includes(j.status) && Date.now() - Date.parse(j.updated_at) < 600_000)
         for (const [id, p] of list) tell(id, { do: 'jobs', jobs: jobs.filter((j) => j.did === p.did) })
         for (const j of jobs) for (const c of j.calls.filter((x) => x.status === 'waiting').sort((a, b) => a.created_at.localeCompare(b.created_at))) {
-          const to = list.filter(([, p]) => p.did === j.did && p.wvm === 'w')[0]
+          // The document can be open more than once: the tab the request came from first.
+          const from = j.place || {}, near = (p) => (p.wid === from.wid) + (p.wid === from.wid && p.eid === from.eid)
+          const to = list.filter(([, p]) => p.did === j.did && p.wvm === 'w').sort(([, a], [, b]) => near(b) - near(a))[0]
           if (!to) continue
           const [mine] = await rest('PATCH', `cad_calls?id=eq.${c.id}&status=eq.waiting`, { status: 'running' })
           if (!mine) continue
+          // Unless Claude names another one, it means the Part Studio or assembly the request was about.
+          if (from.eid && to[1].wid === from.wid) mine.args = { ...mine.args, tab: mine.args?.tab || from.eid }
           // A tab that just closed never got it, so it goes back for another one.
           try { await chrome.tabs.sendMessage(Number(to[0]), { do: 'run', call: mine }) } catch {
             change((t) => { delete t[to[0]] })

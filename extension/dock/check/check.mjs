@@ -66,10 +66,9 @@ await until(async () => { try { return (await fetch('http://127.0.0.1:54300/robo
 /* ---------- The extension, pointed at the local servers ---------- */
 const ext = fs.mkdtempSync(path.join(OUT, 'ext-'))
 for (const f of fs.readdirSync(DOCK).filter((x) => /\.(js|html|json)$/.test(x))) fs.copyFileSync(path.join(DOCK, f), path.join(ext, f))
-fs.writeFileSync(path.join(ext, 'config.js'), `var CONFIG={SUPABASE:'http://127.0.0.1:54400',KEY:'${anon}',CLAUDE:'http://127.0.0.1:54400',ONLY_COPIES:true}`)
+fs.writeFileSync(path.join(ext, 'config.js'), `var CONFIG={SUPABASE:'http://127.0.0.1:54400',KEY:'${anon}',CLAUDE:'http://127.0.0.1:54400',ONLY_COPIES:true,TEST:true}`)
 const man = JSON.parse(fs.readFileSync(path.join(ext, 'manifest.json'))); man.host_permissions = ['https://cad.onshape.com/*', 'http://127.0.0.1/*']; fs.writeFileSync(path.join(ext, 'manifest.json'), JSON.stringify(man))
 ctx = await chromium.launchPersistentContext(fs.mkdtempSync(path.join(OUT, 'profile-')), { channel: 'chromium', viewport: { width: 1280, height: 800 }, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`, '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'] })
-// The dock's shadow is closed to the page. Only this test opens it.
 await ctx.route('https://cad.onshape.com/**', async (r) => { const q = r.request(), u = new URL(q.url()); const x = await fetch('http://127.0.0.1:54500' + u.pathname + u.search, { method: q.method(), headers: await q.allHeaders().then((h) => Object.fromEntries(Object.entries(h).filter(([k]) => !k.startsWith(':') && !['host', 'content-length'].includes(k)))), body: q.postData() ?? undefined }); await r.fulfill({ status: x.status, contentType: x.headers.get('content-type'), body: Buffer.from(await x.arrayBuffer()) }) })
 const sw = ctx.serviceWorkers()[0] || await ctx.waitForEvent('serviceworker')
 await sleep(500); const shotTab = await ctx.newPage(); await shotTab.setContent('<body style="margin:0;background:#9fb4c7"><div style="width:120px;height:60px;margin:30px 100px;background:#5c7285">'); state.picture = (await shotTab.screenshot({ clip: { x: 0, y: 0, width: 320, height: 120 } })).toString('base64'); await shotTab.close()

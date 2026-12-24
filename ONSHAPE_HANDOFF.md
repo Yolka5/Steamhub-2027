@@ -32,7 +32,15 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 - A new sketch with a circle plus a cut went in, but the volume didn't change, so the cut missed the plate.
 - Part number and part name: the test was cut off by the limit, no result.
 
-**Never run:** a request from the dock through Claude and back, on the real services. `check/check.mjs` wasn't run again after these fixes, because this PC has no Postgres, PostgREST or Deno.
+**First real requests through the dock, 24 Dec evening, both right:**
+1. "What is the diameter of this hole?" on a picked edge: 28.575 mm, answered in 42 s.
+2. "suppress this motor" in the assembly: done in 25 s, before/after picture right, Undo put it back (115 parts, none suppressed).
+
+Two bugs came out of it. Fixed in the code, **not yet loaded in Chrome** (needs the reload button in chrome://extensions):
+- With the document open in two tabs, Claude's look ran in the wrong one. Now it goes to the tab the request came from, and means the Part Studio or assembly it was about.
+- A capital O typed in the dock set off FRCShaper's Shift+O, which put the plate's features in a folder. The dock's shadow is open now, so FRCShaper sees someone is typing. Check by typing a capital O. `check.mjs` was changed for this and not run.
+
+**Never run (written before the two requests above):** a request from the dock through Claude and back, on the real services. `check/check.mjs` wasn't run again after these fixes, because this PC has no Postgres, PostgREST or Deno.
 
 ## Where it stands
 

@@ -1,6 +1,9 @@
 // How the dock moves. The dock's page is made here, because everything after it needs it.
 const host = document.createElement('div')
-const root = host.attachShadow({ mode: 'closed' })
+// Open, so other extensions can see that someone is typing here. When it was closed, FRCShaper took a
+// capital O in a request for its own Shift+O. Only real clicks and keys count, not ones a script makes.
+const root = host.attachShadow({ mode: 'open' })
+for (const k of ['click', 'keydown']) root.addEventListener(k, (e) => { if (!e.isTrusted && !CONFIG.TEST) e.stopImmediatePropagation() }, true)
 root.innerHTML = `<style>${CSS}</style>${HTML}`
 const $ = (id) => root.getElementById(id)
 const calm = matchMedia('(prefers-reduced-motion: reduce)')

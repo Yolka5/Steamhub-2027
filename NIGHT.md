@@ -59,7 +59,7 @@ Yoni on the first plan: that's an hour of work, go through everything, also the 
 
 ### 7. New
 - [x] From match to fix: a problem in a pit debrief becomes a change in the right subsystem
-- [x] Will we make it: when a subsystem is finished, and which part holds it up
+- [x] Will we make it: built, then removed on 24 December (Yoni: the team won't use it)
 
 ### 8. Check
 - [x] Automatic run that opens every page and presses through it, kept in the repo
@@ -70,6 +70,6 @@ Yoni on the first plan: that's an hour of work, go through everything, also the 
 
 - Animations rebuilt from the old session's edits. Pointer on the gears: 17% busy, idle 2%, same as today's site when idle.
 - Lists are remembered between visits (`src/lib/kept.ts`), so Manufacturing, CNC, Prototypes and Calendar open without Loading the second time. Calendar missed changes made while it was closed: fixed.
-- New: a debrief's problems go to the subsystem that fixes them (`src/lib/pit/fixes.ts`), and Will we make it? on the robot and subsystem pages (`src/lib/pace.ts`).
+- New: a debrief's problems go to the subsystem that fixes them (`src/lib/pit/fixes.ts`).
 - `scripts/check`: opens 59 pages, presses the buttons, and plays 9 real days start to finish. Run with `BASE=<address> node scripts/check/run.mjs press`, `days` or `look:phone`.
 - The work ran 22:05 to 22:47 and again from 08:18. Nothing happened in between, so the unticked items above are really open: the second round over every page, large text, open keyboard, printing, videos and meeting import in the days, and the review of the whole diff.

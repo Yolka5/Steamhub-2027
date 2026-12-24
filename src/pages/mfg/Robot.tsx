@@ -10,7 +10,6 @@ import { supabase } from '../../lib/supabase'
 import { usePeople, useRobots } from '../../lib/useMfg'
 import { Select } from '../../components/Select'
 import { RobotWeight } from '../../components/Onshape'
-import { Outlook } from '../../components/Outlook'
 
 // One robot: a card per subsystem with its lead and how far its parts are.
 
@@ -88,6 +87,7 @@ export default function RobotPage() {
           )}
         </p>
       )}
+      <RobotWeight robot={robot} subs={mine} />
       <div className="mfg-bar-head">
         <h2 className="section__title">Subsystems</h2>
         <button type="button" className="q-btn q-btn--main" onClick={() => setAdding(true)}>
@@ -114,9 +114,6 @@ export default function RobotPage() {
           })}
         </div>
       )}
-
-      <Outlook robot={robot} subs={mine} />
-      <RobotWeight robot={robot} subs={mine} />
 
       {canDeleteRobots && (
         <p className="mfg-foot">

@@ -95,7 +95,7 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
       <p className="soft">{people.length} accounts. Newest first.</p>
       <ul className="rows">
         {people.map((p) => (
-          <li key={p.id} className="row">
+          <li key={p.id} className="row people__row">
             <span className="avatar avatar--soft">{p.name[0]?.toUpperCase()}</span>
             <span className="row__main">
               <span className="strong">

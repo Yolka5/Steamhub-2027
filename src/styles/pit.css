@@ -1940,13 +1940,18 @@ html[data-lab='on'] .qs--now::after {
 }
 @container (max-width: 36rem) {
   .pit-main .mrow {
-    grid-template-columns: 5.25em 1fr auto;
+    grid-template-columns: 5.25em minmax(3em, 1fr) auto;
+    column-gap: 0.6em;
   }
   .pit-main .mrow__teams {
     grid-column: 1 / -1;
     padding: 0.1em 0 0.2em 0.1em;
   }
+  .pit-main .mrow__teams > span {
+    white-space: normal;
+  }
   .pit-main .mrow__res {
+    white-space: normal;
     grid-row: 1;
     grid-column: 3;
   }

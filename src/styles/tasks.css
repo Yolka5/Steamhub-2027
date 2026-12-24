@@ -130,6 +130,8 @@ a.tcol__name:hover {
 }
 @media (max-width: 899px) {
   .tcol {
+    min-width: min(20rem, 100%);
+    max-width: 100%;
     padding: 0.35rem;
     margin-bottom: 6rem;
   }

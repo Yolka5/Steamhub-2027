@@ -121,7 +121,11 @@ export function useCadMarks(changes: Change[]) {
 /** The CAD people, set on People. Empty until the database has the column. */
 let cadCache: Promise<string[]> | null = null
 const loadCad = () =>
-  Promise.resolve(supabase.from('profiles').select('id').eq('cad', true)).then(({ data }) => ((data as { id: string }[] | null) ?? []).map((p) => p.id))
+  Promise.resolve(supabase.from('profiles').select('id').eq('cad', true)).then(({ data }) => {
+    // Didn't load: the next page asks again
+    if (!data) cadCache = null
+    return ((data as { id: string }[] | null) ?? []).map((p) => p.id)
+  })
 export function useCadPeople() {
   const [ids, setIds] = useState<string[]>([])
   useEffect(() => {

@@ -102,7 +102,7 @@ Lets people pick the meeting doc straight from Drive, private docs too. In the G
 
 ## Done lately
 
-- [x] 2026-12-24, on the branch, not live: animations, Pit, From match to fix, Will we make it?, a safety net for broken pages, automatic checks (`scripts/check`).
+- [x] 2026-12-24, on the branch, not live: animations, Pit, From match to fix, a safety net for broken pages, automatic checks (`scripts/check`).
 - [x] 2026-12-23: 48 small fixes across the site, pushed and live (ccb1b06).
 - [x] 2026-12-23 : Stock → Export picks types, one Excel tab per type plus a Summary by size.
 - [x] 2026-12-22: experiment tools deployed to Claude's connector. All five tried on the TEST prototype on 2026-12-23.

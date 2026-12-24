@@ -887,7 +887,7 @@ export async function rejectPart(p: Part, note: string, who: Who): Promise<Res<P
   void import('./cad').then(async ({ groupOfSubsystem, sendToList }) => {
     const g = await groupOfSubsystem(p.subsystem_id)
     if (g) await sendToList(g, 'workshop', 'Sent back by the workshop', [`${p.part_no}: ${note}`], who)
-  })
+  }).catch(() => {})
   // The releaser and the subsystem lead hear about it about ten minutes later, in one report per
   // subsystem that Claude writes (the claude edge function, reject_reports): why, what to try, and
   // the note quoted. If Claude doesn't answer, the same report goes out with the notes alone.

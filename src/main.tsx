@@ -40,6 +40,16 @@ preloadKatex()
 registerServiceWorker()
 document.documentElement.style.setProperty('--lab-spring', SPRING)
 initLab()
+// Paper is white: from dark mode it came out as pale grey ink.
+let screenTheme: string | undefined
+window.addEventListener('beforeprint', () => {
+  screenTheme = document.documentElement.dataset.theme
+  document.documentElement.dataset.theme = 'light'
+})
+window.addEventListener('afterprint', () => {
+  if (screenTheme) document.documentElement.dataset.theme = screenTheme
+  else delete document.documentElement.dataset.theme
+})
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

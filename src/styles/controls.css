@@ -125,6 +125,14 @@
   border-radius: var(--radius-control);
 }
 
+/* Below 16 px an iPhone zooms the whole page in when you tap a field, and leaves it there. */
+@media (pointer: coarse) {
+  .field,
+  input[type='date'] {
+    font-size: max(1rem, 16px);
+  }
+}
+
 .field::placeholder {
   color: var(--ink-soft);
 }

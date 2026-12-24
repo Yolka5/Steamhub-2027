@@ -321,6 +321,7 @@
 
 .mfg-head-end {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
 }
@@ -687,6 +688,10 @@
 .who__other .field {
   flex: 1;
   min-width: 0;
+}
+
+.people__row .row__main {
+  flex-basis: 11rem;
 }
 
 .people__acts {

@@ -32,6 +32,7 @@ const HOW =
   'The document can change between requests (Undo, or people working), so never rely on what you saw in an earlier one. Look first: features shows every feature with its sizes and the key to change each one, about tells what a picked id is. Change as little as possible, and prefer changing an existing size over adding a feature. ' +
   'Holes here are sketch and extrude, so a hole\'s size is in its sketch. To make a feature you have no operation for, read a similar one with "feature" and send the same shape to add. ' +
   'A cut needs defaultScope true, or it cuts nothing. A sketch you add has to be fully defined: give each circle a DIAMETER constraint and its place dimensions, so people can change it later. ' +
+  'If Onshape\'s daily limit stops an edit, it stops only that one feature. Sketches you made and other features can still be changed, so always try set first, and never redraw something of yours just to change a size. ' +
   'If something is unclear or doesn\'t fit, use cad_ask, the person sees it in Onshape and not your text. Save every reason you get with cad_remember. ' +
   'End with cad_done, then call cad_next to wait for the next request in this chat.'
 

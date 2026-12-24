@@ -13,6 +13,7 @@ import { Copy, LoadError, Sheet, useBusy, useToast } from '../../components/ui'
 import { useAuth, useWho } from '../../lib/auth'
 import { useClaimAs, usePickPerson } from '../../components/WhoPicker'
 import { usePlateAsk } from '../../components/PlateAsk'
+import { knownPart } from '../../lib/useMfg'
 import { NOTE, useNames, useTaskRules } from '../../lib/useTasks'
 import { useNote } from '../../components/NoteSheet'
 import { aiFor, attachDxf, canDraw, canDxf, claudeDraws, partDrawing, saveDxf, savePdf, saveStep, setOwnDxf, type AiDrawing, type Ctx } from '../../lib/drawing'
@@ -147,6 +148,7 @@ const WORDS: Record<string, string> = {
   moved_top: 'Moved to the top of the list',
   taken_back: 'Taken back to design',
   undone: 'Undone',
+  stock_linked: 'Matched with reserved stock',
   note: 'Note',
 }
 
@@ -157,8 +159,9 @@ export default function PartPage() {
   const who = useWho()
   const toast = useToast()
   const { guard, guardSheet } = useReleaseGuard()
-  const [part, setPart] = useState<Part | null>(null)
-  const [ctx, setCtx] = useState<(Ctx & { robot: Robot; sub: Subsystem }) | null>(null)
+  const [known] = useState(() => knownPart(id))
+  const [part, setPart] = useState<Part | null>(known?.part ?? null)
+  const [ctx, setCtx] = useState<(Ctx & { robot: Robot; sub: Subsystem }) | null>(known)
   const [missing, setMissing] = useState(false)
   const [loadErr, setLoadErr] = useState<string | null>(null)
   const [events, setEvents] = useState<Event[]>([])

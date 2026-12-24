@@ -762,6 +762,7 @@ function Drop({ onFile, last }: { onFile: (f: File[], progress: (t: string) => v
             summary.gone && `${summary.gone} gone (cancelled)`,
             summary.same && `${summary.same} unchanged`,
             summary.screws && `${summary.screws} screws moved to Screws`,
+            summary.stock && `${summary.stock} matched with reserved stock`,
           ]
             .filter(Boolean)
             .join(', ')}

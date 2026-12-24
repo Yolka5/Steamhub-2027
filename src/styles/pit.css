@@ -1310,6 +1310,9 @@ button.bmx {
   gap: 0.75em;
   padding: 2em 2.25em;
 }
+.pit-now__only > .pit-teams {
+  justify-self: stretch;
+}
 
 /* Left: what to do. The whole half takes the colour when there is something to do. */
 .pit-now__do {
@@ -2603,4 +2606,42 @@ html[data-lab='on'] .qs--now::after {
   .pit-tv + .pit-alert > div {
     display: block;
   }
+}
+
+/* Before the schedule: who's coming */
+.pit-teams__head {
+  margin: 1em 0 0.5em;
+  font: 500 1.05em var(--font-work);
+}
+.pit-teams {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12em), 1fr));
+  gap: 0.4em;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pit-teams li {
+  display: flex;
+  gap: 0.6em;
+  align-items: baseline;
+  min-width: 0;
+  padding: 0.5em 0.75em;
+  border-radius: 0.6em;
+  background: var(--surface-2);
+}
+.pit-teams span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pit-teams .is-us {
+  color: #16110d;
+  background: var(--brand);
+}
+.pit-now--tv .pit-now__only {
+  align-content: start;
+}
+.pit-now--tv .pit-teams {
+  grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
 }

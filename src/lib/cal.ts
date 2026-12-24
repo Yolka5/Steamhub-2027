@@ -339,6 +339,14 @@ export function openDatePicker(e: { currentTarget: HTMLInputElement }) {
     // Older browsers open it themselves.
   }
 }
+/**
+ * The day whose updates to read. They come in after the evening meeting, so it's yesterday until
+ * the first one of today is sent, or 21:00. Writing an update always starts on today.
+ */
+export const updatesDay = (updates: { day: string }[], now = new Date()) => {
+  const today = isoDay(now)
+  return now.getHours() < 21 && !updates.some((u) => u.day === today) ? addDays(today, -1) : today
+}
 /** Whole days from a to b (b later is positive). */
 export const daysBetween = (a: string, b: string) => Math.round((toDate(b).getTime() - toDate(a).getTime()) / 86_400_000)
 export const maxDay = (a: string, b: string) => (a > b ? a : b)

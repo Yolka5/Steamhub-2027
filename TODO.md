@@ -8,20 +8,20 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 ## Yoni: decide first
 
-- [ ] **Animations**: all of them are live. To compare them, open a preview of the site and use New / Today's / Slow motion at the bottom right. Say which stay.
+- [x] **Animations** (24 Dec): all of them stay.
 - [ ] **Pick the CAD people**: People → **CAD** next to each one. They can see everyone's changes on Home. Nobody is picked yet (24 Dec).
 - [ ] **Knowledge articles**: read them and say what to fix, above all the similarity tables and the open points in the ranking. Tom's MDs come next.
-- [ ] **Onshape through your Chrome**: may Claude read it that way? Yes or no.
-- [ ] **Meeting summaries**: pick one Drive folder for them.
-- [ ] **Three old GitHub branches nobody merged.** Keep or delete?
-  - `laughing-mccarthy-x9mpfv` (12 Nov): links reserved stock to parts on upload. Real work, never merged.
-  - `zen-pascal-27hbi6` (30 Nov): Updates shows yesterday until 21:00. Real work, never merged.
-  - `nifty-keller-0l07mp`: a phone pass that was then reverted. It holds nothing.
+- [x] **Onshape through your Chrome** (24 Dec): yes, Claude may read it that way.
+- [x] **Meeting summaries** (24 Dec): no fixed Drive folder. Claude finds the doc by its date and name, or by the link the person gives.
+- [x] **Three old GitHub branches** (24 Dec): what's useful is on the site, and none was deleted.
+  - `laughing-mccarthy-x9mpfv`: a STEP upload links stock reserved for the subsystem to the parts it fits, one piece per part. One piece feeding several parts was left out: it clashes with today's Undo.
+  - `zen-pascal-27hbi6`: Updates shows yesterday until today's start coming in.
+  - `nifty-keller-0l07mp` holds nothing.
 
 ## Yoni: keys and accounts
 
 - [ ] **Upgrade Supabase to Pro before kickoff, 9 Jan 2027** (about $25 a month). The free plan is what fell over on 4 Dec, and it has no daily backups. supabase.com/dashboard → organization **Tomer Tamir Machinery** → **Billing** → **Change subscription plan** → **Pro**. The organization's owner may have to do it.
-- [x] **Pit keys** (24 Dec): both are in Supabase. The Blue Alliance answers with real events. Next: Pit → Settings → pick the event.
+- [x] **Pit keys** (24 Dec): both are in Supabase. The Blue Alliance answers with real events. The Pit is on ISR District Event #1 (28 Feb).
   - `TBA_KEY`: https://www.thebluealliance.com/account → sign in → **Read API Keys** → add one (description "Steamhub").
   - `NEXUS_KEY` (queue times and pit map; the Pit works without it): https://frc.nexus/api → sign in → get a key.
 - [ ] **Google Calendar, sending from Steamhub.** The service account key is in and works for Drive. Reading Google Calendar works too. Sending Steamhub events to Google isn't on: steps 3 and 4 under "Google service account" below.
@@ -109,6 +109,7 @@ Lets people pick the meeting doc straight from Drive, private docs too. In the G
 
 ## Done lately
 
+- 24 Dec: pressing a part in Manufacturing or CNC flies its picture into the part's page or the big 3D view, and back.
 - 24 Dec: 3D for about 3,000 of the 3,859 current catalog items, compliant wheels with straight bars, the live takes most of Pit TV, stock drawings fill the card on phones, both Pit keys in and answering.
 - [x] 2026-12-24: wheels, belts and motors in 3D, on the COTS shelf and on items in the Catalog, checked on about 1,000 real catalog names.
 - [x] 2026-12-24: changing pages no longer looks squished, small pictures in lists are line drawings again, stock in 3D, the Pit TV button is back at the top of the Pit.

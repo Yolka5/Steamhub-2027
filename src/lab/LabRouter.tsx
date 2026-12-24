@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
 import { Router, UNSAFE_createBrowserHistory as createBrowserHistory } from 'react-router-dom'
+import { big } from './fly'
 import { labOn, nav, press } from './state'
 
 // BrowserRouter, with the page change drawn as a move:
@@ -13,25 +14,22 @@ const SECTIONS = ['', 'stock', 'manufacturing', 'cnc', 'catalog', 'prototypes', 
 const section = (path: string) => SECTIONS.indexOf(path.split('/')[1] ?? '')
 
 /** What flies, on a list and on the page it opens. */
-const SOURCE = '.card, .pt-card, .mfg-row, .row'
+const SOURCE = '.card, .pt-card, .task, .sp-row, .mfg-row, .row'
 const PIC = '.card__visual, .pt-poster, .poster, .thumb, .pt-card > :first-child'
-const NAME = '.card__id, .pt-card__name, .mfg-row__no, .num.strong'
-const PAGE_PIC = '.piece__visual, .part__drawing'
+const NAME = '.card__id, .pt-card__name, .task__no, .sp-row__no, .mfg-row__no, .num.strong'
+// A part's picture lands on its 3D view, which starts as the same line drawing and then turns solid.
+const PAGE_PIC = '.piece__visual, .part__solid, .part__drawing'
 const PAGE_NAME = '.piece__id, .page__title'
 
-const big = (el: Element | null | undefined) => {
-  if (!el) return false
-  const r = el.getBoundingClientRect()
-  return r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < innerHeight
-}
 const tag = (el: Element | null | undefined, name: string) => {
   if (!big(el)) return false
   ;(el as HTMLElement).style.viewTransitionName = name
   return true
 }
 const linkRow = (path: string) => {
-  const a = document.querySelector(`.main a[href="${CSS.escape(path).replace(/\\\//g, '/').replace(/\\-/g, '-')}"]`)
-  return a?.closest(SOURCE) ?? null
+  // A part can be on the page twice (yours, and the full list): the one on screen is the one
+  const rows = [...document.querySelectorAll(`.main a[href="${CSS.escape(path).replace(/\\\//g, '/').replace(/\\-/g, '-')}"]`)].map((a) => a.closest(SOURCE)).filter((r) => r != null)
+  return rows.find(big) ?? rows[0] ?? null
 }
 const clear = () => document.querySelectorAll<HTMLElement>('[style*="view-transition-name"]').forEach((e) => (e.style.viewTransitionName = ''))
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
@@ -69,6 +67,7 @@ export function LabRouter({ children }: { children: ReactNode }) {
       root.dataset.nav = dir
       Object.assign(nav, { back, flew: pic, at: performance.now() })
 
+      let landed: HTMLElement | null = null
       const t = document.startViewTransition(async () => {
         flushSync(apply)
         clear()
@@ -77,7 +76,13 @@ export function LabRouter({ children }: { children: ReactNode }) {
         const until = performance.now() + 90
         const find = () => (back ? linkRow(from) : null)
         while (performance.now() < until && !(back ? find() : document.querySelector(`.main :is(${PAGE_NAME})`))) await wait(16)
-        const spot = find()
+        const spot = find() as HTMLElement | null
+        // Long lists leave rows undrawn until they're near the screen (content-visibility), and a
+        // picture can't land on a row that isn't drawn yet.
+        if (spot) {
+          spot.style.contentVisibility = 'visible'
+          landed = spot
+        }
         if (pic) tag(back ? spot?.querySelector(PIC) : document.querySelector(`.main :is(${PAGE_PIC})`), 'lab-pic')
         if (name) tag(back ? spot?.querySelector(NAME) : document.querySelector(`.main :is(${PAGE_NAME})`), 'lab-name')
       })
@@ -86,6 +91,7 @@ export function LabRouter({ children }: { children: ReactNode }) {
       t.finished
         .catch(() => {})
         .finally(() => {
+          if (landed) landed.style.contentVisibility = ''
           if (running !== t) return
           running = null
           clear()

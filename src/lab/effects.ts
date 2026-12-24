@@ -66,7 +66,7 @@ function cutTitle(h: HTMLElement) {
 
 /* ----- A sheet grows out of the button that opened it ----- */
 function openSheet(d: HTMLElement) {
-  if (performance.now() - press.at > 900 || innerWidth < 600) return
+  if (performance.now() - press.at > 900 || innerWidth < 600 || 'fly' in document.documentElement.dataset) return
   const r = d.getBoundingClientRect()
   const dx = press.x - (r.left + r.width / 2), dy = press.y - (r.top + r.height / 2)
   d.animate([{ transform: `perspective(1400px) translate(${dx * 0.55}px, ${dy * 0.55}px) rotateX(${Math.max(-14, Math.min(14, -dy * 0.03))}deg) scale(.55)` }, { transform: 'perspective(1400px) translate(0,0) rotateX(0) scale(1)' }], { duration: SPRING_MS, easing: SPRING })

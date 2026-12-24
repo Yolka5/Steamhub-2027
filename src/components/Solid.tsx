@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { big, fly, pressedPic } from '../lab/fly'
 import { fmtMm, partName, partNo, type Part } from '../lib/mfg'
 import { reducedMotion } from '../lib/motion'
 import { can3d, drawSolid, fitScale, restTurn, tintOf, turned, type Turn } from '../lib/solid/draw'
@@ -261,10 +262,24 @@ export type OpenPart = SolidPart & {
 
 let shown: OpenPart | null = null
 const listeners = new Set<() => void>()
-/** Opens a part big, over whatever is on screen. */
+let cameFrom: HTMLElement | null = null
+const stage = () => document.querySelector<HTMLElement>('dialog[open] .solid-sheet .solid')
+/** Opens a part big, over whatever is on screen: the picture that was pressed grows into it, and goes back on closing. */
 export function openSolid(part: OpenPart | null) {
-  shown = part
-  listeners.forEach((f) => f())
+  if (part === shown) return
+  const change = () => {
+    shown = part
+    listeners.forEach((f) => f())
+  }
+  if (part) {
+    cameFrom = pressedPic()
+    fly(cameFrom, change, stage)
+  } else {
+    const home = cameFrom
+    cameFrom = null
+    if (home?.isConnected && big(home)) fly(stage(), change, () => home)
+    else change()
+  }
 }
 const watch = (f: () => void) => {
   listeners.add(f)
@@ -299,6 +314,7 @@ export function SolidSheet() {
                 type="button"
                 className="q-btn q-btn--main"
                 onClick={() => {
+                  cameFrom = null
                   close()
                   nav(to)
                 }}

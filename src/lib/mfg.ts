@@ -266,6 +266,8 @@ export interface UploadSummary {
   gone: number
   same: number
   bad: number
+  /** Parts that got a piece already reserved for the subsystem. */
+  stock?: number
   /** Files in a folder upload that couldn't be read. */
   skipped?: number
   /** Screws, nuts, washers and rivets in the CAD, listed on Screws instead of the bought parts. */

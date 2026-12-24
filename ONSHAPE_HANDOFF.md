@@ -50,6 +50,12 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
   - Undo left Claude's new sketch behind, because it wanted a limited full read first. Now it never waits for that.
   - Undo of the screws brought the copies back still turned off, and said "Undone". Now it checks every part.
   - Right: weight, part number, rename, new holes with dimensions, changing those holes after, fillet and chamfer, two edits in one, an impossible fillet and an unclear bearing request (it asked), adding a nut and **mating** it.
+- **Second round, 24 Dec evening (dock 0.2.8): 13 requests, 12 right.** Versions (compare, rename), material and inches with the mates in the assembly, a lightening pocket (measured: 6.19 mm where 6 was asked), slots, a bolt circle, and three it was right to ask about. The Undo button worked every time it was pressed. What was wrong, all fixed and tried again:
+  - "Bring it back" failed when Claude's steps build on each other: Onshape gives a feature that's added again a new id. The dock now points the later steps, and other requests' records, at the new one. It's all or nothing.
+  - Claude spoke about a hole that had been undone. A new request now says which earlier ones were undone (seen working only for the plain case).
+  - With the limit used up, Claude redrew its own slot to change its length, and Undo would have left no slot. Now it's told its own sketches can always be changed, and Undo also brings back what a request took away from an earlier one.
+  - Undoing a slot with a later chamfer on it would have broken the chamfer. Now it says so and changes nothing.
+  - Slow: the pocket took about 5 minutes. Most others took 30 to 90 seconds.
 - `ONLY_COPIES` stays on: Undo didn't work every time in this round. Do another 20 without an Undo failure first.
 - **Versions still work out.** Onshape's compare gives what changed between two versions and has its own limit of about 3,000 a day (checked 24 Dec). Only the full feature list is limited to about 100.
 - **FRCShaper has official mods** (frcshaper.org/develop, private mods for a team need no review). A mod can add lines and panels to its UI, insert and mate parts, talk to a website it names, and add our parts (hex spacers too) to its choices and Shift+A. It can't press Shift+A or change FRCShaper's own lines, and every change needs the person's click. Its own files forbid taking them apart, so use only the public docs.

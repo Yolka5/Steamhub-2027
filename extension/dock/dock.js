@@ -209,7 +209,9 @@ async function finish(j) { // the after picture, once
 
 function jobList() {
   const b = (j, a, t) => `<button class="go" data-j="${j.id}" data-a="${a}">${t}</button>`
-  keep($('jobs'), '<h3>Jobs</h3>' + (jobs.length ? `<div class="list">${jobs.map((j) => `<div><span>${esc(j.text)}<small>${esc(j.status === 'asking' ? 'Waiting for your answer' : j.result || j.step || j.picked.map(label).join(', ') || 'Nothing picked')}</small></span>${mark(j)}${j.status === 'asking' ? b(j, 'see', 'Answer') : j.status === 'undone' ? b(j, 'redo', 'Bring back') : !LIVE.includes(j.status) && edited(j) ? b(j, 'undo', 'Undo') : ''}</div>`).join('')}</div>` : '<p class="soft" style="margin-top:5px">Everything you ask Claude for in this document shows up here, and you can undo each one.</p>'))
+  const r = Onshape.reads(), low = r && (r.until > Date.now() || (!r.until && r.left < 25))
+  const limit = low ? `<p class="soft" style="margin-top:5px">${r.until ? `Onshape's daily limit for full reads is used up until ${new Date(r.until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Most edits still work.` : `Onshape gives ${r.left} more full reads today.`}</p>` : ''
+  keep($('jobs'), '<h3>Jobs</h3>' + limit + (jobs.length ? `<div class="list">${jobs.map((j) => `<div><span>${esc(j.text)}<small>${esc(j.status === 'asking' ? 'Waiting for your answer' : j.result || j.step || j.picked.map(label).join(', ') || 'Nothing picked')}</small></span>${mark(j)}${j.status === 'asking' ? b(j, 'see', 'Answer') : j.status === 'undone' ? b(j, 'redo', 'Bring back') : !LIVE.includes(j.status) && edited(j) ? b(j, 'undo', 'Undo') : ''}</div>`).join('')}</div>` : '<p class="soft" style="margin-top:5px">Everything you ask Claude for in this document shows up here, and you can undo each one.</p>'))
 }
 $('jobs').onclick = (e) => { const b = e.target.closest('[data-j]'); if (!b) return; const j = jobs.find((x) => x.id === b.dataset.j); if (b.dataset.a === 'see') return show(null); act(j, b.dataset.a).catch((x) => note(j, x.message)) }
 function versions() {

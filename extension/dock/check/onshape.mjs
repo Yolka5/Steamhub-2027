@@ -10,6 +10,17 @@ const LIST = `/e/${STUDIO}/features`
 globalThis.location = { origin: 'http://127.0.0.1:54511', pathname: `/documents/${DID}/w/${WID}/e/${STUDIO}` }
 globalThis.document = { cookie: 'XSRF-TOKEN=xsrf-test' }
 globalThis.CONFIG = { ONLY_COPIES: true }
+// The page: off at first, then it answers like Onshape's page, with outside references left blank.
+const page = new EventTarget(); let pageOn = false, warn = null, lag = 0
+for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent']) globalThis[k] = page[k].bind(page)
+page.addEventListener('steamhub-dock-features', () => {
+  if (!pageOn) return
+  const features = structuredClone(state.features)
+  for (const f of features) for (const c of f.constraints || []) for (const p of c.parameters) for (const q of p.queries || []) q.deterministicIds = []
+  const errors = features.filter((f) => f.featureType === 'chamfer' && parseFloat(f.parameters.find((p) => p.parameterId === 'width').expression) > 3).map((f) => ({ id: f.featureId, type: 3, text: 'failed' }))
+  if (warn) errors.push({ id: warn, type: 2, text: 'Some external references are missing.' })
+  dispatchEvent(new CustomEvent('steamhub-dock-feature-list', { detail: JSON.stringify({ at: 'mv' + (lag-- > 0 ? 'old' : state.mv), path: location.pathname, features, errors }) }))
+})
 const real = fetch
 globalThis.fetch = (url, o) => {
   if (o.method === 'GET' && String(url).endsWith(LIST) && ++reads > limit) return Promise.resolve(new Response('{"message":"Too many requests."}', { status: 429, headers: { 'retry-after': '84467' } }))
@@ -47,4 +58,32 @@ limit = Infinity; await O.look('features'); limit = reads
 const m2 = await said(O.edit('chamfer', { ids: ['JHe'], size: 0.5 }))
 ok('the limit in the middle of a chamfer: taken back', now() === start && /taken back/.test(m2), m2)
 state.name = 'Robot 2027'; ok("a document that isn't a copy is refused", /only changes documents/.test(await said(O.edit('chamfer', { ids: ['JHe'], size: 0.5 }))) && now() === start)
+
+/* ---------- With the page answering ---------- */
+state.name = 'Intake copy'; limit = Infinity; pageOn = true
+const outside = { btType: 'BTMParameterQueryList-148', parameterId: 'externalFirst', queries: [{ btType: 'BTMIndividualQuery-138', nodeId: 'q1', deterministicIds: ['IB'] }] }
+state.features[0].constraints[1].parameters.push(outside); state.mv++
+const whole = now(), ref = () => state.features[0].constraints[1].parameters[1].queries[0].deterministicIds?.[0]
+;[n] = await count(() => O.look('features')); ok('looking reads nothing from the API', n === 0, n)
+;[n, e] = await count(() => O.edit('set', { feature: 'Fext', values: { depth: '4 mm' } })); ok('an extrude edit reads nothing', n === 0, n)
+;[n] = await count(() => O.revert(e.undo)); ok('nor does its undo, and it is exact', n === 0 && now() === whole, n)
+;[n, e] = await count(() => O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '5.5 mm' } }))
+ok('a sketch with outside references reads once, and keeps them', n === 1 && ref() === 'IB' && hole() === '5.5 mm', [n, ref(), hole()])
+;[n] = await count(async () => { await O.revert(e.undo); for (let i = 1; i < 6; i++) { const x = await O.edit('set', { feature: 'Fsketch', values: { 'dia.length': `${5 + i / 10} mm` } }); await O.revert(x.undo) } })
+ok('after that, five more edits and undos read nothing', n === 0 && now() === whole, [n, ref()])
+state.features[0].constraints[1].parameters[0].expression = '25 mm'; state.mv++
+;[n, e] = await count(() => O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '6 mm' } }))
+ok('also after someone moved the hole by hand', n === 0 && ref() === 'IB' && state.features[0].constraints[1].parameters[0].expression === '25 mm', n)
+state.features[0].constraints[1].parameters[0].expression = '26 mm'; state.mv++
+ok('undo still sees that someone changed it', /Someone changed/.test(await said(O.revert(e.undo))))
+state.features[0].constraints[1].parameters[0].expression = '25 mm'; state.mv++; await O.revert(e.undo)
+const base2 = now()
+ok('a failing chamfer is taken back', /taken back/.test(await said(O.edit('chamfer', { ids: ['JHe'], size: 9 }))) && now() === base2)
+{ const send = O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '7 mm' } }); setTimeout(() => { warn = 'Fsketch' }, 60); const m = await said(send); warn = null
+  ok('a new warning on what was changed: taken back', /taken back/.test(m) && now() === base2, m) }
+ok('a size below 0 is refused', /above 0/.test(await said(O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '-5 mm' } })) ?? ''))
+lag = 3; [n] = await count(() => O.look('feature', { feature: 'Fext' })); state.mv++; lag = 3; const [n2] = await count(() => O.look('features')); ok('waits for a page that is a moment behind', n === 0 && n2 === 0, [n, n2])
+limit = 0; const fsk = state.features[0]; fsk.constraints.push({ entityId: 'new', nodeId: 'n99', parameters: [structuredClone(outside)] }); state.mv++; const before3 = now()
+const m3 = await said(O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '8 mm' } }))
+ok('a reference it has never seen, with the limit used up: nothing is touched', /23 hours/.test(m3) && now() === before3 && O.reads().until > Date.now(), m3)
 console.log(`${pass} ok, ${fail} failed`); server.close(); process.exit(fail ? 1 : 0)

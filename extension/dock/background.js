@@ -124,6 +124,7 @@ async function loop() {
         }
         const jobs = await rest('GET', `cad_jobs?did=in.(${dids.join(',')})&select=${FIELDS}&order=created_at.desc&limit=40`)
         busy = jobs.some((j) => ['queued', 'working', 'asking'].includes(j.status) && Date.now() - Date.parse(j.updated_at) < 600_000)
+        working = busy
         for (const [id, p] of list) tell(id, { do: 'jobs', jobs: jobs.filter((j) => j.did === p.did) })
         for (const j of jobs) for (const c of j.calls.filter((x) => x.status === 'waiting').sort((a, b) => a.created_at.localeCompare(b.created_at))) {
           // The document can be open more than once: the tab the request came from first.
@@ -149,10 +150,20 @@ async function loop() {
 }
 function wake() { rouse?.(); loop() }
 chrome.alarms.create('wake', { periodInMinutes: 0.5 })
-chrome.alarms.onAlarm.addListener(wake)
+chrome.alarms.onAlarm.addListener(() => { wake(); renew().catch(() => {}) })
 chrome.tabs.onRemoved.addListener((id) => change((t) => { delete t[id] }))
 chrome.action.onClicked.addListener(() => chrome.runtime.openOptionsPage())
 chrome.runtime.onInstalled.addListener(({ reason }) => { if (reason === 'install') chrome.runtime.openOptionsPage() })
+
+/** Loaded from a folder, Chrome never updates it. So when the version in the folder is newer, it reloads
+ *  itself, when nothing is running. Open Onshape tabs say to reload the page. */
+let working = false
+async function renew() {
+  const m = chrome.runtime.getManifest()
+  if (m.update_url || working) return
+  const disk = await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json()
+  if (disk.version !== m.version) chrome.runtime.reload()
+}
 
 /** Steamhub checks this document now instead of tonight: weights, and released parts that changed. */
 async function sync(did, edited = false) {
@@ -166,6 +177,14 @@ async function sync(did, edited = false) {
 
 const uuid = /^[0-9a-f-]{36}$/
 const actions = {
+  /** Complete copies of sketches, so they don't have to be read again. The last 40. */
+  async keep({ key, feature }) {
+    const { copies = {} } = await store.get('copies')
+    delete copies[key]; copies[key] = feature
+    for (const k of Object.keys(copies).slice(0, -40)) delete copies[k]
+    await store.set({ copies })
+  },
+  async kept({ key }) { return (await store.get('copies')).copies?.[key] ?? null },
   async here({ place }, tab) {
     if (place) { chrome.tabs.update(tab.id, { autoDiscardable: false }).catch(() => {}); const old = (await open())[tab.id]?.did; await change((t) => { t[tab.id] = place }); beat = 0; wake(); if (old !== place.did) sync(place.did) } else await change((t) => { delete t[tab.id] })
     const { session, task } = await store.get(['session', 'task'])

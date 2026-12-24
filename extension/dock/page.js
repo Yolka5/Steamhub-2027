@@ -23,3 +23,41 @@ addEventListener('steamhub-dock-read', () => {
   // A string, because Firefox doesn't let objects cross between the two worlds.
   dispatchEvent(new CustomEvent('steamhub-dock-selection', { detail: JSON.stringify(out) }))
 })
+
+// The feature list, from what the page has already loaded. Asking Onshape's API for it is limited to
+// about 100 times a day for each person, and this isn't. The page keeps features as its own objects,
+// so they're written the way the API writes them, by Onshape's public description (shapes.js).
+{
+  const { lists, types } = self.steamhubShapes
+  const enums = lists.map((l) => l.split(','))
+  const known = new Map(Object.entries(types).map(([k, v]) => [k, new Map(v.split(' ').map((f) => { const [name, e] = f.split(':'); return [name, e === undefined ? null : enums[e]] }))]))
+  // Only how the page keeps it, not part of the design.
+  const inside = /^_|^(sourceParseTreeNodes|hasUserCode|suppressedParseNode|nameParseNode|latestComputedValue|temporarySelectionName|excludeSuppressed)$/
+  function write(o) {
+    if (Array.isArray(o)) return o.map(write)
+    if (!o || typeof o !== 'object') return o
+    const bt = `${o.getMessageName().split('.').pop().replace(/^G/, '')}-${o.getClassId()}`, fields = known.get(bt)
+    if (!fields) throw new Error(`Unknown type ${bt}`)
+    const out = { btType: bt }
+    for (const k of Object.keys(o)) {
+      if (o[k] === undefined || inside.test(k)) continue
+      if (!fields.has(k)) throw new Error(`Unknown field ${bt}.${k}`)
+      const e = fields.get(k), v = o[k]
+      if (e && typeof v === 'number' && !e[v]) throw new Error(`Unknown value ${bt}.${k} ${v}`)
+      out[k] = e && typeof v === 'number' ? e[v] : write(v)
+    }
+    return out
+  }
+  addEventListener('steamhub-dock-features', () => {
+    let out
+    try {
+      const injector = window.angular.element(document).injector(), model = injector.get('ElementService').getActiveElementModel()
+      const has = model.featureIdToFeature, studio = injector.get('PartStudioService')
+      if (!(has instanceof Map)) throw new Error("Onshape's feature list wasn't found")
+      const features = studio.getFeatureMessages().filter((f) => has.has(f.featureId))
+      if (features.length !== has.size) throw new Error('The page is still loading')
+      out = { at: studio.getDocumentMicroversion(), path: location.pathname, features: features.map(write), errors: model.getAllRegenErrors().map((e) => ({ id: e.id, type: e.statusType, text: e.statusMsg })) }
+    } catch (e) { out = { error: String(e?.message || e) } }
+    dispatchEvent(new CustomEvent('steamhub-dock-feature-list', { detail: JSON.stringify(out) }))
+  })
+}

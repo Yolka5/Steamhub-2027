@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Steamhub for Onshape",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Claude in Onshape, for team 1577. Pick something, describe a change, Claude does it.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAshTRNFtdsXoGoe5lO127OpZQgA4AzDk7UmexMU3nSwNS/scVkES8gS43FN9TU380MhfU4C61bSQ5V+BsFYC/c6qoDPKB3JXq9Z4RTnTNF7YD0r0XwA03W1i3jgiWQB8Ty8eFb28U7mXp2DC2ACxh8I9dwccdwdb4nUWbU6GLgKroe8Ju90FLHVDKopVqeReToHBy4Ks+IZ9MMt/rE4XfsqEMm2UwZGdnDZ2xWnUmU41MxPWYcWuvQlON5A7z6JGUCwMeEvFC3tWXsT8q5P3vByT/8SZ6GOzj+0I7oVnxt9YqmFMMnXfSHIhLmVsccos33Z9T2g/fjouPv0yc4ZqBjwIDAQAB",
   "minimum_chrome_version": "116",
@@ -12,7 +12,7 @@
   "action": { "default_title": "Steamhub for Onshape", "default_icon": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" } },
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "content_scripts": [
-    { "matches": ["https://cad.onshape.com/*"], "js": ["page.js"], "run_at": "document_idle", "world": "MAIN" },
+    { "matches": ["https://cad.onshape.com/*"], "js": ["shapes.js", "page.js"], "run_at": "document_idle", "world": "MAIN" },
     { "matches": ["https://cad.onshape.com/*"], "js": ["config.js", "onshape.js", "look.js", "motion.js", "dock.js"], "run_at": "document_idle" }
   ]
 }

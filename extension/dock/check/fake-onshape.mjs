@@ -6,7 +6,7 @@ const TOKEN = 'xsrf-test'
 export const state = { name: 'Intake copy', did: DID, mv: 1, calls: [], dragged: 0, material: 'Aluminum - 6061', delay: 0,
   features: [
     { btType: 'BTMSketch-151', featureId: 'Fsketch', name: 'Holes', featureType: 'newSketch', nodeId: 'n1', suppressed: false, parameters: [], entities: [], constraints: [
-      { entityId: 'dia', nodeId: 'n2', parameters: [{ btType: 'BTMParameterQuantity-147', parameterId: 'length', expression: '5 mm', nodeId: 'n3' }] },
+      { entityId: 'dia', nodeId: 'n2', constraintType: 'DIAMETER', parameters: [{ btType: 'BTMParameterQuantity-147', parameterId: 'length', expression: '5 mm', nodeId: 'n3' }] },
       { entityId: 'pos', nodeId: 'n4', parameters: [{ btType: 'BTMParameterQuantity-147', parameterId: 'length', expression: '20 mm', nodeId: 'n5' }] }] },
     { btType: 'BTMFeature-134', featureId: 'Fext', name: 'Plate', featureType: 'extrude', nodeId: 'n6', suppressed: false, parameters: [{ btType: 'BTMParameterQuantity-147', parameterId: 'depth', expression: '5 mm', nodeId: 'n7' }] },
   ],
@@ -43,7 +43,7 @@ function answer(method, path, q, input, headers) {
   if (p.endsWith('/shadedviews')) return [200, { images: [state.picture] }]
   if (p.endsWith('/massproperties')) return [200, { bodies: { JHD: body() } }]
   if (p.endsWith('/bom')) return [200, { headers: ['Name', 'Quantity', 'Material', 'Mass'].map((x) => ({ name: x, id: x })), bomSource: { document: { name: state.name } }, rows: [{ headerIdToValue: { Name: 'Side plate', Quantity: 1, Material: { displayName: state.material }, Mass: `${body().mass[0]} kg` }, itemSource: { documentId: DID, elementId: STUDIO, wvmType: 'w', wvmId: WID, partId: 'JHD', viewHref: 'https://cad.onshape.com/x' } }] }]
-  if (p.endsWith('/featurescript')) return [200, { result: bs([{ id: 'JHe', kind: 'circular edge', diameter: size('Fsketch', 'dia') }]), notices: [] }]
+  if (p.endsWith('/featurescript')) return [200, { serializationVersion: '1.2', result: bs([{ id: 'JHe', kind: 'circular edge', diameter: size('Fsketch', 'dia') }]), notices: [] }]
   if (p.includes('/assemblies/')) {
     if (p.endsWith('/instances')) { state.mv++; state.instances.push({ id: 'i' + ++n + 'x', name: 'Bolt <1>', type: 'Part', partId: input.partId, documentId: input.documentId, documentVersion: input.versionId, elementId: input.elementId, isStandardContent: true }); return [200, {}] }
     if (p.includes('/instance/nodeid/')) { state.mv++; state.instances = state.instances.filter((i) => i.id !== p.split('/').pop()); return [200, {}] }

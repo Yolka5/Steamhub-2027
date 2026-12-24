@@ -32,6 +32,16 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 - A new sketch with a circle plus a cut went in, but the volume didn't change, so the cut missed the plate.
 - Part number and part name: the test was cut off by the limit, no result.
 
+**Reading features from the open page (built 24 Dec evening, version 0.2.0):** the API's feature list is limited to about 100 a day, sending edits has 3,000 left and the page itself has no limit. So:
+- `page.js` turns the page's own feature objects into what the API writes, with `shapes.js` (made by `check/shapes.mjs` from Onshape's public API description). Tried on the real plate: the translation sent back exactly what the page has.
+- **The trap:** the page leaves a sketch's outside references blank. Sending that back broke "extention test" (4 references, a WARNING), and it was restored from the history. Now a sketch with those is read once from the API, the complete copy is kept in the extension, and blanks are filled from it. If that can't be done, nothing is sent.
+- A new warning on a changed feature now takes the edit back, other new warnings are told to Claude.
+- What broke is read from the page too: on the real page a chamfer that failed downstream showed up at once.
+- API lists are still used for assemblies, for tabs that aren't open in front, and when the page doesn't answer.
+- The Jobs panel says when full reads are running low.
+- **Auto-reload:** when the version in the folder's `manifest.json` changes, the extension reloads itself within a minute, if nothing is running. So bump the version with every change. Open Onshape tabs still need F5.
+- `node extension/dock/check/onshape.mjs`: 24 checks pass on the stand-in. **Not run yet in Chrome as an extension.** First: reload it once, then an extrude edit (nothing to read), and after 17:40 on 25 Dec a sketch edit.
+
 **First real requests through the dock, 24 Dec evening, both right:**
 1. "What is the diameter of this hole?" on a picked edge: 28.575 mm, answered in 42 s.
 2. "suppress this motor" in the assembly: done in 25 s, before/after picture right, Undo put it back (115 parts, none suppressed).

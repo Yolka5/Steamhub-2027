@@ -4,7 +4,7 @@ How Claude sees and edits the team's CAD through the Steamhub connector. Researc
 
 ## Status
 
-- **Phase:** plan written, **nothing built, nothing tested on real CAD**. The build plan below waits for Yoni's approval.
+- **Phase:** plan written, **nothing built, nothing tested on real CAD**. Work plan approved in direction; step 1, the demo, is next.
 - **Waiting on Yoni:** the new Enterprise account (plan name, call limit, web address), and a copied test document with 2-3 saved versions.
 - **To do for Claude at "go":** the small test extension, and a question for Yoni to send Onshape.
 
@@ -128,7 +128,7 @@ One codebase for both. Edge and Opera take the Chrome one.
 
 The differences are small. The extra work is signing and testing everything twice, so Firefox comes last.
 
-## How it gets built (proposal)
+## How it gets built (agreed)
 
 1. **The extension**, new folder `extension/`. The dock (TTM design), reading the selection, making the edits, starting Claude. No keys in the code.
 2. **Signing in to Steamhub**: the extension uses the same "Allow" page Claude's connector uses.
@@ -137,28 +137,68 @@ The differences are small. The extra work is signing and testing everything twic
 5. **The extension does only what's on its list** (add, change or delete a feature, rename a version, read) and only in the document the job is about.
 6. **No new version for every edit.** That would fill the version list we want to clean. Steamhub remembers the exact point in Onshape's history instead, and Undo removes only what Claude did, so other people's work since then stays.
 
-## Plan (proposal)
+## Work plan
 
-1. **Small test extension, on a copied document.** Nothing after this starts before it passes.
-   - [ ] The selection reads right: hole, face, feature, part in an assembly.
-   - [ ] 20 calls through the extension don't move Onshape's own counter.
-   - [ ] A countersink goes in, and our Undo takes it out.
-   - [ ] An old version gets a new name and description.
-   - [ ] A standard screw goes into an assembly and gets mated.
-   - [ ] A comment pinned on a hole tells the API which hole.
-   - [ ] The extension starts Claude, and how long that takes.
-   - [ ] Time a whole edit.
-2. **CAD rules article.** Interview Yoni: screws, hole sizes, countersink depth, naming, versions. He sees the text before it's saved.
-3. **The dock with real edits, Chrome:** countersink, hole size, thickness, material, Keep and Undo.
-4. **Versions:** read what changed, propose names and descriptions, Yoni says yes, then rename.
-5. **Suggestions:** "look at this part" checks it against the team's rules and lists what to improve.
-6. **Screws in assemblies**, and parts from FRCDesignLib.
-7. **The rest of the team**, with the lead's one-tap approval.
-8. **Firefox:** same extension, signed and tested.
+Direction approved by Yoni 2026-12-24 ("the plan is good... first is a demo, then we start working on the real extension"). Dates are suggested targets. Kickoff is 9 Jan 2027.
 
-**Stop and rethink after step 1 if** the selection can't be read reliably, or the extension's calls do count.
+### 1. Demo of the dock (target 25 Dec)
+- [ ] Claude: a clickable page with a fake Onshape part, using the TTM design dock. Nothing real is connected.
+- [ ] It shows: selecting one or several things, typing a change, Working, a question when a rule breaks, the picture with Keep and Undo, a follow-up, New chat, Jobs, Versions, and an error when Onshape is closed.
+- [ ] Yoni: try it and say what to change.
+- **Done when** Yoni says the dock is right.
 
-Steps 1 and 2 before kickoff, 9 Jan 2027. Real robot CAD only after step 3 works on copies.
+### 2. Test extension on a copied document (target 29 Dec)
+- [ ] Yoni: the copied document's link, with 2-3 saved versions. The new account's plan name, call limit and web address (not the key).
+- [ ] Yoni: load the extension in Chrome, signed in with the personal account.
+- [ ] Yoni: send Onshape the question about extensions. Claude writes it.
+- [ ] Claude: the smallest extension that can answer these:
+  - [ ] The selection reads right: hole, face, feature, sketch, part in an assembly.
+  - [ ] 20 calls don't move Onshape's own counter.
+  - [ ] A feature goes in, and Undo takes out only that feature.
+  - [ ] A sketch dimension changes.
+  - [ ] An old version gets a new name and description.
+  - [ ] A screw from Onshape's library goes into an assembly and gets mated.
+  - [ ] A part from FRCDesignLib goes in.
+  - [ ] A comment pinned on a hole tells the API which hole.
+- **Done when** every line has a yes or a no. **Stop and rethink if** the selection isn't reliable or the calls count.
+
+### 3. Starting Claude and passing work back (target 2 Jan)
+- [ ] Claude: the `cad_jobs` table and the first connector tools (look, edit, undo, wait for the next job). Yoni says yes before the database or the live connector changes.
+- [ ] Claude: the extension signs in to Steamhub.
+- [ ] Yoni: make the saved task in Claude with the Steamhub connector only and a tiny empty private repo, and paste its address and token into the extension.
+- [ ] Test: how long a start takes, a follow-up in the same chat, New chat, and a request from the regular Claude app.
+- **Done when** a request typed in Onshape changes the copied document and the result comes back. If waiting for follow-ups doesn't work, every request is a new chat that reads the edit log.
+
+### 4. CAD rules (target 5 Jan, can run beside step 3)
+- [ ] Claude interviews Yoni: screws, clearance holes, countersinks, plate thicknesses, edge distances, bearings, naming, versions.
+- [ ] Yoni reads the text before it's saved in Steamhub.
+- [ ] Settle the "#10-32 for almost everything" line in `design-lessons` against M screws up to M6.
+- **Done when** the article is live and Claude opens it by itself before an edit.
+
+### 5. The real dock in Chrome (first version before kickoff, 9 Jan)
+- [ ] The approved demo becomes the real dock.
+- [ ] General tools: read, add, change and delete any feature. One-step tools: hole size, countersink, thickness, material.
+- [ ] Safety: clear names on Claude's features, a check after each edit, a picture, Keep and Undo, a question before touching a released part, a log on the part.
+- [ ] 20 different requests on copies, written down with what worked and what didn't.
+- **Done when** at least 18 of 20 are right and Undo works in all 20. Only then real robot CAD, one part first.
+
+### 6. Versions (after kickoff)
+- [ ] Read what changed between versions, propose names and descriptions, Yoni approves the list, then rename.
+- **Done when** one real document is cleaned up.
+
+### 7. Suggestions (after kickoff)
+- [ ] "Look at this part": checked against the CAD rules, with a list of what to improve and why. Pick a line and Claude does it.
+
+### 8. Screws and FRCDesignLib in assemblies
+- [ ] M2 to M6 and #10-32 from Onshape's library, the right length, mated. Parts from FRCDesignLib.
+
+### 9. The team
+- [ ] Each person's own sign-in and Claude task, or Steamhub pays for Claude. The lead approves with one tap.
+
+### 10. Firefox, for Yoni
+- [ ] Same extension, signed by Mozilla and tested.
+
+**If time runs short before kickoff:** steps 1 to 4 first. A half-tested dock doesn't touch real CAD during the season.
 
 ## Open questions
 
@@ -169,7 +209,7 @@ Answered by Yoni, 2026-12-24:
 - FRCDesignLib is used too, and Claude has to be able to take things from it (to test).
 - When something doesn't fit the rules: **stop and ask in the dock**.
 - Firefox is only for Yoni, so it comes **last**.
-- No clickable demo.
+- A demo first, then the real extension (this replaced "no need" from earlier the same day).
 
 The rest:
 - [ ] Enterprise account: plan name, yearly call limit, web address, who's the admin.

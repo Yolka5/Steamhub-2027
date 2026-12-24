@@ -4787,6 +4787,10 @@ button.chg__main {
   flex: none;
   margin-top: 0.2em;
 }
+.chg__draft {
+  justify-self: start;
+  margin-top: 0.2rem;
+}
 .chg__thumb {
   display: block;
   width: 3.5rem;

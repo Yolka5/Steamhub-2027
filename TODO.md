@@ -4,7 +4,7 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 ## Yoni: decide first
 
-- [ ] **Go live with the night's work** (branch `changes-and-pit-ks88yz`). Most urgent part: since 2 December the live site most likely opens blank on iPhones below iOS 16.4, and the fix is only on the branch. Found in the code, not on a real phone.
+- [ ] **Go live with the night's work** (branch `changes-and-pit-ks88yz`). Most urgent part: since 2 December the live site most likely opens blank on iPhones below iOS 16.4, and the fix is only on the branch. Found in the code, not on a real phone. Second: on phones narrower than about 376 px (many Samsungs and Redmis) every live page slides sideways, also fixed only on the branch.
 - [ ] **Animations**: on the branch's preview, New / Today's / Slow motion at the bottom right. Say which stay.
 - [ ] **Pick the CAD people**: People → **CAD** next to each one. They can see everyone's changes on Home.
 - [ ] **Deploy the connector again** (Claude does it, say yes). It brings the four CAD list tools and the label fix in drawings.

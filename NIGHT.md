@@ -19,41 +19,41 @@ Yoni on the first plan: that's an hour of work, go through everything, also the 
 
 ### 1. Pit
 - [ ] Keep the design above, improve it a bit: soft light, glass, smooth changes between moments, sparks on a win
-- [ ] Robot, Batteries, Debriefs, Standings, Playoffs, Pits, Settings and the pop-ups in the same style
+- [x] Robot, Batteries, Debriefs, Standings, Playoffs, Pits, Settings and the pop-ups in the same style
 
 ### 2. Every page, one by one (phone and computer, light and dark, full and empty, long names, Hebrew names)
-- [ ] Home, search, menu, notifications, sign-in, not found
-- [ ] Stock: list, piece, add, cut list, plates, end mills, mechanisms, photos, export
-- [ ] Manufacturing: start, board, my parts, robots, robot, subsystem, part, screws, drawings, labels, wishlist
-- [ ] CNC Dashboard, nesting, Catalog
-- [ ] Prototypes: list, prototype, experiment, test form, compare, summary, library, record
-- [ ] Calendar: month, timeline, board, group, update, summary, sections, both imports, Changes
-- [ ] Tools, Calculator (every tab), Handbook, Guide, SteamLab, People
-- [ ] On each: every button, pop-up, form and error message, not just how it looks
+- [x] Home, search, menu, notifications, sign-in, not found
+- [x] Stock: list, piece, add, cut list, plates, end mills, mechanisms, photos, export
+- [x] Manufacturing: start, board, my parts, robots, robot, subsystem, part, screws, drawings, labels, wishlist
+- [x] CNC Dashboard, nesting, Catalog
+- [x] Prototypes: list, prototype, experiment, test form, compare, summary, library, record
+- [x] Calendar: month, timeline, board, group, update, summary, sections, both imports, Changes
+- [x] Tools, Calculator (every tab), Handbook, Guide, SteamLab, People
+- [x] On each: every button, pop-up, form and error message, not just how it looks
 
 ### 3. Speed
-- [ ] Measure first: start, every click between pages, typing in search, scrolling long lists, on a slowed-down phone
-- [ ] Everything still loads at the start, so clicks stay instant. Make that start lighter without breaking it
+- [x] Measure first: start, every click between pages, typing in search, scrolling long lists, on a slowed-down phone
+- [x] Everything still loads at the start, so clicks stay instant. Make that start lighter without breaking it
 - [x] Data: keep what was already loaded, so going back to a page shows it at once. Fewer and smaller requests
 - [ ] Animations: smooth on every page, nothing running when nobody is looking
 
 ### 4. The small stuff
-- [ ] Loading, empty and error states. Slow or no internet. Two taps on Save. Back button. Leaving a half-filled form
-- [ ] Keyboard, focus, button sizes on phones, contrast, zoom, screen reader names
+- [x] Loading, empty and error states. Slow or no internet. Two taps on Save. Back button. Leaving a half-filled form
+- [x] Keyboard, focus, button sizes on phones, contrast, zoom, screen reader names
 - [ ] Wording: same word for the same thing, no unclear errors. Spacing, alignment and icons the same everywhere
-- [ ] Printing: labels, drawings, summaries
+- [x] Printing: labels, drawings, summaries
 
 ### 5. Real days, start to finish (demo data)
-- [ ] CAD to robot: upload, print the drawing, take the part, make it, finish it, stock goes down
-- [ ] Stock day: find a piece, cut it, put the rest back, add a new one, reserve
-- [ ] Prototype day: new prototype, tests with video, compare, conclusion
-- [ ] Meeting day: tasks, changes from a review, import a summary, the daily update
-- [ ] Competition day: queue, checklist, battery, match, debrief, playoffs, Pit TV
-- [ ] New member: ask to join, first look, find what to do
-- [ ] The same with two people at once, and with the internet dropping in the middle
+- [x] CAD to robot: upload, print the drawing, take the part, make it, finish it, stock goes down
+- [x] Stock day: find a piece, cut it, put the rest back, add a new one, reserve
+- [x] Prototype day: new prototype, tests with video, compare, conclusion
+- [x] Meeting day: tasks, changes from a review, import a summary, the daily update
+- [x] Competition day: queue, checklist, battery, match, debrief, playoffs, Pit TV
+- [x] New member: ask to join, first look, find what to do
+- [x] The same with two people at once, and with the internet dropping in the middle
 
 ### 6. Phones
-- [ ] Every page at the sizes of iPhone SE, 13 mini, 15, Pro Max, Galaxy A and S and Fold, OnePlus, Redmi, Pixel, small old Androids, and tablets, standing and sideways
+- [x] Every page at the sizes of iPhone SE, 13 mini, 15, Pro Max, Galaxy A and S and Fold, OnePlus, Redmi, Pixel, small old Androids, and tablets, standing and sideways
 - [ ] Large text setting, the keyboard open, the notch, a slow phone
 - [x] Code that older Safari and Chrome don't know: find it and give it a fallback (only Chrome runs here, so Safari is checked in the code, not on a phone)
 
@@ -63,7 +63,7 @@ Yoni on the first plan: that's an hour of work, go through everything, also the 
 
 ### 8. Check
 - [x] Automatic run that opens every page and presses through it, kept in the repo
-- [ ] Review the whole night's diff for bugs, delete unused code, update the docs and guide pictures
+- [x] Review the whole night's diff for bugs, delete unused code, update the docs and guide pictures
 - [ ] Summary by 09:00: before and after pictures, the animations video, what changed and why, and Yoni's whole to-do list with links and steps for each item, in the best order (Yoni wants to do all of it that day)
 
 ## Log
@@ -73,3 +73,29 @@ Yoni on the first plan: that's an hour of work, go through everything, also the 
 - New: a debrief's problems go to the subsystem that fixes them (`src/lib/pit/fixes.ts`).
 - `scripts/check`: opens 59 pages, presses the buttons, and plays 9 real days start to finish. Run with `BASE=<address> node scripts/check/run.mjs press`, `days` or `look:phone`.
 - The work ran 22:05 to 22:47 and again from 08:18. Nothing happened in between, so the unticked items above are really open: the second round over every page, large text, open keyboard, printing, videos and meeting import in the days, and the review of the whole diff.
+
+## The day after, 24 December
+
+Second round over every page, on the branch only. Checked with demo data in Chrome at the sizes of the phones, never on a real phone, and never in Safari.
+
+Broken on the live site today, fixed here:
+- Phones narrower than about 376 px (many Galaxy A and Redmi at 360, Fold, iPhone SE): the top bar is too wide, so every page slides sideways.
+- iPhones below iOS 16.4: most likely a blank page since 2 December (read in the code, see TODO.md).
+- Back after opening Make left Steamhub. On bad internet a page said "doesn't exist anymore" about things that do.
+- Parts picked on a phone: the bar with Release stood as a tall column over the list. Cut list cards without a photo squeezed their words into a strip.
+- Home on a small laptop: the name ran into Team activity. Workshop now sat in half the width with nothing beside it.
+
+New:
+- Typing isn't lost: pop-ups ask before closing, and an open change keeps its text ("Not saved yet").
+- Text size up to 160%: every page reads. Words are never cut in half, rows go to a second line.
+- Pit TV has a button that turns the sound on, because browsers block it until a click.
+- The guide matches the site again, and has Pit, CNC Dashboard and Catalog.
+- 11 real days, including a test with a video and a meeting import.
+
+Still open:
+- Animations: Yoni says which stay. Wording: one more read of every page by a person.
+- A change finished through its Calendar task has no finish time, so it can miss the daily update. Needs a database change.
+- Calculator and Updates print a few millimetres wider than A4; the browser shrinks them to fit.
+- Real phones: an iPhone, a Samsung and a Redmi, five minutes each.
+
+Checks: `scripts/check/run.mjs` with `look:<size>`, `press`, `days`, `forms`, `keys`, `print`, `slow`, `down`. `PART=1/2` runs half.

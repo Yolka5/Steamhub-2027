@@ -128,6 +128,21 @@ export const DAYS = [
     await button(p, 'Undo').click()
     await wait(p, 700)
     is('Undo opens it again', db.changes.find((x) => x.id === c.id).status === 'todo')
+    // Typed in one change, then tapped another: the text waits
+    const row = (text) => p.locator('.chg__main', { hasText: text }).first()
+    await box.fill('Second one')
+    await box.press('Enter')
+    await wait(p, 700)
+    await row('Wider flywheel gap').click()
+    await p.getByLabel('Change', { exact: true }).fill('Wider flywheel gap, 2 mm')
+    await row('Second one').click()
+    is("it says what isn't saved", /Not saved yet/.test(await row('Wider flywheel gap').innerText()))
+    await row('Wider flywheel gap').click()
+    is('the typed text is still there', (await p.getByLabel('Change', { exact: true }).inputValue()) === 'Wider flywheel gap, 2 mm')
+    await p.locator('.chg__edit').getByRole('button', { name: 'Save' }).click()
+    await wait(p, 700)
+    is('and saves', db.changes.find((x) => x.id === c.id).text === 'Wider flywheel gap, 2 mm')
+    is('then nothing is waiting', !/Not saved yet/.test(await p.locator('main').innerText()))
   }),
 
   day('prototype: a test with a video', (i) => `/prototypes/${pick(i).proto}/test`, async (p, db, is) => {

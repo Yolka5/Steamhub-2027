@@ -157,6 +157,7 @@ export function ChangeRow({ change, cal, open, onOpen, meta }: { change: Change;
         <ChangeText change={change} />
       </span>
       {under}
+      {!open && drafts.has(change.id) && <span className="tag tag--warn chg__draft">Not saved yet</span>}
       {mark?.state === 'done' && (
         <span className="chg__looks small">
           <Icon name="check" size={14} />
@@ -208,12 +209,25 @@ function Thumbs({ paths }: { paths: string[] }) {
   )
 }
 
+/** Text typed in an open change and not saved: tapping another change, or another page, doesn't throw it away. */
+const drafts = new Map<string, string>()
+
 function ChangeEditor({ change, cal, task, onClose }: { change: Change; cal: Cal; task: Cal['tasks'][number] | null; onClose: () => void }) {
   const toast = useToast()
   const who = useWho()
   const openTask = useOpenTask()
   const { people, nameOf } = usePeople()
-  const [text, setText] = useState(change.text)
+  const [text, setTyped] = useState(drafts.get(change.id) ?? change.text)
+  const setText = (t: string) => {
+    setTyped(t)
+    if (t === change.text) drafts.delete(change.id)
+    else drafts.set(change.id, t)
+  }
+  /** Saved or let go on purpose. */
+  const close = () => {
+    drafts.delete(change.id)
+    onClose()
+  }
   const [busy, run] = useBusy()
   const [uploading, setUploading] = useState(0)
   const [confirm, setConfirm] = useState(false)
@@ -239,8 +253,8 @@ function ChangeEditor({ change, cal, task, onClose }: { change: Change; cal: Cal
   const saveText = () => {
     const t = text.trim()
     if (!t) return toast('A change needs some text. To drop it, use Delete.')
-    if (t === change.text) return onClose()
-    save({ text: t }, onClose)
+    if (t === change.text) return close()
+    save({ text: t }, close)
   }
 
   const addPhotos = async (files: FileList | null) => {
@@ -308,7 +322,7 @@ function ChangeEditor({ change, cal, task, onClose }: { change: Change; cal: Cal
         putRows('changes', [change])
         return toast(res.error)
       }
-      onClose()
+      close()
       toast('Change deleted')
     })
 
@@ -326,7 +340,7 @@ function ChangeEditor({ change, cal, task, onClose }: { change: Change; cal: Cal
           if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
             saveText()
-          } else if (e.key === 'Escape') onClose()
+          } else if (e.key === 'Escape') close()
         }}
       />
       <label className="chg__for">

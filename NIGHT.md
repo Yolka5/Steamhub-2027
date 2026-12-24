@@ -1,32 +1,28 @@
-# Night run on the workshop PC
+# Night run on Yoni's PC (24 to 25 Dec 2026)
 
-For the Claude session on the workshop PC. Yoni starts it, checks it, and leaves. Nobody can touch the PC until morning.
+It runs on Yoni's home PC, not the workshop one. Nobody can touch it until morning.
 Read ONSHAPE_HANDOFF.md first. Talk to Yoni in short plain sentences with no tables or symbols: he listens with text-to-speech.
 
-## "Run the setup check"
-Do these in order. After each one, say pass or what Yoni has to do. Fix what you can yourself.
-1. `git pull` works, `git push --dry-run` works, Node is here, and `npm ci` and `node extension/dock/check/onshape.mjs` pass.
-2. `npx supabase projects list` works. Without it, functions can't be deployed. The Steamhub connector answers `whoami`, and the Supabase connector answers.
-3. Claude in Chrome answers. Open "extention test" in one tab. Onshape is signed in as Yoni, the dock shows, and it has the version in `extension/dock/manifest.json`. The extension must be loaded from this repo's `extension/dock`, or fixes won't reach it.
-4. The document isn't open on another computer. A request could run there instead.
-5. One question from the dock, then one edit and Undo. Compare with Onshape's API: 4 mm, 82,564 mm3, no errors, 115 parts, none suppressed.
-6. Bump the extension's patch version. It has to load by itself in about a minute.
-7. Power: `powercfg /query SCHEME_CURRENT SUB_SLEEP` shows sleep and hibernate off when plugged in. Look for a pending Windows restart and at active hours.
-8. Make the restart task below, run it once, and see it start and stop by itself.
-9. Leaving test: Yoni turns the monitor off by its button and touches nothing for 10 minutes. Do 3 requests in that time, with screenshots. All 3 have to work.
-Then say "Ready to leave" or exactly what isn't ready. Never say ready when a step was skipped.
+## Starting and restarting
+A session that runs out of usage stops. The scheduled task "steamhub-night-run" starts a new one every hour at about :50, from 22:50 to 08:50.
+1. Look at the last line of NIGHT_LOG.md. If it's less than 25 minutes old, another session is working: stop, change nothing.
+2. Otherwise add a line "HH:MM session started" at once, so no other one starts. Then go on from the log. First put the document back if the last session stopped in the middle: Undo from the dock's jobs list.
+3. Chrome tools: load `browser_batch`, `computer`, `javascript_tool`, `navigate`, `tabs_context_mcp` with ToolSearch, and open a new tab. If Chrome doesn't answer, write it in the log and work on code and checks.
+4. After 09:00 on 25 Dec, or on any other day: switch the scheduled task off and stop.
 
-## Restarting after the 5-hour limit
-A session that runs out of usage stops. So make a scheduled task in the Claude app on this PC, every hour from 23:00 to 08:00: "Read NIGHT.md and NIGHT_LOG.md in the Steamhub repo. If the last line in the log is less than 40 minutes old, another run is working: stop. Otherwise continue the night run." Not tested before 24 Dec 2026, so step 8 matters.
+Test document: https://cad.onshape.com/documents/6a6b779a36db13d6507ff1f9/w/cfd1194e2f023f9c138e1b60/e/2f794152e9573685441aef07 (assembly tab: cc71654a2355d7de2eda02ad)
+Clean state: features Sketch 1 and Extrude 1, 82,564 mm3, Aluminum 6061, no errors, 115 parts and none off, 17 mates.
 
 ## The night
 - Only the document "extention test". Never real robot CAD. Keep `ONLY_COPIES` on.
 - One request at a time, from the dock, like a person. Know the right answer before sending. Check the result with Onshape's API, not from Claude's own report. Undo, and check that everything is back.
-- Write each request in NIGHT_LOG.md with the time, what was asked, right or wrong, whether Undo was exact, seconds, and what was fixed. Add a line at least every 30 minutes.
+- Write each request in NIGHT_LOG.md with the time, what was asked, right or wrong, whether Undo was exact, seconds, and what was fixed. Add a line at least every 15 minutes.
 - When something fails: find the cause, fix it, add a check to `check/onshape.mjs`, bump the version, and run the same request again.
 - Screenshot before typing. Text typed outside the dock's box goes into Onshape as shortcuts.
 - Commit after each fix. Push to `claude/affectionate-hypatia-ypxh1w`. Yoni decides about main in the morning.
-- No database changes. The `mcp` function may be deployed only if Yoni said yes that evening.
+- Yoni said yes (24 Dec, evening): fix bugs in the live `mcp` function right away and deploy it. Database migrations still wait for him.
+- The dock only takes real clicks, from `computer`. In the dock's box, check the focus before typing. Volume and mass come from `/api/v15/partstudios/.../massproperties`.
+- After a new extension version: wait a minute, then reload the Onshape tab.
 - Onshape's full feature list: about 100 reads a day. Leave 20 for the morning.
 - If Onshape, Chrome or Claude signs out: write it in the log, do what works without it, and never type a password.
 - Yoni's own list comes first. Then sketches, holes, patterns, thickness, several edits in one, assemblies and mates, versions and compare, parts others made, unclear and impossible requests.

@@ -2,7 +2,7 @@
 // Counts how often it reads the feature list, because the real one allows about 100 a day.
 import fs from 'node:fs'
 import path from 'node:path'
-import { serve, state, bad, DID, WID, STUDIO, ASM } from './fake-onshape.mjs'
+import { serve, state, bad, loose, DID, WID, STUDIO, ASM } from './fake-onshape.mjs'
 const server = serve(54511)
 const src = fs.readFileSync(path.join(import.meta.dirname, '..', 'onshape.js'), 'utf8')
 let limit = Infinity, reads = 0, pass = 0, fail = 0
@@ -68,6 +68,39 @@ const c = await O.edit('chamfer', { ids: ['JHe'], size: 0.5 }); await O.revert(c
   // A step that can't come back takes the ones before it off again.
   r = await R(off); r.reverse(); r[1].feature.parameters[0].queries[0].featureId = 'Fgone'
   ok("a step that can't come back leaves nothing behind", /doesn't work any more/.test(await said(O.revertAll(r))) && now() === start, now())
+}
+{ // Something that was there moves onto a new thing Claude made, like a mate onto a new connector.
+  const sketch = (name) => O.edit('add', { name, definition: { ...structuredClone(state.features[0]), featureId: undefined, name } })
+  const A = await sketch('a'), use = (id) => [{ btType: 'BTMParameterQueryList-148', parameterId: 'entities', queries: [{ btType: 'BTMIndividualSketchRegionQuery-140', featureId: id }] }]
+  const cut = await O.edit('add', { name: 'cut', definition: { btType: 'BTMFeature-134', featureType: 'extrude', name: 'cut', suppressed: false, parameters: use(A.result.id) } })
+  const B = await sketch('b'), one = await O.edit('chamfer', { ids: ['JHe'], size: 0.5 })
+  const f = structuredClone(state.features.find((x) => x.featureId === cut.result.id)); f.parameters = use(B.result.id)
+  const m = await O.edit('replace', { definition: f }), full = () => state.features.map((x) => x.name + (x.suppressed ? ' off' : '')).join() + state.features.filter(bad).length, on = full()
+  const uses = () => state.features.find((x) => x.featureId === cut.result.id).parameters[0].queries[0].featureId
+  let r = (await O.revertAll([m.undo, B.undo])).records
+  ok('a mate moved onto a new connector goes back', uses() === A.result.id && !full().includes('Claude: b') && full().endsWith('0'), full())
+  r = (await O.revertAll(r.reverse())).records
+  ok('and onto it again', !full().includes('off') && full().endsWith('0') && state.features.find((x) => x.featureId === uses())?.name === 'Claude: b', full())
+  const later = await O.edit('chamfer', { ids: ['JHe'], size: 0.4 }), g = structuredClone(state.features.find((x) => x.featureId === later.result.id)); g.parameters[0].queries = [{ btType: 'BTMIndividualSketchRegionQuery-140', featureId: uses() }]
+  const h = await O.edit('replace', { definition: g }), before = full(), to = uses()
+  ok('unless something later uses it too: all of it stays', /would break/.test(await said(O.revertAll([...r].reverse()))) && full() === before && uses() === to, full())
+  await O.revert(h.undo); await O.revertAll([...r].reverse()); await O.revertAll([later, one, cut, A].map((k) => k.undo)); ok('and the document is clean', now() === start, now())
+}
+{ // Onshape breaks a mate with a connector inside when it's changed, even with the same values.
+  const F = () => state.mates.find((m) => m.featureId === 'Mfast'), z = () => F().parameters[1].expression, fine = () => !state.mates.some(loose), many = () => state.mates.length
+  const e1 = await O.edit('set', { tab: ASM, feature: 'Mfast', values: { mateOffsetDistanceZ: '5 mm' } })
+  ok('a mate with a connector inside can be changed', z() === '5 mm' && fine() && many() === 2 && /point of Fastened 1/.test(e1.result.note), [z(), many(), e1.result])
+  const e2 = await O.edit('set', { tab: ASM, feature: 'Mfast', values: { mateOffsetDistanceZ: '7 mm' } })
+  ok('and again, without another connector', z() === '7 mm' && fine() && many() === 2)
+  let r = (await O.revertAll([e2.undo, e1.undo])).records; ok('undo works on a mate', z() === '0 mm' && fine(), z())
+  r = (await O.revertAll(r.reverse())).records; ok('and bring back', z() === '7 mm' && fine(), z())
+  await O.revertAll(r.reverse())
+  // A new mate of Claude's, with its connector inside, turned into something that fails.
+  const a = await O.edit('add', { tab: ASM, definition: { ...structuredClone(state.mates[0]), featureId: undefined, name: 'Nut', mateConnectors: [{ ...structuredClone(state.mates[1]), featureId: 'Mmine', implicit: true }], parameters: [{ ...structuredClone(F().parameters[0]), queries: [{ btType: 'BTMFeatureQueryWithOccurrence-157', path: [], featureId: 'Mmine' }] }, structuredClone(F().parameters[1])] } })
+  const id = a.result.id, bad = structuredClone(state.mates.find((m) => m.featureId === id)); bad.mateConnectors = []; bad.parameters[0].queries[0].featureId = 'Mgone'
+  ok('a change that breaks a mate is really taken back', /taken back/.test(await said(O.edit('replace', { tab: ASM, definition: bad }))) && fine(), state.mates.filter(loose).map((m) => m.name))
+  const w = many(); r = (await O.revertAll([a.undo])).records; ok('a mate Claude made comes off', many() === w - 1 && fine())
+  await O.revertAll(r); ok('and back on', many() === w && fine())
 }
 
 await O.look('features'); limit = reads

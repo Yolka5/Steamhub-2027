@@ -309,9 +309,34 @@ const Onshape = (() => {
   }
   const at = (t, id) => `${t.path}/features/featureid/${q(id)}`
 
+  // Most mates have a hidden connector inside. When a mate is changed from outside, Onshape gives that one a new
+  // id while the mate still points at the old one, so the mate breaks, even when nothing in it changed. So the
+  // connector gets a feature of its own first, in the same place, and nothing moves.
+  const inside = (t, f) => (t.assembly && f.mateConnectors?.length ? f.mateConnectors : [])
+  async function points(t, l, f) {
+    const made = new Map()
+    try {
+      for (const [i, m] of inside(t, f).entries()) {
+        const x = await call('POST', t.path + '/features', pack(l, { ...bare(m), implicit: false, isHidden: true, name: `${MINE}point${i ? ` ${i + 1}` : ''} of ${f.name}` }))
+        made.set(m.featureId, { id: x.feature.featureId, name: x.feature.name, was: print(m) })
+        if (x.featureState?.featureStatus === 'ERROR') throw new Error(`Onshape can't change "${f.name}" from outside, because of the connector inside it. Change this one by hand`)
+      }
+    } catch (e) { for (const x of made.values()) await call('DELETE', at(t, x.id)); throw e }
+    return made
+  }
+  /** The feature with those connectors instead of the same ones inside it. */
+  function onto(f, made) {
+    const same = (f.mateConnectors || []).filter((m) => made.get(m.featureId)?.was === print(m))
+    if (!same.length) return f
+    let s = JSON.stringify({ ...f, mateConnectors: f.mateConnectors.filter((m) => !same.includes(m)) })
+    for (const m of same) s = s.replaceAll(JSON.stringify(m.featureId), JSON.stringify(made.get(m.featureId).id))
+    return JSON.parse(s)
+  }
+  const put = async (t, l, f) => call('POST', at(t, f.featureId), pack(l, onto(f, await points(t, l, f))))
+
   /** Takes back what was just sent, without reading anything. */
   const back = (t, before, u) => (u.t === 'remove' ? call('DELETE', at(t, u.id))
-    : u.t === 'set' ? call('POST', at(t, u.feature.featureId), pack(before, u.feature))
+    : u.t === 'set' ? put(t, before, u.feature)
       : call('POST', t.path + '/features', pack(before, bare(u.feature))))
   const bare = ({ featureId: _, nodeId: __, ...rest }) => rest
 
@@ -343,12 +368,14 @@ const Onshape = (() => {
   }
 
   async function setFeature(t, before, next) {
-    const old = structuredClone(await whole(t, before, next.featureId))
+    let old = structuredClone(await whole(t, before, next.featureId))
     if (!fill(next, old, true)) throw new Error('Some references in it are blank. Read the feature again and keep them')
+    const made = await points(t, before, next)
+    next = onto(next, made); old = onto(old, made)
     const r = await guarded(t, before, () => call('POST', at(t, next.featureId), pack(before, next)),
       () => ({ t: 'set', eid: t.eid, feature: old }), next)
     Object.assign(r.undo, left(r.after, next.featureId))
-    return { undo: r.undo, result: { changed: next.name, ...r.more } }
+    return { undo: r.undo, result: { changed: next.name, ...(made.size ? { note: `The connector inside it is now a hidden feature of its own (${[...made.values()].map((x) => x.name).join(', ')}), in the same place, because Onshape breaks the mate otherwise. Keep it` } : {}), ...r.more } }
   }
   async function addFeature(t, feature) {
     const before = await featureList(t.path)
@@ -524,7 +551,7 @@ const Onshape = (() => {
       // Without the complete feature there's no "bring it back", but undo still works.
       const redo = await whole(t, l, now.featureId).then((f) => structuredClone(f), () => null)
       if (!force && !same) throw new Error(`Someone changed "${now.name}" after Claude did. Undo would take that back too`)
-      await call('POST', at(t, u.feature.featureId), pack(l, u.feature))
+      await put(t, l, u.feature)
       // It's back already. Not being able to read it again only means redo can't check for others' changes.
       const after = await featureList(t.path, { settle: true }).catch(() => null)
       return redo && { t: 'set', eid: t.eid, feature: redo, ...(after ? left(after, u.feature.featureId) : {}) }
@@ -543,23 +570,42 @@ const Onshape = (() => {
     const before = await fails()
     const news = (after) => after.flatMap((l, i) => (l && before[i] ? l.filter((x) => !before[i].some((y) => y.id === x.id)).map((x) => `"${x.name}"`) : []))
     const breaks = (names) => { if (names.length) throw new Error(`This would break ${names.join(', ')}, which was made later. Undo that first`) }
-    // A feature that's gone can't get its old id back, so with others after it, it's first only turned off to see what fails.
-    for (const eid of tabs) {
+    // A feature that's gone can't get its old id back. So when something else could use it, it's only turned off
+    // until everything is taken back and still works, and deleted after that.
+    const loose = new Set(await Promise.all(tabs.map(async (eid) => {
       const t = await tab(eid), l = await featureList(t.path).catch(() => null), gone = list.filter((u) => u.t === 'remove' && u.eid === eid).map((u) => u.id)
       const at0 = l ? l.features.findIndex((f) => gone.includes(f.featureId)) : -1
-      if (at0 < 0 || l.features.slice(at0).every((f) => gone.includes(f.featureId))) continue
-      const fs = await Promise.all(l.features.filter((f) => gone.includes(f.featureId) && !f.suppressed).map((f) => whole(t, l, f.featureId).then((x) => structuredClone(x)))).catch(() => [])
-      const off = []
-      try { for (const f of [...fs].reverse()) { await call('POST', at(t, f.featureId), pack(l, { ...f, suppressed: true })); off.unshift(f) } breaks(fs.length ? news(await fails({ settle: true })) : []) }
-      finally { for (const f of off) await call('POST', at(t, f.featureId), pack(l, f)) }
-    }
+      return at0 >= 0 && (t.assembly || !l.features.slice(at0).every((f) => gone.includes(f.featureId))) ? eid : null
+    })))
+    const off = new Map()
     try {
-      for (const u of list) done.push(await step(u, force))
+      for (const [i, raw] of list.entries()) {
+        const u = point(raw)
+        if (u.t === 'remove' && loose.has(u.eid)) {
+          const t = await tab(u.eid), l = await featureList(t.path)
+          const f = l.features.some((x) => x.featureId === u.id) && await whole(t, l, u.id).then((x) => structuredClone(x), () => null)
+          if (f) {
+            off.set(i, { t, f })
+            if (!f.suppressed) await call('POST', at(t, u.id), pack(l, { ...f, suppressed: true }))
+            done.push({ t: 'add', eid: t.eid, feature: f }); continue
+          }
+        }
+        done.push(await step(raw, force))
+      }
       breaks(news(await fails({ settle: true })))
+      for (const [i, { t, f }] of [...off]) { await call('DELETE', at(t, f.featureId)); off.delete(i) }
     } catch (e) {
-      const again = [...list]
+      const again = [...list], lost = () => new Error(`${e.message}. Part of it is already changed and couldn't be put back. Use Onshape's own undo`)
+      // One that was being turned off when it failed isn't in `done` yet.
+      const late = off.get(done.length)
+      if (late) await put(late.t, await featureList(late.t.path), late.f).catch(() => { throw lost() })
       for (let i = done.length - 1; i >= 0; i--) {
-        try { if (!done[i]) throw 0; again[i] = await step(done[i], true) } catch { throw new Error(`${e.message}. Part of it is already changed and couldn't be put back. Use Onshape's own undo`) }
+        try {
+          if (!done[i]) throw 0
+          const x = off.get(i)
+          if (x) await put(x.t, await featureList(x.t.path), x.f)
+          else again[i] = await step(done[i], true)
+        } catch { throw lost() }
       }
       // What was put back can have new ids, so the records have to follow.
       throw Object.assign(e, ids.size ? { records: again.map((r) => r && point(r)), ids: [...ids] } : {})

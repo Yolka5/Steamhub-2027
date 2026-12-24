@@ -106,7 +106,7 @@ let saving = Promise.resolve()
 const change = (fn) => (saving = saving.then(async () => { const t = await open(); fn(t); await chrome.storage.session.set({ tabs: t }) }).catch(() => {}))
 const tell = (id, msg) => chrome.tabs.sendMessage(Number(id), msg).catch(() => change((t) => { delete t[id] }))
 
-const FIELDS = 'id,chat_id,text,picked,did,place,status,step,question,result,source,created_at,updated_at,chat:cad_chats(url),calls:cad_calls(id,kind,op,say,status,undone_at,created_at)'
+const FIELDS = 'id,chat_id,text,picked,did,place,status,step,question,result,source,created_at,updated_at,chat:cad_chats(url),calls:cad_calls(id,kind,op,say,status,undone_at,created_at,edit:args->>edit)'
 let running = false, beat = 0, alive = 0, rouse = null
 async function loop() {
   if (running) return

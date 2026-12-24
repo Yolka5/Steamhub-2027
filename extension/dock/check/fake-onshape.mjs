@@ -10,6 +10,11 @@ export const state = { name: 'Intake copy', did: DID, mv: 1, calls: [], dragged:
       { entityId: 'pos', nodeId: 'n4', parameters: [{ btType: 'BTMParameterQuantity-147', parameterId: 'length', expression: '20 mm', nodeId: 'n5' }] }] },
     { btType: 'BTMFeature-134', featureId: 'Fext', name: 'Plate', featureType: 'extrude', nodeId: 'n6', suppressed: false, parameters: [{ btType: 'BTMParameterQuantity-147', parameterId: 'depth', expression: '5 mm', nodeId: 'n7' }] },
   ],
+  // A mate with a hidden connector inside, like most mates people make.
+  mates: [{ btType: 'BTMMate-64', featureId: 'Mfast', name: 'Fastened 1', featureType: 'mate', nodeId: 'Mfast', suppressed: false, parameters: [
+    { btType: 'BTMParameterQueryWithOccurrenceList-67', parameterId: 'mateConnectorsQuery', queries: [{ btType: 'BTMFeatureQueryWithOccurrence-157', path: [], featureId: 'Minner' }] },
+    { btType: 'BTMParameterQuantity-147', parameterId: 'mateOffsetDistanceZ', expression: '0 mm', nodeId: 'n8' }],
+    mateConnectors: [{ btType: 'BTMMateConnector-66', featureId: 'Minner', nodeId: 'Minner', name: 'Mate connector', implicit: true, isHidden: true, featureType: 'mateConnector', suppressed: false, parameters: [] }] }],
   instances: [{ id: 'i1', name: 'Side plate <1>', type: 'Part', partId: 'JHD', documentId: DID, elementId: STUDIO }],
   versions: [{ id: VER, name: 'V2', description: '', createdAt: '2026-12-20T10:00:00Z' }] }
 let n = 0
@@ -27,6 +32,14 @@ function body() {
   return { volume: [v, v, v], mass: [m, m, m], hasMass: true, periphery: [(2 * 5000 + 300 * T + Math.PI * d * T) * 1e-6], centroid: [state.dragged, 0, 0], principalInertia: i }
 }
 const bs = (v) => Array.isArray(v) ? { btType: 'BTFSValueArray', value: v.map(bs) } : v && typeof v === 'object' ? { btType: 'BTFSValueMap', value: Object.entries(v).map(([key, value]) => ({ btType: 'BTFSValueMapEntry', key: bs(key), value: bs(value) })) } : { btType: 'BTFSValue', value: v }
+/** A mate breaks when it points at a connector that isn't there. */
+export const loose = (f) => !f.suppressed && (f.parameters || []).some((p) => p.queries?.some((x) => x.featureId && ![...(f.mateConnectors || []), ...state.mates.filter((m) => !m.suppressed)].some((m) => m.featureId === x.featureId)))
+/** Onshape always gives the connector inside a new id. A new mate follows it, a changed one doesn't. */
+function mate(f, fresh) {
+  let s = JSON.stringify(f)
+  for (const m of f.mateConnectors || []) { const id = 'M' + ++n + 'in'; s = fresh ? s.replaceAll(`"${m.featureId}"`, `"${id}"`) : s; const g = JSON.parse(s); Object.assign(g.mateConnectors.find((x) => x.featureId === (fresh ? id : m.featureId)), { featureId: id, nodeId: id }); s = JSON.stringify(g) }
+  return JSON.parse(s)
+}
 function answer(method, path, q, input, headers) {
   if (method !== 'GET' && !headers.authorization && headers['x-xsrf-token'] !== TOKEN) return [403, { message: 'xsrf' }]
   const p = path.replace(/^\/api\/v\d+/, '')
@@ -49,7 +62,17 @@ function answer(method, path, q, input, headers) {
     if (p.endsWith('/instances')) { state.mv++; state.instances.push({ id: 'i' + ++n + 'x', name: 'Bolt <1>', type: 'Part', partId: input.partId, documentId: input.documentId, documentVersion: input.versionId, elementId: input.elementId, isStandardContent: true }); return [200, {}] }
     if (p.includes('/instance/nodeid/')) { state.mv++; state.instances = state.instances.filter((i) => i.id !== p.split('/').pop()); return [200, {}] }
     if (p.endsWith('/modify')) { state.mv++; for (const i of state.instances) { if (input.suppressInstances?.includes(i.id)) i.suppressed = true; if (input.unsuppressInstances?.includes(i.id)) i.suppressed = false } return [200, {}] }
-    if (p.endsWith('/features')) return [200, { features: [], featureStates: {} }]
+    const st = (f) => ({ featureStatus: loose(f) ? 'ERROR' : 'OK' })
+    if (p.endsWith('/features') && method === 'POST') { state.mv++; const id = 'M' + ++n + 'new', f = { ...mate(input.feature, true), featureId: id, nodeId: id }; state.mates.push(f); return [200, { feature: f, featureState: st(f) }] }
+    if (p.endsWith('/features')) return [200, { features: structuredClone(state.mates), featureStates: Object.fromEntries(state.mates.map((f) => [f.featureId, st(f)])), serializationVersion: '1.2', sourceMicroversion: 'm' + state.mv }]
+    const one = p.match(/\/features\/featureid\/(.+)$/)
+    if (one) {
+      const i = state.mates.findIndex((f) => f.featureId === decodeURIComponent(one[1]))
+      if (i < 0) return [404, { message: 'no feature' }]
+      state.mv++
+      if (method === 'DELETE') { state.mates.splice(i, 1); return [200, {}] }
+      state.mates[i] = mate(input.feature, false); return [200, { feature: state.mates[i], featureState: st(state.mates[i]) }]
+    }
     return [200, { rootAssembly: { instances: state.instances.filter((i) => !i.seeds?.some((s) => state.instances.find((x) => x.id === s)?.suppressed)) } }]
   }
   const at = p.match(/\/features\/featureid\/(.+)$/)

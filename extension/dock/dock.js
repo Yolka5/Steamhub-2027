@@ -93,7 +93,8 @@ async function send() {
 
 const btn = (a, t, main) => `<button class="go${main ? ' go--main' : ''}" data-a="${a}">${esc(t)}</button>`
 const mark = (j) => `<span class="tag" data-k="${j.status}">${['done', 'kept'].includes(j.status) ? IC.check : ''}${TAG[j.status]}</span>`
-const edited = (j) => j.calls.some((c) => c.kind === 'edit' && c.status === 'done' && !c.undone_at)
+// Taking back an earlier request's edit is a change too.
+const edited = (j) => j.calls.some((c) => c.status === 'done' && !c.undone_at && (c.kind === 'edit' || (c.kind === 'undo' && !j.calls.some((x) => x.id === c.edit))))
 function drawCard() {
   const j = current(), c = $('card')
   if (!j) { card = ''; return }

@@ -65,7 +65,7 @@ const Onshape = (() => {
     }
     const list = await get(path + '/features')
     lists.set(path, { at: now, list })
-    for (const f of list.features) if (f.constraints && [...queries(f).keys()].some((k) => k.startsWith('.constraints'))) await save(path + f.featureId, f)
+    for (const f of list.features) await remember(path, f)
     return structuredClone(list)
   }
   /** What the open page has. The page answers right inside the first dispatch. */
@@ -91,7 +91,7 @@ const Onshape = (() => {
     go(f, '')
     return out
   }
-  const blanks = (f) => [...queries(f)].filter(([, x]) => !x.deterministicIds?.length && !x.queryString)
+  const blanks = (f) => [...queries(f)].filter(([, x]) => !x.deterministicIds?.some(Boolean) && !x.queryString)
   /** Fills them from the same feature somewhere else. A constraint's reference never changes, others can. */
   function fill(f, from, any) {
     const have = queries(from)
@@ -101,6 +101,10 @@ const Onshape = (() => {
   const kept = new Map()
   const background = (m) => (globalThis.chrome?.runtime?.sendMessage ? chrome.runtime.sendMessage(m).then((r) => r?.ok, () => null) : null)
   async function save(key, feature) { kept.set(key, feature); await background({ do: 'keep', key, feature }) }
+  /** Keeps a sketch with outside references, when it's complete. */
+  async function remember(path, f) {
+    if (f?.constraints && !blanks(f).length && [...queries(f).keys()].some((k) => k.startsWith('.constraints'))) await save(path + f.featureId, f)
+  }
   /** A feature that's complete, so it can be sent back. Fills it in the list too. */
   async function whole(t, l, id) {
     const f = find(l, id)
@@ -296,7 +300,7 @@ const Onshape = (() => {
   const bare = ({ featureId: _, nodeId: __, ...rest }) => rest
 
   /** Sends one feature change and checks the whole tab after it. If something new breaks, takes it back. */
-  async function guarded(t, before, send, undoOf) {
+  async function guarded(t, before, send, undoOf, sent) {
     const was = new Set(broken(before)), warnedBefore = new Set(warned(before))
     const r = await send()
     const undo = undoOf(r)
@@ -316,6 +320,8 @@ const Onshape = (() => {
       await back(t, before, undo)
       throw new Error(`It made these fail, so it was taken back: ${names}`)
     }
+    // What was just sent is complete, so the next change to it doesn't need a limited read.
+    if (r?.feature) { await remember(t.path, r.feature); if (sent && blanks(r.feature).length) await remember(t.path, { ...sent, featureId: r.feature.featureId }) }
     const name = (id) => after.features.find((f) => f.featureId === id)?.name || id
     return { undo, after, feature: r?.feature, more: warnings.length ? { new_warnings: warnings.map((id) => `${name(id)}: ${after.featureStates[id].text || 'warning'}`) } : {} }
   }
@@ -324,7 +330,7 @@ const Onshape = (() => {
     const old = structuredClone(await whole(t, before, next.featureId))
     if (!fill(next, old, true)) throw new Error('Some references in it are blank. Read the feature again and keep them')
     const r = await guarded(t, before, () => call('POST', at(t, next.featureId), pack(before, next)),
-      () => ({ t: 'set', eid: t.eid, feature: old }))
+      () => ({ t: 'set', eid: t.eid, feature: old }), next)
     Object.assign(r.undo, left(r.after, next.featureId))
     return { undo: r.undo, result: { changed: next.name, ...r.more } }
   }
@@ -332,7 +338,7 @@ const Onshape = (() => {
     const before = await featureList(t.path)
     const { featureId: _, nodeId: __, ...rest } = feature
     const r = await guarded(t, before, () => call('POST', t.path + '/features', pack(before, { ...rest, name: mine(feature.name) })),
-      (x) => ({ t: 'remove', eid: t.eid, id: x.feature.featureId }))
+      (x) => ({ t: 'remove', eid: t.eid, id: x.feature.featureId }), rest)
     return { undo: r.undo, result: { added: r.feature.name, id: r.feature.featureId, ...r.more } }
   }
 
@@ -445,9 +451,10 @@ const Onshape = (() => {
     const l = await featureList(t.path)
     if (u.t === 'remove') {
       if (!l.features.some((x) => x.featureId === u.id)) throw new Error('That feature is already gone')
-      const f = await whole(t, l, u.id)
+      // Without the complete feature there's no "Bring it back", but undo never waits for it.
+      const f = await whole(t, l, u.id).then((x) => structuredClone(x), () => null)
       await call('DELETE', at(t, u.id))
-      return { t: 'add', eid: t.eid, feature: f }
+      return f && { t: 'add', eid: t.eid, feature: f }
     }
     if (u.t === 'add') { const { featureId: _, nodeId: __, ...rest } = u.feature; const r = await call('POST', t.path + '/features', pack(l, rest)); return { t: 'remove', eid: t.eid, id: r.feature.featureId } }
     if (u.t === 'set') {

@@ -164,6 +164,7 @@ const turn = (j, forward, force) => queue(async () => {
   if (LIVE.includes(j.status)) throw new Error('Claude is still working on this one')
   const list = await ask({ do: 'undos', job: j.id, undone: forward })
   if (!list.length) throw new Error('There is nothing to undo in this one')
+  if (list.some((c) => !c.undo)) throw new Error("This one can't be brought back. Onshape's daily limit was used up, so there was no full copy to keep. Ask Claude to do it again")
   for (const c of list) {
     let back
     try { back = await Onshape.revert(c.undo, force) } catch (e) { note(j, e.message, !force && /Someone changed/.test(e.message)); return }

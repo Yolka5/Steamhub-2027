@@ -157,10 +157,10 @@ chrome.runtime.onInstalled.addListener(({ reason }) => { if (reason === 'install
 
 /** Loaded from a folder, Chrome never updates it. So when the version in the folder is newer, it reloads
  *  itself, when nothing is running. Open Onshape tabs say to reload the page. */
-let working = false
+let working = false, turning = 0
 async function renew() {
   const m = chrome.runtime.getManifest()
-  if (m.update_url || working) return
+  if (m.update_url || working || Date.now() - turning < 60_000) return
   const disk = await (await fetch(chrome.runtime.getURL('manifest.json'), { cache: 'no-store' })).json()
   if (disk.version !== m.version) chrome.runtime.reload()
 }
@@ -205,9 +205,9 @@ const actions = {
   async retry({ job }) { const [j] = await rest('PATCH', `cad_jobs?id=eq.${job}&status=eq.error`, { status: 'queued', result: null }); if (j) { hand(j); wake() } },
   async set({ job, from, to }) { return (await rest('PATCH', `cad_jobs?id=eq.${job}&status=in.(${from.join(',')})`, to)).length > 0 },
   async pictures({ job }) { return (await rest('GET', `cad_jobs?id=eq.${job}&select=before,after`))[0] },
-  async undos({ job, undone }) { return rest('GET', `cad_calls?job_id=eq.${job}&kind=eq.edit&status=eq.done&undone_at=${undone ? 'not.is' : 'is'}.null&undo=not.is.null&select=id,undo,undone_at,created_at&order=created_at.${undone ? 'asc' : 'desc'}`) },
+  async undos({ job, undone }) { turning = Date.now(); return rest('GET', `cad_calls?job_id=eq.${job}&kind=eq.edit&status=eq.done&undone_at=${undone ? 'not.is' : 'is'}.null${undone ? '' : '&undo=not.is.null'}&select=id,undo,undone_at,created_at&order=created_at.${undone ? 'asc' : 'desc'}`) },
   async undoOf({ call }) { return (await rest('GET', `cad_calls?id=eq.${call}&select=id,undo,undone_at`))[0] },
-  async call({ call, set }) { await rest('PATCH', `cad_calls?id=eq.${call}`, set, 'return=minimal') },
+  async call({ call, set }) { if ('undone_at' in set) turning = Date.now(); await rest('PATCH', `cad_calls?id=eq.${call}`, set, 'return=minimal') },
   async changed({ did }) { sync(String(did), true) },
   options: () => chrome.runtime.openOptionsPage(),
 }

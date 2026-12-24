@@ -84,7 +84,12 @@ ok('a failing chamfer is taken back', /taken back/.test(await said(O.edit('chamf
 ok('a size below 0 is refused', /above 0/.test(await said(O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '-5 mm' } })) ?? ''))
 ; [n] = await count(() => O.look('feature', { feature: 'Fsketch' })); ok('looking at a sketch never needs the limited read', n === 0, n)
 lag = 3; [n] = await count(() => O.look('feature', { feature: 'Fext' })); state.mv++; lag = 3; const [n2] = await count(() => O.look('features')); ok('waits for a page that is a moment behind', n === 0 && n2 === 0, [n, n2])
+{ const [n4] = await count(async () => { const a = await O.edit('add', { name: 'new', definition: { ...structuredClone(state.features[0]), featureId: undefined, name: 'new' } })
+  const id = a.result.id, b = await O.edit('set', { feature: id, values: { 'dia.length': '6.5 mm' } }); ok('changing a sketch it just made keeps its references', state.features.find((f) => f.featureId === id).constraints[1].parameters[1].queries[0].deterministicIds?.[0] === 'IB'); await O.revert(b.undo); await O.revert(a.undo) })
+  ok('and needs no limited read', n4 === 0, n4) }
 limit = 0; const fsk = state.features[0]; fsk.constraints.push({ entityId: 'new', nodeId: 'n99', parameters: [structuredClone(outside)] }); state.mv++; const before3 = now()
 const m3 = await said(O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '8 mm' } }))
 ok('a reference it has never seen, with the limit used up: nothing is touched', /23 hours/.test(m3) && now() === before3 && O.reads().until > Date.now(), m3)
+const back4 = await O.revert({ t: 'remove', eid: O.here().eid, id: 'Fsketch' })
+ok('undo takes a new sketch away even with the limit used up', back4 === null && !state.features.some((f) => f.featureId === 'Fsketch'), back4)
 console.log(`${pass} ok, ${fail} failed`); server.close(); process.exit(fail ? 1 : 0)

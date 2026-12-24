@@ -7,3 +7,5 @@
 - 21:33 "is anything colliding": right. All its numbers match my own check of the positions (bearing 2.4 mm into the motor, centres 37.5 mm apart, one bearing backwards). About 3 min
 - 21:38 flip the backwards bearing: right in the end, but only after 4 failed tries, and Undo refused
 - 21:47 found why: Onshape breaks any mate with a hidden connector inside when it's changed through the API, even unchanged. Fixed in 0.2.10 (the connector gets a feature of its own first). Undo order fixed too. 52 checks pass. Assembly put back with Onshape's history
+- 21:52 the same flip on 0.2.10: right on the first try, Undo exact (0 of 119 parts moved), Bring it back right. About 3 min, because it hunted with pictures
+- 21:58 microphone button in the dock (0.2.11). Tried on a local copy with a pretend speech engine. Not tried with a real voice: Chrome asks Yoni for permission first

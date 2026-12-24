@@ -1,7 +1,5 @@
-import { memo, useState } from 'react'
+import { memo, useState, useSyncExternalStore } from 'react'
 import { Link } from 'react-router-dom'
-import { openSolid } from './Solid'
-import { pieceIn3d } from './stock3d'
 import { KINDS, photoSrc, sizeLabel, type Piece } from '../lib/stock'
 import { Copy } from './ui'
 import { Icon } from './Icon'
@@ -30,12 +28,25 @@ export function Photo({ piece, width = 600, className = '' }: { piece: Piece; wi
   )
 }
 
-/** The real photo, small in the corner of the drawing, so you can still spot the piece on the rack. */
-function PhotoInset({ piece }: { piece: Piece }) {
+// On phones the card's left side is tall and narrow
+const phone = matchMedia('(max-width: 599px)')
+const onPhone = (tell: () => void) => {
+  phone.addEventListener?.('change', tell)
+  return () => phone.removeEventListener?.('change', tell)
+}
+
+/** The drawing and the real photo, so you can still spot the piece on the rack. */
+function Visual({ piece, first }: { piece: Piece; first?: boolean }) {
   const [failed, setFailed] = useState(false)
-  const src = photoSrc(piece.photo_url, 160)
-  if (!src || failed) return null
-  return <img className="card__inset" src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />
+  const narrow = useSyncExternalStore(onPhone, () => phone.matches)
+  const src = photoSrc(piece.photo_url, narrow ? 320 : 160)
+  const photo = !!src && !failed
+  return (
+    <Link to={`/stock/${piece.id}`} className="card__link card__visual" data-photo={photo || undefined} aria-label={`Open ${piece.id}`}>
+      <LazyStockRender piece={piece} now={first} tall={narrow && !photo} />
+      {photo && <img className="card__inset" src={src} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailed(true)} />}
+    </Link>
+  )
 }
 
 export function StatusTag({ piece }: { piece: Piece }) {
@@ -76,15 +87,7 @@ export const PieceCard = memo(function PieceCard({
           <input type="checkbox" checked={!!picked} onChange={onPick} aria-label={`Pick ${piece.id}`} />
         </label>
       )}
-      <Link to={`/stock/${piece.id}`} className="card__link card__visual" aria-label={`Open ${piece.id}`}>
-        <LazyStockRender piece={piece} now={first} />
-        <PhotoInset piece={piece} />
-      </Link>
-      {!onPick && piece.kind !== 'other' && (
-        <button type="button" className="icon-btn card__3d" aria-label={`${piece.id} in 3D`} title="See it in 3D" onClick={() => openSolid(pieceIn3d(piece))}>
-          <Icon name="expand" size={18} />
-        </button>
-      )}
+      <Visual piece={piece} first={first} />
       <div className="card__body">
         <div className="card__top">
           <Link to={`/stock/${piece.id}`} className="card__id num">

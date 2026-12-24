@@ -51,7 +51,8 @@ One saved task in the person's Claude account ([scheduled tasks](https://code.cl
 
 - The token stays in the extension on that person's PC. They paste it there themselves: never in chat, never in this repo.
 - The saved instruction has to say that the text is the job to do, or Claude treats it as plain information.
-- Every job is a new chat, it uses the person's plan, 30 starts an hour, and it's a preview feature.
+- Every start is a new chat. **Follow-ups (proposal, not tested):** after a job, Claude calls a Steamhub tool that waits for the next one, so the dock can pass a follow-up to the same chat. One chat per document, it ends after about 10 quiet minutes, and the dock has a **New chat** button. A new chat reads the edit log to catch up.
+- It uses the person's plan, 30 starts an hour, and it's a preview feature.
 - Checked 2026-12-24 with a fake token: the address answers a call marked as coming from a Chrome or Firefox extension like any other ("invalid token"). It has no support for calls from a web page, so the extension's background script makes the call, not the dock itself.
 - To test: a real start, and how long Claude takes to begin.
 - The task has the Steamhub connector only, and a tiny empty private repo instead of this one, so it starts fast and can't touch Steamhub's code.
@@ -125,7 +126,7 @@ One codebase for both. Edge and Opera take the Chrome one.
 | Installing for ourselves | Load the folder once, it stays | A test install disappears on restart, so Mozilla has to sign it: free, not public, automatic check that can take up to 24 hours |
 | Updates | Replace the folder and press reload | A new signed file each time, can update itself |
 
-The differences are small. The extra work is signing and testing everything twice, so Firefox comes after the first edits work in Chrome.
+The differences are small. The extra work is signing and testing everything twice, so Firefox comes last.
 
 ## How it gets built (proposal)
 
@@ -138,7 +139,6 @@ The differences are small. The extra work is signing and testing everything twic
 
 ## Plan (proposal)
 
-0. **Clickable demo of the dock** on a fake Onshape page. Yoni says what to change.
 1. **Small test extension, on a copied document.** Nothing after this starts before it passes.
    - [ ] The selection reads right: hole, face, feature, part in an assembly.
    - [ ] 20 calls through the extension don't move Onshape's own counter.
@@ -150,24 +150,26 @@ The differences are small. The extra work is signing and testing everything twic
    - [ ] Time a whole edit.
 2. **CAD rules article.** Interview Yoni: screws, hole sizes, countersink depth, naming, versions. He sees the text before it's saved.
 3. **The dock with real edits, Chrome:** countersink, hole size, thickness, material, Keep and Undo.
-4. **Firefox:** same extension, signed and tested.
-5. **Versions:** read what changed, propose names and descriptions, Yoni says yes, then rename.
-6. **Suggestions:** "look at this part" checks it against the team's rules and lists what to improve.
-7. **Screws in assemblies.**
-8. **The rest of the team**, with the lead's one-tap approval.
+4. **Versions:** read what changed, propose names and descriptions, Yoni says yes, then rename.
+5. **Suggestions:** "look at this part" checks it against the team's rules and lists what to improve.
+6. **Screws in assemblies**, and parts from FRCDesignLib.
+7. **The rest of the team**, with the lead's one-tap approval.
+8. **Firefox:** same extension, signed and tested.
 
 **Stop and rethink after step 1 if** the selection can't be read reliably, or the extension's calls do count.
 
-Steps 0 to 2 before kickoff, 9 Jan 2027. Real robot CAD only after step 3 works on copies.
+Steps 1 and 2 before kickoff, 9 Jan 2027. Real robot CAD only after step 3 works on copies.
 
 ## Open questions
 
-For Yoni, before step 1:
-- [ ] How are holes usually made: Onshape's Hole feature, sketch and extrude, or an FRCDesignLib feature? It decides how a countersink is added.
-- [ ] Which countersunk screws, M5 or #10-32? Metric heads are 90 degrees, inch ones 82.
-- [ ] Where do screws come from: FRCDesignLib or Onshape's standard content?
-- [ ] When something doesn't fit the rules: stop and ask in the dock (suggested), or do it and warn?
-- [ ] Firefox: for Yoni or for teammates?
+Answered by Yoni, 2026-12-24:
+- Holes: **sketch and extrude**.
+- Countersinks were only an example: Claude **"needs to know everything"**, so general tools for any feature, plus one-step tools for common jobs.
+- Screws: **all M sizes up to M6, sometimes #10-32**, from **Onshape's own library** (standard content).
+- FRCDesignLib is used too, and Claude has to be able to take things from it (to test).
+- When something doesn't fit the rules: **stop and ask in the dock**.
+- Firefox is only for Yoni, so it comes **last**.
+- No clickable demo.
 
 The rest:
 - [ ] Enterprise account: plan name, yearly call limit, web address, who's the admin.

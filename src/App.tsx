@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { SEARCH_KEY } from './lib/pick'
 import { PaletteContext } from './lib/palette'
 import { supabase } from './lib/supabase'
 import { flushSync } from 'react-dom'
@@ -348,7 +349,7 @@ export default function App() {
           <button type="button" className="rail__search" onClick={() => openPalette()} aria-label={railSmall ? 'Search' : undefined}>
             <Icon name="search" size={18} />
             <span className="rail__label">Search</span>
-            <kbd>Ctrl K</kbd>
+            <kbd>{SEARCH_KEY}</kbd>
           </button>
           <nav className="picks picks--stack">
             <Indicator selector='[aria-current="page"]' />

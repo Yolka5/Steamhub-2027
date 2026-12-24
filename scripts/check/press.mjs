@@ -6,7 +6,7 @@ import { PAGES, pick } from './pages.mjs'
 const MAX = 40
 
 /** Buttons on top right now, once per kind (the same button on twenty rows counts as one). */
-const kinds = () => {
+export const kinds = () => {
   const top = [...document.querySelectorAll('dialog[open]')].at(-1) ?? document
   const seen = new Set()
   const out = []
@@ -25,7 +25,7 @@ const kinds = () => {
   }
   return out
 }
-const state = () => ({
+export const state = () => ({
   text: document.body.innerText.match(/\bundefined\b|\bNaN\b|\[object |Invalid Date|Infinity/)?.[0] ?? null,
   blank: document.body.innerText.trim().length < 20,
   dialog: !!document.querySelector('dialog[open]'),

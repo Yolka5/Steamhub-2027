@@ -11,7 +11,7 @@ export const SIZES = {phone:{viewport:{width:390,height:844}},small:{viewport:{w
 
 /** Runs inside the page. */
 // W is the phone's own width: a page that is too wide also widens innerWidth.
-const inspect = ([m, W]) => { const o=[],vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility!=='hidden'&&c.opacity!=='0'}
+export const inspect = ([m, W]) => { const o=[],vis=e=>{const r=e.getBoundingClientRect(),c=getComputedStyle(e);return r.width>0&&r.height>0&&c.visibility!=='hidden'&&c.opacity!=='0'}
 const skip=e=>e.closest('.brand,.brand__name');const nm=e=>`${e.tagName.toLowerCase()}.${String(e.className?.baseVal??e.className).split(' ')[0]} "${(e.innerText||e.getAttribute('aria-label')||'').trim().slice(0,30).replace(/\n/g,' ')}"`
 if(document.documentElement.scrollWidth>W)o.push('WIDE '+document.documentElement.scrollWidth)
 const inScroll=e=>{for(let p=e.parentElement;p&&p!==document.body&&!p.matches('.main');p=p.parentElement){const c=getComputedStyle(p);if(/auto|scroll|hidden|clip/.test(c.overflowX))return true}return false}

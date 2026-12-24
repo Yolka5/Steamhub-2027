@@ -94,8 +94,10 @@ New:
 
 Still open:
 - Animations: Yoni says which stay. Wording: one more read of every page by a person.
-- A change finished through its Calendar task has no finish time, so it can miss the daily update. Needs a database change.
+- [x] A change finished through its Calendar task now joins the daily update (no database change needed: the task knows when it was finished).
 - Calculator and Updates print a few millimetres wider than A4; the browser shrinks them to fit.
 - Real phones: an iPhone, a Samsung and a Redmi, five minutes each.
+
+Safari's engine: `scripts/check/webkit.mjs` with `look`, `press`, `offline` (how to install it is at the top of the file). Not a real iPhone, but the same engine.
 
 Checks: `scripts/check/run.mjs` with `look:<size>`, `press`, `days`, `forms`, `keys`, `print`, `slow`, `down`. `PART=1/2` runs half.

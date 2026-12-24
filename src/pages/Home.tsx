@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { SEARCH_KEY } from '../lib/pick'
 import { Link, useNavigate } from 'react-router-dom'
 import { Activity } from '../components/Activity'
 import { Icon, type IconName } from '../components/Icon'
@@ -264,7 +265,7 @@ function TeamHome() {
           </button>
         </form>
         <p className="soft small">
-          {loading ? 'Loading stock…' : `${count(available, 'piece')} in stock.`}<span className="desk-only"> Press <kbd>Ctrl K</kbd> anywhere to search.</span>
+          {loading ? 'Loading stock…' : `${count(available, 'piece')} in stock.`}<span className="desk-only"> Press <kbd>{SEARCH_KEY}</kbd> anywhere to search.</span>
         </p>
       </section>
 

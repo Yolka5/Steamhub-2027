@@ -2,7 +2,7 @@
 
 How Claude makes workshop drawings for team 1577. Decided with Yoni on 2026-12-24 and 25, from 14 of the team's own drawings (`Creations/Drawing examples/`).
 
-- **State (25 Dec, evening):** steps 1 to 4 are built and tested on Yoni's PC: the drawing tools, the automatic flow, revisions, "Waiting for clearance" and PVC. Nothing of it is live or committed; Yoni says yes first. See "How the flow is built". Next is step 5: a real subsystem on a new robot.
+- **State (25 Dec, evening):** steps 1 to 4 and step 6 are live: the drawing tools, the automatic flow, revisions, "Waiting for clearance", PVC, and the new layout format in the `drawing-rules` article. Next is step 5: Yoni connects Claude, opens a new robot and uploads a real subsystem.
 - **Related:** DRAWING_TRAINING.md (the training loop and the engine), ONSHAPE.md (released parts that change), ONSHAPE_CLAUDE.md (how the dock starts a Claude chat).
 - Lines marked **(Claude's proposal)** haven't been confirmed by Yoni.
 
@@ -160,7 +160,7 @@ The profile block (CNC then mill) isn't relevant any more. Its rules stay.
 
 ## Layout format (new tools)
 
-For the live article when the new tools go live. Until then the article describes the old ones. Code: `src/lib/step/free.js` (what can be asked, measuring, checks) and `src/lib/step/sheet.js` (putting it on the paper).
+Also in the live article since 25 Dec. Code: `src/lib/step/free.js` (what can be asked, measuring, checks) and `src/lib/step/sheet.js` (putting it on the paper).
 
 `{ scale, views, dims, special, tolerance?, iso?, qty? }`. Places on a view are in mm from its bottom-left corner. The tool measures, and refuses a place that isn't on the part.
 

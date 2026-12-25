@@ -59,7 +59,7 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 ## Claude: say go
 
-- [ ] **Claude makes the workshop drawings** (DRAWING_RULES.md): tools, automatic flow, revisions and clearance are built and tested on the PC (25 Dec), not live. Waiting for the yes to go live, then a real subsystem on a new robot.
+- [ ] **Claude makes the workshop drawings** (DRAWING_RULES.md): tools, automatic flow, revisions and clearance are live since 25 Dec. Next: Yoni connects Claude and uploads a real subsystem on a new robot.
 - [ ] **Try the drawing and stock tools on a real part**: `draw_part`, `reserve_stock`, `release_stock`. Never used on live data.
 - [ ] **Pit on a real event**: real writes and live updates, once the keys are in.
 - [ ] **Workshop tasks**: saving from the page was never checked in a browser.

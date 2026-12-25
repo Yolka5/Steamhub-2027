@@ -153,7 +153,8 @@ function useTvIdle(tall: boolean) {
       if (Date.now() - last < TV_IDLE_MS) return
       if (document.activeElement?.matches('input, textarea, select, [contenteditable="true"]')) return
       last = Date.now()
-      if (window.location.pathname !== '/') navigate('/')
+      // Another page, another month or an open sheet: back to Home as it starts.
+      if (window.location.pathname !== '/' || window.location.search) navigate('/')
       else {
         window.scrollTo({ top: 0 })
         setReload((n) => n + 1)

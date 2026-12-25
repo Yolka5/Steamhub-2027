@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { Activity } from '../components/Activity'
 import { Icon, type IconName } from '../components/Icon'
 import { Season } from '../components/Season'
+import { WallCalendar } from '../components/WallCalendar'
 import { WorkshopNow } from '../components/WorkshopNow'
 import { YourTasks } from '../components/YourTasks'
 import { ChangesBlock, YourChanges } from '../components/Changes'
@@ -14,6 +15,7 @@ import { parseQuery, queryIsEmpty, sizeLabel, type Piece } from '../lib/stock'
 import { looksLikeThread } from '../lib/threads'
 import { useOpenPalette } from '../lib/palette'
 import { useStore } from '../lib/store'
+import { useTall } from '../lib/usePhone'
 import { supabase } from '../lib/supabase'
 import { PartRow } from '../components/mfg'
 import { queueSort, type Part } from '../lib/mfg'
@@ -119,6 +121,7 @@ export default function Home() {
 function TeamHome() {
   const navigate = useNavigate()
   const openPalette = useOpenPalette()
+  const tall = useTall()
   const { pieces, loading } = useStore()
   const auth = useAuth()
   const { userId, name, canAssign } = auth
@@ -286,12 +289,13 @@ function TeamHome() {
       ) : (
         !isMentor && (
           <>
-            {/* Always there, even empty, so the grid never leaves its row free for another card. */}
-            {piece('tasks')}
-            {piece('activity')}
+            {/* The standing screen shows the team's month instead of one person's tasks, the activity and the tiles. */}
+            {!tall && piece('tasks')}
+            {!tall && piece('activity')}
             {piece('season')}
+            {tall && <WallCalendar />}
             {piece('workshop')}
-            {piece('links')}
+            {!tall && piece('links')}
             {piece('answers')}
             {piece('mine')}
           </>

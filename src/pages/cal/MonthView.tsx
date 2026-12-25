@@ -364,7 +364,11 @@ function useNewEvent() {
   }
 }
 
-function Month({ cal, filter }: { cal: Cal; filter: BoardFilter }) {
+/** Rows of bars in a week on the standing screen, where the month has to fit without scrolling. */
+const wallRows = (weeks: number) => (weeks > 5 ? 2 : 3)
+
+/** `wall`: the standing screen's Home. What doesn't fit is a number by the date, and a tap on a day lists it. */
+export function Month({ cal, filter, wall = false }: { cal: Cal; filter: BoardFilter; wall?: boolean }) {
   const [params, setParams] = useSearchParams()
   const today = todayIso()
   const anchor = params.get('d') ?? today
@@ -436,15 +440,16 @@ function Month({ cal, filter }: { cal: Cal; filter: BoardFilter }) {
           }
           return { placed, hidden, used: Math.min(max, lanes.length) }
         }
-        const per = pack(inWeek.filter(isPeriod), PERIOD_LANES)
-        const day = pack(inWeek.filter((i) => !isPeriod(i)), LANES)
+        // On the wall the days' own things come first, and long periods take the rows left.
+        const day = pack(inWeek.filter((i) => !isPeriod(i)), wall ? wallRows(weeks) : LANES)
+        const per = pack(inWeek.filter(isPeriod), wall ? wallRows(weeks) - day.used : PERIOD_LANES)
         const hidden = new Map(day.hidden)
         for (const [c, n] of per.hidden) hidden.set(c, (hidden.get(c) ?? 0) + n)
         const placed = [
           ...per.placed.map((x) => ({ ...x, row: x.lane + 2, period: true })),
           ...day.placed.map((x) => ({ ...x, row: per.used + x.lane + 2, period: false })),
         ]
-        const rows = day.used + (hidden.size ? 1 : 0)
+        const rows = day.used + (hidden.size && !wall ? 1 : 0)
         const moreRow = per.used + day.used + 2
         return (
           <div key={ws} className="cal-week" style={{ '--rows': rows, '--prows': per.used } as CSSProperties}>
@@ -459,8 +464,8 @@ function Month({ cal, filter }: { cal: Cal; filter: BoardFilter }) {
                   style={{ gridColumn: c + 1 }}
                   data-out={out || undefined}
                   data-today={d === today || undefined}
-                  aria-label={`Add an event on ${longDay(d)}`}
-                  onClick={() => newEvent(d)}
+                  aria-label={wall ? longDay(d) : `Add an event on ${longDay(d)}`}
+                  onClick={() => (wall && items.some((i) => i.start <= d && i.end >= d) ? setMore(d) : newEvent(d))}
                 >
                   <span className="cal-cell__no num">{toDate(d).getDate()}</span>
                 </button>
@@ -488,8 +493,8 @@ function Month({ cal, filter }: { cal: Cal; filter: BoardFilter }) {
               )
             })}
             {[...hidden].map(([c, n]) => (
-              <button key={`m${c}`} type="button" className="cal-more" style={{ gridColumn: c + 1, gridRow: moreRow }} onClick={() => setMore(addDays(ws, c))}>
-                {n} more
+              <button key={`m${c}`} type="button" className="cal-more" style={{ gridColumn: c + 1, gridRow: wall ? 1 : moreRow }} aria-label={`${n} more`} onClick={() => setMore(addDays(ws, c))}>
+                {wall ? `+${n}` : `${n} more`}
               </button>
             ))}
           </div>

@@ -828,7 +828,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
   const list = (ps: { name: string }[], max: number) => `${ps.slice(0, max).map((p) => first(p.name)).join(', ')}${ps.length > max ? ` and ${ps.length - max} more` : ''}`
   return (
     <div className="pit-form">
-      <p>Their phone rings for 2 minutes, or until they answer.</p>
+      <p>Their phone rings for 5 minutes, or until they answer.</p>
       <div className="ctl">
         <span className="ctl__name">Who</span>
         <div className="picks callto" role="group" aria-label="Who">

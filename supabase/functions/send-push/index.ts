@@ -4,7 +4,8 @@
 //   { key }  the app asks for the public VAPID key before subscribing. The key pair is made here
 //            on first use and kept in Supabase Vault, so nobody has to handle keys by hand.
 // A call to the pit (kind pit-call) is sent again every 4 seconds until it's answered, cleared, or
-// two minutes passed: one notification is easy to miss in a loud hall.
+// five minutes passed: one notification is easy to miss in a loud hall. A run may only last 150 s,
+// so before that it hands over to a new one: { id, again: <the pushed_at it wrote> }.
 // Deployed with verify_jwt off: the trigger has no user token. Nothing here can be abused beyond
 // re-checking a notification that was already sent (it's claimed once) or reading a public key.
 
@@ -17,9 +18,10 @@ const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
-/** How often and how many times a call to the pit rings. Together under the function's 150 s limit. */
+/** A call to the pit: how often it rings, for how long, and when one run hands over to the next. */
 const RING_EVERY = 4_000
-const RINGS = 30
+const RING_FOR = 5 * 60_000
+const HAND_OVER = 100_000
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 
@@ -35,7 +37,8 @@ async function keys(): Promise<{ publicKey: string; privateKey: string }> {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
-  let body: { id?: number; key?: boolean }
+  const started = Date.now()
+  let body: { id?: number; key?: boolean; again?: string }
   try {
     body = await req.json()
   } catch {
@@ -45,14 +48,14 @@ Deno.serve(async (req) => {
   if (body.key) return json({ key: (await keys()).publicKey })
 
   if (!body.id) return json({ error: 'No notification id' }, 400)
-  // Claim it: only a fresh, unsent notification goes out.
-  const { data: note } = await db
+  // Claim it: only a fresh, unsent notification goes out. The next run of a call claims what the last one wrote.
+  const claim = db
     .from('notifications')
     .update({ pushed_at: new Date().toISOString() })
     .eq('id', body.id)
-    .is('pushed_at', null)
     .gt('created_at', new Date(Date.now() - 10 * 60_000).toISOString())
-    .select('id, user_id, kind, text, link')
+  const { data: note } = await (body.again ? claim.eq('pushed_at', body.again).eq('kind', 'pit-call').is('read_at', null) : claim.is('pushed_at', null))
+    .select('id, user_id, kind, text, link, created_at, pushed_at')
     .maybeSingle()
   if (!note) return json({ sent: 0 })
 
@@ -63,23 +66,23 @@ Deno.serve(async (req) => {
   webpush.setVapidDetails('https://steamhub1577.com', k.publicKey, k.privateKey)
   const { count } = await db.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', note.user_id).is('read_at', null)
   const isCall = note.kind === 'pit-call'
-  const payload = (ring: number) =>
+  const payload = () =>
     JSON.stringify({
       title: isCall ? 'Come to the pit' : 'Steamhub',
       body: note.text,
       url: note.link ?? '/notifications',
       // A new tag each time: the same one would swap the old notification without a sound.
-      tag: `${note.kind}-${note.id}${ring ? `-${ring}` : ''}`,
+      tag: isCall ? `${note.kind}-${note.id}-${Date.now()}` : `${note.kind}-${note.id}`,
       badge: count ?? 0,
       ...(isCall ? { call: note.id } : {}),
     })
 
-  const send = async (ring: number) => {
+  const send = async () => {
     let sent = 0
     await Promise.all(
     subs.map(async (s) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload(ring), { TTL: isCall ? 60 : 60 * 60 * 24, urgency: 'high' })
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload(), { TTL: isCall ? 60 : 60 * 60 * 24, urgency: 'high' })
         sent++
       } catch (e) {
         const code = (e as { statusCode?: number }).statusCode
@@ -102,14 +105,18 @@ Deno.serve(async (req) => {
     return !!c?.done
   }
 
-  const sent = await send(0)
+  const sent = await send()
   if (isCall)
     EdgeRuntime.waitUntil(
       (async () => {
-        for (let ring = 1; ring < RINGS; ring++) {
+        while (Date.now() - Date.parse(note.created_at) < RING_FOR) {
           await new Promise((r) => setTimeout(r, RING_EVERY))
           if (await over()) return
-          await send(ring)
+          if (Date.now() - started > HAND_OVER) {
+            await fetch(`${Deno.env.get('SUPABASE_URL')}/functions/v1/send-push`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id: note.id, again: note.pushed_at }) })
+            return
+          }
+          await send()
         }
       })(),
     )

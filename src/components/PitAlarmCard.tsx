@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
+import { PitDuty } from './PitDuty'
 import { useBusy, useToast } from './ui'
 import { useAuth } from '../lib/auth'
 import { useNotifications } from '../lib/notifications'
 import { isIos, pushState, type PushState } from '../lib/push'
-import { unlockAudio } from '../lib/pit/alerts'
 import { supabase } from '../lib/supabase'
 import { askTorch } from '../lib/torch'
 
@@ -19,7 +19,6 @@ export function PitAlarmCard() {
   }, [])
   const ios = isIos()
   const test = () => {
-    unlockAudio()
     void run(async () => {
       if (!userId) return
       await askTorch()
@@ -31,7 +30,7 @@ export function PitAlarmCard() {
   return (
     <section className="pit-ready" aria-label="Pit alarm">
       <h2 className="push-card__title">Pit alarm</h2>
-      <p>When someone calls you to the pit, your phone rings again and again until you answer.</p>
+      <p>When someone calls you to the pit, your phone rings for 5 minutes, or until you answer. Pit duty is the loudest.</p>
       <ol>
         <li>{push === 'on' ? 'Notifications are on for this phone.' : 'Turn on notifications above. Without them your phone can’t ring while Steamhub is closed.'}</li>
         <li>
@@ -47,7 +46,8 @@ export function PitAlarmCard() {
         </li>
         <li>At a competition keep the ringer on and Do Not Disturb off. They silence a website’s alarm.</li>
       </ol>
-      <button type="button" className="q-btn q-btn--main" aria-busy={busy} onClick={test}>
+      <PitDuty />
+      <button type="button" className="q-btn" aria-busy={busy} onClick={test}>
         Try the alarm
       </button>
     </section>

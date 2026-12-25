@@ -2767,3 +2767,31 @@ html[data-lab='on'] .qs--now::after {
   gap: 0.5rem;
   padding-left: 1.25rem;
 }
+
+.pit-duty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 1rem;
+  background: var(--surface-2);
+  border-radius: var(--radius-panel);
+}
+.pit-duty > div {
+  flex: 1 1 14rem;
+}
+.pit-duty .q-btn:not(.q-btn--main) {
+  background: var(--surface-0);
+}
+.pit-duty p {
+  margin: 0.25rem 0 0;
+}
+.pit-duty.is-on {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.pit-ready .pit-duty {
+  margin: 0;
+}

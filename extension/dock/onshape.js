@@ -154,6 +154,9 @@ const Onshape = (() => {
     // Blank or filled, it's the same reference.
     : k === 'constraints' && Array.isArray(v) ? v.map((c) => ({ ...c, parameters: (c.parameters || []).map(({ queries: _, ...p }) => p) }))
     : v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => (a < b ? -1 : 1))) : v))
+  // Onshape renames a mate by itself when its type changes (Slider 1 became Fastened 10), so a name isn't a change.
+  const unnamed = (s) => { try { const { name: _, ...f } = JSON.parse(s); return JSON.stringify(f) } catch { return s } }
+  const auto = /^[A-Z][a-z]+( [a-z]+)* \d+$/
   /** Only the sizes. The page and the API write small things differently, so this compares across them. */
   const brief = (f) => JSON.stringify([!!f.suppressed, values(f).filter((v) => v.field === 'expression').map((v) => [v.key, v.value]).sort((a, b) => (a[0] < b[0] ? -1 : 1))])
   const left = (l, id) => ({ left: print(find(l, id)), live: !!l.live, sizes: brief(find(l, id)) })
@@ -578,11 +581,13 @@ const Onshape = (() => {
     if (u.t === 'set') {
       const now = structuredClone(find(l, u.feature.featureId))
       // Compared in full when both came from the same place, otherwise by the sizes.
-      const same = !u.left || (!!u.live === !!l.live ? print(now) === u.left : !u.sizes || brief(now) === u.sizes)
+      const same = !u.left || (!!u.live === !!l.live ? unnamed(print(now)) === unnamed(u.left) : !u.sizes || brief(now) === u.sizes)
       // Without the complete feature there's no "bring it back", but undo still works.
       const redo = await whole(t, l, now.featureId).then((f) => structuredClone(f), () => null)
       if (!force && !same) throw new Error(`Someone changed "${now.name}" after Claude did. Undo would take that back too`)
-      await put(t, l, u.feature)
+      // A name that a person gave it since then stays.
+      const old = u.left && JSON.parse(u.left).name, theirs = old && now.name !== old && !auto.test(now.name)
+      await put(t, l, theirs ? { ...u.feature, name: now.name } : u.feature)
       // It's back already. Not being able to read it again only means redo can't check for others' changes.
       const after = await featureList(t.path, { settle: true }).catch(() => null)
       return redo && { t: 'set', eid: t.eid, feature: redo, ...(after ? left(after, u.feature.featureId) : {}) }

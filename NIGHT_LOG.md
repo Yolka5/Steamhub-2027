@@ -17,3 +17,5 @@
 - 12:35 move the motor 3 mm: right (exactly 3 mm, nothing else moved). Asked a good question about the bearing on its shaft. Undo exact. The helper connectors ("Claude: point of ...") still show as small axes in the assembly, even with isHidden and implicit true
 - 12:42 four holes on a 60 mm square, skip what hits: right. Asked, because two would be 0.44 mm from the edge and one under the motor. Then two 5 mm holes (82,407 mm3, exact)
 - Clean the assembly: POST /api/v15/documents/{did}/w/{wid}/restore/m/5918d6715da0b09cde1527f2 (17 features, no helpers)
+- 12:42 plate 5 mm thick, 8 mm corners, 0.5 mm chamfers: right (103,005 mm3), and it repaired five mates, but took 9 minutes and turned Slider 1 into a fixed distance without asking. It must ask now (live mcp function)
+- 12:50 Undo of it was refused: "Someone changed Fastened 10". Onshape itself renames a mate when its type changes. Fixed in 0.2.14: a name alone isn't a change, 56 checks pass

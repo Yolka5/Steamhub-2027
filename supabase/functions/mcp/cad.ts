@@ -29,7 +29,7 @@ const EDITS = ['set', 'replace', 'add', 'chamfer', 'fillet', 'remove', 'property
 
 const HOW =
   'Read the reviewing-cad article before judging a design. saved_answers are reasons people already gave: never ask those again, except ones marked changed. ' +
-  'The document can change between requests (Undo, or people working), so never rely on what you saw in an earlier one. Look first: features shows every feature with its sizes and the key to change each one, about tells what a picked id is. Change as little as possible, and prefer changing an existing size over adding a feature. ' +
+  'The document can change between requests (Undo, or people working), so never rely on what you saw in an earlier one. Look first: features shows every feature with its sizes and the key to change each one, about tells what a picked id is. Change as little as possible, and prefer changing an existing size over adding a feature. In an assembly, repair what your change broke, but ask with cad_ask before you change how something moves, like turning a slider into a fastened mate, or change another part to fit. ' +
   'Holes here are sketch and extrude, so a hole\'s size is in its sketch. To make a feature you have no operation for, read a similar one with "feature" and send the same shape to add. ' +
   'A cut needs defaultScope true, or it cuts nothing. A sketch you add has to be fully defined: give each circle a DIAMETER constraint and its place dimensions, so people can change it later. ' +
   'If Onshape\'s daily limit stops an edit, it stops only that one feature. Sketches you made and other features can still be changed, so always try set first, and never redraw something of yours just to change a size. ' +

@@ -48,6 +48,10 @@ const a = await O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '6 m
 state.features[0].constraints[1].parameters[0].expression = '22 mm'; state.mv++
 ok('undo refuses to take back what someone else did', /Someone changed/.test(await said(O.revert(a.undo))))
 state.features[0].constraints[1].parameters[0].expression = '20 mm'; state.mv++; await O.revert(a.undo)
+{ const was = state.features[0].name, again = async (n) => { const x = await O.edit('set', { feature: 'Fsketch', values: { 'dia.length': '6 mm' } }); state.features[0].name = n; state.mv++; const m = await said(O.revert(x.undo)); const r = [m, state.features[0].name]; state.features[0].name = was; state.mv++; return r }
+  const x = await again('Fastened 10'), y = await again('Motor hole')
+  ok("a name Onshape gave doesn't stop undo and goes back", !/Someone/.test(x[0]) && x[1] === was, x)
+  ok("a name a person gave doesn't stop undo and stays", !/Someone/.test(y[0]) && y[1] === 'Motor hole', y) }
 ok('a chamfer that fails is taken back', /taken back/.test(await said(O.edit('chamfer', { ids: ['JHe'], size: 9 }))) && now() === start, now())
 const c = await O.edit('chamfer', { ids: ['JHe'], size: 0.5 }); await O.revert(c.undo); ok('a good chamfer goes in and out', now() === start)
 { // A sketch, a cut that uses it, and changes to both. Everything added again gets a new id.

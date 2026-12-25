@@ -40,7 +40,9 @@ If the tables don't exist yet the section switches to local mode and says so: ev
 
 Anyone can call the pit people, the CAD people (both on by default), everyone, or people by name, with a reason. Pit and CAD people are picked on People (`profiles.pit`, `profiles.cad`). The sheet says whose phone can't ring (`pit_phones()`: who has notifications on).
 
-A call is a `pit_calls` row and one `notifications` row per person (kind `pit-call`, link `/pit?call=<id>`). `send-push` sends a call again every 12 seconds, 10 times, until the notification is read or the call is cleared. With Steamhub open, `PitAlarm` takes the whole screen on any page: flashing, ringing, vibrating, and blinking the flash where the browser allows it (Android Chrome, camera allowed). Each person answers for themselves (`pit_answer()` writes `acks`), and answering stops that person's phone only. Calls drop off after 20 minutes.
+A call is a `pit_calls` row and one `notifications` row per person (kind `pit-call`, link `/pit?call=<id>`). `send-push` sends a call again every 4 seconds for 5 minutes, until the notification is read or the call is cleared. With Steamhub open, `PitAlarm` takes the whole screen on any page: flashing, ringing, vibrating, and blinking the flash where the browser allows it (Android Chrome, camera allowed). Each person answers for themselves (`pit_answer()` writes `acks`), and answering stops that person's phone only. Calls drop off after 20 minutes.
+
+**Pit duty** (`src/lib/pit/siren.ts`) is for the event day: it keeps a silent sound playing so the browser keeps Steamhub awake with the phone locked, looks for a call every 5 seconds, and plays the siren on the media volume. A reload or a phone call stops it, and the switch says so.
 
 What a website can't do: ring through silent mode or Do Not Disturb, or use the flash of a locked phone. The phone's own setting does the flash (iPhone: LED Flash for Alerts, Android: Flash notifications); Notifications has the steps and Try the alarm.
 

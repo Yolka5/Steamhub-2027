@@ -4,6 +4,7 @@ import { Icon } from '../../components/Icon'
 import { useToast } from '../../components/ui'
 import { useCadPeople, usePitPeople } from '../../lib/cad'
 import { usePeople } from '../../lib/useMfg'
+import { PitDuty } from '../../components/PitDuty'
 import { useAuth } from '../../lib/auth'
 import { audioReady, unlockAudio, usePitAlerts } from '../../lib/pit/alerts'
 import { setDevice, useDevice, useEventData, useNow } from '../../lib/pit/data'
@@ -268,6 +269,8 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
           </nav>
         )}
       </div>
+
+      <PitDuty picked />
 
       <div className="pit-main" key={pathname}>
         {body}

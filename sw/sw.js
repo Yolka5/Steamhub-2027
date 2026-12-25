@@ -152,7 +152,7 @@ self.addEventListener('push', (event) => {
   }
   // A call to the pit comes again every few seconds until it's answered. The one before it goes
   // away first, so each ring is a new notification with its own sound and there's only ever one.
-  if (data.call) Object.assign(options, { requireInteraction: true, vibrate: [800, 200, 800, 200, 800, 200, 800], actions: String(data.url).includes('call=') ? [{ action: 'coming', title: 'On my way' }] : [] })
+  if (data.call) Object.assign(options, { requireInteraction: true, silent: false, vibrate: [800, 200, 800, 200, 800, 200, 800], actions: String(data.url).includes('call=') ? [{ action: 'coming', title: 'On my way' }] : [] })
   const before = data.call
     ? self.registration.getNotifications().then((all) => all.forEach((n) => n.data && n.data.call === data.call && n.close())).catch(() => {})
     : Promise.resolve()
@@ -170,6 +170,11 @@ self.addEventListener('notificationclick', (event) => {
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
       const win = wins.find((w) => new URL(w.url).origin === self.location.origin)
+      // Steamhub is open and already ringing: reloading it would cut the siren off.
+      if (win && event.notification.data?.call) {
+        if (event.action === 'coming') win.postMessage({ type: 'PIT_COMING', call: target.searchParams.get('call') })
+        return win.focus().catch(() => {})
+      }
       if (win) return win.focus().then(() => win.navigate(url)).catch(() => self.clients.openWindow(url))
       return self.clients.openWindow(url)
     }),

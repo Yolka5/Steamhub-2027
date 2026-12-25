@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useBusy, useToast } from './ui'
-import { audioReady, beep, unlockAudio } from '../lib/pit/alerts'
+import { useAuth } from '../lib/auth'
 import { useNotifications } from '../lib/notifications'
 import { hm } from '../lib/pit/model'
+import { sirenOff, sirenOn, useDuty } from '../lib/pit/siren'
 import { supabase } from '../lib/supabase'
 import { blinkTorch } from '../lib/torch'
 
@@ -12,10 +13,10 @@ import { blinkTorch } from '../lib/torch'
 
 const FRESH = 10 * 60_000
 /** Rings by itself for this long. The screen stays until it's answered. */
-const RING_MS = 3 * 60_000
+const RING_MS = 5 * 60_000
 
 export function PitAlarm() {
-  const { notes, markRead } = useNotifications()
+  const { notes, markRead, reload } = useNotifications()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   const toast = useToast()
@@ -36,28 +37,58 @@ export function PitAlarm() {
       if (el.showModal) el.showModal()
       else el.setAttribute('open', '')
     }
-    unlockAudio()
-    const t0 = Date.now()
-    const ring = () => {
-      setQuiet(!audioReady())
-      if (Date.now() - t0 < RING_MS) void beep(true, true)
-    }
+    let over = false
+    const ring = () => void sirenOn().then((ok) => (over ? sirenOff() : setQuiet(!ok)))
+    const shake = () => navigator.vibrate?.([900, 100, 900, 100])
     ring()
-    const bell = window.setInterval(ring, 4700)
+    shake()
+    const buzz = window.setInterval(shake, 2000)
+    const enough = window.setTimeout(() => {
+      window.clearInterval(buzz)
+      document.removeEventListener('pointerdown', ring)
+      sirenOff()
+    }, RING_MS)
+    // The screen stays lit while it rings
+    let lit: WakeLockSentinel | undefined
+    navigator.wakeLock?.request('screen').then((l) => (over ? void l.release() : (lit = l))).catch(() => {})
     const age = window.setInterval(() => setNow(Date.now()), 20_000)
     // A browser holds the sound back until the page is touched.
-    const touch = () => (unlockAudio(), window.setTimeout(() => setQuiet(!audioReady()), 150))
-    document.addEventListener('pointerdown', touch)
+    document.addEventListener('pointerdown', ring)
     const dark = blinkTorch()
     return () => {
-      window.clearInterval(bell)
+      over = true
+      window.clearInterval(buzz)
+      window.clearTimeout(enough)
+      void lit?.release()
+      sirenOff()
       window.clearInterval(age)
-      document.removeEventListener('pointerdown', touch)
+      document.removeEventListener('pointerdown', ring)
       dark()
       navigator.vibrate?.(0)
       closeShown()
     }
   }, [id])
+
+  // On duty the phone may be locked in a pocket, where the live connection can drop: look every 5 seconds.
+  const duty = useDuty()
+  const { userId } = useAuth()
+  useEffect(() => {
+    if (!duty || !userId || id) return
+    const t = window.setInterval(async () => {
+      const { data } = await supabase
+        .from('notifications')
+        .select('id')
+        .eq('user_id', userId)
+        .eq('kind', 'pit-call')
+        .is('read_at', null)
+        .gt('created_at', new Date(Date.now() - FRESH).toISOString())
+        .limit(1)
+      if (!data?.length) return
+      setNow(Date.now())
+      reload()
+    }, 5000)
+    return () => window.clearInterval(t)
+  }, [duty, userId, id, reload])
 
   // Answered on their other phone, or the caller cleared it.
   useEffect(() => {
@@ -97,6 +128,15 @@ export function PitAlarm() {
     void answer(true)
     navigate('/pit', { replace: true })
   }, [coming, call, answer, navigate])
+
+  // The same button, with Steamhub already open: the page isn't reloaded, so the siren's player lives on.
+  useEffect(() => {
+    const heard = (e: MessageEvent) => {
+      if (e.data?.type === 'PIT_COMING' && call && e.data.call === call) void answer(true)
+    }
+    navigator.serviceWorker?.addEventListener('message', heard)
+    return () => navigator.serviceWorker?.removeEventListener('message', heard)
+  }, [call, answer])
 
   if (!note) return null
   return (

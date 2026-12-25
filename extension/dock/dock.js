@@ -12,7 +12,7 @@ async function ask(m) {
 }
 
 const btns = { prompt: 'b-ask', jobs: 'b-jobs', vers: 'b-vers' }
-const TAG = { queued: 'Waiting', working: 'Working', asking: 'Needs you', done: 'Done', kept: 'Kept', undone: 'Undone', error: "Didn't work", stopped: 'Stopped' }
+const TAG = { queued: 'Waiting', working: 'Working', asking: 'Needs you', done: 'Done', kept: 'Done', undone: 'Undone', error: "Didn't work", stopped: 'Stopped' }
 const LIVE = ['queued', 'working', 'asking']
 let place = null, person = {}, ready = {}, trouble = ''
 let jobs = [], chat = null, sel = [], dropped = new Set(), selecting = false, open = null
@@ -44,23 +44,29 @@ function show(p, focus = true) {
   open = p
   if (p !== 'prompt') hush()
   if (p === 'prompt') prompt()
-  if (p === 'jobs') jobList()
+  if (p === 'jobs') { jobList(); todoList() }
   if (p === 'vers') versions()
   drawCard(); paint()
   if (p === 'prompt' && focus) $('ask').focus({ preventScroll: true })
 }
 function say(t) { $('msg').textContent = t || ''; $('msg').hidden = !t }
 const keep = (el, html) => { if (el.dataset.was !== html) { el.dataset.was = html; el.innerHTML = html; return true } }
+// What these mean is in CHECKS in supabase/functions/mcp/cad.ts.
+const CHECKS = ['Check my subsystem', 'Go over my checklist']
 function prompt() {
   const p = picked()
   keep($('chips'), p.length ? p.slice(0, 12).map((s, i) => `<span class="chip">${esc(label(s))}<button data-un="${i}" aria-label="Remove ${esc(label(s))}">${IC.x}</button></span>`).join('') + (p.length > 12 ? `<span class="soft">and ${p.length - 12} more</span>` : '') : `<span class="soft">${selecting ? 'Nothing picked yet. Click something in Onshape.' : 'Turn on Select to point at something.'}</span>`)
   const need = !ready.signedIn ? 'Sign in to Steamhub first' : !ready.task ? "Claude isn't connected yet" : ''
-  keep($('tries'), need ? `<span class="soft">${need}</span><button class="try" data-set>Open settings</button>` : '')
+  keep($('tries'), need ? `<span class="soft">${need}</span><button class="try" data-set>Open settings</button>` : CHECKS.map((t, i) => `<button class="try" data-check="${i}">${t}</button>`).join(''))
   const n = jobs.filter((j) => j.chat_id === chat).length
   $('thread').textContent = chat && n ? `Same chat, ${n} ${n === 1 ? 'job' : 'jobs'} so far` : 'Starts a new chat'
 }
 $('chips').onclick = (e) => { const i = e.target.closest('[data-un]')?.dataset.un; if (i !== undefined) { dropped.add(key(picked()[i])); prompt() } }
-$('tries').onclick = (e) => { if (e.target.closest('[data-set]')) ask({ do: 'options' }).catch((x) => say(x.message)) }
+$('tries').onclick = (e) => {
+  const i = e.target.closest('[data-check]')?.dataset.check
+  if (i !== undefined) return send(CHECKS[i])
+  if (e.target.closest('[data-set]')) ask({ do: 'options' }).catch((x) => say(x.message))
+}
 const typed = () => $('line').toggleAttribute('data-ready', !!$('ask').value.trim())
 $('ask').oninput = () => { hush(); typed(); say() }
 $('ask').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) send() }
@@ -73,7 +79,7 @@ $('mic').hidden = !Speech
 function heard(r) {
   hearing = r
   $('line').toggleAttribute('data-hearing', !!r); $('mic').ariaPressed = String(!!r); $('mic').ariaLabel = r ? 'Stop listening' : 'Talk'
-  $('ask').placeholder = r ? 'Listening' : 'Describe a change'
+  $('ask').placeholder = r ? 'Listening' : 'Ask about this design'
 }
 /** Stops at once. What's in the box stays, and nothing is added to it any more. */
 function hush() { const r = hearing; if (r) { heard(null); r.abort() } }
@@ -106,20 +112,20 @@ $('b-new').onclick = () => { chat = null; show('prompt'); say('New chat. Claude 
 let sending = false
 async function request(text, what = picked()) {
   if (!place) throw new Error("Onshape hasn't said which document this is yet. Try again in a moment")
-  if (place.wvm !== 'w') throw new Error("This is a saved version, so it can't be changed. Open the workspace")
+  if (place.wvm !== 'w') throw new Error("This is a saved version, and Claude checks the workspace. Open that first")
   const r = await ask({ do: 'send', text, picked: what, place: here(), chat, person })
   for (const j of jobs) if (j.status === 'done') ask({ do: 'set', job: j.id, from: ['done'], to: { status: 'kept' } }).catch(() => {})
   chat = r.chat
   jobs = [r.job, ...jobs.filter((j) => j.id !== r.job.id)]
   refresh()
 }
-async function send() {
+async function send(check) {
   hush()
-  const text = $('ask').value.trim()
-  if (!text) { $('ask').focus(); return say('Write what to change first.') }
+  const text = check || $('ask').value.trim()
+  if (!text) { $('ask').focus(); return say('Write a question first, or pick a check.') }
   if (sending) return
   sending = true
-  try { await request(text); $('ask').value = ''; typed(); show(null) } catch (e) { say(e.message) }
+  try { await request(text); if (!check) $('ask').value = ''; typed(); show(null) } catch (e) { say(e.message) }
   sending = false
 }
 
@@ -255,13 +261,32 @@ async function finish(j) { // the after picture, once
 
 /* ---------- Jobs and versions ---------- */
 
+// Your open tasks from Steamhub. One you tick stays in the list until it's opened again, so a wrong tick is easy to take back.
+let todos = null
+const day = (d) => new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+function todoList() {
+  ask({ do: 'todos', person: person.person_id }).then((t) => { todos = t }, (e) => { todos = e.message }).then(() => { if (open === 'jobs') { jobList(); paint() } })
+}
+const todoRows = () => {
+  if (!todos) return '<p class="soft" style="margin-top:5px">Reading your tasks…</p>'
+  if (typeof todos === 'string') return `<p style="margin-top:5px">${esc(todos)}</p>`
+  if (!todos.length) return '<p class="soft" style="margin-top:5px">No open tasks with your name in Steamhub.</p>'
+  const today = new Date().toLocaleDateString('en-CA')
+  return `<div class="list todo">${todos.map((t) => `<label><input type="checkbox" data-t="${t.id}"${t.off ? ' checked' : ''}><span>${esc(t.title)}<small>${esc([t.group?.name, t.due_on && (t.due_on < today && !t.off ? `late, was due ${day(t.due_on)}` : `due ${day(t.due_on)}`)].filter(Boolean).join(', '))}</small></span></label>`).join('')}</div>`
+}
+$('jobs').onchange = async (e) => {
+  const t = Array.isArray(todos) && todos.find((x) => x.id === e.target.dataset.t)
+  if (!t) return
+  t.off = e.target.checked
+  try { await ask({ do: 'tick', id: t.id, status: t.off ? 'done' : t.status }) } catch (x) { t.off = !t.off; $('jobs').dataset.was = ''; jobList(); note(null, x.message) }
+}
 function jobList() {
   const b = (j, a, t) => `<button class="go" data-j="${j.id}" data-a="${a}">${t}</button>`
   const r = Onshape.reads(), low = r && (r.until > Date.now() || (!r.until && r.left < 25))
   const limit = low ? `<p class="soft" style="margin-top:5px">${r.until ? `Onshape's daily limit for full reads is used up until ${new Date(r.until).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}. Most edits still work.` : `Onshape gives ${r.left} more full reads today.`}</p>` : ''
-  keep($('jobs'), '<h3>Jobs</h3>' + limit + (jobs.length ? `<div class="list">${jobs.map((j) => `<div><span>${esc(j.text)}<small>${esc(j.status === 'asking' ? 'Waiting for your answer' : j.result || j.step || j.picked.map(label).join(', ') || 'Nothing picked')}</small></span>${mark(j)}${j.status === 'asking' ? b(j, 'see', 'Answer') : j.status === 'undone' ? b(j, 'redo', 'Bring back') : !LIVE.includes(j.status) && edited(j) ? b(j, 'undo', 'Undo') : ''}</div>`).join('')}</div>` : '<p class="soft" style="margin-top:5px">Everything you ask Claude for in this document shows up here, and you can undo each one.</p>'))
+  keep($('jobs'), '<h3>To-do</h3>' + todoRows() + '<h3 class="next">Asked Claude</h3>' + limit + (jobs.length ? `<div class="list">${jobs.map((j) => `<div><span>${esc(j.text)}<small>${esc(j.status === 'asking' ? 'Waiting for your answer' : j.result || j.step || j.picked.map(label).join(', ') || 'Nothing picked')}</small></span>${mark(j)}${j.status === 'asking' ? b(j, 'see', 'Answer') : j.status === 'undone' ? b(j, 'redo', 'Bring back') : !LIVE.includes(j.status) && edited(j) ? b(j, 'undo', 'Undo') : ''}</div>`).join('')}</div>` : '<p class="soft" style="margin-top:5px">Everything you ask Claude for in this document shows up here.</p>'))
 }
-$('jobs').onclick = (e) => { const b = e.target.closest('[data-j]'); if (!b) return; const j = jobs.find((x) => x.id === b.dataset.j); if (b.dataset.a === 'see') return show(null); act(j, b.dataset.a).catch((x) => note(j, x.message)) }
+$('jobs').onclick = (e) => { const b = e.target.closest('[data-j]'); if (!b) { const s = e.target.closest('.list:not(.todo) small'); if (s) { s.classList.toggle('all'); paint() } return } const j = jobs.find((x) => x.id === b.dataset.j); if (b.dataset.a === 'see') return show(null); act(j, b.dataset.a).catch((x) => note(j, x.message)) }
 function versions() {
   const el = $('vers')
   if (!vers) {
@@ -274,7 +299,7 @@ function versions() {
 }
 $('vers').onclick = async (e) => {
   if (!e.target.closest('[data-names]')) return
-  try { await request("Suggest clear names and short descriptions for this document's versions. Read what changed between them, then show me the list with cad_ask rows before renaming anything.", []); show(null) } catch (x) { $('vers').querySelector('.oops')?.remove(); const p = document.createElement('p'); p.className = 'oops'; p.style.marginTop = '10px'; p.textContent = x.message; $('vers').append(p); paint() }
+  try { await request('Suggest names for the versions', []); show(null) } catch (x) { $('vers').querySelector('.oops')?.remove(); const p = document.createElement('p'); p.className = 'oops'; p.style.marginTop = '10px'; p.textContent = x.message; $('vers').append(p); paint() }
 }
 
 /* ---------- Staying up to date ---------- */

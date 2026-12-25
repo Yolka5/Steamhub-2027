@@ -778,6 +778,7 @@ const Onshape = (() => {
     async look(op, args = {}) { if (!Object.hasOwn(looks, op)) throw new Error(`Can't look at "${op}"`); return looks[op](args) },
     async edit(op, args = {}) {
       if (!Object.hasOwn(edits, op)) throw new Error(`Can't do "${op}"`)
+      if (CONFIG.CHANGES === false && !['rename_version', 'save_version'].includes(op)) throw new Error("Claude doesn't change designs any more, it only checks them")
       const h = writable()
       if (CONFIG.ONLY_COPIES) { const d = await get(`/documents/${h.did}`); if (!/copy|^\s*exten[ts]ion test\s*$/i.test(d.name)) throw new Error('For now Claude only changes documents with "copy" in their name, and "extention test"') }
       return edits[op](args)

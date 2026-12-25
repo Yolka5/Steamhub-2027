@@ -192,6 +192,16 @@ const actions = {
     return { signedIn: !!session, task: !!task }
   },
   /** Who this is in Steamhub, from the Onshape account signed in to the tab. */
+  /** Open Steamhub tasks of whoever is signed in to Onshape, or of the Steamhub account when that isn't linked. */
+  async todos({ person }) {
+    const who = uuid.test(person || '') ? person : JSON.parse(atob((await access()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub
+    const rows = await rest('GET', `task_owners?user_id=eq.${who}&select=task:tasks!inner(id,title,status,due_on,group:cal_groups(name))&task.status=in.(todo,doing,delayed)&limit=100`)
+    return rows.map((r) => r.task).sort((a, b) => (a.due_on || '9').localeCompare(b.due_on || '9'))
+  },
+  async tick({ id, status }) {
+    if (!uuid.test(id) || !['todo', 'doing', 'delayed', 'done'].includes(status)) throw new Error('No such task')
+    if (!(await rest('PATCH', `tasks?id=eq.${id}`, { status })).length) throw new Error('This task was deleted in Steamhub')
+  },
   async person({ id, name }) {
     const rows = await rest('GET', 'onshape_accounts?select=user_id,onshape_id,onshape_name,person:profiles(name)')
     const same = rows.filter((r) => r.onshape_id ? r.onshape_id === id : r.onshape_name && r.onshape_name === name)

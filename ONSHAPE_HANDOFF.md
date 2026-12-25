@@ -11,7 +11,19 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 5. Call `whoami` on the Steamhub connector, so you know it works.
 6. Tell Yoni in a few lines what you understood and what's missing from his list, then start step 2.
 
-## Where it stands on 25 Dec (read this first)
+## New purpose since 25 Dec, 15:00 (read this first)
+
+Yoni's decision: the dock checks, it doesn't do the CAD. It has three jobs: check my subsystem, go over my to-do list, and version names. Dock 0.3.3, live `mcp` matches.
+
+- CAD changes are off, not deleted: `CHANGES` in `extension/dock/config.js` and in `supabase/functions/mcp/cad.ts`. Both have to change to turn them on again.
+- Ask Claude has two buttons, Check my subsystem and Go over my checklist (the 9 points in `src/content/subsystemChecklist.ts`, then open tasks). Tested on extention test: 132 s and 27 s, nothing changed in the document, real problems found.
+- The list button shows your open Steamhub tasks on top (`todos` and `tick` in background.js). A tick sets the task to done in Steamhub. Tested with a temporary task.
+- Onshape has its own tasks (Action items, API `/tasks`, and an assignee on comments). Not used: Steamhub stays the one list.
+- Version renaming still only works in copies (`ONLY_COPIES`). Real documents wait for Yoni's yes.
+- Asked for, not built: SteamLab's nightly recap reads what Claude found in the versions. `cad_jobs.result` already has it, so no database change, only the `steamlab-recap` function.
+- `cad_places` is empty, so Claude doesn't know which subsystem a document is.
+
+## Where it stands on 25 Dec (before the new purpose)
 
 The older parts below are history. The full log is NIGHT_LOG.md. The dock is 0.2.24, on this branch, and the live `mcp` function matches it. Yoni agreed that connector fixes go live right away. Not agreed: database changes, and merging to main.
 

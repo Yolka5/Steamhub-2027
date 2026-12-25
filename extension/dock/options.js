@@ -7,7 +7,7 @@ async function show() {
   $('sign').textContent = s.signedIn ? 'Sign out' : 'Sign in'
   $('sign').className = s.signedIn ? '' : 'main'
   $('task').textContent = s.task ? 'Set up. Save again to replace it.' : 'In Claude, make a task with an API trigger, then paste its address and token here. The token stays in this browser.'
-  $('copies').textContent = s.onlyCopies ? 'Only documents with "copy" in their name and "extention test", until testing is done.' : 'Every document you can edit in Onshape.'
+  $('copies').textContent = 'Not the design. Only names and descriptions of versions, after you say yes. ' + (s.onlyCopies ? 'For now only in documents with "copy" in their name and "extention test", until testing is done.' : 'In every document you can edit in Onshape.')
 }
 const run = (fn, ok) => async (e) => { e?.preventDefault?.(); $('msg').textContent = ''; try { await fn(); $('msg').textContent = ok() } catch (x) { $('msg').textContent = x.message } await show() }
 $('sign').onclick = run(() => ask({ do: s.signedIn ? 'signOut' : 'signIn' }), () => (s.signedIn ? 'Signed out' : 'Signed in'))

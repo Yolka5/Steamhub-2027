@@ -8,6 +8,8 @@ How Claude sees and edits the team's CAD through the Steamhub connector. Researc
 - **Waiting on Yoni:** a copied test document with 2-3 saved versions. The Enterprise account isn't needed for the extension, only later if an API key gets added as backup.
 - **To do for Claude at "go":** the small test extension, and a question for Yoni to send Onshape.
 
+**Changed on 25 Dec: the dock checks the CAD, it doesn't make it. See the top of ONSHAPE_HANDOFF.md. What's below about Claude changing CAD is switched off.**
+
 ## What Yoni wants
 
 1. Claude sees the CAD and suggests improvements, based on how the team works.

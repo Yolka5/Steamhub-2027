@@ -9,7 +9,7 @@ let limit = Infinity, reads = 0, pass = 0, fail = 0
 const LIST = `/e/${STUDIO}/features`
 globalThis.location = { origin: 'http://127.0.0.1:54511', pathname: `/documents/${DID}/w/${WID}/e/${STUDIO}` }
 globalThis.document = { cookie: 'XSRF-TOKEN=xsrf-test' }
-globalThis.CONFIG = { ONLY_COPIES: true }
+globalThis.CONFIG = { ONLY_COPIES: true, CHANGES: true }
 // The page: off at first, then it answers like Onshape's page, with outside references left blank.
 const page = new EventTarget(); let pageOn = false, warn = null, lag = 0
 for (const k of ['addEventListener', 'removeEventListener', 'dispatchEvent']) globalThis[k] = page[k].bind(page)
@@ -202,4 +202,7 @@ ok('only the copies: nothing else goes', !s3.result.also_off && state.instances.
 await O.revert(s3.undo)
 const list1 = await O.look('assembly', { tab: ASM })
 ok('the assembly is one line per part, with counts', list1.total === 8 && list1.parts.length === 2 && list1.parts[0].count === 4 && list1.parts[0].instance_ids.length === 4, list1)
+CONFIG.CHANGES = false
+const no = await O.edit('set', { feature: 'x', values: {} }).then(() => null, (e) => e.message)
+ok('with changes off the design is left alone', /only checks/.test(no), no)
 console.log(`${pass} ok, ${fail} failed`); server.close(); process.exit(fail ? 1 : 0)

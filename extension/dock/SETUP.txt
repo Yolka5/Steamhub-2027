@@ -31,12 +31,18 @@ You need: Chrome on a computer, an Onshape account, a Steamhub login (steamhub15
    The token is like a password. Don't send it to anyone.
 
 5. TRY IT
-   Make a copy of a document in Onshape. For now Claude only changes documents with "copy" in their name.
-   Open the copy and reload the page. The dock is at the bottom. Press "Describe a change" and write what you want.
-   Every request has an Undo.
+   Open a document in Onshape and reload the page. The dock is at the bottom. Press "Ask Claude".
+   - "Check my subsystem" looks the CAD over and lists the most important problems, with numbers.
+   - "Go over my checklist" goes through the team's 9 points before approval, one by one.
+   - Or write your own question about the design.
+   The list button shows your open Steamhub tasks. Tick one and it's done in Steamhub too.
+   The clock button shows the saved versions. "Suggest names" writes names and descriptions for them and asks before it renames.
+   For now renaming only works in documents with "copy" in their name.
+
+   Claude checks, it doesn't change your design.
 
 GOOD TO KNOW
-- Simple requests take a minute or two, ones that touch an assembly three to six minutes.
+- A check takes about half a minute to two and a half minutes.
 - It uses your own Claude plan.
 - The microphone button hasn't been tested with a real voice yet.
 - To update: put the new files over the old ones in the same folder, wait a minute, reload Onshape.

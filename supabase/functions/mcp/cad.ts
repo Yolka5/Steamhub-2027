@@ -25,9 +25,37 @@ const said = (s: string | null | undefined) => (s ? `«${s}»` : null)
 const str = (description: string, extra: Record<string, unknown> = {}) => ({ type: 'string', description, ...extra })
 
 const LOOKS = ['features', 'feature', 'about', 'picture', 'parts', 'part', 'mass', 'assembly', 'positions', 'tabs', 'versions', 'compare', 'comments', 'script']
-const EDITS = ['set', 'replace', 'add', 'chamfer', 'fillet', 'remove', 'property', 'insert', 'suppress', 'rename_version', 'save_version']
+// Yoni, 25 Dec 2026: Claude doesn't do the CAD, it checks it. Everything for changing the design is still here
+// and tested. To turn it on again, set this to true and CHANGES in extension/dock/config.js too.
+const CHANGES = false
+const NAMES = ['rename_version', 'save_version']
+const EDITS = CHANGES ? ['set', 'replace', 'add', 'chamfer', 'fillet', 'remove', 'property', 'insert', 'suppress', ...NAMES] : NAMES
 
-const HOW =
+/** The approval checklist on every subsystem page (src/content/subsystemChecklist.ts, same order), and how to check each point. */
+const CHECKLIST = [
+  'Every part that goes on the subsystem is in the CAD, everything included. Look for what a mechanism like this needs and is missing',
+  'The whole subsystem has weights. A part without a material has none',
+  'Every part has its number in the BOM',
+  'There are screws everywhere they should be. Compare the holes with the screws',
+  "The geometry matches the subsystem's 2D and the integration's. If you can't see those, say so",
+  'Belts and chains are placed right, with the right tension for the mechanism: check center distance against teeth and pitch',
+  'Gears are placed right, without overlap or a gap: check center distance against teeth and pitch',
+  'Holes made for bought parts match the holes in those parts',
+  'We have the materials: plates, profiles, spacers, shafts, screws. Use find_stock, and count what other subsystems need too',
+]
+
+const CHECKS =
+  "You check this design, you don't change it. The person does the CAD. If they ask for a change, say exactly what to change and to which number, so it's quick to do by hand. " +
+  'Read the reviewing-cad article before judging a design. saved_answers are reasons people already gave: never ask those again, except ones marked changed. ' +
+  "Be quick, somebody is waiting. Send all the looks you need at the same time instead of one after the other, and don't read a feature or part you don't need for an answer. Measure before you say that something doesn't fit: positions is exact, a picture isn't. " +
+  '"Check my subsystem": find what is wrong or risky in this document. At most five points, the most important first. For each one say which part, the number, and what to do about it. Leave out what is only taste. If it is good, say so and stop. ' +
+  '"Go over my checklist": go over approval_checklist point by point, and then their open tasks that belong to this subsystem (list_tasks and my_work with the name in "from", not yours). Answer one short line for each, starting with Done, Missing or Can\'t tell, with the part or number that shows it. Missing ones first. Never say Done without having seen it. Don\'t tick anything and don\'t change a task, unless they say yes. ' +
+  'For version names: read what changed between them, and show the list with cad_ask rows before renaming anything. ' +
+  'You only see the document that is open, so say it when something may be in another one. ' +
+  "If you need a reason or something is unclear, use cad_ask, the person sees it in Onshape and not your text. Save every reason you get with cad_remember. " +
+  'End with cad_done, each point on its own line, then call cad_next to wait for the next request in this chat.'
+
+const HOW = !CHANGES ? CHECKS :
   'Read the reviewing-cad article before judging a design. saved_answers are reasons people already gave: never ask those again, except ones marked changed. ' +
   'The document can change between requests (Undo, or people working), so never rely on what you saw in an earlier one. Look first: features shows every feature with its sizes and the key to change each one, about tells what a picked id is. Change as little as possible, and prefer changing an existing size over adding a feature. In an assembly, repair what your change broke, but ask with cad_ask before you change how something moves, like turning a slider into a fastened mate, or change another part to fit. If an edit answers now_failing_in_assembly, your change broke those mates: repair them in the same request. If you can\'t, say which ones broke. ' +
   'Holes here are sketch and extrude, so a hole\'s size is in its sketch. To make a feature you have no operation for, read a similar one with "feature" and send the same shape to add. ' +
@@ -154,6 +182,7 @@ async function brief(me: Me, job: Any) {
     your_earlier_edits: (past ?? []).map((e: Any) => ({ edit: e.id, did: e.say, asked: said(e.job?.text) })),
     ...(undone?.length ? { undone_requests: undone.map((x: Any) => said(x.text)), undone_note: "The person pressed Undo on these after you finished, so what you changed for them isn't in the document any more." } : {}),
     ...(out.length ? { released_parts: out.map((p) => `${p.part_no} ${said(p.name)}, ${p.status}`), released_note: 'These are already out to the workshop. Ask the person before changing one of them, then send released_ok.' } : {}),
+    approval_checklist: CHECKLIST,
     how: HOW,
   }
 }
@@ -244,7 +273,7 @@ export const cadTools: Record<string, Any> = {
   },
 
   cad_edit: {
-    description:
+    description: !CHANGES ? 'Rename an old version (rename_version: version, name, description) or save a new one (save_version: name, description). Get a yes with cad_ask first. The design itself can\'t be changed.' :
       'Change the design in Onshape. After each edit the whole tab is checked, and an edit that makes a feature fail is taken back by itself. op: ' +
       'set (change sizes and options of a feature or sketch: feature, values {key: "8 mm"} with keys from cad_look), chamfer (ids of edges, size in mm; on the top edge of a hole it is a 90 degree countersink, where size is half of head diameter minus hole diameter), fillet (ids, size), ' +
       'remove (feature: yours is deleted, any other is suppressed), replace (a whole changed feature: definition), add (a whole new feature or mate: definition, name), ' +
@@ -263,7 +292,7 @@ export const cadTools: Record<string, Any> = {
     change: true,
     run: async (me: Me, a: Any) => {
       const j = await working(me, a.job)
-      if (!EDITS.includes(a.op)) throw new CadSay(`op is one of: ${EDITS.join(', ')}.`)
+      if (!EDITS.includes(a.op)) throw new CadSay(CHANGES ? `op is one of: ${EDITS.join(', ')}.` : "Claude doesn't change designs any more. Tell the person what to change, with the numbers.")
       if (!a.released_ok && !['rename_version', 'save_version'].includes(a.op)) {
         const out = await released(me, j.did)
         if (out.length) throw new CadSay(`Parts in this document are already out to the workshop: ${out.map((p) => p.part_no).join(', ')}. Ask the person with cad_ask, and after a yes send released_ok.`)
@@ -316,8 +345,8 @@ export const cadTools: Record<string, Any> = {
   },
 
   cad_done: {
-    description: 'Finish a job. The person sees your summary with a before and after picture, and can keep or undo it.',
-    input: { job: JOB, summary: str('What changed, with the numbers, in one or two short sentences. If nothing changed, say why.', { maxLength: 600 }) },
+    description: 'Finish a job. The person sees your summary in Onshape.',
+    input: { job: JOB, summary: str('The answer, short and with the numbers. For a check, each point on its own line. No markdown.', { maxLength: 1800 }) },
     required: ['job', 'summary'],
     change: true,
     run: async (me: Me, a: Any) => {

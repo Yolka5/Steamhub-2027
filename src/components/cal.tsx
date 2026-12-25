@@ -1,9 +1,10 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 import { useWho } from '../lib/auth'
 import { addDays, dayLabel, firstName, NEXT_STATUS, setTaskStatus, STATUS_WORD, todayIso, type Task, type TaskStatus, isClosed } from '../lib/cal'
 import type { Progress } from '../lib/calLinked'
 import { useSeasons } from '../lib/proto'
+import { supabase } from '../lib/supabase'
 import { usePhone } from '../lib/usePhone'
 import { putRows, type Cal } from '../lib/useCal'
 import { useToast } from './ui'
@@ -15,6 +16,29 @@ import { Indicator } from './Indicator'
 export function useCalSeason() {
   const { current, loading } = useSeasons()
   return loading ? null : current
+}
+
+/** The season a Calendar group belongs to, for links to a group that may be from another year. This season without an id. */
+export function useGroupSeason(groupId: string | null) {
+  const current = useCalSeason()
+  const [found, setFound] = useState<{ id: string; season: number | null } | null>(null)
+  useEffect(() => {
+    if (!groupId) return
+    let live = true
+    supabase
+      .from('cal_groups')
+      .select('season')
+      .eq('id', groupId)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (live) setFound({ id: groupId, season: (data as { season: number } | null)?.season ?? null })
+      })
+    return () => {
+      live = false
+    }
+  }, [groupId])
+  if (!groupId) return current
+  return found?.id === groupId ? (found.season ?? current) : null
 }
 
 /** Board | Calendar | Gantt, plus Summary. The view lives in the URL. */

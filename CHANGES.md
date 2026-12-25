@@ -149,6 +149,16 @@ Yoni asked for Changes itself to get better, not for a second place. A separate 
 - **Database**: `20261224090000_cad_list.sql`, applied 2026-12-23.
 - **Not built**: reading meeting summaries from a Drive folder by itself.
 
+## Every season, and the Onshape dock (2026-12-25)
+
+Yoni couldn't find Changes on a subsystem they lead. The page hid it when the robot's season wasn't the current one, and their "Drawings Test Sonnet" is a 2026 robot.
+
+- **Subsystem page:** Changes shows in every season. The Calendar part under it still shows only for this season, since the Calendar's pages open only this season's groups.
+- **Links** (`/changes/:id`) and **Import meeting** from an older subsystem use that group's season (`useGroupSeason`).
+- **Still this season only:** Changes on Home, on the part page and on mentor Home.
+- **Dock:** the To-do list shows the open Changes of the document's subsystem first, then your changes from other subsystems, then your tasks. A tick there is a tick on the page. A change made into a task moves the task too.
+- **Go over my checklist** goes over the open Changes too (`open_changes` in `cad_start`), and Claude leaves a mark on each one. It never ticks.
+
 ## The plan it was built from
 
 Yoni wants every to-do from a meeting or a CAD go-over in one list on Home for the CAD lead and the CAD people, sorted by where it came from, and checked against Onshape. Changes already does the first half. On 2026-12-23 nobody had used it on live yet (0 changes, 0 reviews).

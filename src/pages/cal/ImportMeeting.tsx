@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useCalSeason } from '../../components/cal'
+import { useGroupSeason } from '../../components/cal'
 import { Icon } from '../../components/Icon'
 import { Select } from '../../components/Select'
 import { LoadError, useBusy, useToast } from '../../components/ui'
@@ -63,10 +63,10 @@ function saveDraft(d: Draft | null) {
 }
 
 export default function ImportMeeting() {
-  const season = useCalSeason()
-  const cal = useCal(season)
   const [params] = useSearchParams()
   const from = params.get('g')
+  const season = useGroupSeason(from)
+  const cal = useCal(season)
   // A check in progress survives a reload, so Claude's work isn't paid for twice.
   const [draft, setDraftState] = useState<Draft | null>(readDraft)
   const setDraft = (d: Draft | null) => {

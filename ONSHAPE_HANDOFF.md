@@ -16,8 +16,8 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 Yoni's decision: the dock checks, it doesn't do the CAD. It has three jobs: check my subsystem, go over my to-do list, and version names. Dock 0.3.3, live `mcp` matches.
 
 - CAD changes are off, not deleted: `CHANGES` in `extension/dock/config.js` and in `supabase/functions/mcp/cad.ts`. Both have to change to turn them on again.
-- Ask Claude has two buttons, Check my subsystem and Go over my checklist (the 9 points in `src/content/subsystemChecklist.ts`, then open tasks). Tested on extention test: 132 s and 27 s, nothing changed in the document, real problems found.
-- The list button shows your open Steamhub tasks on top (`todos` and `tick` in background.js). A tick sets the task to done in Steamhub. Tested with a temporary task.
+- Ask Claude has two buttons, Check my subsystem and Go over my checklist (the 9 points in `src/content/subsystemChecklist.ts`, then the subsystem's open Changes, then open tasks). Tested on extention test: 132 s and 27 s, nothing changed in the document, real problems found.
+- The list button shows the subsystem's open Changes and your open Steamhub tasks on top (`todos` and `tick` in background.js). A tick sets it to done in Steamhub. Tested with a temporary task.
 - Onshape has its own tasks (Action items, API `/tasks`, and an assignee on comments). Not used: Steamhub stays the one list.
 - Version renaming still only works in copies (`ONLY_COPIES`). Real documents wait for Yoni's yes.
 - SteamLab's nightly recap reads what Claude wrote about versions (live 25 Dec, see STEAMLAB.md).

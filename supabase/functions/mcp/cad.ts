@@ -49,7 +49,7 @@ const CHECKS =
   'Read the reviewing-cad article before judging a design. saved_answers are reasons people already gave: never ask those again, except ones marked changed. ' +
   "Be quick, somebody is waiting. Send all the looks you need at the same time instead of one after the other, and don't read a feature or part you don't need for an answer. Measure before you say that something doesn't fit: positions is exact, a picture isn't. " +
   '"Check my subsystem": find what is wrong or risky in this document. At most five points, the most important first. For each one say which part, the number, and what to do about it. Leave out what is only taste. If it is good, say so and stop. ' +
-  '"Go over my checklist": go over approval_checklist point by point, and then their open tasks that belong to this subsystem (list_tasks and my_work with the name in "from", not yours). Answer one short line for each, starting with Done, Missing or Can\'t tell, with the part or number that shows it. Missing ones first. Never say Done without having seen it. Don\'t tick anything and don\'t change a task, unless they say yes. ' +
+  '"Go over my checklist": go over approval_checklist point by point, then every line in open_changes (the Changes list on the subsystem\'s page, from go-overs with mentors), and then their open tasks that belong to this subsystem (list_tasks and my_work with the name in "from", not yours). Answer one short line for each, starting with Done, Missing or Can\'t tell, with the part or number that shows it. Missing ones first. Never say Done without having seen it. After you looked at a change, save what you saw with mark_change (it shows beside the change and doesn\'t tick it). Don\'t tick anything and don\'t change a task, unless they say yes. ' +
   'For version names: read what changed between them, and show the list with cad_ask rows before renaming anything. ' +
   'You only see the document that is open, so say it when something may be in another one. ' +
   "If you need a reason or something is unclear, use cad_ask, the person sees it in Onshape and not your text. Save every reason you get with cad_remember. " +
@@ -115,7 +115,7 @@ function show(c: Any) {
 
 /** The subsystem a document belongs to: what somebody said, its folder, its Onshape link, or its parts. */
 async function whose(me: Me, did: string, place: Any) {
-  const pick = 'id, number, name, lead:profiles!subsystems_lead_id_fkey(id, name), robot:robots(id, name)'
+  const pick = 'id, number, name, lead:profiles!subsystems_lead_id_fkey(id, name), robot:robots(id, name, season, offseason)'
   const refs = [did, place?.folder].filter(Boolean)
   const { data: known } = await me.db.from('cad_places').select('ref, kind, subsystem_id').in('ref', refs)
   let id = (known?.find((k: Any) => k.kind === 'document') ?? known?.[0])?.subsystem_id
@@ -154,6 +154,23 @@ async function notes(me: Me, job: Any, sub: Any) {
   ]
 }
 
+/** The open Changes of a subsystem (CHANGES.md): what its page in Steamhub shows, and the dock's to-do list. */
+async function openChanges(me: Me, sub: Any) {
+  let q = me.db.from('cal_groups').select('id')
+  q = sub.robot?.offseason ? q.eq('kind', 'project').eq('subsystem_id', sub.id) : q.eq('kind', 'subsystem').eq('season', sub.robot?.season).eq('subsystem_number', sub.number)
+  const { data: g } = await q.limit(1)
+  if (!g?.[0]) return []
+  const rows = must(await me.db.from('changes').select('id, text, check_state, check_note, review:change_reviews(title, held_on), part:parts(part_no, name), task:tasks(status)').eq('group_id', g[0].id).eq('status', 'todo').order('sort').limit(200)) as Any[]
+  // A change made into a Calendar task follows that task.
+  return rows.filter((c) => !['done', 'cancelled'].includes(c.task?.status)).map((c) => ({
+    change: c.id,
+    text: said(c.text),
+    ...(c.review ? { from: said(`${c.review.title}, ${c.review.held_on}`) } : {}),
+    ...(c.part ? { part: `${c.part.part_no} ${said(c.part.name)}` } : {}),
+    ...(c.check_state ? { last_check: `${c.check_state}: ${said(c.check_note)}` } : {}),
+  }))
+}
+
 async function released(me: Me, did: string) {
   const { data } = await me.db.from('parts').select('part_no, name, status').eq('os_document', did).not('released_at', 'is', null).limit(50)
   return (data ?? []) as Any[]
@@ -161,11 +178,12 @@ async function released(me: Me, did: string) {
 
 async function brief(me: Me, job: Any) {
   const sub = await whose(me, job.did, job.place)
-  const [saved, out, { data: past }, { data: undone }] = await Promise.all([
+  const [saved, out, { data: past }, { data: undone }, changes] = await Promise.all([
     notes(me, job, sub),
     released(me, job.did),
     me.db.from('cad_calls').select('id, say, op, created_at, job:cad_jobs!inner(text)').eq('user_id', me.id).eq('did', job.did).eq('kind', 'edit').eq('status', 'done').is('undone_at', null).order('created_at', { ascending: false }).limit(20),
     me.db.from('cad_jobs').select('text').eq('user_id', me.id).eq('chat_id', job.chat_id).eq('status', 'undone').order('created_at', { ascending: false }).limit(10),
+    sub ? openChanges(me, sub) : [],
   ])
   return {
     job: job.id,
@@ -183,6 +201,7 @@ async function brief(me: Me, job: Any) {
     ...(undone?.length ? { undone_requests: undone.map((x: Any) => said(x.text)), undone_note: "The person pressed Undo on these after you finished, so what you changed for them isn't in the document any more." } : {}),
     ...(out.length ? { released_parts: out.map((p) => `${p.part_no} ${said(p.name)}, ${p.status}`), released_note: 'These are already out to the workshop. Ask the person before changing one of them, then send released_ok.' } : {}),
     approval_checklist: CHECKLIST,
+    open_changes: sub ? changes : "Steamhub doesn't know the subsystem yet. cad_place answers with them.",
     how: HOW,
   }
 }
@@ -380,14 +399,14 @@ export const cadTools: Record<string, Any> = {
     run: async (me: Me, a: Any) => {
       const j = await working(me, a.job)
       const s = String(a.subsystem).trim()
-      let q = me.db.from('subsystems').select('id, number, name, robot:robots!inner(name, archived)').eq('robot.archived', false)
+      let q = me.db.from('subsystems').select('id, number, name, robot:robots!inner(name, archived, season, offseason)').eq('robot.archived', false)
       q = /^\d+$/.test(s) ? q.eq('number', Number(s)) : q.ilike('name', `%${s}%`)
       if (a.robot) q = q.ilike('robot.name', `%${a.robot}%`)
       const all = must(await q.limit(5)) as Any[]
       if (all.length !== 1) throw new CadSay(all.length ? `Which one: ${all.map((x) => `${x.number} ${x.name} on ${x.robot?.name}`).join('; ')}?` : `No subsystem "${s}".`)
       const folder = !a.only_document && j.place?.folder
       must(await me.db.from('cad_places').upsert({ ref: folder || j.did, kind: folder ? 'folder' : 'document', subsystem_id: all[0].id, set_by: me.id }))
-      return { saved: `${all[0].number} ${all[0].name} on ${all[0].robot?.name}`, for: folder ? 'every document in this folder' : 'this document' }
+      return { saved: `${all[0].number} ${all[0].name} on ${all[0].robot?.name}`, for: folder ? 'every document in this folder' : 'this document', open_changes: await openChanges(me, all[0]) }
     },
   },
 }

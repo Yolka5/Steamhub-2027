@@ -261,24 +261,24 @@ async function finish(j) { // the after picture, once
 
 /* ---------- Jobs and versions ---------- */
 
-// Your open tasks from Steamhub. One you tick stays in the list until it's opened again, so a wrong tick is easy to take back.
+// The subsystem's Changes and your open tasks, from Steamhub. One you tick stays in the list until it's opened again, so a wrong tick is easy to take back.
 let todos = null
 const day = (d) => new Date(d + 'T00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 function todoList() {
-  ask({ do: 'todos', person: person.person_id }).then((t) => { todos = t }, (e) => { todos = e.message }).then(() => { if (open === 'jobs') { jobList(); paint() } })
+  ask({ do: 'todos', person: person.person_id, place }).then((t) => { todos = t }, (e) => { todos = e.message }).then(() => { if (open === 'jobs') { jobList(); paint() } })
 }
 const todoRows = () => {
-  if (!todos) return '<p class="soft" style="margin-top:5px">Reading your tasks…</p>'
+  if (!todos) return '<p class="soft" style="margin-top:5px">Reading your list…</p>'
   if (typeof todos === 'string') return `<p style="margin-top:5px">${esc(todos)}</p>`
-  if (!todos.length) return '<p class="soft" style="margin-top:5px">No open tasks with your name in Steamhub.</p>'
+  if (!todos.length) return '<p class="soft" style="margin-top:5px">No open changes or tasks for you in Steamhub.</p>'
   const today = new Date().toLocaleDateString('en-CA')
-  return `<div class="list todo">${todos.map((t) => `<label><input type="checkbox" data-t="${t.id}"${t.off ? ' checked' : ''}><span>${esc(t.title)}<small>${esc([t.group?.name, t.due_on && (t.due_on < today && !t.off ? `late, was due ${day(t.due_on)}` : `due ${day(t.due_on)}`)].filter(Boolean).join(', '))}</small></span></label>`).join('')}</div>`
+  return `<div class="list todo">${todos.map((t) => `<label><input type="checkbox" data-t="${t.id}"${t.off ? ' checked' : ''}><span>${esc(t.title)}<small>${esc([t.group?.name, t.from, t.due_on && (t.due_on < today && !t.off ? `late, was due ${day(t.due_on)}` : `due ${day(t.due_on)}`)].filter(Boolean).join(', '))}</small></span></label>`).join('')}</div>`
 }
 $('jobs').onchange = async (e) => {
   const t = Array.isArray(todos) && todos.find((x) => x.id === e.target.dataset.t)
   if (!t) return
   t.off = e.target.checked
-  try { await ask({ do: 'tick', id: t.id, status: t.off ? 'done' : t.status }) } catch (x) { t.off = !t.off; $('jobs').dataset.was = ''; jobList(); note(null, x.message) }
+  try { await ask({ do: 'tick', id: t.id, status: t.off ? 'done' : t.status, change: t.change, task: t.task }) } catch (x) { t.off = !t.off; $('jobs').dataset.was = ''; jobList(); note(null, x.message) }
 }
 function jobList() {
   const b = (j, a, t) => `<button class="go" data-j="${j.id}" data-a="${a}">${t}</button>`

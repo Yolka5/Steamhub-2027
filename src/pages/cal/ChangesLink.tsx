@@ -1,5 +1,5 @@
 import { Navigate, useParams } from 'react-router-dom'
-import { useCalSeason } from '../../components/cal'
+import { useGroupSeason } from '../../components/cal'
 import { LoadError } from '../../components/ui'
 import type { CalGroup } from '../../lib/cal'
 import type { Robot, Subsystem } from '../../lib/mfg'
@@ -27,7 +27,7 @@ function subsystemOf(g: CalGroup, robots: Robot[], subs: Subsystem[]): Subsystem
 /** /changes/:id — a subsystem's changes live on its Robots page; CNC, Workshop and the rest on the Calendar group. */
 export default function ChangesLink() {
   const { id = '' } = useParams()
-  const season = useCalSeason()
+  const season = useGroupSeason(id)
   const cal = useCal(season)
   const { robots, subs, loading, error, reload } = useRobots()
   if ((cal.error && !cal.groups.length) || (error && !robots.length)) return <LoadError onRetry={() => {

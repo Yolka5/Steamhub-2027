@@ -80,6 +80,22 @@ async function start(job) {
   if (job.chat_id) await rest('PATCH', `cad_chats?id=eq.${job.chat_id}`, { url: out.claude_code_session_url ?? null, listening_at: null })
 }
 
+/** The Calendar group whose Changes belong to a document. Finds the subsystem the way whose() in supabase/functions/mcp/cad.ts does. */
+async function groupOf(place) {
+  const ok = (x) => /^[0-9a-f]{24}$/i.test(x || '')
+  if (!ok(place?.did)) return null
+  const one = (rows) => { const ids = [...new Set(rows.map((r) => r.subsystem_id))]; return ids.length === 1 ? ids[0] : null }
+  const known = await rest('GET', `cad_places?ref=in.(${[place.did, place.folder].filter(ok).join()})&select=kind,subsystem_id`)
+  const id = (known.find((k) => k.kind === 'document') ?? known[0])?.subsystem_id
+    ?? one(await rest('GET', `onshape_links?did=eq.${place.did}&subsystem_id=not.is.null&select=subsystem_id&limit=5`))
+    ?? one(await rest('GET', `parts?os_document=eq.${place.did}&select=subsystem_id&limit=200`))
+  if (!id) return null
+  const [sub] = await rest('GET', `subsystems?id=eq.${id}&select=number,robot:robots(season,offseason)`)
+  if (!sub?.robot) return null
+  const [g] = await rest('GET', `cal_groups?${sub.robot.offseason ? `kind=eq.project&subsystem_id=eq.${id}` : `kind=eq.subsystem&season=eq.${sub.robot.season}&subsystem_number=eq.${sub.number}`}&select=id`)
+  return g?.id ?? null
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 /** Gives a new request to the chat that's waiting for one, or starts a new chat. */
 async function hand(job) {
@@ -192,13 +208,30 @@ const actions = {
     return { signedIn: !!session, task: !!task }
   },
   /** Who this is in Steamhub, from the Onshape account signed in to the tab. */
-  /** Open Steamhub tasks of whoever is signed in to Onshape, or of the Steamhub account when that isn't linked. */
-  async todos({ person }) {
+  /** The open Changes of the subsystem this document belongs to, and the person's own from other ones. Then their
+   * open tasks. The person is whoever is signed in to Onshape, or the Steamhub account when that isn't linked. */
+  async todos({ person, place }) {
     const who = uuid.test(person || '') ? person : JSON.parse(atob((await access()).split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub
-    const rows = await rest('GET', `task_owners?user_id=eq.${who}&select=task:tasks!inner(id,title,status,due_on,group:cal_groups(name))&task.status=in.(todo,doing,delayed)&limit=100`)
-    return rows.map((r) => r.task).sort((a, b) => (a.due_on || '9').localeCompare(b.due_on || '9'))
+    const [rows, all, here] = await Promise.all([
+      rest('GET', `task_owners?user_id=eq.${who}&select=task:tasks!inner(id,title,status,due_on,group:cal_groups(name))&task.status=in.(todo,doing,delayed)&limit=100`),
+      rest('GET', 'changes?status=eq.todo&select=id,text,status,assignee_id,group_id,group:cal_groups(name,lead_id),review:change_reviews(title),task:tasks(id,status)&order=sort&limit=1000'),
+      groupOf(place).catch(() => null),
+    ])
+    // A change made into a task follows that task, like on the site.
+    const open = all.filter((c) => !['done', 'cancelled'].includes(c.task?.status))
+    const near = open.filter((c) => c.group_id === here), mine = open.filter((c) => c.group_id !== here && (c.assignee_id ?? c.group?.lead_id) === who)
+    const inList = new Set([...near, ...mine].map((c) => c.task?.id))
+    const tasks = rows.map((r) => r.task).filter((t) => !inList.has(t.id)).sort((a, b) => (a.due_on || '9').localeCompare(b.due_on || '9'))
+    return [...[...near, ...mine].map((c) => ({ id: c.id, change: true, title: c.text, status: c.status, group: c.group, from: c.review?.title, task: c.task })), ...tasks]
   },
-  async tick({ id, status }) {
+  async tick({ id, status, change, task }) {
+    if (change) {
+      if (!uuid.test(id) || !['todo', 'done'].includes(status)) throw new Error('No such change')
+      if (task && (!uuid.test(task.id) || !['todo', 'doing', 'delayed'].includes(task.status))) throw new Error('No such task')
+      if (!(await rest('PATCH', `changes?id=eq.${id}`, { status })).length) throw new Error('This change was deleted in Steamhub')
+      if (task) await rest('PATCH', `tasks?id=eq.${task.id}`, { status: status === 'done' ? 'done' : task.status })
+      return
+    }
     if (!uuid.test(id) || !['todo', 'doing', 'delayed', 'done'].includes(status)) throw new Error('No such task')
     if (!(await rest('PATCH', `tasks?id=eq.${id}`, { status })).length) throw new Error('This task was deleted in Steamhub')
   },

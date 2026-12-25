@@ -15,11 +15,11 @@ import { usePeople } from '../lib/useMfg'
 /** A season subsystem by its number, or an off-season project's subsystem by its id. */
 export function SubsystemCalendar({ season, number, projectSub }: { season: number; number: number; projectSub?: string }) {
   const current = useCalSeason()
-  // Only this season's subsystems have a Calendar group.
-  const cal = useCal(current === season ? season : null)
+  // Changes are there in every season. The Calendar's own pages only open this season's groups.
+  const cal = useCal(season)
   const linked = useLinked(current === season ? season : null, cal)
   const { nameOf } = usePeople()
-  const g = current !== season || cal.loading ? null : cal.groups.find((x) => (projectSub ? x.kind === 'project' && x.subsystem_id === projectSub : x.kind === 'subsystem' && x.subsystem_number === number))
+  const g = cal.loading ? null : cal.groups.find((x) => (projectSub ? x.kind === 'project' && x.subsystem_id === projectSub : x.kind === 'subsystem' && x.subsystem_number === number))
   // A link to the changes (the lead's notification, Home, Ctrl K) lands on them.
   const [params] = useSearchParams()
   const toChanges = params.has('changes') && !!g
@@ -34,6 +34,7 @@ export function SubsystemCalendar({ season, number, projectSub }: { season: numb
   return (
     <>
     <ChangesPanel group={g} cal={cal} />
+    {current === season && (
     <section className="section sub-cal">
       <div className="your-tasks__head">
         <h2 className="section__title">Calendar</h2>
@@ -62,8 +63,9 @@ export function SubsystemCalendar({ season, number, projectSub }: { season: numb
       ) : (
         <p className="soft small">No open tasks.</p>
       )}
-      <TaskSheetHost cal={cal} />
     </section>
+    )}
+    <TaskSheetHost cal={cal} />
     </>
   )
 }

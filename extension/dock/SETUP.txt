@@ -33,9 +33,9 @@ You need: Chrome on a computer, an Onshape account, a Steamhub login (steamhub15
 5. TRY IT
    Open a document in Onshape and reload the page. The dock is at the bottom. Press "Ask Claude".
    - "Check my subsystem" looks the CAD over and lists the most important problems, with numbers.
-   - "Go over my checklist" goes through the team's 9 points before approval, one by one.
+   - "Go over my checklist" goes through the team's 9 points before approval, then the open Changes, one by one.
    - Or write your own question about the design.
-   The list button shows your open Steamhub tasks. Tick one and it's done in Steamhub too.
+   The list button shows the subsystem's open Changes from its Steamhub page, and your tasks. Tick one and it's done in Steamhub too.
    The clock button shows the saved versions. "Suggest names" writes names and descriptions for them and asks before it renames.
    For now renaming only works in documents with "copy" in their name.
 

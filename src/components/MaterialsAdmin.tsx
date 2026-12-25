@@ -5,7 +5,7 @@ import { selectAll, supabase } from '../lib/supabase'
 import { Select } from './Select'
 import { useToast } from './ui'
 
-// People → Part materials (admin): every material in the picker, how many parts use it, and
+// People → Part materials (admin and mentors): every material in the picker, how many parts use it, and
 // Rename, Merge into another, Hide. Built-in ones can be hidden but keep their name.
 
 export function MaterialsAdmin({ edits }: { edits: boolean }) {

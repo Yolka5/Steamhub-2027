@@ -6,7 +6,7 @@ Status: planned and approved on 2026-11-13, then built the same night: all five 
 
 ## Decisions
 
-- **Who sees it:** mentors, leads and admins. Mentors get a new `mentor` switch in People, which only an admin can turn on. A lead is anyone who is `lead_id` on a subsystem or a calendar group. Nobody else sees SteamLab in the sidebar, and the route sends them Home.
+- **Who sees it:** mentors, leads and admins. Mentors get a new `mentor` switch in People, which an admin or another mentor can turn on. A lead is anyone who is `lead_id` on a subsystem or a calendar group. Nobody else sees SteamLab in the sidebar, and the route sends them Home.
 - **Questions it answers, in order:** are we on schedule, what happened today, where is everyone. "Who's stuck" was left out on purpose.
 - **Layout (laptop first):** schedule tiles across the top, then the two rooms side by side with the timeline under them, and the recap and feed in a rail on the right.
 - **Layout (phone):** many mentors are away, so the phone matters as much. The order is recap, schedule tiles (swiped sideways), rooms (Workshop and CNC room as tabs), then the feed.
@@ -46,7 +46,7 @@ Status: planned and approved on 2026-11-13, then built the same night: all five 
 
 ## New database pieces
 
-- `profiles.mentor boolean default false`. Only an admin can write it, and it shows in People.
+- `profiles.mentor boolean default false`. Admins and mentors can write it (since 2026-12-25), and it shows in People.
 - A `can_steamlab()` function: admin, mentor, or a lead of any subsystem or calendar group.
 - A `steamlab_recaps` table: `day date`, `scope text` ('team' or a subsystem id), `headline`, `paragraphs jsonb`, `look jsonb`, `events int`, `model`, `created_at`, and `unique (day, scope)`. It's readable when `can_steamlab()`, and only the function writes to it.
 - A cron job `steamlab-recap` that calls the function.

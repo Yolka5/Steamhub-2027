@@ -16,8 +16,10 @@ interface Auth {
   isAdmin: boolean
   /** The team captain: sees everything an admin sees (People, SteamLab). Fixed in the database. */
   isCaptain: boolean
-  /** Admin, captain or mentor: may open the admin's pages to look. Only the admin gets the buttons. */
+  /** Admin, captain or mentor: may open People to look. */
   seesAll: boolean
+  /** Admin or mentor: gets the buttons on People too (can_manage_people() in the database). */
+  managesPeople: boolean
   /** A mentor (People: Mentor switch). */
   isMentor: boolean
   /** Mentors, the captain, admins and the Mechanics lead may delete robots and subsystems. */
@@ -109,6 +111,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     isAdmin: !!profile?.is_admin,
     isCaptain: !!profile?.captain && !profile?.banned,
     seesAll: !!profile?.is_admin || ((!!profile?.captain || !!profile?.mentor) && !profile?.banned),
+    managesPeople: !!profile?.is_admin || (!!profile?.mentor && !profile?.banned),
     isMentor: !!profile?.mentor && !profile?.banned,
     canDeleteRobots: !profile?.banned && (!!profile?.is_admin || !!profile?.captain || !!profile?.mentor || mechLead),
     canAssign: !!profile?.is_admin || !!profile?.workshop_lead,

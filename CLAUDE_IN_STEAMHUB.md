@@ -104,7 +104,7 @@ Every EDU Onshape seat gets **2,500 API calls a year**. Steamhub's read-only syn
 
 **Stack:** React 19 + Vite (TypeScript) on Vercel (steamhub1577.com, built from GitHub main), Supabase (project `pzsxenrkaiolqulgxlcr`: Postgres, Google sign-in, storage, edge functions in Deno, pg_cron). It's an installable app (PWA) with a service worker (`sw/sw.js`). About 31 active members, 9 of them mentors. Database about 26 MB, files about 157 MB.
 
-**Roles** (`src/lib/auth.tsx`, `profiles`): admin (Yoni), captain, mentor, workshop lead (`canAssign`), shared workshop PCs (`shared`, CNC room PC has `room = 'cnc'`), section leads in the Calendar (`cal_groups.lead_id`, team groups like Mechanics), subsystem leads (`subsystems.lead_id`). `can_delete_robots()` and `sees_all()` are database functions. Connector tools must respect these exactly as the pages do.
+**Roles** (`src/lib/auth.tsx`, `profiles`): admin (Yoni), captain, mentor, workshop lead (`canAssign`), shared workshop PCs (`shared`, CNC room PC has `room = 'cnc'`), section leads in the Calendar (`cal_groups.lead_id`, team groups like Mechanics), subsystem leads (`subsystems.lead_id`). `can_delete_robots()`, `sees_all()` (admin, captain, mentor: look at People) and `can_manage_people()` (admin, mentor: its buttons) are database functions. Connector tools must respect these exactly as the pages do.
 
 > **Deleted 25 Dec 2026** ("Everything runs on your own Claude" above). The rest of this part is history.
 

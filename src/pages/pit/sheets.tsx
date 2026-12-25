@@ -871,7 +871,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
         )}
         {pit.ready && cad.ready && !pit.ids.length && !cad.ids.length && !groups.includes('all') && (
           <p>
-            Nobody is picked as pit or CAD yet. {seesAll ? <Link to="/people">Pick them on People</Link> : 'An admin picks them on People'}, or call Everyone.
+            Nobody is picked as pit or CAD yet. {seesAll ? <Link to="/people">Pick them on People</Link> : 'An admin or mentor picks them on People'}, or call Everyone.
           </p>
         )}
         {called.length > 0 && <p>Calls {list(called, 6)}.</p>}

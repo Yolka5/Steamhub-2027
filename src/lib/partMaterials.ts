@@ -4,8 +4,8 @@ import { supabase } from './supabase'
 
 // Part materials the team grows (CATALOG.md, phase A). The built-in kinds live in code (MATERIAL_KINDS);
 // `part_materials` adds new names ("Foam", "Bumper"), extra thicknesses ("Wood · 25 mm") and hides
-// kinds the team doesn't use. Anyone adds by typing in the material picker; the admin renames,
-// merges and hides on the People page.
+// kinds the team doesn't use. Anyone adds by typing in the material picker; admins and mentors rename,
+// merge and hide on the People page.
 
 export interface TeamMaterial {
   id: string

@@ -123,13 +123,13 @@ export function materialText(p: MaterialPick, kinds: MaterialKind[] = MATERIAL_K
   return `${k.name}${k.alloys ? ` ${p.alloy ?? k.alloys[0]}` : ''} · ${p.t} mm`
 }
 
-/** What everyone may read about an account. Emails are for the admin only (admin_people). */
+/** What everyone may read about an account. Emails are only for those who open People (admin_people). */
 export const PROFILE_COLUMNS = 'id, name, avatar, is_admin, banned, shared, room, workshop_lead, mentor, captain, github, created_at'
 
 export interface Profile {
   id: string
   name: string
-  /** Only from admin_people(), for the admin's People page. */
+  /** Only from admin_people(), for the People page. */
   email?: string | null
   avatar: string | null
   is_admin: boolean

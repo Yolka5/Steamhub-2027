@@ -1,9 +1,8 @@
 // Drawing training (DRAWING_TRAINING.md): STEP uploads that exist only to correct the drawings the
-// engine makes and to teach Claude's upload check. Parsed by the same worker and engine as a real
+// engine makes and what it picks. Parsed by the same worker and engine as a real
 // upload, but stored in drawing_* tables and under training/ in the 'parts' bucket, so nothing
 // reaches the workshop.
-import { checkExample, svgToPng, type Finding } from './claude'
-import { ENGINE_VERSION, loadGeometry, trainingDrawing, type AiDrawing } from './drawing'
+import { ENGINE_VERSION, loadGeometry, trainingDrawing } from './drawing'
 import { bentThickness, download, fileSafe, fromMethod, guessMaterial, gunzip, gzip, type Who } from './mfg'
 import { isoView, projectView } from './step/engine'
 import type { WorkerMsg, WorkerPart } from './step/worker'
@@ -52,15 +51,8 @@ export interface Example {
   why: string
   material: string
   cls: string | null
-  claude_findings: Finding[] | null
-  claude_at: string | null
   status: 'todo' | 'right' | 'corrected' | 'skipped'
   created_at: string
-  /** Claude's layout of the engine's dimensions, and which drawing won (CATALOG.md phase G). */
-  ai_drawing?: AiDrawing | null
-  ai_verdict?: 'claude' | 'engine' | 'same' | null
-  /** What the mentor wrote about Claude's layout: read when the layout prompt is improved. */
-  ai_note?: string | null
 }
 
 /** A pin (no w/h) or a box, in fractions of the drawing. */
@@ -226,33 +218,6 @@ export async function trainingUpload(fileList: File[], who: Who, test: boolean, 
     added.push(...((data ?? []) as Example[]))
   }
   return { upload: up as Upload, added }
-}
-
-/** Claude's upload check on each made example, three at a time, as a real upload does. */
-export async function checkExamples(list: Example[], onProgress: (done: number, total: number) => void): Promise<{ checked: number; error?: string }> {
-  const todo = list.filter(canDrawExample)
-  const total = todo.length
-  let done = 0
-  let checked = 0
-  let stop: string | undefined
-  onProgress(0, total)
-  const next = async () => {
-    for (;;) {
-      const e = todo.shift()
-      if (!e || stop) return
-      try {
-        const d = await exampleDrawing(e)
-        const r = await checkExample(e.id, await svgToPng(d.svg))
-        if (r.error && /limit|Sign in|reach Claude|No connection/.test(r.error)) stop = r.error
-        else if (!r.error) checked++
-      } catch {
-        // An unreadable drawing: nothing for Claude to look at.
-      }
-      onProgress(++done, total)
-    }
-  }
-  await Promise.all([next(), next(), next()])
-  return { checked, error: stop }
 }
 
 // ---------- Reviews ----------

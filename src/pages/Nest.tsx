@@ -11,8 +11,9 @@ import { fileSafe, fmtMm, partName, plateThickness, saveFile, type Part } from '
 import { cutSequence, outline, parseDxf, polyArea, routeOrder, tessellate, writeDxf, type Ent, type P } from '../lib/nest/dxf'
 import { placePoly, type NestItem, type NestResult } from '../lib/nest/engine'
 import type { NestMsg } from '../lib/nest/worker'
-import { PlateLeftForm } from '../components/PlateStock'
-import { biggestPiece, cutNest, plateMaterialOf, setPlatePhoto, setPlateUsed, STATE_WORD, tText, useEndMills, usePlates, type UsedArea } from '../lib/plates'
+import { PlateLeftForm } from '../components/PlateLeft'
+import { cleanLeft, fitsIn } from '../lib/plateShape'
+import { cutNest, plateMaterialOf, setPlatePhoto, setPlateUsed, STATE_WORD, tText, useEndMills, usePlates, type UsedArea } from '../lib/plates'
 import { useTasks } from '../lib/useTasks'
 import { Indicator } from '../components/Indicator'
 
@@ -323,17 +324,19 @@ export default function Nest() {
 
   // After a download: the biggest clean piece the plate would have left, and which parts still
   // waiting to be cut would fit in it. Keeps half the gap off each cut part, like the layout does.
+  const clean = useMemo(
+    () => (result?.placed.length ? cleanLeft(length, width, [...blocked, ...placedPolys] as [number, number][][], Math.max(1, gap / 2)) : null),
+    [result, length, width, blocked, placedPolys, gap],
+  )
   const leftover = useMemo(() => {
-    if (!result?.placed.length) return null
-    const b = biggestPiece(length, width, [...blocked, ...placedPolys] as [number, number][][], Math.max(1, gap / 2))
+    if (!clean) return null
+    const b = clean.biggest
     return b ? ([Math.max(b.w, b.h), Math.min(b.w, b.h)].map(Math.floor) as [number, number]) : ([0, 0] as [number, number])
-  }, [result, length, width, blocked, placedPolys, gap])
+  }, [clean])
   const stillFit = useMemo(() => {
-    if (!asked || !leftover || leftover[1] < 20) return []
-    const fits = (d: number[]) => {
-      const [a, b] = d.slice().sort((x, y) => y - x)
-      return a + 2 * margin <= leftover[0] && b + 2 * margin <= leftover[1]
-    }
+    if (!asked || !clean) return []
+    // Any clean piece counts, not only the biggest one.
+    const fits = (d: number[]) => fitsIn(clean.sizes, d[0] + 2 * margin, d[1] + 2 * margin)
     const names: string[] = []
     for (const [k] of missing) {
       const r = byKey.get(k)
@@ -347,7 +350,7 @@ export default function Nest() {
       if (fits(p.size.map(Number).sort((x, y) => y - x).slice(0, 2))) names.push(String(p.part_no))
     }
     return [...new Set(names)]
-  }, [asked, leftover, missing, byKey, parts, picked, margin])
+  }, [asked, clean, missing, byKey, parts, picked, margin])
   const listText = (xs: string[]) => {
     if (xs.length <= 4) return xs.length > 1 ? `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}` : xs[0]
     return `${xs.slice(0, 3).join(', ')} and ${xs.length - 3} more`
@@ -356,7 +359,7 @@ export default function Nest() {
     if (!leftover) return ''
     const [a, b] = leftover
     const piece = a >= 50 && b >= 50 ? `The biggest clean piece left is ${a} × ${b} mm` : `Nothing bigger than ${a} × ${b} mm is left clean`
-    const more = stillFit.length ? `, and ${listText(stillFit)} would still fit in it` : ''
+    const more = stillFit.length ? `, and ${listText(stillFit)} would still fit` : ''
     return `Did this come off ${plateName}? ${piece}${more}. Is all of the plate used up?`
   }
 
@@ -508,7 +511,7 @@ export default function Nest() {
             )}
             {plate?.state === 'partly_used' && !savedUsed.length && !marks.length && (
               <>
-                <p className="help help--always">Partly used, and nobody marked where yet. Type the clean piece that's left, or drag on the plate to mark what's already cut.</p>
+                <p className="help help--always">Partly used, and nobody marked where yet. Say what's left, or drag on the plate to mark what's already cut.</p>
                 <PlateLeftForm plate={plate} onSaved={(p) => setPlates((cur) => cur.map((x) => (x.id === p.id ? p : x)))} />
               </>
             )}

@@ -1,7 +1,7 @@
 // Claude draws the parts by itself (DRAWING_RULES.md, "The flow"): starting the person's own Claude
 // chat, and the jobs the pages show progress from. The work happens in that chat, through the connector.
 import { useCallback, useEffect, useState } from 'react'
-import { aiFor, canDraw } from './drawing'
+import { canDraw, hasDrawing } from './drawing'
 import type { Part } from './mfg'
 import { supabase } from './supabase'
 
@@ -37,15 +37,16 @@ export async function claudeChat(body: Record<string, unknown>): Promise<Res> {
 }
 
 /**
- * Parts a new upload sends to Claude: everything with a drawing that Claude hasn't laid out in this
- * shape. A part that's only cut on the CNC keeps its plate drawing; one that goes to the mill after doesn't.
+ * Parts that wait for Claude's drawing: made, not finished, and not drawn in this shape. A part
+ * that's only cut on the CNC has the engine's plate drawing.
  */
-export const needsDrawing = (parts: Part[]) =>
-  parts.filter((p) => p.status !== 'cancelled' && !p.bad && canDraw(p) && (p.machine !== 'CNC' || /^Route: .*→/m.test(p.notes ?? '')) && !aiFor(p)?.free)
+export const needsDrawing = (parts: Part[]) => parts.filter((p) => p.status !== 'cancelled' && p.status !== 'done' && !p.bad && canDraw(p) && !hasDrawing(p))
 
 export const isRunning = (j: DrawJob) => j.status === 'queued' || j.status === 'working'
 /** Nothing moved for too long: the chat never took it, or it was closed in the middle. */
-export const isStuck = (j: DrawJob, now = Date.now()) => isRunning(j) && now - Date.parse(j.updated_at) > (j.status === 'queued' ? 4 : 12) * 60_000
+export const isStuck = (j: DrawJob, now = Date.now(), others: DrawJob[] = []): boolean =>
+  // A comment sent while Claude draws waits in the same chat until it's done.
+  !(j.status === 'queued' && others.some((o) => o.status === 'working' && !isStuck(o, now))) && isRunning(j) && now - Date.parse(j.updated_at) > (j.status === 'queued' ? 4 : 12) * 60_000
 
 let mine: Promise<boolean> | null = null
 const listeners = new Set<(v: boolean) => void>()

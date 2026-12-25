@@ -16,10 +16,9 @@ import { usePlateAsk } from '../../components/PlateAsk'
 import { knownPart } from '../../lib/useMfg'
 import { NOTE, useNames, useTaskRules } from '../../lib/useTasks'
 import { useNote } from '../../components/NoteSheet'
-import { aiFor, attachDxf, canDraw, canDxf, claudeDraws, partDrawing, saveDxf, savePdf, saveStep, setOwnDxf, type AiDrawing, type Ctx } from '../../lib/drawing'
-import { changeDrawing, drawPart } from '../../lib/claude'
+import { aiFor, attachDxf, canDraw, canDxf, hasDrawing, partDrawing, saveDxf, savePdf, saveStep, setOwnDxf, type Ctx } from '../../lib/drawing'
 import { useMyClaude } from '../../lib/drawJobs'
-import { DrawComments } from '../../components/ClaudeDrawings'
+import { DrawComments, DrawThis } from '../../components/ClaudeDrawings'
 import {
   ago,
   answerAsk,
@@ -56,7 +55,6 @@ import { Select } from '../../components/Select'
 import { MaterialPicker } from '../../components/MaterialPicker'
 import { PartChanges } from '../../components/Changes'
 import { useReleaseGuard } from '../../components/ReleaseGuard'
-import { Indicator } from '../../components/Indicator'
 
 // One part: its drawing, one main action for where it stands, the files, and its history.
 
@@ -172,9 +170,6 @@ export default function PartPage() {
   const [events, setEvents] = useState<Event[]>([])
   const [svg, setSvg] = useState<string | null>(null)
   const [drawErr, setDrawErr] = useState<string | null>(null)
-  // Claude drawings (CATALOG.md phase G): Claude's layout of the engine's dimensions, or the engine's own.
-  const [engineView, setEngineView] = useState(false)
-  const [drawing, setDrawing] = useState(false)
   const { on: hasClaude } = useMyClaude()
   const [busy, setBusy] = useState<string | null>(null)
   const busyRef = useRef(false)
@@ -230,12 +225,12 @@ export default function PartPage() {
 
   // The drawing redraws when anything on its title block changes.
   const ai = part ? aiFor(part) : null
-  const drawKey = part && ctx ? [part.geometry_path, part.name, part.shown_name, part.material, part.qty, part.maker_name, part.machine, part.drawn_by, part.revision, ai?.at, engineView].join('|') : ''
+  const drawKey = part && ctx ? [part.geometry_path, part.name, part.shown_name, part.material, part.qty, part.maker_name, part.machine, part.drawn_by, part.revision, part.notes, ai?.at].join('|') : ''
   useEffect(() => {
-    if (!part || !ctx || !canDraw(part)) return
+    if (!part || !ctx || !hasDrawing(part)) return
     let stop = false
     setDrawErr(null)
-    partDrawing(part, ctx, { engine: engineView })
+    partDrawing(part, ctx)
       .then((d) => !stop && setSvg(d.svg))
       .catch((e) => !stop && setDrawErr(e instanceof Error ? e.message : String(e)))
     return () => {
@@ -251,16 +246,6 @@ export default function PartPage() {
       </Gone>
     )
   if (!part || !ctx) return <div className="page page--narrow">{loadErr ? <LoadError /> : <p className="soft">Loading</p>}</div>
-
-  const askClaude = async () => {
-    if (drawing) return
-    setDrawing(true)
-    const res = await drawPart(part, ctx)
-    setDrawing(false)
-    if (res.error) return toast(res.error)
-    setEngineView(false)
-    setPart({ ...part, ai_drawing: res.data!.choice })
-  }
 
   /** With `said`, the toast offers Undo, which puts back exactly the fields that changed. */
   const save = async (patch: Partial<Part>, action?: string, details?: Record<string, unknown>, said?: string) => {
@@ -595,47 +580,14 @@ export default function PartPage() {
         {/* Beside the drawing, or in its place when there is none */}
         {part.geometry_path && canDraw(part) && <SolidView part={{ ...part, name: partName(part) }} className="part__solid" onExpand={() => openSolid(part)} />}
         <div className="part__drawing">
-          {canDraw(part) && ((claudeDraws(part.machine) && !hasClaude) || ai) && (
-            <div className="part__claude">
-              {ai ? (
-                <>
-                  <div className="picks picks--seg" role="radiogroup" aria-label="Which drawing">
-                    <Indicator />
-                    <button type="button" role="radio" className="pick" aria-checked={!engineView} onClick={() => setEngineView(false)}>
-                      {ai.free ? 'Drawn by Claude' : ai.edits?.length ? 'Changed' : "Claude's layout"}
-                    </button>
-                    <button type="button" role="radio" className="pick" aria-checked={engineView} onClick={() => setEngineView(true)}>
-                      Engine's
-                    </button>
-                  </div>
-                  {!engineView && ai.why && <span className="soft small">{ai.why}</span>}
-                </>
-              ) : (
-                <span className="soft small">Claude can lay out this drawing's dimensions: fewer, no repeats, nothing on top of each other.</span>
-              )}
-              {claudeDraws(part.machine) && !hasClaude && (
-                <button type="button" className="q-btn q-btn--small" disabled={drawing} onClick={askClaude}>
-                  {drawing ? 'Claude is laying it out' : ai ? 'Again' : 'Claude drawing'}
-                </button>
-              )}
-            </div>
-          )}
-          {canDraw(part) ? (
+          {ai?.why && <p className="soft small part__claude">Drawn by Claude: {ai.why}</p>}
+          {canDraw(part) && !hasDrawing(part) ? (
+            <DrawThis part={part} />
+          ) : canDraw(part) ? (
             svg ? (
               <>
                 <div className="paper" dangerouslySetInnerHTML={{ __html: svg }} />
                 {part.status !== 'cancelled' && hasClaude && <DrawComments part={part} />}
-                {part.status !== 'cancelled' && !hasClaude && (
-                  <ChangeDrawing
-                    part={part}
-                    ctx={ctx}
-                    onChange={(choice, request) => {
-                      setEngineView(false)
-                      setPart((cur) => (cur && cur.id === part.id ? { ...cur, ai_drawing: choice } : cur))
-                      if (who && request) logPart(part.id, 'drawing_changed', who, { request })
-                    }}
-                  />
-                )}
               </>
             ) : (
               <div className="paper paper--empty soft">{drawErr ? `Couldn't draw this part: ${drawErr}` : 'Drawing'}</div>
@@ -651,7 +603,7 @@ export default function PartPage() {
             </div>
           )}
           <div className="page__actions">
-            {canDraw(part) && (
+            {hasDrawing(part) && (
               <button type="button" className="q-btn" onClick={() => file('pdf')}>
                 <Icon name="download" size={18} /> {busy === 'pdf' ? 'Drawing' : 'Drawing PDF'}
               </button>
@@ -894,123 +846,6 @@ function EditPart({ part, onSave, onDone }: { part: Part; onSave: (patch: Partia
       <button type="submit" className="q-btn q-btn--main q-btn--wide">
         {busy ? 'Saving' : 'Save'}
       </button>
-    </form>
-  )
-}
-
-/**
- * Change the drawing (2026-12-06): say what to change, Claude redraws it from the engine's
- * measurements in a few seconds. Undo steps back through this visit's changes; Start over goes back to
- * the engine's own drawing.
- */
-function ChangeDrawing({ part, ctx, onChange }: { part: Part; ctx: Ctx; onChange: (choice: AiDrawing | null, request?: string) => void }) {
-  const toast = useToast()
-  const [text, setText] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [reply, setReply] = useState<{ text: string; done: string } | null>(null)
-  const [undo, setUndo] = useState<(AiDrawing | null)[]>([])
-  const cur = aiFor(part)
-  const edits = cur?.edits ?? []
-
-  const put = async (choice: AiDrawing | null) => {
-    const res = await updatePart(part.id, { ai_drawing: choice } as Partial<Part>)
-    if (res.error) return toast(res.error)
-    onChange(choice)
-  }
-  const send = async () => {
-    const request = text.trim()
-    if (!request || busy) return
-    setBusy(true)
-    setReply(null)
-    const before = (part.ai_drawing as AiDrawing | null) ?? null
-    const res = await changeDrawing(part, ctx, request).catch((e) => ({ error: e instanceof Error ? e.message : String(e), data: undefined }))
-    setBusy(false)
-    if (res.error || !res.data) return toast(res.error ?? "Claude didn't answer")
-    setReply({ text: res.data.reply, done: res.data.done })
-    if (res.data.choice) {
-      setUndo((u) => [...u, before])
-      setText('')
-      onChange(res.data.choice, request)
-    }
-  }
-
-  return (
-    <form
-      className="draw-change"
-      onSubmit={(e) => {
-        e.preventDefault()
-        send()
-      }}
-    >
-      <label className="ctl">
-        <span className="ctl__name">Change the drawing</span>
-        <textarea
-          className="field"
-          rows={2}
-          value={text}
-          disabled={busy}
-          placeholder="Move the 25.4 below, drop the top view, show the hole position…"
-          onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault()
-              send()
-            }
-          }}
-        />
-      </label>
-      <div className="draw-change__bar">
-        <button type="submit" className="q-btn q-btn--main q-btn--small" disabled={busy || !text.trim()}>
-          {busy ? 'Claude is changing it' : 'Change'}
-        </button>
-        {undo.length > 0 && !busy && (
-          <button
-            type="button"
-            className="q-btn q-btn--small"
-            onClick={async () => {
-              const prev = undo[undo.length - 1]
-              setUndo((u) => u.slice(0, -1))
-              setReply(null)
-              await put(prev)
-            }}
-          >
-            Undo
-          </button>
-        )}
-        {cur && !busy && (
-          <button
-            type="button"
-            className="text-btn"
-            onClick={async () => {
-              setUndo((u) => [...u, (part.ai_drawing as AiDrawing | null) ?? null])
-              setReply(null)
-              await put(null)
-            }}
-          >
-            Start over from the engine's drawing
-          </button>
-        )}
-      </div>
-      {cur?.free && !reply && (
-        <p className="draw-change__reply soft">
-          {cur.by ? `${cur.by} had Claude draw this` : 'Claude drew this'} through the connector. A change here starts again from the engine's dimensions; ask in Claude to keep this layout.
-        </p>
-      )}
-      {reply && <p className={reply.done === 'none' ? 'draw-change__reply soft' : 'draw-change__reply'}>{reply.text}</p>}
-      {edits.length > 0 && (
-        <details className="draw-change__log">
-          <summary className="soft small">
-            {edits.length} {edits.length === 1 ? 'change' : 'changes'} so far
-          </summary>
-          <ol className="small">
-            {edits.map((x, i) => (
-              <li key={i}>
-                <strong>{x.by}:</strong> {x.text} <span className="soft">→ {x.reply}</span>
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
     </form>
   )
 }

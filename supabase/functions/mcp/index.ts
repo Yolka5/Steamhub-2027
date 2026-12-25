@@ -1084,7 +1084,7 @@ const TOOLS: Record<string, Tool> = {
 
   get_drawing: {
     description:
-      "A part's workshop drawing as the workshop sees it now: the picture, its layout (views, places, scale, every dimension) and the part's geometry (each view's size, where its edges are, its holes and their callouts). Start here before changing a drawing, and read the knowledge article drawing-rules once per conversation.",
+      "A part's workshop drawing as the workshop sees it now, or a starting layout when it has none yet: the picture, its layout (views, places, scale, every dimension) and the part's geometry (each view's size, where its edges are, its holes and their callouts). Start here before changing a drawing, and read the knowledge article drawing-rules once per conversation.",
     input: { part: str('Part number (like 3004) or part id.'), robot: ROBOT, facts: { type: 'boolean', description: 'Include the geometry. Default true; false when you already have it.' } },
     required: ['part'],
     run: async (me, a) => getDrawing(me, await findPart(me.db, a), a),
@@ -1117,7 +1117,7 @@ const TOOLS: Record<string, Tool> = {
   },
 
   reset_drawing: {
-    description: "Go back to the engine's own drawing for a part, dropping any Claude layout. undo_drawing brings the layout back. Shows the result.",
+    description: "Drop Claude's drawing of a part. A part made only on the CNC goes back to Steamhub's plate drawing; any other part has no drawing until Claude draws it again. undo_drawing brings it back.",
     input: { part: str('Part number or id.'), robot: ROBOT },
     required: ['part'],
     change: true,

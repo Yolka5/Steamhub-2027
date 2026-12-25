@@ -119,25 +119,27 @@ async function prepare(db: SupabaseClient, p: Any) {
   return { G, info, tb }
 }
 
-/** The layout the website draws the part with now (drawing.ts aiFor): freehand, Claude's picks, or the engine's. */
+/** Made only on the CNC: Steamhub's plate drawing (drawing.ts engineDraws). Claude draws every other part. */
+const engineDraws = (p: Any) => p.machine === 'CNC' && !/^Route: .*→/m.test(p.notes ?? '')
+
+/** What the workshop sees now (drawing.ts aiFor): Claude's layout, the plate drawing, or nothing yet. */
 function current(p: Any) {
   const a = p.ai_drawing
-  const fits = a && a.geometry === p.geometry_path && (a.free || a.keep?.length) && (a.machine ? a.machine === p.machine : p.machine === 'Lathe' || p.machine === 'Mill')
-  if (!fits) return { kind: 'engine' as const, a: null }
-  return { kind: a.free ? ('freehand' as const) : ('picks' as const), a }
+  if (a?.free && a.geometry === p.geometry_path && (!a.machine || a.machine === p.machine)) return { kind: 'claude' as const, a }
+  return { kind: engineDraws(p) ? ('plate' as const) : ('none' as const), a: null }
 }
 
-function draw(G: Any, info: Any, tb: Any, p: Any) {
+/** The drawing, or the measured starting layout for a part that has none yet. */
+function draw(G: Any, info: Any, tb: Any, p: Any): { d: Any; cur: { kind: 'claude' | 'plate' | 'none'; a: Any } } {
   const cur = current(p)
-  if (cur.kind === 'freehand') {
+  if (cur.kind === 'claude') {
     try {
       return { d: makeFreeDrawing(G, info, { ...tb, special: cur.a.free.special }, cur.a.free), cur }
     } catch {
-      /* falls back to the engine, as the website does */
+      return { d: makeDrawing(G, info, tb, computeViews(G, info)), cur: { kind: engineDraws(p) ? 'plate' : 'none', a: null } }
     }
   }
-  if (cur.kind === 'picks') return { d: makeDrawing(G, info, { ...tb, special: cur.a.note || undefined }, computeViews(G, info, { choice: cur.a })), cur }
-  return { d: makeDrawing(G, info, tb, computeViews(G, info)), cur: { kind: 'engine' as const, a: null } }
+  return { d: makeDrawing(G, info, tb, computeViews(G, info)), cur }
 }
 
 async function lessons(db: SupabaseClient) {
@@ -154,22 +156,22 @@ interface Me { id: string; name: string; db: SupabaseClient }
 export async function getDrawing(me: Me, p: Any, a: Any) {
   const { G, info, tb } = await prepare(me.db, p)
   const { d, cur } = draw(G, info, tb, p)
-  const layout = cur.kind === 'freehand' ? cur.a.free : engineLayout(G, info, computeViews(G, info))
+  const layout = cur.kind === 'claude' ? cur.a.free : engineLayout(G, info, computeViews(G, info))
   const out: Any = {
     part: { number: p.part_no, name: tb.name, machine: p.machine, material: p.material, qty: p.qty, size_mm: p.size, shape_class: info.cls, link: `${SITE}/manufacturing/p/${p.id}` },
     drawn_now_with:
-      cur.kind === 'freehand'
-        ? `Claude's freehand layout${cur.a.by ? `, by ${cur.a.by}` : ''}${cur.a.why ? `: «${String(cur.a.why).slice(0, 200)}»` : ''}`
-        : cur.kind === 'picks'
-          ? "Claude's pick of the engine's dimensions (made on the website). The layout below is the engine's, as a starting point."
-          : "The engine's own drawing. The layout below is the same drawing written as a layout.",
+      cur.kind === 'claude'
+        ? `Claude's layout${cur.a.by ? `, by ${cur.a.by}` : ''}${cur.a.why ? `: «${String(cur.a.why).slice(0, 200)}»` : ''}`
+        : cur.kind === 'plate'
+          ? "Steamhub's plate drawing, for a part made only on the CNC. The layout below is the same drawing written as a layout."
+          : 'Nothing: the workshop has no drawing of this part until you save one. The picture and the layout below are only a rough start.',
     layout,
   }
   if (a.facts !== false) out.geometry = drawingFacts(G, info)
   const ls = await lessons(me.db)
   if (ls.length) out.mentor_notes = ls.map((t) => `«${t}»`)
   out.next = "Read the knowledge article drawing-rules once per conversation. Change the layout and send it whole to draw_part (preview first if you're unsure). Every number is measured by Steamhub from the geometry."
-  return { __content: [{ type: 'text', text: `Part ${p.part_no} ${tb.name}, as the workshop sees it now:` }, ...image(await png(d.svg)), { type: 'text', text: JSON.stringify(out) }] }
+  return { __content: [{ type: 'text', text: cur.kind === 'none' ? `Part ${p.part_no} ${tb.name} has no drawing yet. A rough start:` : `Part ${p.part_no} ${tb.name}, as the workshop sees it now:` }, ...image(await png(d.svg)), { type: 'text', text: JSON.stringify(out) }] }
 }
 
 export async function drawPart(me: Me, p: Any, a: Any) {
@@ -240,7 +242,8 @@ export async function setLayout(me: Me, p: Any, layout: Any, request: string) {
   ])
   const { G, info, tb } = await prepare(me.db, p)
   const { d, cur } = draw(G, info, tb, { ...p, ai_drawing: layout })
-  return { __content: [...image(await png(d.svg)), { type: 'text', text: JSON.stringify({ saved: true, drawn_with: cur.kind, link: `${SITE}/manufacturing/p/${p.id}` }) }] }
+  const none = cur.kind === 'none'
+  return { __content: [...(none ? [] : image(await png(d.svg))), { type: 'text', text: JSON.stringify({ saved: true, drawn_with: none ? 'nothing: this part has no drawing now' : cur.kind, link: `${SITE}/manufacturing/p/${p.id}` }) }] }
 }
 
 export async function undoDrawing(me: Me, p: Any) {
@@ -248,9 +251,9 @@ export async function undoDrawing(me: Me, p: Any) {
   // before; the website's box keeps its own Undo on the part page.
   const { data } = await me.db.from('drawing_edits').select('before, request').eq('part_id', p.id).order('at', { ascending: false }).limit(1)
   const e = data?.[0]
-  if (!e) throw new DrawSay("This drawing hasn't been changed. It's the engine's.")
-  if (!e.before) throw new DrawSay("The last change was made on the website, so it can't be stepped back from here. Use Undo on the part page, or reset_drawing for the engine's drawing.")
+  if (!e) throw new DrawSay("Claude hasn't drawn this part, so there is nothing to undo.")
+  if (!e.before) throw new DrawSay("The last change was made on the website, so it can't be stepped back from here. Use Undo on the part page, or reset_drawing to drop Claude's drawing.")
   return setLayout(me, p, e.before.none ? null : e.before, `Undo: «${String(e.request).slice(0, 80)}»`)
 }
 
-export const resetDrawing = (me: Me, p: Any) => setLayout(me, p, null, "Back to the engine's drawing")
+export const resetDrawing = (me: Me, p: Any) => setLayout(me, p, null, "Claude's drawing dropped")

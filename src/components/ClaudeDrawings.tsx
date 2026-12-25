@@ -63,7 +63,7 @@ export function ConnectClaude({ open, onClose }: { open: boolean; onClose: () =>
               </button>
             </li>
             <li>
-              For the trigger pick <span className="strong">API</span>. For the repository pick a small empty one, so it starts fast.
+              For the model pick <span className="strong">Sonnet</span>, and for the trigger pick <span className="strong">API</span>. For the repository pick a small empty one, so it starts fast.
             </li>
             <li>
               In Advanced settings, Connectors, leave only <span className="strong">Steamhub</span>.
@@ -191,14 +191,15 @@ export function DrawProgress({ jobs, reload, parts, waiting, onStart }: { jobs: 
           <ul className="os-flags">
             {questions.map(({ part, q }) => (
               <li key={part.id}>
-                <span className="os-flags__text">
+                <div className="os-flags__text">
                   <Link to={`/manufacturing/p/${part.id}`} className="strong num">
                     {part.part_no}
                   </Link>{' '}
                   <span className="strong">{partName(part)}</span>
                   <br />
-                  {q}
-                </span>
+                  <span dir="auto">{q}</span>
+                  <Answer part={part} onSent={reload} connect={on ? undefined : () => setConnecting(true)} />
+                </div>
               </li>
             ))}
           </ul>
@@ -206,6 +207,35 @@ export function DrawProgress({ jobs, reload, parts, waiting, onStart }: { jobs: 
       )}
       <ConnectClaude open={connecting} onClose={() => setConnecting(false)} />
     </>
+  )
+}
+
+/** An answer to Claude's question, written right under it. While Claude still draws, it reads it at the end. */
+function Answer({ part, onSent, connect }: { part: Part; onSent: () => void; connect?: () => void }) {
+  const toast = useToast()
+  const [text, setText] = useState('')
+  const [busy, run] = useBusy()
+  return (
+    <form
+      className="draw-answer"
+      onSubmit={(e) => {
+        e.preventDefault()
+        const request = text.trim()
+        if (!request) return toast('Write the answer first')
+        if (connect) return connect()
+        run(async () => {
+          const res = await claudeChat({ action: 'change', part_id: part.id, request })
+          if (res.error) return toast(res.error)
+          toast(`Sent to Claude: ${part.part_no}`)
+          onSent()
+        })
+      }}
+    >
+      <input className="field" dir="auto" maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Your answer" aria-label={`Answer about ${part.part_no}`} />
+      <button type="submit" className="q-btn q-btn--small">
+        {busy ? 'Sending' : 'Send'}
+      </button>
+    </form>
   )
 }
 
@@ -266,11 +296,11 @@ export function DrawComments({ part }: { part: Part }) {
         </button>
         {last && isRunning(last) && (
           <span className="soft small" role="status">
-            {isStuck(last, now) ? 'Claude stopped answering' : last.status === 'queued' ? 'Claude is starting' : (last.step ?? 'Claude is on it')}
+            {isStuck(last, now, jobs) ? 'Claude stopped answering' : last.status === 'queued' ? (jobs.some((j) => j.status === 'working') ? 'Claude reads it when it finishes the other parts' : 'Claude is starting') : (last.step ?? 'Claude is on it')}
           </span>
         )}
         {last && <ChatLink job={last} />}
-        {last && isRunning(last) && <JobActions job={last} stuck={isStuck(last, now)} reload={reload} />}
+        {last && isRunning(last) && <JobActions job={last} stuck={isStuck(last, now, jobs)} reload={reload} />}
       </div>
       {last && !isRunning(last) && last.kind === 'change' && last.result && (
         <p className="draw-change__reply">
@@ -278,5 +308,35 @@ export function DrawComments({ part }: { part: Part }) {
         </p>
       )}
     </form>
+  )
+}
+
+/** In place of the drawing, for a part Claude hasn't drawn yet. */
+export function DrawThis({ part }: { part: Part }) {
+  const { jobs, reload } = useDrawJobs({ partId: part.id })
+  const { on } = useMyClaude()
+  const toast = useToast()
+  const [connecting, setConnecting] = useState(false)
+  const [busy, run] = useBusy()
+  const now = useClock(jobs.some(isRunning))
+  const job = jobs.find((j) => isRunning(j) && !isStuck(j, now, jobs) && j.items.some((i) => i.part_id === part.id && i.state === 'waiting'))
+  const skipped = jobs.flatMap((j) => j.items).find((i) => i.state === 'skipped' && i.note)
+  const start = () =>
+    run(async () => {
+      const res = await claudeChat({ action: 'draw', subsystem_id: part.subsystem_id, part_ids: [part.id] })
+      if (res.error) toast(res.error)
+      await reload()
+    })
+  return (
+    <div className="paper paper--empty soft draw-this">
+      <p>{job ? 'Claude is on it. The drawing shows up here by itself.' : 'No drawing yet. Claude draws this part.'}</p>
+      {!job && skipped && <p className="small" dir="auto">Claude left it: {skipped.note}</p>}
+      {!job && on !== null && part.status !== 'cancelled' && (
+        <button type="button" className="q-btn q-btn--main q-btn--small" onClick={() => (on ? start() : setConnecting(true))}>
+          {busy ? 'Starting Claude' : on ? 'Draw it' : 'Connect your Claude'}
+        </button>
+      )}
+      <ConnectClaude open={connecting} onClose={() => setConnecting(false)} />
+    </div>
   )
 }

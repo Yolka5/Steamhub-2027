@@ -503,7 +503,11 @@ const screw: Reader = (n) => {
       s.slab({ outer: key(across), holes: [], from: top[1] + deep, to: top[1] + deep + 0.05 }, paint)
     }
     let bottom = 0
-    if (/hex head|hex washer/.test(n)) {
+    if (/wide head/.test(n)) {
+      // A shaft end screw: its head is a washer too, 17 mm wide on a #10
+      const H = d * 0.79
+      head([[r, 0], [d * 1.76, 0], [d * 1.76, -H * 0.45], [d * 1.2, -H]], H * 0.6, d * 0.6)
+    } else if (/hex head|hex washer/.test(n)) {
       s.slab({ outer: hex(nutAcross(d)), holes: [], from: -d * 0.66, to: 0 }, paint)
       if (/washer/.test(n)) s.slab({ outer: ring(nutAcross(d) * 0.72), holes: [], from: -d * 0.16, to: 0 }, paint)
     } else if (/flat/.test(n)) {

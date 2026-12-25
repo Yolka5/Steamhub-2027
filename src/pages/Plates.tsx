@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AddPlate, PlateRows } from '../components/PlateStock'
 import { LoadError, Sheet } from '../components/ui'
-import { codeMatches, codeQuery, MATERIALS, plateArea, tText, usePlates, useSheetSetting } from '../lib/plates'
+import { codeMatches, codeQuery, MATERIALS, plateArea, plateAreaLeft, tText, usePlates, useSheetSetting } from '../lib/plates'
 import { Indicator } from '../components/Indicator'
 
 // CNC plate stock. Every plate has a number written on it (AL07, PC02, WD13), given when it's
@@ -46,8 +46,8 @@ export default function Plates() {
       const s = by.get(k) ?? { mat: p.material, t: p.thickness, n: 0, partly: 0, m2: 0 }
       s.n++
       if (p.state === 'partly_used') s.partly++
-      // A partly used plate counts for half: there's some left, nobody knows how much.
-      s.m2 += plateArea(p) * (p.state === 'partly_used' ? 0.5 : 1)
+      // By what's clean when it's marked, else half: there's some left, nobody knows how much.
+      s.m2 += plateAreaLeft(p)
       by.set(k, s)
     }
     return [...by.values()].sort((a, b) => matRank(a.mat) - matRank(b.mat) || a.t - b.t)

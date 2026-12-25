@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { canDraw, saveDxf, savePdf, type Ctx } from '../lib/drawing'
+import { canDraw, hasDrawing, saveDxf, savePdf, type Ctx } from '../lib/drawing'
 import { partName, partNo, type Part } from '../lib/mfg'
 import { Sheet, useToast } from './ui'
 
@@ -72,6 +72,7 @@ function PrintBody({ parts, ctx, onClose }: { parts: Part[]; ctx: Ctx; onClose: 
             <span className="num strong">{partNo(p)}</span>
             <span className="print-pick__name">{partName(p)}</span>
             <span className="soft small num">
+              {hasDrawing(p) ? '' : 'No drawing yet · '}
               {p.machine} ×{p.qty}
             </span>
           </label>

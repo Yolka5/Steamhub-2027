@@ -144,6 +144,13 @@ function readAssembly(S) {
     const a = S.get(i).a; const f = S.get(a[2]); const p = S.get(f.a[2]);
     pdName.set(i, String(p.a[1] || p.a[0]).replace(/\s*\n\s*/g, ' ').trim());
   }
+  // Onshape's exporter of December 2026 calls every product '0'. The real name is on the place where
+  // the part is used, and on its solid (nameOf, below).
+  const noName = n => !n || n === '0';
+  for (const i of S.ofType('NEXT_ASSEMBLY_USAGE_OCCURRENCE')) {
+    const a = S.get(i).a, c = a[4].ref; if (!pdName.has(c) || !noName(pdName.get(c))) continue;
+    const n = [a[2], a[1]].map(x => typeof x === 'string' ? x.replace(/\s*\n\s*/g, ' ').trim() : '').find(x => !noName(x)); if (n) pdName.set(c, n);
+  }
   const pdsOf = new Map();
   for (const i of S.ofType('PRODUCT_DEFINITION_SHAPE')) {
     const a = S.get(i).a; if (a[2] && pdName.has(a[2].ref)) pdsOf.set(a[2].ref, i);
@@ -208,7 +215,9 @@ function readAssembly(S) {
   for (const [pd, q] of qty) {
     const solids = solidsOf(pd);
     if (!solids.length) continue;
-    parts.push({ pd, name: pdName.get(pd), qty: q, solids });
+    let name = pdName.get(pd);
+    if (noName(name)) { const n = S.get(solids[0]).a[0]; if (typeof n === 'string' && !noName(n.trim())) name = n.trim(); }
+    parts.push({ pd, name, qty: q, solids });
   }
   return { parts, instances, rootName: roots.length ? pdName.get(roots[0]) : 'Assembly' };
 }

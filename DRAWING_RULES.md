@@ -158,6 +158,12 @@ The profile block (CNC then mill) isn't relevant any more. Its rules stay.
 - The database stops a changed part from being started, but not one that's already being made.
 - Materials have no PVC.
 
+## From the first real run (25 Dec)
+
+- **Every dimension's line reaches the part, on both sides.** Where the part is thinner on one side, that line goes further in, to the real edge. It never stops at the outline's corner. The tool does it by itself.
+- **Bought parts get no drawing, and aren't opened to find out.** The name decides it before the run starts.
+- Onshape's new exporter calls every product "0". `readAssembly` in `engine.js` then takes the name from the place where the part is used, or from its solid. Checked on Yoni's file: all 53 names are the same as in the 7 November export.
+
 ## Layout format (new tools)
 
 Also in the live article since 25 Dec. Code: `src/lib/step/free.js` (what can be asked, measuring, checks) and `src/lib/step/sheet.js` (putting it on the paper).

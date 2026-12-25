@@ -115,6 +115,15 @@ function mirrored(v, axis) {
 const isHex = (G) => { const [, y, z] = G.size; return Math.abs(y / z - 2 / Math.sqrt(3)) < 0.01 || G.faces.filter((f) => f.kind === 'plane' && Math.abs(f.n[0]) < 0.001 && Math.abs(Math.abs(f.n[1]) - Math.sqrt(3) / 2) < 0.01).length >= 4; };
 
 class Bad extends Error {}
+/** Where the part really has an edge at this place, on the side the dimension is: its line ends there, not at the outline's corner. */
+function edgeAt(it, h, side, q, ref, asked) {
+  const me = h ? 0 : 1, sign = side === 'top' || side === 'right' ? -1 : 1, { pv } = it.v;
+  for (const set of it.sv.section || it.sv.cut || it.hidden ? [pv.vis, pv.hid] : [pv.vis]) {
+    const on = set.flat().filter((p) => Math.abs(p[me] - q) < 0.03).map((p) => p[1 - me]);
+    if (on.length) return asked && on.some((o) => Math.abs(o - ref) < 0.03) ? ref : on.reduce((m, o) => (sign * (o - m) < 0 ? o : m));
+  }
+  return ref;
+}
 function snap(levels, rel, base, what) {
   const v = base + Number(rel);
   if (rel == null || !Number.isFinite(v)) throw new Bad(`${what}: not a number.`);
@@ -295,11 +304,13 @@ export function makeFreeDrawing(G, info, tb, spec) {
       const olv = h ? v.ys : v.xs, obase = h ? v.y0 : v.x0;
       const ref = d.at != null ? snap(olv, d.at, obase, `${what} at`) : (side === 'top' ? v.y1 : side === 'bottom' ? v.y0 : side === 'right' ? v.x1 : v.x0);
       // a distance to a hole: its line runs to the hole's centre, the hole nearest the dimension
+      // any other distance: it runs to the part's own edge there, which can be further in than the outline
       const edges = h ? [v.x0, v.x1] : [v.y0, v.y1], me = h ? 0 : 1, sign = side === 'top' || side === 'right' ? -1 : 1;
+      const edge = (q) => edgeAt(it, h, side, q, ref, d.at != null);
       const reach = (q) => {
-        if (edges.some((e) => Math.abs(e - q) < 0.02)) return ref;
+        if (edges.some((e) => Math.abs(e - q) < 0.02)) return { at: edge(q), gap: 1 };
         const on = v.holes.filter((o) => Math.abs(o.c[me] - q) < 0.02).map((o) => o.c[1 - me]).sort((m, n) => sign * (m - n));
-        return !on.length || (d.at != null && on.some((o) => Math.abs(o - ref) < 0.02)) ? ref : on[0];
+        return !on.length || (d.at != null && on.some((o) => Math.abs(o - ref) < 0.02)) ? { at: edge(q), gap: 1 } : { at: on[0], gap: 0 };
       };
       const to = Array.isArray(d.to) ? d.to.slice(0, 12) : [d.to];
       if (d.type !== 'baseline' && to.length > 1) throw new Bad(`${what}: use type "baseline" for several lengths from one zero.`);
@@ -351,7 +362,7 @@ export function makeFreeDrawing(G, info, tb, spec) {
       if (h ? !['top', 'bottom'].includes(side) : !['left', 'right'].includes(side)) throw new Bad(`${what}: side is ${h ? 'top or bottom' : 'left or right'}.`);
       const pts = (Array.isArray(d.points) ? d.points : []).slice(0, 40);
       if (!pts.length) throw new Bad(`${what}: give points, each [x, y] in the view.`);
-      it.D.ords.push({ axis, zero, side, pts: pts.map((p, k) => {
+      it.D.ords.push({ axis, zero, side, zref: edgeAt(it, h, side, zero, side === 'top' ? v.y1 : side === 'bottom' ? v.y0 : side === 'right' ? v.x1 : v.x0), pts: pts.map((p, k) => {
         const px = snap(v.xs, p[0], v.x0, `${what} point ${k + 1} x`), py = snap(v.ys, p[1], v.y0, `${what} point ${k + 1} y`);
         const size = Math.abs((h ? px : py) - zero); given.push(size);
         return { v: h ? px : py, ref: h ? py : px, text: fmt(size) };

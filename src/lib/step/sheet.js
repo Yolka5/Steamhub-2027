@@ -208,7 +208,7 @@ export function drawView(sh, it, s, ox, oy) {
       const y = (up > 0 ? Y1 : Y0) + up * off;
       reach[side] = Math.max(reach[side], off + 4);
       sh.next();
-      [q.d.a, q.d.b].forEach((x, i) => { const r = q.d.refs?.[i] ?? q.d.ref; sh.seg(X(x), Y(r) + (r === q.d.ref ? up : 0), X(x), y + up * 1.5, 0.18, 'ext'); });
+      [q.d.a, q.d.b].forEach((x, i) => { const r = q.d.refs?.[i] ?? { at: q.d.ref, gap: 1 }; sh.seg(X(x), Y(r.at) + up * r.gap, X(x), y + up * 1.5, 0.18, 'ext'); });
       if (q.small) { sh.seg(q.a - 4, y, q.b + 4, y); sh.arrow(q.a, y, 1, 0); sh.arrow(q.b, y, -1, 0); } else { sh.seg(q.a, y, q.b, y); sh.arrow(q.a, y, -1, 0); sh.arrow(q.b, y, 1, 0); }
       const pad = q.small ? 5 : 2, tx = q.inside ? (q.a + q.b) / 2 : q.left ? q.a - pad - q.w / 2 : q.b + pad + q.w / 2;
       q.d.lines.forEach((l, i) => sh.put(tx, i ? y - T * 0.72 - 1.2 - (i - 1) * T * 1.2 : y + 1.2, l, T, 'middle'));
@@ -225,7 +225,7 @@ export function drawView(sh, it, s, ox, oy) {
       used = off + (inside ? w / 2 : w + 2) + 1; reach[side] = Math.max(reach[side], used);
       const x = (out > 0 ? X1 : X0) + out * off;
       sh.next();
-      [d.a, d.b].forEach((y, i) => { const r = d.refs?.[i] ?? d.ref; sh.seg(X(r) + (r === d.ref ? out : 0), Y(y), x + out * 1.5, Y(y), 0.18, 'ext'); });
+      [d.a, d.b].forEach((y, i) => { const r = d.refs?.[i] ?? { at: d.ref, gap: 1 }; sh.seg(X(r.at) + out * r.gap, Y(y), x + out * 1.5, Y(y), 0.18, 'ext'); });
       const m = (a + b) / 2;
       if (inside) { sh.seg(x, a, x, m - th / 2 - 0.5); sh.seg(x, m + th / 2 + 0.5, x, b); } else sh.seg(x, a - (small ? 4 : 0), x, b + (small ? 4 : 0));
       if (small) { sh.arrow(x, a, 0, 1); sh.arrow(x, b, 0, -1); } else { sh.arrow(x, a, 0, -1); sh.arrow(x, b, 0, 1); }
@@ -235,7 +235,7 @@ export function drawView(sh, it, s, ox, oy) {
   // positions from one edge, for many holes
   for (const o of D.ords) {
     sh.next(); const horiz = o.axis === 'x', far = o.side === 'top' || o.side === 'right', q = far ? 1 : -1;
-    const P = horiz ? X : Y, pts = o.pts.map((p) => ({ ...p, at: P(p.v) })).concat({ v: o.zero, at: P(o.zero), text: '0', ref: null }).sort((a, b) => a.at - b.at);
+    const P = horiz ? X : Y, pts = o.pts.map((p) => ({ ...p, at: P(p.v) })).concat({ v: o.zero, at: P(o.zero), text: '0', ref: o.zref ?? null }).sort((a, b) => a.at - b.at);
     const base = horiz ? (far ? Y1 : Y0) : (far ? X1 : X0), clear = base + q * Math.max(5, reach[o.side] ? reach[o.side] + 2 : 0);
     const flat = horiz && pts.every((p, i) => !i || p.at - pts[i - 1].at > (tw(p.text, 2.8) + tw(pts[i - 1].text, 2.8)) / 2 + 1.5);
     let last = -Infinity; const step = horiz && !flat ? 3.2 : flat ? 0 : 3.4;

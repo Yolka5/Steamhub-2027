@@ -487,6 +487,9 @@ export const CHAPTERS: Chapter[] = [
           <>
             <B>Start</B> asks which plate you’re cutting from.
           </>,
+          <>
+            <B>Sort by</B> Subsystem to see what each mechanism still needs cut. Nest is under Plate.
+          </>,
         ],
         shot: { name: 'cnc', alt: 'CNC Dashboard: On the machine, Nest, DXF and Start marked 1 to 4.' },
       },

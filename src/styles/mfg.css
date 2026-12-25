@@ -1866,8 +1866,23 @@ span.wish-row__pic {
 
 /* ===== CNC Home (the CNC room's PC) =====
    Desktop: the parts to cut on the left, the stock tiles and today's cuts beside them. */
+.cnc__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-top: -0.5rem;
+}
+
 .cnc__summary {
-  margin: -0.5rem 0 0;
+  margin: 0;
+}
+
+.cnc__sort {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .cnc__grid {

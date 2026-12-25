@@ -33,6 +33,7 @@ Status: planned and approved on 2026-11-13, then built the same night: all five 
 - **Edge function `steamlab-recap`** (Deno). It collects one day's data from the tables above into one JSON, sends it to Claude, and saves the answer.
 - **Model:** `claude-opus-5-5` at `effort: "medium"`, with the server-side fallback (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`), so a declined request is re-run on another model inside the same call. It goes through the official SDK (`npm:@anthropic-ai/sdk`), which runs in Deno.
 - **Output:** structured JSON (`output_config.format`), with one block per scope: `{ scope: "team" | <subsystem>, headline, paragraphs[], worth_a_look[] }`. The team recap and every subsystem recap come back in one call.
+- **CAD (25 Dec):** versions Claude named or saved in Onshape that day go in too (`cad_calls`), with the day the version was really made. Linked documents (`cad_places`) go to their subsystem, the rest to the team recap. The document "extention test" is left out. `{ day, peek: true }` returns the recap and its CAD part and saves nothing. Tried on 25 Dec.
 - **Prompt rules:** plain English, short, numbers with units, no blame, name the gap and its likely cause, and "Worth a look" holds at most 3 concrete actions. Facts only from the JSON.
 - **Key:** an edge function secret, assumed to be named `ANTHROPIC_API_KEY`.
 - **Schedule:** `pg_cron` at `0 0 * * *` UTC. That's 02:00 in Israel in winter and 03:00 after the clocks change in late March. This is the same way `cal-reminders` runs.

@@ -20,7 +20,7 @@ Yoni's decision: the dock checks, it doesn't do the CAD. It has three jobs: chec
 - The list button shows your open Steamhub tasks on top (`todos` and `tick` in background.js). A tick sets the task to done in Steamhub. Tested with a temporary task.
 - Onshape has its own tasks (Action items, API `/tasks`, and an assignee on comments). Not used: Steamhub stays the one list.
 - Version renaming still only works in copies (`ONLY_COPIES`). Real documents wait for Yoni's yes.
-- Asked for, not built: SteamLab's nightly recap reads what Claude found in the versions. `cad_jobs.result` already has it, so no database change, only the `steamlab-recap` function.
+- SteamLab's nightly recap reads what Claude wrote about versions (live 25 Dec, see STEAMLAB.md).
 - `cad_places` is empty, so Claude doesn't know which subsystem a document is.
 
 ## Where it stands on 25 Dec (before the new purpose)

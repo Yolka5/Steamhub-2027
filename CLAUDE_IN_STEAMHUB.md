@@ -1,5 +1,7 @@
 # Claude in Steamhub
 
+> **Changed 25 Dec 2026:** the engine draws only parts made only on the CNC, and Claude draws the rest from the person's own chat (DRAWING_RULES.md). The paid drawing features are gone: the upload check (`part_review`), `drawing`, `drawing_edit`, `drawing_notes`, and the Claude drawings tab. What follows about them is history.
+
 A living plan for making Claude a working member of the team, connected to Steamhub and to Onshape. Not named CLAUDE.md on purpose: Claude Code reads that name as instructions.
 
 **Every session that works on this:** read this whole file first. Before ending, update **Status**, add to **Decisions** (date, what, Yoni's own words where they matter) and move answered questions into the answers log. Mark anything you propose as a proposal until Yoni agrees.
@@ -77,6 +79,20 @@ A mentor uses AI heavily at his job. He built an extension that lets Claude work
 - **A Claude subscription** (Pro, Max, Team, Enterprise; plans with seats) is paid per person per month, for **people** using Claude: the Claude app on web, desktop and phone, Claude Code, Claude in Chrome. It does **not** give Steamhub a key its code can call. Max is about $200 a **month** per person; Yoni first said "a week". Check the exact plan when it's bought.
 - **The Claude API** (the Claude Console) is what Steamhub's own code calls. It's paid per token, separately from any subscription. Steamhub already has one, on Yoni's key.
 - **Sharing one seat between many people** goes against Anthropic's terms and gets rate-limited. A plan with seats gives each person their own sign-in.
+
+### Plan: move the API features to the regular Claude (asked 25 Dec, waiting for Yoni's yes)
+
+How: Steamhub starts a chat in a person's own Claude through their scheduled task, like `claude-chat` and the dock do, and that chat reads and saves through the connector. Such tasks belong to one account, can't be shared, use that plan's usage, return no answer to the caller, and are a research preview. Drawings already work this way.
+
+| Feature | API use so far | Plan |
+| --- | --- | --- |
+| Nightly recap | 13 nights, not logged, est. up to $0.20 each | Move first, on Yoni's Claude. If nothing is saved by morning, the API writes it |
+| Rejected parts report | 1 call, $0.04 | Move second, same way |
+| Meeting to changes | none logged | The Claude of whoever presses it, else the API |
+| Bought part matching | 40 calls, $0.37 | One chat per upload, in the uploader's Claude, else the API |
+| Ask in SteamLab | 3 calls, $0.17 | Stays on the API: a new chat is too slow to start |
+
+Needs: connector tools to read a day and save a recap, a small job table or column (database change, ask first), and the morning check.
 
 ### Each seat is its own Claude
 

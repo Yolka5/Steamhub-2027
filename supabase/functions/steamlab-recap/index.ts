@@ -4,6 +4,8 @@
 //
 //   POST {}                              the nightly run (cron at 00:00 UTC): recaps yesterday
 //   POST { day: 'YYYY-MM-DD', dry, force }  an admin's manual run; dry saves but sends no pushes
+//   POST { day, peek }                   returns the recap and its CAD part, saves and sends nothing.
+//                                        The Onshape test document counts only here
 //
 // Deployed with verify_jwt off, because cron has no user token. A call needs either the Vault key
 // cron sends (x-steamlab-key) or an admin's sign-in. A day with no activity costs nothing: no call
@@ -95,7 +97,43 @@ interface Robot { id: string; name: string; season: number; archived: boolean; o
 interface Group { id: string; season: number; kind: string; subsystem_number: number | null; subsystem_id?: string | null; name: string; lead_id: string | null }
 interface Phase { id: string; group_id: string; name: string; kind: string; robot_id: string | null; sort: number; starts_on: string | null; ends_on: string | null; done_at: string | null }
 
-async function collect(day: string) {
+// ---------- CAD: versions Claude named or saved in Onshape that day (cad_calls, ONSHAPE_HANDOFF.md) ----------
+
+const TEST_DOC = /^\s*exten[ts]ion test\s*$/i
+interface CadCall { op: string; args: { version?: string; name?: string; description?: string }; result: unknown; created_at: string; job_id: string; job: { did: string; person_name: string | null; place: { doc?: string; folder?: string | null } | null } }
+
+async function cadVersions(from: string, to: string, tests: boolean) {
+  const pick = 'op, args, result, created_at, job_id, job:cad_jobs!inner(did, person_name, place)'
+  const { data } = await db.from('cad_calls').select(pick).in('op', ['rename_version', 'save_version']).eq('status', 'done').is('undone_at', null).gte('created_at', from).lt('created_at', to).order('created_at').limit(500)
+  const calls = ((data ?? []) as unknown as CadCall[]).filter((c) => tests || !TEST_DOC.test(c.job.place?.doc ?? ''))
+  if (!calls.length) return []
+  const refs = [...new Set(calls.flatMap((c) => [c.job.did, c.job.place?.folder]).filter((x): x is string => !!x))]
+  const [looks, places] = await Promise.all([
+    db.from('cad_calls').select('result').in('job_id', [...new Set(calls.map((c) => c.job_id))]).eq('op', 'versions').eq('status', 'done'),
+    db.from('cad_places').select('ref, subsystem_id').in('ref', refs),
+  ])
+  // When each version was made: a name can come days after the work.
+  const madeAt = new Map<string, string>()
+  for (const l of (looks.data ?? []) as { result: unknown }[]) if (Array.isArray(l.result)) for (const v of l.result as { id: string; at: string }[]) madeAt.set(v.id, v.at)
+  const subOf = new Map(((places.data ?? []) as { ref: string; subsystem_id: string }[]).map((p) => [p.ref, p.subsystem_id]))
+  const out = new Map<string, { subsystem_id: string | null; document: string; version: string; what_changed: string; made_on: string | null; named_by: string }>()
+  for (const c of calls) {
+    const id = c.op === 'save_version' ? (c.result as { id?: string } | null)?.id : c.args.version
+    if (!id) continue
+    const at = c.op === 'save_version' ? c.created_at : madeAt.get(id)
+    out.set(id, {
+      subsystem_id: subOf.get(c.job.did) ?? subOf.get(c.job.place?.folder ?? '') ?? null,
+      document: c.job.place?.doc ?? 'an Onshape document',
+      version: c.args.name ?? (c.result as { now?: string } | null)?.now ?? '',
+      what_changed: (c.args.description ?? '').slice(0, 600),
+      made_on: at ? localDay(new Date(at)) : null,
+      named_by: first(c.job.person_name),
+    })
+  }
+  return [...out.values()].slice(-40)
+}
+
+async function collect(day: string, withTestDoc = false) {
   const from = dayStart(day)
   const to = dayStart(addDay(day, 1))
   const iso = (t: number) => new Date(t).toISOString()
@@ -119,6 +157,7 @@ async function collect(day: string) {
     // lists and events, replies included.
     db.from('comments').select('target_kind, target_id, parent_id, author_id, text, photos, created_at').gte('created_at', iso(from)).lt('created_at', iso(to)).order('created_at'),
   ])
+  const cad = await cadVersions(iso(from), iso(to), withTestDoc)
   const nameOf = (id: string | null) => ((people.data ?? []) as { id: string; name: string }[]).find((p) => p.id === id)?.name ?? null
   const gs = (groups.data ?? []) as Group[]
   const ps = (phases.data ?? []) as Phase[]
@@ -220,6 +259,7 @@ async function collect(day: string) {
       daily_update: g ? (updateOf.get(g.id) ?? null) : null,
       daily_update_expected: !!g,
       phase_notes_today: g ? noteList.filter((n) => n.group_id === g.id).map(({ group_id: _g, group: _n, ...n }) => n) : [],
+      cad_versions: cad.filter((c) => c.subsystem_id === s.id).map(({ subsystem_id: _s, ...c }) => c),
       ...(g ? changesOf(g.id) : { changes_done_today: [], changes_open: 0, oldest_open_review: null }),
     }
   })
@@ -260,7 +300,7 @@ async function collect(day: string) {
     .map((g) => ({ group: g.name, ...changesOf(g.id) }))
     .filter((x) => x.changes_done_today.length || x.changes_open)
   const changesToday = changeRows.filter((c) => c.status === 'done' && c.done_at && +new Date(c.done_at) >= from && +new Date(c.done_at) < to).length
-  const events_count = runs.length + testList.length + chosen.length + updateOf.size + phasesDone.length + noteList.length + changesToday
+  const events_count = runs.length + testList.length + chosen.length + updateOf.size + phasesDone.length + noteList.length + changesToday + cad.length
   return {
     input: {
       day,
@@ -276,6 +316,8 @@ async function collect(day: string) {
       phase_notes_other_groups: noteList.filter((n) => ![...groupOfSub.values()].some((g) => g.id === n.group_id)).map(({ group_id: _g, ...n }) => n),
       // Changes on groups that aren't a subsystem (Electronics, Programming, CNC, Workshop...).
       changes_other_groups: changesOther,
+      // CAD versions from documents nobody linked to a subsystem.
+      cad_versions_other: cad.filter((c) => !subIds.includes(c.subsystem_id ?? '')).map(({ subsystem_id: _s, ...c }) => c),
       daily_updates: { sent: expected.filter((s) => s.daily_update).length, expected: expected.length, missing: expected.filter((s) => !s.daily_update).map((s) => s.name) },
     },
     events: events_count,
@@ -312,7 +354,7 @@ const SYSTEM = `You write the nightly recap for SteamLab, the page the mentors a
 
 Write two kinds of recap:
 - team: for the mentors, about the whole team.
-- subsystems: one for every subsystem in the JSON that had activity that day, sent a daily update, got comments, or is behind plan. Use its id as subsystem_id. Its lead reads it.
+- subsystems: one for every subsystem in the JSON that had activity that day, had CAD versions, sent a daily update, got comments, or is behind plan. Use its id as subsystem_id. Its lead reads it.
 
 Each recap has:
 - headline: one sentence with the most important thing, at most 14 words.
@@ -323,6 +365,7 @@ How to write:
 - Lead with the schedule: who is behind or ahead of plan (days_behind_plan above 0.8 is behind, made_pct at least 5 points over plan_pct is ahead), and the likely reason the data shows, such as a machine left idle, few sessions, or a missing daily update. When plan_pct is null, say nothing about that subsystem's schedule.
 - Then what got done: parts finished, machine time, prototype tests and their results, prototypes chosen, phases finished. Use the daily_update text and the comments (phase_notes_today, phase_notes_other_groups: comments on phases, tasks, groups, lists and events) for context, in your own words. Daily updates are the lead's detailed end of day; comments are small updates during it.
 - Changes are small design fixes a mentor or review asked for (changes_done_today, changes_open, oldest_open_review, and changes_other_groups). Say how many got done and name one or two. When a review's changes have been open for more than a week, it can be a "look" item.
+- CAD: cad_versions and cad_versions_other are saved Onshape versions whose changes were read from the design that day. Say in a sentence or two what changed in the design and in which document, with the numbers given. made_on is the day the version was saved: when it isn't this recap's day, say which day the work is from, and never present it as today's work. named_by only named the version, so don't credit them with the design. No versions says nothing about whether CAD was done, so never mention that they're missing.
 - Plain English, short sentences, numbers with units ("2 h 10 min", "41%", "3 parts").
 - First names only, to credit work. Never blame anyone.
 - Only facts that are in the JSON. Never invent numbers, causes or plans.
@@ -374,7 +417,7 @@ Deno.serve(async (req) => {
   const who = await allowed(req)
   if (!who) return json({ error: 'Not allowed' }, 401)
 
-  let body: { day?: string; dry?: boolean; force?: boolean } = {}
+  let body: { day?: string; dry?: boolean; force?: boolean; peek?: boolean } = {}
   try {
     body = await req.json()
   } catch {
@@ -382,12 +425,12 @@ Deno.serve(async (req) => {
   }
   const day = body.day && /^\d{4}-\d{2}-\d{2}$/.test(body.day) ? body.day : addDay(localDay(new Date()), -1)
 
-  if (!body.force) {
+  if (!body.force && !body.peek) {
     const { data: done } = await db.from('steamlab_recaps').select('id').eq('day', day).eq('scope', 'team').maybeSingle()
     if (done) return json({ day, skipped: 'already written' })
   }
 
-  const { input, events, subs } = await collect(day)
+  const { input, events, subs } = await collect(day, body.peek)
   if (!events) return json({ day, skipped: 'no activity' })
 
   let result: { out: Out; model: string }
@@ -398,6 +441,7 @@ Deno.serve(async (req) => {
     return json({ day, error: (e as Error).message }, 502)
   }
   const { out, model } = result
+  if (body.peek) return json({ day, events, model, out, cad: { other: input.cad_versions_other, subsystems: input.subsystems.filter((s) => s.cad_versions.length).map((s) => ({ name: s.name, cad: s.cad_versions })) } })
   const ids = new Set(subs.map((s) => s.id))
   const rows = [
     { day, scope: 'team', ...out.team, events, model },

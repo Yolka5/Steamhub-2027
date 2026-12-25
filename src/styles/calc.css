@@ -802,6 +802,23 @@ input.mech__name:focus {
   gap: 0.5rem 2rem;
 }
 
+/* Tables with few columns fit side by side on a normal desktop. */
+.sheet-grid--narrow {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  margin-top: 1.5rem;
+}
+
+@media (max-width: 30rem) {
+  .sheet-grid--narrow .ctable th,
+  .sheet-grid--narrow .ctable td {
+    padding-inline: 0.45rem;
+  }
+}
+
+.sheet-grid > * {
+  min-width: 0;
+}
+
 .sheet-grid .section__title {
   margin-top: 0;
 }

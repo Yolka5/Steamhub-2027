@@ -13,7 +13,7 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 
 ## Where it stands on 25 Dec (read this first)
 
-The older parts below are history. The full log is NIGHT_LOG.md. The dock is 0.2.21, on this branch, and the live `mcp` function matches it. Yoni agreed that connector fixes go live right away. Not agreed: database changes, and merging to main.
+The older parts below are history. The full log is NIGHT_LOG.md. The dock is 0.2.24, on this branch, and the live `mcp` function matches it. Yoni agreed that connector fixes go live right away. Not agreed: database changes, and merging to main.
 
 **The night run of 24 Dec never happened.** The wake-ups came but nothing was done.
 
@@ -25,6 +25,13 @@ The older parts below are history. The full log is NIGHT_LOG.md. The dock is 0.2
 - A part change can break mates in an assembly nobody looks at. Every Part Studio edit now compares the assemblies of the document (up to 6) and tells Claude: `now_failing_in_assembly`.
 
 **The whole test document can go back:** `POST /documents/{did}/w/{wid}/restore/m/{microversion}` with `{}`. Clean is `5918d6715da0b09cde1527f2` (17 mates, plate 82,564 mm3). Only for "extention test".
+
+**Known limits:**
+- A request that chamfered an edge and repaired the mates on it can be undone, but not brought back: a chamfer that's added again has new edges in Onshape. The dock says so.
+- Undo of changed mates leaves small turned-off "Claude: point of ..." features in the assembly. They add up, nothing deletes them yet.
+- The feature list limit doesn't count for the Part Studio that's open on the screen.
+
+**Still to test:** the 5.5 mm hole in Yoni's own sketch (when the limit opens), the microphone with a real voice, "undo it" typed as a request, pinned comments, the released-part warning, a heavy full day, and whether Onshape's limits are per person.
 
 **FRCShaper:** Yoni decided on 25 Dec that it stays apart from our dock, no shared menu. Metric screws and spacers for hex shaft are already in it, by its own guides (not tried yet). Standoffs that are hex on the outside aren't. Its license forbids reverse-engineering, so only its public docs and official mods.
 

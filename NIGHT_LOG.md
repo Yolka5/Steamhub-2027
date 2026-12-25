@@ -29,3 +29,5 @@
 - 13:24 "make it lighter" (unclear on purpose): gave the weight and asked, pockets or 3 mm. Pockets: three, 225 to 185 g, right by my own measuring (smallest margin 6.15 mm), about 2.5 minutes. Undo exact
 - 13:27 three 60 mm holes that don't fit (impossible on purpose): said why with the right numbers in under half a minute, changed nothing
 - 13:28 "make the hex shaft 76 mm and the motor holes 6 mm" from the assembly tab: changed nothing and said so. Two causes, both fixed in 0.2.24: a library part was sent as an assembly and Onshape ignores that without a word, and the feature list limit (which doesn't count for the Part Studio that's open on the screen, so Claude now asks to open it)
+- 13:35 hex shaft to 76 mm on 0.2.24: right, about 3 minutes. New library shaft in, both end screws moved onto it, old one turned off, and it said the shaft now sticks out 2.1 mm on one side. Undo exact, 0 of 119 moved
+- 13:40 test document restored to its clean state (15 helper features were left from the Undo tests)

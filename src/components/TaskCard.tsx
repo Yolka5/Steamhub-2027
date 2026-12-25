@@ -12,7 +12,7 @@ type Rules = ReturnType<typeof useTaskRules>
 
 /** Start or Done for a part, when this account may work on it. */
 export function TaskButton({ part, actions, rules, big = false }: { part: Part; actions: Actions; rules: Rules; big?: boolean }) {
-  if (!rules.canWork(part) || (part.status !== 'todo' && part.status !== 'doing')) return null
+  if (!rules.canWork(part) || (part.status !== 'todo' && part.status !== 'doing') || part.clearance_at) return null
   const start = part.status === 'todo'
   return (
     <button
@@ -80,7 +80,7 @@ export function TaskCard({
           {part.changed && !done && <span className="tag tag--reserved">Changed</span>}
           {part.urgent && !done && <UrgentTag />}
           {part.asking && !done && <span className="tag tag--warn">Waiting for an answer</span>}
-          {part.status === 'doing' && <span className="tag tag--reserved">In progress</span>}
+          {part.status === 'doing' && <span className="tag tag--reserved">{part.clearance_at ? 'Waiting for clearance' : 'In progress'}</span>}
           {part.made_differently && done && <span className="tag tag--warn">Made differently</span>}
           {done && <span className="tag tag--ok">Done</span>}
           {tag}

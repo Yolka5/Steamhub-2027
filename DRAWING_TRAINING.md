@@ -1,5 +1,7 @@
 # Drawing training
 
+**The rules Claude draws by are in DRAWING_RULES.md.** Read that first.
+
 A place to keep improving the drawings Steamhub makes from STEP uploads. Admin only, at
 `/manufacturing/drawings`, linked from the label page. Nothing here reaches the workshop: training
 parts live in their own tables and their own storage folder, never in `parts`.

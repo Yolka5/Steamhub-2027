@@ -14,6 +14,8 @@ import { initWasm, Resvg } from 'npm:@resvg/resvg-wasm@2.6.2'
 import { classifyPart, computeViews, makeDrawing } from '../../../src/lib/step/engine.js'
 import { drawingFacts, engineLayout, FreeLayoutError, makeFreeDrawing } from '../../../src/lib/step/free.js'
 
+import { itemOf, jobOf, mark, step } from './drawjobs.ts'
+
 // deno-lint-ignore no-explicit-any
 type Any = any
 export class DrawSay extends Error {}
@@ -112,6 +114,7 @@ async function prepare(db: SupabaseClient, p: Any) {
     drawnBy: p.drawn_by ?? '',
     maker: p.maker_name ?? '',
     qty: p.qty,
+    revision: p.revision ?? undefined,
   }
   return { G, info, tb }
 }
@@ -170,6 +173,11 @@ export async function getDrawing(me: Me, p: Any, a: Any) {
 }
 
 export async function drawPart(me: Me, p: Any, a: Any) {
+  const job = a.job ? await jobOf(me, a.job) : null
+  if (job) {
+    await itemOf(me, job, p.id)
+    await step(me, job, `Drawing ${p.part_no}`)
+  }
   const { G, info, tb } = await prepare(me.db, p)
   let spec = a.layout
   if (typeof spec === 'string') {
@@ -188,10 +196,10 @@ export async function drawPart(me: Me, p: Any, a: Any) {
     throw e
   }
   const why = String(a.why ?? '').trim().slice(0, 300)
-  const res: Any = { measured: d.values, warnings: d.warnings, scale: d.spec.scale, placed: d.boxes }
+  const res: Any = { measured: d.values, warnings: d.warnings, missing: d.missing, scale: d.spec.scale, placed: d.boxes }
   if (a.preview) {
     res.saved = false
-    res.next = d.warnings.length ? 'Fix the warnings, then send it again.' : 'Looks clean. Send it again without preview to save it.'
+    res.next = d.warnings.length || d.missing.length ? 'Fix the warnings and add the missing sizes, then send it again.' : 'Looks clean. Send it again without preview to save it.'
   } else {
     const before = p.ai_drawing ?? { none: true }
     const now = new Date().toISOString()
@@ -215,6 +223,7 @@ export async function drawPart(me: Me, p: Any, a: Any) {
       me.db.from('part_events').insert({ part_id: p.id, action: 'drawing_changed', by_id: me.id, by_name: me.name, details: { request: why || 'Freehand layout', via: 'claude' } }),
       me.db.from('drawing_edits').insert({ part_id: p.id, request: why || 'Freehand layout', reply: d.warnings.join(' ') || 'Drawn', done: d.warnings.length ? 'some' : 'all', by_id: me.id, by_name: me.name, model: 'connector', choice, before, via: 'claude' }),
     ])
+    if (job) res.job = await mark(me, job, p.id, { state: 'drawn', note: why || null, ...(a.question ? { question: String(a.question).trim().slice(0, 1000), answer: null } : {}) })
     res.saved = true
     res.live = `The workshop sees this drawing now: ${SITE}/manufacturing/p/${p.id}. undo_drawing puts back the one before.`
   }

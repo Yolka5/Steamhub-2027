@@ -58,7 +58,7 @@ export function useFinish() {
     }
 
     const undo = async () => {
-      const back = await restoreParts([part], ['status', 'maker_id', 'maker_name', 'made_differently'], who)
+      const back = await restoreParts([part], ['status', 'maker_id', 'maker_name', 'made_differently', 'clearance_at'], who)
       if (back.data?.[0]) put(back.data[0])
       if (back.error) return toast(back.error)
       if (was && now) {
@@ -72,6 +72,7 @@ export function useFinish() {
     const name = `${part.part_no} ${partName(part)}`
     if (now && left > 0) setCut({ part: after, id: now.id, left, undo })
     else if (trouble) toast(`${name} done. ${trouble}`)
+    else if (after.clearance_at) toast(`${name} is made. The CAD changed on the way, so it waits for the CAD lead.`, { undo })
     else toast(now ? `${name} done. ${now.id} is used up.` : note ? `${name} done, note sent` : `${name} done`, { undo })
     return after
   }

@@ -18,6 +18,8 @@ import { NOTE, useNames, useTaskRules } from '../../lib/useTasks'
 import { useNote } from '../../components/NoteSheet'
 import { aiFor, attachDxf, canDraw, canDxf, claudeDraws, partDrawing, saveDxf, savePdf, saveStep, setOwnDxf, type AiDrawing, type Ctx } from '../../lib/drawing'
 import { changeDrawing, drawPart } from '../../lib/claude'
+import { useMyClaude } from '../../lib/drawJobs'
+import { DrawComments } from '../../components/ClaudeDrawings'
 import {
   ago,
   answerAsk,
@@ -129,6 +131,8 @@ const WORDS: Record<string, string> = {
   status_todo: 'Back to to do',
   status_doing: 'In progress',
   status_done: 'Done',
+  clearance: 'Made, waiting for clearance',
+  cleared: 'Cleared after a CAD change',
   status_missing: 'Marked missing',
   urgent: 'Marked urgent',
   not_urgent: 'No longer urgent',
@@ -171,6 +175,7 @@ export default function PartPage() {
   // Claude drawings (CATALOG.md phase G): Claude's layout of the engine's dimensions, or the engine's own.
   const [engineView, setEngineView] = useState(false)
   const [drawing, setDrawing] = useState(false)
+  const { on: hasClaude } = useMyClaude()
   const [busy, setBusy] = useState<string | null>(null)
   const busyRef = useRef(false)
   const { finish, sheet: finishSheet } = useFinish()
@@ -225,7 +230,7 @@ export default function PartPage() {
 
   // The drawing redraws when anything on its title block changes.
   const ai = part ? aiFor(part) : null
-  const drawKey = part && ctx ? [part.geometry_path, part.name, part.shown_name, part.material, part.qty, part.maker_name, part.machine, part.drawn_by, ai?.at, engineView].join('|') : ''
+  const drawKey = part && ctx ? [part.geometry_path, part.name, part.shown_name, part.material, part.qty, part.maker_name, part.machine, part.drawn_by, part.revision, ai?.at, engineView].join('|') : ''
   useEffect(() => {
     if (!part || !ctx || !canDraw(part)) return
     let stop = false
@@ -390,6 +395,9 @@ export default function PartPage() {
   } else if (part.status === 'todo') {
     main = { label: part.assignee_id && part.assignee_id !== who?.userId && !shared ? `Start for ${nameOf(part.assignee_id).split(' ')[0]}` : "I'll make it", run: claim }
     others.push({ label: 'Done', run: () => status('done', 'Done') })
+  } else if (part.clearance_at) {
+    // Made; the CAD lead decides below.
+    main = null
   } else if (part.status === 'doing') {
     main = { label: 'Done', run: () => status('done', 'Done') }
     if (who && !part.assignee_id && (part.maker_id !== who.userId || shared)) others.push({ label: "I'll make it instead", run: claim })
@@ -412,7 +420,7 @@ export default function PartPage() {
     if (kind === 'reject') act(() => rejectPart(part, note, who), 'Sent back to design')
   }
   if (part.released_at && !bought && rules.canWork(part) && part.status === 'todo') others.push({ label: 'Ask first…', run: () => pushback('ask') })
-  if (part.released_at && !bought && rules.canWork(part) && part.status === 'doing') others.push({ label: 'Done, with a note…', run: () => pushback('doneNote') })
+  if (part.released_at && !bought && rules.canWork(part) && part.status === 'doing' && !part.clearance_at) others.push({ label: 'Done, with a note…', run: () => pushback('doneNote') })
   if (part.released_at && !bought && rules.canAssign && part.status === 'todo') others.push({ label: 'Reject…', run: () => pushback('reject') })
   // Released too early, or by mistake: off the workshop's list until it's released again.
   if (part.released_at && !bought && part.status === 'todo')
@@ -432,7 +440,7 @@ export default function PartPage() {
     }, ok ? 'Told them to go ahead' : 'Told them to make it as drawn')
 
   // Handing out: the lead gives, takes away; the person it's assigned to can give it back.
-  const handable = !bought && !!part.released_at && (part.status === 'todo' || part.status === 'doing')
+  const handable = !bought && !!part.released_at && !part.clearance_at && (part.status === 'todo' || part.status === 'doing')
   if (handable && rules.canAssign) {
     others.push({
       label: part.assignee_id ? 'Give to someone else' : 'Give to someone',
@@ -526,7 +534,27 @@ export default function PartPage() {
 
       {part.status === 'cancelled' && <p className="mfg-note mfg-note--bad">Cancelled: this part is no longer in the CAD. If it comes back in a new STEP, it returns here with the same number.</p>}
 
-      {part.cad_changed_at && (
+      {part.clearance_at && (
+        <div className="mfg-note mfg-note--warn">
+          <p>
+            <strong>Made, and waiting for clearance.</strong> The CAD changed while it was being made{part.cad_change ? `: ${part.cad_change}` : ''}. Compare the made part with the drawing below, revision {part.revision ?? 1}.
+          </p>
+          {canAnswer ? (
+            <div className="page__actions">
+              <button type="button" className="q-btn q-btn--main" onClick={() => save({ changed: false, cad_changed_at: null, cad_change: null, cad_print: part.cad_print ? { base: part.cad_print.seen, seen: part.cad_print.seen } : null }, 'cleared')}>
+                It's fine, mark it done
+              </button>
+              <button type="button" className="q-btn" onClick={() => save({ changed: false, status: 'todo', maker_id: null, maker_name: null }, 'remake')}>
+                Make it again
+              </button>
+            </div>
+          ) : (
+            <p className="soft small">The subsystem lead, whoever released it, or the workshop lead decides. They got a notification.</p>
+          )}
+        </div>
+      )}
+
+      {part.cad_changed_at && !part.clearance_at && (
         <div className="mfg-note mfg-note--bad">
           <p>
             <strong>Changed in Onshape after it was released, {ago(part.cad_changed_at)}.</strong> Compared with the released part, {part.cad_change}.
@@ -547,7 +575,7 @@ export default function PartPage() {
         </div>
       )}
 
-      {part.changed && (
+      {part.changed && !part.clearance_at && (
         <div className="mfg-note mfg-note--warn">
           <p>
             <strong>Changed in CAD after it was released.</strong> Check the drawing before making it. The subsystem lead decides whether made ones need remaking.
@@ -567,7 +595,7 @@ export default function PartPage() {
         {/* Beside the drawing, or in its place when there is none */}
         {part.geometry_path && canDraw(part) && <SolidView part={{ ...part, name: partName(part) }} className="part__solid" onExpand={() => openSolid(part)} />}
         <div className="part__drawing">
-          {canDraw(part) && (claudeDraws(part.machine) || ai) && (
+          {canDraw(part) && ((claudeDraws(part.machine) && !hasClaude) || ai) && (
             <div className="part__claude">
               {ai ? (
                 <>
@@ -585,7 +613,7 @@ export default function PartPage() {
               ) : (
                 <span className="soft small">Claude can lay out this drawing's dimensions: fewer, no repeats, nothing on top of each other.</span>
               )}
-              {claudeDraws(part.machine) && (
+              {claudeDraws(part.machine) && !hasClaude && (
                 <button type="button" className="q-btn q-btn--small" disabled={drawing} onClick={askClaude}>
                   {drawing ? 'Claude is laying it out' : ai ? 'Again' : 'Claude drawing'}
                 </button>
@@ -596,7 +624,8 @@ export default function PartPage() {
             svg ? (
               <>
                 <div className="paper" dangerouslySetInnerHTML={{ __html: svg }} />
-                {part.status !== 'cancelled' && (
+                {part.status !== 'cancelled' && hasClaude && <DrawComments part={part} />}
+                {part.status !== 'cancelled' && !hasClaude && (
                   <ChangeDrawing
                     part={part}
                     ctx={ctx}
@@ -662,6 +691,12 @@ export default function PartPage() {
               </Link>
               <span className="soft"> · {ctx.robot.name}</span>
             </dd>
+            {!bought && part.released_at && part.revision != null && (
+              <>
+                <dt>Drawing revision</dt>
+                <dd>{part.revision}</dd>
+              </>
+            )}
             <dt>Machine</dt>
             <dd>
               <Select className="field--inline" label="Machine" value={part.machine} onChange={(v) => save({ machine: v as Machine }, 'edited', { machine: v }, `Machine is ${v}`)} options={MACHINES.map((m) => ({ value: m, label: m }))} />

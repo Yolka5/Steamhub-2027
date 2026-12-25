@@ -13,6 +13,7 @@
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4'
 import { CadSay, cadTools } from './cad.ts'
+import { JobSay, jobTools } from './drawjobs.ts'
 import { DrawSay, drawPart, getDrawing, resetDrawing, undoDrawing } from './drawings.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
@@ -1091,13 +1092,15 @@ const TOOLS: Record<string, Tool> = {
   // ----- Change -----
   draw_part: {
     description:
-      "Lay out a part's drawing freehand and send it to the workshop: the views and where they sit, the scale, and every dimension, hole callout, leader and note (the layout format is in the knowledge article drawing-rules). You never write a number: each dimension points at edges of the part and Steamhub measures it; a place that isn't on the part is refused with the nearest edges. Returns the drawn sheet as a picture, the measured values and warnings (overlaps, off the sheet). Use preview: true until the picture is clean; without preview it goes live straight away, marked as made through Claude, and undo_drawing puts back the one before.",
+      "Lay out a part's drawing freehand and send it to the workshop: the views and where they sit, the scale, and every dimension, hole callout, leader and note (the layout format is in the knowledge article drawing-rules). You never write a number: each dimension points at edges of the part and Steamhub measures it; a place that isn't on the part is refused with the nearest edges. Returns the drawn sheet as a picture, the measured values, warnings (overlaps, off the sheet) and the sizes still missing. Use preview: true until the picture is clean; without preview it goes live straight away, marked as made through Claude, and undo_drawing puts back the one before.",
     input: {
       part: str('Part number (like 3004) or part id.'),
       robot: ROBOT,
-      layout: { type: 'object', description: 'The whole layout: { scale, views: [{ view, x, y, hidden?, section? }], dims: [...], special, iso?, qty? }. Start from the layout get_drawing gives.' },
+      layout: { type: 'object', description: 'The whole layout: { scale, views: [{ view, x?, y?, pos?, scale?, break?, length?, section?, cut?, hidden? }], dims: [...], special, tolerance?, iso?, qty? }. Start from the layout get_drawing gives.' },
       why: str('One line on what you changed, for the part\'s history, like "Hole positions as ordinates from the left edge, dropped the top view."'),
       preview: { type: 'boolean', description: 'Draw it and show it without saving.' },
+      job: str('The drawing job this part belongs to, from draw_start or draw_next.'),
+      question: str('With job: what the CAD person has to answer, one short question with the numbers. Shows on the part.', { maxLength: 1000 }),
     },
     required: ['part', 'layout'],
     change: true,
@@ -1730,7 +1733,7 @@ const TOOLS: Record<string, Tool> = {
 }
 
 // Claude in Onshape, through the extension in the open tab (cad.ts).
-Object.assign(TOOLS, cadTools)
+Object.assign(TOOLS, cadTools, jobTools)
 
 // ---------- MCP ----------
 
@@ -1771,8 +1774,8 @@ async function callTool(me: Me, name: string, args: Any) {
     out = await t.run(me, args ?? {})
   } catch (e) {
     ok = false
-    err = e instanceof Say || e instanceof DrawSay || e instanceof CadSay ? e.message : 'Steamhub had a problem with that. Try again, or tell Yoni.'
-    if (!(e instanceof Say || e instanceof DrawSay || e instanceof CadSay)) console.error(name, e)
+    err = e instanceof Say || e instanceof DrawSay || e instanceof CadSay || e instanceof JobSay ? e.message : 'Steamhub had a problem with that. Try again, or tell Yoni.'
+    if (!(e instanceof Say || e instanceof DrawSay || e instanceof CadSay || e instanceof JobSay)) console.error(name, e)
   }
   // Article text is kept in knowledge_versions already, so the log gets its start only.
   const logged = name === 'save_knowledge' && args?.body ? { ...args, body: clip(String(args.body), 200) } : args

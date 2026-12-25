@@ -53,6 +53,8 @@ import { SubsystemCalendar } from '../../components/SubsystemCalendar'
 import { SubsystemChecklist } from '../../components/SubsystemChecklist'
 import { OnshapePanel } from '../../components/Onshape'
 import { massText } from '../../lib/onshape'
+import { claudeChat, needsDrawing, isRunning, useDrawJobs, useMyClaude } from '../../lib/drawJobs'
+import { DrawProgress } from '../../components/ClaudeDrawings'
 import { needsReview, openFindings, reviewParts, usePartReviews, useRejectReports, type PartReview } from '../../lib/claude'
 
 // Where CAD works: drop the STEP, check machine and material, release parts to the workshop.
@@ -80,6 +82,8 @@ export default function SubsystemPage() {
   const { reviews, reload: reloadReviews, dismiss } = usePartReviews(id)
   const { reports, close: closeReport } = useRejectReports(id)
   const [checking, setChecking] = useState<string | null>(null)
+  const { on: hasClaude } = useMyClaude()
+  const { jobs: drawJobs, reload: reloadJobs } = useDrawJobs({ subId: id })
   // Bought parts matched to the catalog (CATALOG.md, phase D).
   const [matching, setMatching] = useState<string | null>(null)
   const [matchOpen, setMatchOpen] = useState(false)
@@ -273,6 +277,22 @@ export default function SubsystemPage() {
     toast('Lead saved')
   }
 
+  /** Sends the parts that need a drawing to the person's own Claude (DRAWING_RULES.md, "The flow"). */
+  const startDrawing = async () => {
+    const { data } = await supabase.from('parts').select('*').eq('subsystem_id', sub.id)
+    const taken = new Set(drawJobs.filter(isRunning).flatMap((j) => j.items.filter((i) => i.state === 'waiting').map((i) => i.part_id)))
+    // A part that changed again while it waits is drawn from its new shape anyway.
+    const todo = needsDrawing((data as Part[]) ?? []).filter((p) => !taken.has(p.id))
+    if (!todo.length) return
+    toast(`Starting Claude for ${todo.length} ${todo.length === 1 ? 'drawing' : 'drawings'}`)
+    const res = await claudeChat({ action: 'draw', subsystem_id: sub.id, part_ids: todo.map((p) => p.id) })
+    if (res.error) toast(res.error)
+    await reloadJobs()
+  }
+  const afterUpload = () => {
+    if (hasClaude) startDrawing()
+    else checkDrawings()
+  }
   /**
    * Claude looks at the drawing and route of every part still in design that it hasn't seen in
    * this shape (ONSHAPE.md phase 4). Runs by itself after an upload, so only new and changed parts cost anything.
@@ -289,7 +309,9 @@ export default function SubsystemPage() {
     await reloadReviews()
     if (res.error) toast(res.error)
   }
-  const unchecked = needsReview(parts, reviews).length
+  const toDraw = needsDrawing(parts.filter((p) => !p.released_at)).length
+  // With their own Claude drawing the parts, the separate check of the engine's drawings has nothing to add.
+  const unchecked = hasClaude || drawJobs.length ? 0 : needsReview(parts, reviews).length
 
   const last = uploads[0]
 
@@ -377,7 +399,7 @@ export default function SubsystemPage() {
           await Promise.all([reload(), reloadParts()])
           matchBought()
           if (res.error) return toast(res.error)
-          checkDrawings()
+          afterUpload()
           const u = res.summary
           toast(u ? [u.added && `${u.added} new`, u.changed && `${u.changed} changed`, u.gone && `${u.gone} gone`, u.same && `${u.same} unchanged`].filter(Boolean).join(', ') || 'STEP read' : 'STEP read')
         }}
@@ -393,11 +415,13 @@ export default function SubsystemPage() {
           await Promise.all([reload(), reloadParts()])
           matchBought()
           if (res.error) toast(res.error)
-          else checkDrawings()
+          else afterUpload()
           return res.summary ?? null
         }}
         last={last ? `Last upload: ${last.filename}, ${last.uploaded_by_name ?? 'someone'}, ${ago(last.uploaded_at)}` : null}
       />
+
+      <DrawProgress jobs={drawJobs} reload={reloadJobs} parts={parts} waiting={toDraw} onStart={startDrawing} />
 
       {checking ? (
         <p className="mfg-note num os-note">{checking}</p>

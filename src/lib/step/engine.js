@@ -144,6 +144,13 @@ function readAssembly(S) {
     const a = S.get(i).a; const f = S.get(a[2]); const p = S.get(f.a[2]);
     pdName.set(i, String(p.a[1] || p.a[0]).replace(/\s*\n\s*/g, ' ').trim());
   }
+  // Onshape's exporter of December 2026 calls every product '0'. The real name is on the place where
+  // the part is used, and on its solid (nameOf, below).
+  const noName = n => !n || n === '0';
+  for (const i of S.ofType('NEXT_ASSEMBLY_USAGE_OCCURRENCE')) {
+    const a = S.get(i).a, c = a[4].ref; if (!pdName.has(c) || !noName(pdName.get(c))) continue;
+    const n = [a[2], a[1]].map(x => typeof x === 'string' ? x.replace(/\s*\n\s*/g, ' ').trim() : '').find(x => !noName(x)); if (n) pdName.set(c, n);
+  }
   const pdsOf = new Map();
   for (const i of S.ofType('PRODUCT_DEFINITION_SHAPE')) {
     const a = S.get(i).a; if (a[2] && pdName.has(a[2].ref)) pdsOf.set(a[2].ref, i);
@@ -208,7 +215,9 @@ function readAssembly(S) {
   for (const [pd, q] of qty) {
     const solids = solidsOf(pd);
     if (!solids.length) continue;
-    parts.push({ pd, name: pdName.get(pd), qty: q, solids });
+    let name = pdName.get(pd);
+    if (noName(name)) { const n = S.get(solids[0]).a[0]; if (typeof n === 'string' && !noName(n.trim())) name = n.trim(); }
+    parts.push({ pd, name, qty: q, solids });
   }
   return { parts, instances, rootName: roots.length ? pdName.get(roots[0]) : 'Assembly' };
 }
@@ -473,7 +482,21 @@ function occluded(P, vw, occ, eps) {
   return false;
 }
 
-function silhouettes(G, vw) {
+// Steamhub (free.js): the part of a rounded corner's outline that is really on its face. A corner cut
+// off by a chamfer is shorter than its cylinder, and the full length was drawn as an extra line.
+function trimToFace(f, n, pa, pb) {
+  let an = Math.atan2(V.dot(n, f.y), V.dot(n, f.x)) - f.a0; an = ((an % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+  if (an > f.span) an = an > f.span + 1 ? 0 : f.span;
+  const m = Math.min(0.01, f.span / 10); an = Math.max(m, Math.min(f.span - m, an));
+  const loops = f.loops.map(L => L.map(p => { const q = V.sub(p, f.o); let a = Math.atan2(V.dot(q, f.y), V.dot(q, f.x)) - f.a0; a = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); if (a > (f.span + 2 * Math.PI) / 2) a -= 2 * Math.PI; return [a, V.dot(q, f.axis)]; }));
+  const on = t => pip(an, f.hmin + (f.hmax - f.hmin) * t, loops), out = [], N = 200;
+  let from = null;
+  for (let i = 0; i <= N; i++) { const ok = i < N && on((i + 0.5) / N); if (ok && from == null) from = i; if (!ok && from != null) { out.push([from / N, i / N]); from = null; } }
+  if (!out.length) return [[pa, pb]];
+  return out.map(([a, b]) => [a, b].map(t => V.add(pa, V.mul(V.sub(pb, pa), t))));
+}
+
+function silhouettes(G, vw, exact) {
   const out = [];
   for (const f of G.faces) {
     if (f.kind !== 'cyl' && f.kind !== 'cone') continue;
@@ -485,7 +508,7 @@ function silhouettes(G, vw) {
       if (!f.full) { let an = Math.atan2(V.dot(n, f.y), V.dot(n, f.x)) - f.a0; an = ((an % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); if (an > f.span + 1e-6) continue; }
       const pa = V.add(V.add(f.o, V.mul(f.axis, f.hmin)), V.mul(n, rAt(f.hmin)));
       const pb = V.add(V.add(f.o, V.mul(f.axis, f.hmax)), V.mul(n, rAt(f.hmax)));
-      out.push({ kind: 'line', sil: true, inward: !f.outward, pts: [pa, pb] });
+      for (const pts of exact && !f.full && f.kind === 'cyl' && f.loops ? trimToFace(f, n, pa, pb) : [[pa, pb]]) out.push({ kind: 'line', sil: true, inward: !f.outward, pts });
     }
   }
   return out.concat(filletSilhouettes(G, vw));
@@ -570,9 +593,9 @@ function filletSilhouettes(G, vw) {
 function projectView(G, vw, opts = {}) {
   const occ = prepOccluders(G, vw);
   const diag = Math.hypot(...G.size);
-  const eps = Math.max(1e-3, diag * 2e-6);
+  const eps = Math.max(opts.exact ? 0.02 : 1e-3, diag * 2e-6); // exact: a STEP curve can sit 0.004 off its surface
   const vis = [], hid = [];
-  const edges = G.edges.concat(silhouettes(G, vw));
+  const edges = G.edges.concat(silhouettes(G, vw, opts.exact));
   const P2 = p => [V.dot(p, vw.u), V.dot(p, vw.v)];
   for (const e of edges) {
     // drop edges that project to a point
@@ -586,10 +609,25 @@ function projectView(G, vw, opts = {}) {
     if (span < 1e-4) continue;
     // visibility at vertices (vertices lie exactly on the surfaces; chord midpoints do not)
     if (e.inward && vw.iso) continue;
-    const vv = e.inward ? pts.map(() => false) : pts.map(p => !occluded(p, vw, occ, eps));
+    let vv = e.inward ? pts.map(() => false) : pts.map(p => !occluded(p, vw, occ, eps)), sv = null;
+    // Steamhub (free.js): a straight line's ends touch the outline and always look visible, which drew
+    // a tube's inner walls near its open end. With opts.exact a straight piece is judged at its middle,
+    // and split where it really disappears.
+    if (opts.exact && !e.inward && e.kind === 'line') {
+      const see = p => !occluded(p, vw, occ, eps), mix = (a, b, t) => V.add(a, V.mul(V.sub(b, a), t));
+      const mids = []; for (let i = 0; i < pts.length - 1; i++) mids.push(mix(pts[i], pts[i + 1], 0.5));
+      const ms = mids.map(see), P = [pts[0]]; sv = [];
+      for (let i = 0; i < mids.length; i++) {
+        sv.push(ms[i]);
+        if (i === mids.length - 1 || ms[i] === ms[i + 1]) { P.push(pts[i + 1]); continue; }
+        let a = mids[i], b = mids[i + 1]; for (let k = 0; k < 14; k++) { const m = mix(a, b, 0.5); if (see(m) === ms[i]) a = m; else b = m; }
+        P.push(a);
+      }
+      pts = P; vv = null;
+    }
     let cur = null, curVis = null;
     for (let i = 0; i < pts.length - 1; i++) {
-      const v = vv[i] || vv[i + 1];
+      const v = sv ? sv[i] : vv[i] || vv[i + 1];
       const a = P2(pts[i]), b = P2(pts[i + 1]);
       if (cur && curVis === v) cur.push(b);
       else { if (cur) (curVis ? vis : hid).push(cur); cur = [a, b]; curVis = v; }
@@ -659,7 +697,7 @@ const SHEET = { w: 297, h: 210 };
 const fmt = v => { const r = Math.round(v * 100) / 100; return (Math.abs(r - Math.round(r)) < 1e-9 ? Math.round(r).toString() : r.toString()); };
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-const TAPS = [[2.5, 'M3'], [3.3, 'M4'], [4.2, 'M5'], [5.1, '1/4-20'], [6.8, 'M8'], [3.8, '#10-32']];
+const TAPS = [[2.5, 'M3'], [3.3, 'M4'], [4.2, 'M5'], [5.1, '1/4-20'], [6.8, 'M8'], [4.04, '#10-32']];
 function tapFor(d) { for (const [a, t] of TAPS) if (Math.abs(d - a) < 0.06) return t; return null; }
 
 function classifyPart(G, name) {
@@ -1019,7 +1057,18 @@ function drawSheet(svg, tb) {
   // notes
   svg.text(X(51), Y(748), 'NOTES:', 3.6);
   const notes = tb.notes || ['MATERIAL -', 'SPECIAL -', 'USE STEP FOR UNSPECIFIED GEOMETRY'];
-  notes.slice(0, 3).forEach((n, i) => { svg.text(X(51), Y(786 + 31 * i), (i + 1) + '.', 3.0); svg.text(X(97), Y(786 + 31 * i), n, fitSize(n, 3.0, 150)); });
+  const nStep = notes.length > 3 ? 21 : 31, nTop = notes.length > 3 ? 778 : 786; // Steamhub: a freehand drawing has a fourth note
+  notes.slice(0, 4).forEach((n, i) => { svg.text(X(51), Y(nTop + nStep * i), (i + 1) + '.', 3.0); svg.text(X(97), Y(nTop + nStep * i), n, fitSize(n, 3.0, 150)); });
+  // Steamhub: how the views are arranged (third angle: the view from the right sits on the right),
+  // in the empty box left of the subsystem.
+  if (tb.projection) {
+    const cy = Y(559.5), c1 = X(895), c2 = X(915);
+    const ring = r => { const p = []; for (let i = 0; i <= 28; i++) p.push([c1 + r * Math.cos(i / 14 * Math.PI), cy + r * Math.sin(i / 14 * Math.PI)]); svg.poly(p, 0.25); };
+    ring(2.4); ring(1.2);
+    svg.poly([[c2, cy - 1.2], [c2 + 5, cy - 2.4], [c2 + 5, cy + 2.4], [c2, cy + 1.2], [c2, cy - 1.2]], 0.25);
+    svg.line(c1 - 3.2, cy, c2 + 6, cy, 0.12, 'stroke-dasharray="2,0.6,0.4,0.6"'); svg.line(c1, cy - 3.2, c1, cy + 3.2, 0.12, 'stroke-dasharray="2,0.6,0.4,0.6"');
+  }
+
 }
 function fitSize(s, size, maxW) { s = String(s || ''); const w = textW(s, size); return w > maxW ? size * maxW / w : size; }
 

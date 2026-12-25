@@ -24,12 +24,12 @@ const must = <T>(r: { data: T; error: Any }) => {
 const said = (s: string | null | undefined) => (s ? `«${s}»` : null)
 const str = (description: string, extra: Record<string, unknown> = {}) => ({ type: 'string', description, ...extra })
 
-const LOOKS = ['features', 'feature', 'about', 'picture', 'parts', 'part', 'mass', 'assembly', 'tabs', 'versions', 'compare', 'comments', 'script']
+const LOOKS = ['features', 'feature', 'about', 'picture', 'parts', 'part', 'mass', 'assembly', 'positions', 'tabs', 'versions', 'compare', 'comments', 'script']
 const EDITS = ['set', 'replace', 'add', 'chamfer', 'fillet', 'remove', 'property', 'insert', 'suppress', 'rename_version', 'save_version']
 
 const HOW =
   'Read the reviewing-cad article before judging a design. saved_answers are reasons people already gave: never ask those again, except ones marked changed. ' +
-  'The document can change between requests (Undo, or people working), so never rely on what you saw in an earlier one. Look first: features shows every feature with its sizes and the key to change each one, about tells what a picked id is. Change as little as possible, and prefer changing an existing size over adding a feature. ' +
+  'The document can change between requests (Undo, or people working), so never rely on what you saw in an earlier one. Look first: features shows every feature with its sizes and the key to change each one, about tells what a picked id is. Change as little as possible, and prefer changing an existing size over adding a feature. In an assembly, repair what your change broke, but ask with cad_ask before you change how something moves, like turning a slider into a fastened mate, or change another part to fit. If an edit answers now_failing_in_assembly, your change broke those mates: repair them in the same request. If you can\'t, say which ones broke. ' +
   'Holes here are sketch and extrude, so a hole\'s size is in its sketch. To make a feature you have no operation for, read a similar one with "feature" and send the same shape to add. ' +
   'A cut needs defaultScope true, or it cuts nothing. A sketch you add has to be fully defined: give each circle a DIAMETER constraint and its place dimensions, so people can change it later. ' +
   'If Onshape\'s daily limit stops an edit, it stops only that one feature. Sketches you made and other features can still be changed, so always try set first, and never redraw something of yours just to change a size. ' +
@@ -225,11 +225,11 @@ export const cadTools: Record<string, Any> = {
     description:
       'Look at the design in Onshape. Nothing is changed. op: ' +
       'features (every feature, its sizes and their keys), feature (one in full: feature), about (what picked ids are, with diameter, position and edges in mm: ids), picture (view: front, back, top, bottom, left, right, isometric), ' +
-      'parts, part (all properties of a part: part), mass, assembly (parts and mates), tabs, versions, compare (what changed since a version: version, other for a second version), comments, ' +
-      'script (a read-only FeatureScript function for anything else: script).',
+      'parts, part (all properties of a part: part), mass, assembly (parts and mates), positions (exact place in mm of assembly parts, also hidden ones, better than pictures for what touches, collides or faces the wrong way: name, a piece of the part name, required), tabs, versions, compare (what changed since a version: version, other for a second version), comments, ' +
+      'script (a read-only FeatureScript function for anything else, only in a Part Studio: script).',
     input: {
       job: JOB, op: str('What to look at.', { enum: LOOKS }), say: SAY, tab: TAB,
-      feature: str('Feature id.'), ids: { type: 'array', items: { type: 'string' }, description: 'Ids of faces, edges or bodies.' }, part: str('Part id.'), view: str('For picture.'),
+      feature: str('Feature id.'), ids: { type: 'array', items: { type: 'string' }, description: 'Ids of faces, edges or bodies.' }, part: str('Part id.'), name: str('For positions.'), view: str('For picture.'),
       version: str('Version id.'), other: str('A second version id, for compare.'), script: str('"function(context is Context, queries) { ... }", returning a value.'),
       call: str('Instead of op: a call that was still running, to get its answer.'),
     },

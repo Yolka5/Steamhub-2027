@@ -1,0 +1,43 @@
+Steamhub for Onshape - setup (about 15 minutes, once)
+
+You need: Chrome on a computer, an Onshape account, a Steamhub login (steamhub1577.com), a paid Claude plan (Pro or higher) and a GitHub account.
+
+1. INSTALL IT
+   Unzip this folder somewhere it can stay. Don't delete it later, Chrome runs it from there.
+   Open chrome://extensions, turn on Developer mode (top right), press "Load unpacked" and pick the folder "Steamhub for Onshape".
+   Its settings page opens when you click the Steamhub logo in Chrome's toolbar.
+
+2. SIGN IN
+   On that settings page press the Steamhub button and sign in with your own account.
+
+3. CONNECT CLAUDE TO STEAMHUB
+   In claude.ai: Settings, Connectors, add a custom connector.
+   Name: Steamhub
+   Address: https://pzsxenrkaiolqulgxlcr.supabase.co/functions/v1/mcp
+   Sign in with the SAME Steamhub account as in step 2.
+
+4. MAKE THE CLAUDE TASK
+   On github.com make a new private repository with a README and nothing else in it.
+   Open claude.ai/code/routines and make a new scheduled task:
+   - Instructions, copy this:
+
+     A request is waiting in Onshape. Call Steamhub's cad_start with the job id in the message and follow what it says. Talk to the person only through cad_ask and cad_done, they don't see this chat. After cad_done call cad_next.
+
+   - Trigger: API
+   - Repository: the empty one you just made
+   - Connectors (under Advanced settings): keep only Steamhub
+   Press Create. Claude shows an address and a token, the token only once.
+   Paste both into the extension's settings page and press Save.
+   The token is like a password. Don't send it to anyone.
+
+5. TRY IT
+   Make a copy of a document in Onshape. For now Claude only changes documents with "copy" in their name.
+   Open the copy and reload the page. The dock is at the bottom. Press "Describe a change" and write what you want.
+   Every request has an Undo.
+
+GOOD TO KNOW
+- Simple requests take a minute or two, ones that touch an assembly three to six minutes.
+- It uses your own Claude plan.
+- The microphone button hasn't been tested with a real voice yet.
+- To update: put the new files over the old ones in the same folder, wait a minute, reload Onshape.
+- Something went wrong? Send a screenshot and the exact words you asked.

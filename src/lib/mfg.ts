@@ -81,6 +81,7 @@ export const MATERIAL_KINDS: MaterialKind[] = [
   { name: 'Steel', shapes: ['Plate', 'Round', 'Hex', 'Tube'], thick: [1, 1.5, 2, 3, 4, 5, 6] },
   { name: 'Delrin', shapes: ['Plate', 'Block', 'Round'], thick: [3, 5, 6, 8, 10, 12, 15, 20] },
   { name: 'HDPE', shapes: ['Plate', 'Block', 'Round'], thick: [3, 5, 6, 8, 10, 12, 15, 20] },
+  { name: 'PVC', shapes: ['Tube', 'Plate', 'Round'], thick: [2, 3, 5, 6, 8, 10] },
   { name: 'PLA', shapes: [], thick: [] },
   { name: 'PETG', shapes: [], thick: [] },
   { name: 'PA-CF', shapes: [], thick: [] },
@@ -247,6 +248,10 @@ export interface Part {
   asking: boolean
   /** "Done, with a note": what was made differently, for assembly. */
   made_differently: string | null
+  /** The number in the drawing's triangle. The database raises it when a released part's drawing changes. */
+  revision?: number
+  /** Made, but the CAD changed on the way: held until the CAD lead clears it. Set by the database. */
+  clearance_at?: string | null
   created_at: string
   updated_at: string
 }
@@ -573,6 +578,11 @@ export async function setStatus(p: Part, status: PartStatus, who: Who): Promise<
   }
   const res = await updatePart(p.id, patch, { status: p.status })
   if (res.error) return res
+  // The CAD changed while it was made: the database holds it for the CAD lead and tells them.
+  if (status === 'done' && res.data?.clearance_at) {
+    await logPart(p.id, 'clearance', who)
+    return res
+  }
   await logPart(p.id, `status_${status}`, who)
   if (status === 'done' && p.assignee_id) await tellIfEmpty(p.assignee_id, who)
   // Bought parts: missing goes on Uri's wishlist once; got it takes it off.

@@ -42,6 +42,7 @@ const current = () => jobs.find((j) => LIVE.includes(j.status)) || jobs.find((j)
 const paint = () => face(open || (card ? 'card' : null), btns, open, selecting)
 function show(p, focus = true) {
   open = p
+  if (p !== 'prompt') hush()
   if (p === 'prompt') prompt()
   if (p === 'jobs') jobList()
   if (p === 'vers') versions()
@@ -61,9 +62,41 @@ function prompt() {
 $('chips').onclick = (e) => { const i = e.target.closest('[data-un]')?.dataset.un; if (i !== undefined) { dropped.add(key(picked()[i])); prompt() } }
 $('tries').onclick = (e) => { if (e.target.closest('[data-set]')) ask({ do: 'options' }).catch((x) => say(x.message)) }
 const typed = () => $('line').toggleAttribute('data-ready', !!$('ask').value.trim())
-$('ask').oninput = () => { typed(); say() }
+$('ask').oninput = () => { hush(); typed(); say() }
 $('ask').onkeydown = (e) => { if (e.key === 'Enter' && !e.isComposing) send() }
 $('send').onclick = () => send()
+
+// Talking instead of typing. Chrome writes what it hears into the box, and it's only sent when you send it.
+const Speech = globalThis.webkitSpeechRecognition
+let hearing = null
+$('mic').hidden = !Speech
+function heard(r) {
+  hearing = r
+  $('line').toggleAttribute('data-hearing', !!r); $('mic').ariaPressed = String(!!r); $('mic').ariaLabel = r ? 'Stop listening' : 'Talk'
+  $('ask').placeholder = r ? 'Listening' : 'Describe a change'
+}
+/** Stops at once. What's in the box stays, and nothing is added to it any more. */
+function hush() { const r = hearing; if (r) { heard(null); r.abort() } }
+$('mic').onclick = () => {
+  $('ask').focus({ preventScroll: true })
+  // The last words are still on their way, so this waits for them.
+  if (hearing) return hearing.stop()
+  const r = new Speech(), before = $('ask').value.trim()
+  r.lang = 'en-US'; r.continuous = true; r.interimResults = true
+  r.onresult = (e) => {
+    if (hearing !== r) return
+    const said = [...e.results].map((x) => x[0].transcript.trim()).filter(Boolean).join(' ')
+    $('ask').value = before ? before + ' ' + said : said
+    $('ask').scrollLeft = $('ask').scrollWidth; typed()
+  }
+  r.onerror = (e) => {
+    if (hearing !== r || ['no-speech', 'aborted'].includes(e.error)) return
+    say({ 'not-allowed': "Chrome doesn't let Onshape use the microphone. Click the icon left of the address and allow it", 'audio-capture': "Chrome can't find a microphone", network: 'Talking needs the internet, and Chrome could not reach it' }[e.error] || "Couldn't hear that. Try again")
+  }
+  r.onend = () => { if (hearing === r) heard(null) }
+  say(); heard(r)
+  try { r.start() } catch { heard(null); say("Couldn't start listening. Try again") }
+}
 $('b-select').onclick = () => { selecting = !selecting; if (!selecting) { sel = []; dropped.clear() } if (selecting) show('prompt', false); else if (open === 'prompt') show(null); else paint() }
 $('b-ask').onclick = () => show(open === 'prompt' ? null : 'prompt')
 $('b-jobs').onclick = () => show(open === 'jobs' ? null : 'jobs')
@@ -81,6 +114,7 @@ async function request(text, what = picked()) {
   refresh()
 }
 async function send() {
+  hush()
   const text = $('ask').value.trim()
   if (!text) { $('ask').focus(); return say('Write what to change first.') }
   if (sending) return
@@ -93,7 +127,8 @@ async function send() {
 
 const btn = (a, t, main) => `<button class="go${main ? ' go--main' : ''}" data-a="${a}">${esc(t)}</button>`
 const mark = (j) => `<span class="tag" data-k="${j.status}">${['done', 'kept'].includes(j.status) ? IC.check : ''}${TAG[j.status]}</span>`
-const edited = (j) => j.calls.some((c) => c.kind === 'edit' && c.status === 'done' && !c.undone_at)
+// Taking back an earlier request's edit is a change too.
+const edited = (j) => j.calls.some((c) => c.status === 'done' && !c.undone_at && (c.kind === 'edit' || (c.kind === 'undo' && !j.calls.some((x) => x.id === c.edit))))
 function drawCard() {
   const j = current(), c = $('card')
   if (!j) { card = ''; return }
@@ -165,6 +200,7 @@ const turn = (j, forward, force) => queue(async () => {
   const list = await ask({ do: 'undos', job: j.id, undone: forward })
   if (!list.length) throw new Error('There is nothing to undo in this one')
   if (list.some((c) => !c.undo)) throw new Error("This one can't be brought back. Onshape's daily limit was used up, so there was no full copy to keep. Ask Claude to do it again")
+  note(j, forward ? 'Bringing it back...' : 'Taking it back...')
   let back
   const save = async (r, set = {}) => {
     for (const [i, c] of list.entries()) await ask({ do: 'call', call: c.id, set: { undo: r.records[i], ...set } })
@@ -172,6 +208,9 @@ const turn = (j, forward, force) => queue(async () => {
   }
   try { back = await Onshape.revertAll(list.map((c) => c.undo), force) } catch (e) {
     if (e.records) await save(e)
+    // A chamfer that comes back has new edges in Onshape, and mates on the old ones can't find them.
+    const broke = forward && e.message.match(/^This would break (.+), which was made later/)
+    if (broke) { note(j, `This one can't be brought back, because it would break ${broke[1].split(', ').filter((x) => !x.startsWith('"Claude: point')).join(', ') || 'mates in the assembly'}. Nothing changed. Ask Claude to do it again`); return }
     note(j, e.message, !force && /Someone changed/.test(e.message)); return
   }
   const at = new Date().toISOString()

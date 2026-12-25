@@ -3158,3 +3158,25 @@ span.wish-row__pic {
   flex-wrap: wrap;
   gap: 0.5rem;
 }
+
+/* Claude drawing a subsystem's parts */
+.draw-run {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+.draw-run .mfg-bar {
+  width: 100%;
+  max-width: none;
+}
+.draw-run p {
+  margin: 0;
+}
+.draw-run__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+.draw-run__acts:empty {
+  display: none;
+}

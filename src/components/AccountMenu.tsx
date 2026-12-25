@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { OS_BUDGET, useOsAccounts } from '../lib/onshape'
+import { useMyClaude } from '../lib/drawJobs'
+import { ConnectClaude } from './ClaudeDrawings'
 import { ConnectOnshape } from './Onshape'
 
 /**
@@ -12,7 +14,9 @@ export function AccountMenu({ placement, compact = false }: { placement: 'up' | 
   const { session, name, signOut, isAdmin, seesAll } = useAuth()
   const [open, setOpen] = useState(false)
   const [onshape, setOnshape] = useState(false)
+  const [claude, setClaude] = useState(false)
   const os = useOsAccounts()
+  const { on: hasClaude } = useMyClaude()
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -73,6 +77,20 @@ export function AccountMenu({ placement, compact = false }: { placement: 'up' | 
           <button
             type="button"
             role="menuitem"
+            className="pick"
+            onClick={() => {
+              setOpen(false)
+              setClaude(true)
+            }}
+          >
+            <span>
+              {hasClaude ? 'Your Claude' : 'Connect your Claude'}
+              <small>{hasClaude ? 'Connected · draws the parts you upload' : 'It draws the parts you upload'}</small>
+            </span>
+          </button>
+          <button
+            type="button"
+            role="menuitem"
             className="pick account__out"
             onClick={() => {
               setOpen(false)
@@ -84,6 +102,7 @@ export function AccountMenu({ placement, compact = false }: { placement: 'up' | 
         </div>
       )}
       <ConnectOnshape open={onshape} onClose={() => setOnshape(false)} />
+      <ConnectClaude open={claude} onClose={() => setClaude(false)} />
     </div>
   )
 }

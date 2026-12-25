@@ -1,0 +1,33 @@
+# Night log, 24 to 25 Dec 2026
+
+- 21:25 session started (the evening session, still going)
+- 21:27 window 50 x 25 with 4 mm corners: right (77,619 mm3), about 100 s
+- 21:29 move it 5 mm and 20 mm high: right (78,619 mm3), about 45 s
+- 21:30 "undo the last two things you did": right, plate back to 82,564 mm3. Its card had no Undo button, fixed in 0.2.9
+- 21:33 "is anything colliding": right. All its numbers match my own check of the positions (bearing 2.4 mm into the motor, centres 37.5 mm apart, one bearing backwards). About 3 min
+- 21:38 flip the backwards bearing: right in the end, but only after 4 failed tries, and Undo refused
+- 21:47 found why: Onshape breaks any mate with a hidden connector inside when it's changed through the API, even unchanged. Fixed in 0.2.10 (the connector gets a feature of its own first). Undo order fixed too. 52 checks pass. Assembly put back with Onshape's history
+- 21:52 the same flip on 0.2.10: right on the first try, Undo exact (0 of 119 parts moved), Bring it back right. About 3 min, because it hunted with pictures
+- 21:58 microphone button in the dock (0.2.11). Tried on a local copy with a pretend speech engine. Not tried with a real voice: Chrome asks Yoni for permission first
+- 21:55 stopped at 98% of the five-hour limit, starts again 22:43. The document is clean, except a hidden connector "Claude: point of Fastened 4" (delete it by restoring microversion 80952a32..., or leave it)
+- Next: 1) `positions` in cad_look: box in assembly mm for parts by name, so Claude doesn't hunt with pictures (needs onshape.js, LOOKS in cad.ts, deploy). 2) change a mate's offset + Undo on 0.2.11. 3) more requests from NIGHT.md. 4) after 17:41: the 5.5 mm hole
+- 25 Dec 12:20 the night run never happened: the wake-up came but nothing was done, and Chrome was closed in the morning. Going on by day
+- 12:27 cad_look has positions now (0.2.12 and the live mcp function), 53 checks pass
+- 12:32 which way do the 15 mm bearings face: right, also the hidden one (about 2 min). Positions without a name took 45 s, so a name is needed now. Extension icon is the Steampunk logo (0.2.13)
+- 12:35 move the motor 3 mm: right (exactly 3 mm, nothing else moved). Asked a good question about the bearing on its shaft. Undo exact. The helper connectors ("Claude: point of ...") still show as small axes in the assembly, even with isHidden and implicit true
+- 12:42 four holes on a 60 mm square, skip what hits: right. Asked, because two would be 0.44 mm from the edge and one under the motor. Then two 5 mm holes (82,407 mm3, exact)
+- Clean the assembly: POST /api/v15/documents/{did}/w/{wid}/restore/m/5918d6715da0b09cde1527f2 (17 features, no helpers)
+- 12:42 plate 5 mm thick, 8 mm corners, 0.5 mm chamfers: right (103,005 mm3), and it repaired five mates, but took 9 minutes and turned Slider 1 into a fixed distance without asking. It must ask now (live mcp function)
+- 12:50 Undo of it was refused: "Someone changed Fastened 10". Onshape itself renames a mate when its type changes. Fixed in 0.2.14: a name alone isn't a change, 56 checks pass
+- 13:00 the same Undo, four more causes, all fixed in 0.2.20 (66 checks): Onshape crashes (500) on a mate whose edge is gone, so that step waits for the others; a chamfer that came back had a new id, so it's only turned off until all worked; Claude's helper connectors go off when nothing uses them; and the real one: once an edge is gone, Onshape gives its reference blank, so the record had nothing to put back. It's now taken from the document's history (/m/{microversion})
+- FRCShaper (an agent read their public guides): metric screws are a setting (Settings, General, Units), hex spacers for hex shaft exist too (click the two bearings). Missing: standoffs that are hex on the outside. A private mod is the allowed way. Not tried in Onshape
+- 13:06 same request again: Claude first broke five mates and didn't look, so every part change now checks the assemblies. Then it repaired all five, kept the slider and asked about the shaft being 2 mm short. About 6 minutes, most of it waiting for sizes of library parts: Onshape needs 43 to 52 s for one configured part, every time. They're kept now (0.2.22)
+- 13:17 its Undo went right to the end and stopped on a false alarm: a helper that's off still counts as failing in Onshape. Everything was put back. Fixed in 0.2.22
+- 13:20 Undo on 0.2.22: exact, 82,564 mm3, every mate works, 0 of 119 parts moved, repairs included. About 30 to 55 s, and the dock now says it's busy
+- 13:22 Bring it back of that request: refused, and everything was put back. A chamfer that's deleted and added again has new edges in Onshape, so mates on it can't come back. The dock says so plainly since 0.2.23. Without assembly repairs Bring it back works
+- Left over: every Undo of repaired mates leaves small "Claude: point of ..." features in the assembly (4 on, 8 off now). They do nothing, but they add up
+- 13:24 "make it lighter" (unclear on purpose): gave the weight and asked, pockets or 3 mm. Pockets: three, 225 to 185 g, right by my own measuring (smallest margin 6.15 mm), about 2.5 minutes. Undo exact
+- 13:27 three 60 mm holes that don't fit (impossible on purpose): said why with the right numbers in under half a minute, changed nothing
+- 13:28 "make the hex shaft 76 mm and the motor holes 6 mm" from the assembly tab: changed nothing and said so. Two causes, both fixed in 0.2.24: a library part was sent as an assembly and Onshape ignores that without a word, and the feature list limit (which doesn't count for the Part Studio that's open on the screen, so Claude now asks to open it)
+- 13:35 hex shaft to 76 mm on 0.2.24: right, about 3 minutes. New library shaft in, both end screws moved onto it, old one turned off, and it said the shaft now sticks out 2.1 mm on one side. Undo exact, 0 of 119 moved
+- 13:40 test document restored to its clean state (15 helper features were left from the Undo tests)

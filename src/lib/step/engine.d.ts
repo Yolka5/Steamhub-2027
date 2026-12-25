@@ -68,6 +68,8 @@ export interface TitleBlock {
   notes?: string[]
   /** The SPECIAL note (Claude's note on a Claude drawing). */
   special?: string
+  /** The number in the triangle on a freehand drawing. */
+  revision?: number
 }
 
 /** What Claude kept on a drawing (CATALOG.md phase G): candidate ids from `numberCandidates`. */

@@ -37,8 +37,9 @@ const TAG: Record<Part['status'], string> = {
   missing: 'tag tag--bad',
 }
 
-export function PartStatusTag({ part }: { part: Pick<Part, 'status' | 'machine' | 'released_at'> }) {
+export function PartStatusTag({ part }: { part: Pick<Part, 'status' | 'machine' | 'released_at' | 'clearance_at'> }) {
   if (!part.released_at && part.status === 'todo' && part.machine !== 'Bought') return <span className="tag tag--design">In design</span>
+  if (part.clearance_at) return <span className="tag tag--warn">Waiting for clearance</span>
   return <span className={TAG[part.status]}>{statusWord(part)}</span>
 }
 

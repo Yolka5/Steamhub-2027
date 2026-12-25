@@ -39,7 +39,7 @@ button,input{font-family:inherit}
 @media(hover:hover) and (pointer:fine){.tool:not([data-on]):hover{background:var(--surface-2);color:var(--ink)}.tool--ask:not([data-on]):hover{background:var(--surface-3)}.tool:hover .ic{animation:hop 420ms var(--spring)}#b-vers:hover .ic{animation:wind 620ms var(--swift)}}
 @keyframes hop{from{transform:scale(.86)}}
 @keyframes wind{from{transform:rotate(200deg)}}
-:is(.tool,.go,.chip button,.try,.send,.glass .x):focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
+:is(.tool,.go,.chip button,.try,.send,.mic,.glass .x):focus-visible{outline:2px solid var(--ink);outline-offset:-3px}
 .count{position:absolute;top:-1px;right:-1px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--brand);color:var(--on-brand);font-size:11px;line-height:16px;font-weight:700;text-align:center;animation:pop 460ms var(--spring)}
 @keyframes pop{from{transform:scale(.3)}}
 
@@ -58,7 +58,13 @@ button,input{font-family:inherit}
 .line input::placeholder{color:var(--soft)}
 .send{width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:18px;background:var(--surface-2);color:var(--ink);cursor:pointer;transition:background 200ms,color 200ms,transform 420ms var(--spring)}
 .line[data-ready] .send{background:var(--brand);color:var(--on-brand);transform:scale(1.06)}
-.send:active{transform:scale(.9)!important}
+.send:active,.mic:active{transform:scale(.9)!important}
+.mic{position:relative;width:36px;height:36px;flex:none;display:grid;place-items:center;border:0;border-radius:18px;background:none;color:var(--ink-soft);cursor:pointer;transition:background 200ms,color 200ms,transform 420ms var(--spring)}
+.mic[hidden]{display:none}
+.mic:hover{background:var(--surface-2);color:var(--ink)}
+.line[data-hearing] .mic{background:var(--ink);color:var(--surface-float)}
+.line[data-hearing] .mic::after{content:"";position:absolute;inset:0;border-radius:inherit;border:2px solid var(--ink);animation:hear 1.6s ease-out infinite}
+@keyframes hear{from{opacity:.5}to{opacity:0;transform:scale(1.5)}}
 .try{height:30px;padding:0 10px;border:0;border-radius:8px;background:var(--surface-2);color:var(--ink);font:inherit;font-size:var(--text-small);cursor:pointer;transition:background 160ms,transform 160ms}
 .under{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:var(--text-small)}
 .msg{padding:0 4px 8px;font-size:var(--text-small);font-weight:550}
@@ -101,7 +107,7 @@ button,input{font-family:inherit}
 .list>div{border-color:var(--line)!important}
 .list .go{min-height:34px;padding:0 13px;font-size:var(--text-small)}
 .ver .field{background:var(--key);border-color:transparent;border-radius:10px}
-@media(prefers-reduced-motion:reduce){.goo *,.goo *::before{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}.orb i{animation:none}}
+@media(prefers-reduced-motion:reduce){.goo *,.goo *::before{animation-duration:.01ms!important;transition-duration:.01ms!important;transition-delay:0s!important}.orb i,.line[data-hearing] .mic::after{animation:none}}
 @media(max-width:560px){.tool{padding:0 9px}.under{flex-wrap:wrap}}
 .list{display:grid;margin-top:8px;max-height:min(352px,46vh);overflow:auto}
 .list>div{display:flex;gap:9.6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
@@ -126,7 +132,7 @@ const HTML = `<div class="goo" id="goo">
 <section class="panel" id="vers" data-w="520" aria-label="Versions"></section>
 <section class="panel" id="prompt" data-w="520" aria-label="Describe a change">
 <div class="chips" id="chips"></div>
-<div class="line" id="line"><input id="ask" type="text" autocomplete="off" placeholder="Describe a change" aria-label="Describe a change"><button class="send" id="send" type="button" aria-label="Send"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg></button></div>
+<div class="line" id="line"><input id="ask" type="text" autocomplete="off" placeholder="Describe a change" aria-label="Describe a change"><button class="mic" id="mic" type="button" aria-label="Talk" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z" /><path d="M19 11v1a7 7 0 0 1-14 0v-1" /><path d="M12 19v3" /></svg></button><button class="send" id="send" type="button" aria-label="Send"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg></button></div>
 <div class="msg" id="msg" hidden role="status"></div>
 <div class="under"><div class="chips" id="tries"></div><span class="soft" id="thread"></span></div>
 </section>

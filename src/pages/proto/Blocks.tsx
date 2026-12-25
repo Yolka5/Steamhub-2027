@@ -6,7 +6,7 @@ import { useToast } from '../../components/ui'
 import { releasePiece, reservePiece, shrink } from '../../lib/actions'
 import { useWho } from '../../lib/auth'
 import { computeMechanism, type Robot } from '../../lib/calc'
-import { DEFAULT_ROBOT } from '../../lib/calcDefaults'
+import { DEFAULT_ROBOT, withCurrentMotors } from '../../lib/calcDefaults'
 import {
   addBlock,
   BLOCK_WORD,
@@ -596,7 +596,7 @@ function Photos({ block, save, protoId }: { block: Block; save: Save; protoId: s
 
 let robotCache: Promise<Robot> | null = null
 const teamRobot = () =>
-  (robotCache ??= Promise.resolve(supabase.from('calc_robots').select('data').eq('id', 'main').maybeSingle()).then(({ data }) => (data?.data as Robot) ?? DEFAULT_ROBOT))
+  (robotCache ??= Promise.resolve(supabase.from('calc_robots').select('data').eq('id', 'main').maybeSingle()).then(({ data }) => withCurrentMotors((data?.data as Robot) ?? DEFAULT_ROBOT)))
 
 function CalcBlock({ block, save }: { block: Block; save: Save }) {
   const [robot, setRobot] = useState<Robot | null>(null)

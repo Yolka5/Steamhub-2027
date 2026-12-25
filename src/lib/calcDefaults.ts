@@ -13,6 +13,15 @@ export const MOTORS: Motor[] = [
   { name: 'Kraken X44 FOC', freeRpm: 7367, stallTorque: 5.011, stallCurrent: 329.188, freeCurrent: 3.231, source: 'CTRE dyno data' },
 ]
 
+/**
+ * A saved robot keeps its own copy of the motor table, so new numbers in MOTORS would never reach
+ * it. Motors still marked with their source follow MOTORS; editing one marks it as edited
+ * (MotorsTab), and those and custom motors stay as typed.
+ */
+export function withCurrentMotors(robot: Robot): Robot {
+  return { ...robot, motors: robot.motors.map((m) => MOTORS.find((x) => x.name === m.name && x.source === m.source) ?? m) }
+}
+
 const BASE: Omit<Mechanism, 'id' | 'name' | 'type' | 'sets'> = {
   onRobot: true,
   mode: 1,

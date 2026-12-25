@@ -48,7 +48,7 @@ export function useAnalysis(subId: string) {
   return { sub, robot, path, file, analysis, state }
 }
 
-/** Per-subsystem saved choices: joint types ("type:<key>") and shopping items ("item:<name>"). */
+/** What the hardware table holds for a subsystem: the screws drawn in the CAD ("screw:<name>"). */
 export function useHardwareState(subId: string) {
   const [values, setValues] = useState<Record<string, Record<string, unknown>>>({})
   const reload = useCallback(async () => {
@@ -58,13 +58,5 @@ export function useHardwareState(subId: string) {
   useEffect(() => {
     reload()
   }, [reload])
-  const set = useCallback(
-    async (key: string, value: Record<string, unknown>, by: string) => {
-      setValues((v) => ({ ...v, [key]: value }))
-      const { error } = await supabase.from('hardware').upsert({ subsystem_id: subId, key, value, updated_by_name: by, updated_at: new Date().toISOString() })
-      return error?.message ?? null
-    },
-    [subId],
-  )
-  return { values, set }
+  return { values }
 }

@@ -3,10 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { Gone } from '../../components/Gone'
 import { Icon } from '../../components/Icon'
 import { ScrewPic } from '../../components/ScrewPic'
-import { Select } from '../../components/Select'
 import { LoadError, Sheet, useToast } from '../../components/ui'
-import { useWho } from '../../lib/auth'
-import { hardwareRows, JOINT_WORD, resToSvg, saveHardwareStock, useHardwareStock, type JointRow, type Stock } from '../../lib/guide'
+import { hardwareRows, JOINT_WORD, saveHardwareStock, useHardwareStock, type Stock } from '../../lib/guide'
 import { ago, fileSafe, fmtMm, saveFile, type CadScrew } from '../../lib/mfg'
 import { useAnalysis, useHardwareState } from '../../lib/useAnalysis'
 import { Indicator } from '../../components/Indicator'
@@ -16,8 +14,8 @@ import { Indicator } from '../../components/Indicator'
 //    them here instead of in the bought parts (upload.ts, saveScrews), so they're counted in
 //    one place.
 //  - From the holes: places where holes line up across parts with no screw drawn in them, and what
-//    goes there. Only a single assembly file has positions for this. A joint's type can be changed
-//    and everything updates.
+//    goes there. Only a single assembly file has positions for this. The page
+//    shows only the totals; which joint needs what is in the CSV.
 
 /** Ten percent spare, for screws that roll under the bench. */
 const take = (qty: number) => Math.ceil(qty * 1.1)
@@ -25,16 +23,10 @@ const take = (qty: number) => Math.ceil(qty * 1.1)
 export default function Screws() {
   const { id = '' } = useParams()
   const { sub, robot, analysis, file, state } = useAnalysis(id)
-  const { values, set } = useHardwareState(id)
+  const { values } = useHardwareState(id)
   const { stock, reload: reloadStock } = useHardwareStock()
-  const who = useWho()
   const [editing, setEditing] = useState(false)
 
-  const types = useMemo(() => {
-    const t: Record<string, string> = {}
-    for (const [k, v] of Object.entries(values)) if (k.startsWith('type:')) t[k.slice(5)] = String(v.type)
-    return t
-  }, [values])
   const cad = useMemo(
     () =>
       Object.entries(values)
@@ -44,7 +36,7 @@ export default function Screws() {
         .sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true })),
     [values],
   )
-  const H = useMemo(() => (analysis && stock ? hardwareRows(analysis.joints, types, stock) : null), [analysis, types, stock])
+  const H = useMemo(() => (analysis && stock ? hardwareRows(analysis.joints, stock) : null), [analysis, stock])
 
   if (state === 'gone')
     return (
@@ -55,9 +47,6 @@ export default function Screws() {
   if (state === 'error' && !sub) return <div className="page"><LoadError /></div>
   if (!sub || !robot || state === 'loading' || !stock) return <div className="page">{<p className="soft">Loading</p>}</div>
 
-  const main = H?.rows.filter((r) => r.j.type !== 'open' && r.j.type !== 'tapOpen') ?? []
-  const open = H?.rows.filter((r) => r.j.type === 'open' || r.j.type === 'tapOpen') ?? []
-  const count = (rs: JointRow[]) => rs.reduce((s, r) => s + r.j.count, 0)
   const holes = state === 'ready' && !!H
   const cadTotal = cad.reduce((n, x) => n + x.qty, 0)
 
@@ -138,44 +127,19 @@ export default function Screws() {
         </section>
       )}
 
-      {holes && H && (
+      {!cad.length && holes && !H?.list.length && <p className="soft">No screws drawn in the CAD, and no holes that line up across parts.</p>}
+
+      {holes && H && H.list.length > 0 && (
         <>
           {file && !file.latest && <p className="mfg-note mfg-note--warn">The holes below are from an older upload. The latest one was separate part files, which have no positions.</p>}
 
-          {H.list.length > 0 && (
-            <section className="section">
-              <h2 className="section__title">
-                From the holes <span className="soft num">{H.list.length}</span>
-              </h2>
-              <p className="soft small sp-hint">What the joints below need, plus 10% spare. Skip what's already in the CAD list above.</p>
-              <ul className="rows">{H.list.map((x) => item(x.name, `${x.qty} needed`, x.take))}</ul>
-            </section>
-          )}
-
           <section className="section">
             <h2 className="section__title">
-              Joints <span className="soft num">{count(main)}</span>
+              From the holes <span className="soft num">{H.list.length}</span>
             </h2>
-            <p className="soft small sp-hint">Holes that line up across parts. Orange in the picture is the parts, blue dots are where the screws go. Change a type if it's wrong.</p>
-            <ul className="joints">
-              {main.map((r) => (
-                <JointItem key={`${r.j.type}|${r.j.key}`} r={r} onType={(t) => who && set(`type:${r.j.type}|${r.j.key}`, { type: t }, who.name)} />
-              ))}
-            </ul>
+            <p className="soft small sp-hint">What the holes that line up across parts need, plus 10% spare. Skip what's already in the CAD list above.</p>
+            <ul className="rows">{H.list.map((x) => item(x.name, `${x.qty} needed`, x.take))}</ul>
           </section>
-
-          {open.length > 0 && (
-            <details className="more mfg-archived">
-              <summary>
-                Holes with nothing on the other side ({count(open)}): usually where it fastens to the robot or to a part outside this STEP
-              </summary>
-              <ul className="joints">
-                {open.map((r) => (
-                  <JointItem key={`${r.j.type}|${r.j.key}`} r={r} onType={(t) => who && set(`type:${r.j.type}|${r.j.key}`, { type: t }, who.name)} />
-                ))}
-              </ul>
-            </details>
-          )}
         </>
       )}
 
@@ -189,35 +153,6 @@ export default function Screws() {
         />
       </Sheet>
     </div>
-  )
-}
-
-function JointItem({ r, onType }: { r: JointRow; onType: (t: string) => void }) {
-  const opts = r.j.type === 'shaft' ? ['shaft', 'none'] : ['nut', 'tap', 'rivet', 'none']
-  return (
-    <li className="joint" data-none={r.type === 'none' || undefined}>
-      <div className="joint__pic" dangerouslySetInnerHTML={{ __html: resToSvg(r.j.thumb, 160, 110) }} />
-      <div className="joint__body">
-        <div className="joint__top">
-          <span className="joint__hw" data-bad={!r.hw.ok || undefined}>
-            <span className="num">{r.j.count}×</span> {r.hw.text}
-          </span>
-          <div className="joint__type">
-            <Select className="field--inline" label="Joint type" value={r.type} onChange={onType} options={opts.map((o) => ({ value: o, label: JOINT_WORD[o] }))} />
-          </div>
-        </div>
-        <p className="soft small num joint__parts">
-          {r.j.parts.map((p, i) => (
-            <span key={i}>
-              {i > 0 && ' + '}
-              <strong>{p.partNo}</strong> Ø{fmtMm(p.d)}, {fmtMm(p.len)} mm
-            </span>
-          ))}
-          {r.j.type !== 'shaft' && r.j.parts.length > 1 ? ` · stack ${fmtMm(r.j.grip)} mm` : ''}
-        </p>
-        {r.j.note && <p className="soft small joint__note">{r.j.note}</p>}
-      </div>
-    </li>
   )
 }
 
@@ -260,7 +195,7 @@ function StockForm({ stock, onDone }: { stock: Stock; onDone: () => void }) {
         save()
       }}
     >
-      <p className="soft small">Screw lengths for the joints are picked from these. Empty means the usual set (6 to 120 mm, 1/4" to 4").</p>
+      <p className="soft small">Screw lengths for the holes are picked from these. Empty means the usual set (6 to 120 mm, 1/4" to 4").</p>
       <label className="ctl">
         <span className="ctl__name">Metric screw lengths (mm)</span>
         <input className="field num" data-autofocus value={metric} onChange={(e) => setMetric(e.target.value)} placeholder="8, 10, 12, 16, 20, 25, 30, 35, 40" />

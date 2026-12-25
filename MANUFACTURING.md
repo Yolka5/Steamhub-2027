@@ -154,10 +154,10 @@ Test data: robot "Test robot (marathon intake)", subsystem 3 Intake. Archive it 
 - [x] The upload keeps the worker open after parsing. With Steamhub's part numbers and machines, it works out joints (`findJoints`), the build order (`buildSequence`) and every picture (`renderScene`, 640 × 400, as vector data). It saves `analysis.json.gz` plus `guide-N.json.gz` chunks of 12 step pictures in the `parts` bucket. Only single assembly files have positions; loose part files get no bolts or guide.
 - [x] Engine: #10-32 and 1/4-20 (tap drills, inch lengths named as fractions, nuts, washers, hex keys and wrenches). The tighten step lists the tools for the bolts actually found. Prep never taps bought parts. Only bought parts count as bearings.
 - [x] `/manufacturing/s/:id/bolts`: what to collect (+10%, "Got it" with your name), joints with a thumbnail, type (changeable), parts and stack, open holes folded away, CSV.
+  - 2026-12-25: the Joints list and the open holes under it are gone from Screws. Yoni: "remove this, it serves no purpose". The totals under From the holes stay, and the CSV still lists the joints. A joint's type can't be changed any more (nobody ever had).
 - [x] `/manufacturing/s/:id/guide`: tools, phase list that jumps, 158 steps for the 2026 intake with shared ticks, pictures that load as you scroll, PDF (cover + one page per step).
 - [x] "Hardware we stock" on the Bolts page: metric and inch bolt lengths, nylock or plain, heads, rivets, notes (`settings.hardware_stock`). Bolt lengths are picked from it.
 - Checked on `Creations/Test STEP/Full Season Flow test/Intake 2026 Season/1577-2026-3000.step`: 84 parts, 70 joint types, 22 items to collect, 158 steps, upload 36 s, PDF 16 s.
-- [ ] Guide text is written at upload, so a joint type changed later shows in the bolt table but not in the guide until the next upload.
 - [ ] Tom's joint cross-section drawings (`jointSVG`) aren't ported; the thumbnail shows where each joint is instead.
 
 **At robotics: fill in Hardware we stock** (any subsystem → Bolts → Hardware we stock):

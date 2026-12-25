@@ -30,6 +30,8 @@ Status: planned and approved on 2026-11-13, then built the same night: all five 
 
 ## The recap function
 
+> **Changed 25 Dec 2026:** the recap is written by an admin's own Claude, not the API (CLAUDE_IN_STEAMHUB.md, "Everything runs on your own Claude"). The model, key, cost and schedule lines below are history.
+
 - **Edge function `steamlab-recap`** (Deno). It collects one day's data from the tables above into one JSON, sends it to Claude, and saves the answer.
 - **Model:** `claude-opus-5-5` at `effort: "medium"`, with the server-side fallback (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`), so a declined request is re-run on another model inside the same call. It goes through the official SDK (`npm:@anthropic-ai/sdk`), which runs in Deno.
 - **Output:** structured JSON (`output_config.format`), with one block per scope: `{ scope: "team" | <subsystem>, headline, paragraphs[], worth_a_look[] }`. The team recap and every subsystem recap come back in one call.

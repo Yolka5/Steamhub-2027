@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { aiFits, aiFor, canDraw, claudeDraws, ENGINE_VERSION, partCandidates, partDrawing, trainingCandidates, type AiDrawing, type Candidate, type Ctx } from './drawing'
 import type { Part } from './mfg'
+import { ownClaude } from './claudeWork'
 import { supabase } from './supabase'
 
 type Res<T> = { data?: T; error?: string }
@@ -21,7 +22,7 @@ export interface Answer {
   answer: string
   numbers: { label: string; value: string }[]
 }
-export const askClaude = (question: string) => ai<Answer>({ feature: 'ask', question })
+export const askClaude = (question: string) => ownClaude<Answer>({ feature: 'ask', question })
 
 // ---------- Part review ----------
 
@@ -177,7 +178,7 @@ export const writeDrawingNotes = () => ai<{ added: number }>({ feature: 'drawing
 // ---------- COTS match (CATALOG.md, phase D) ----------
 
 /** Claude picks the catalog item for one bought part, from its name, size and a picture of its shape. */
-export const matchCotsPart = (partId: string, image?: string) => ai<{ guess: unknown }>({ feature: 'cots_match', part_id: partId, image })
+export const matchCotsPart = (partId: string, image?: string) => ownClaude<{ guess: unknown }>({ feature: 'cots_match', part_id: partId, image })
 
 // ---------- Claude drawings (CATALOG.md phase G) ----------
 

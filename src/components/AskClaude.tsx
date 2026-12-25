@@ -39,6 +39,7 @@ export function AskClaude() {
           {busy ? 'Asking…' : 'Ask'}
         </button>
       </form>
+      {busy && <p className="soft small">Your Claude is on it. The first question takes about a minute, the next ones less.</p>}
       {got ? (
         <div className="sl-ask__answer">
           <p className="soft small">{got.q}</p>

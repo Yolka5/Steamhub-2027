@@ -34,11 +34,12 @@ export async function guessBought(subId: string, onProgress?: (done: number, tot
           // No picture: Claude still has the name and the size.
         }
         const res = await matchCotsPart(p.id, image)
-        if (res.error && /limit|Sign in|reach Claude|No connection/.test(res.error)) stop = res.error
+        if (res.error && /connected|usage|plan|token|refused|task|Sign in|reach Claude|No connection|didn't finish/.test(res.error)) stop = res.error
         onProgress?.(++done, done + queue.length)
       }
     }
-    await Promise.all([next(), next(), next()])
+    // Eight at a time: the chat takes that many bought parts in one go.
+    await Promise.all(Array.from({ length: 8 }, next))
     return { asked: done, error: stop }
   } finally {
     running.delete(subId)

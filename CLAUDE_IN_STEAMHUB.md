@@ -80,19 +80,15 @@ A mentor uses AI heavily at his job. He built an extension that lets Claude work
 - **The Claude API** (the Claude Console) is what Steamhub's own code calls. It's paid per token, separately from any subscription. Steamhub already has one, on Yoni's key.
 - **Sharing one seat between many people** goes against Anthropic's terms and gets rate-limited. A plan with seats gives each person their own sign-in.
 
-### Plan: move the API features to the regular Claude (asked 25 Dec, waiting for Yoni's yes)
+### Everything runs on your own Claude (Yoni, 25 Dec: "move everything, I don't want my API there")
 
-How: Steamhub starts a chat in a person's own Claude through their scheduled task, like `claude-chat` and the dock do, and that chat reads and saves through the connector. Such tasks belong to one account, can't be shared, use that plan's usage, return no answer to the caller, and are a research preview. Drawings already work this way.
+Built and checked on the PC on 25 Dec, on the branch `claude/own-claude`. Not live: the database change waits for Yoni's yes.
 
-| Feature | API use so far | Plan |
-| --- | --- | --- |
-| Nightly recap | 13 nights, not logged, est. up to $0.20 each | Move first, on Yoni's Claude. If nothing is saved by morning, the API writes it |
-| Rejected parts report | 1 call, $0.04 | Move second, same way |
-| Meeting to changes | none logged | The Claude of whoever presses it, else the API |
-| Bought part matching | 40 calls, $0.37 | One chat per upload, in the uploader's Claude, else the API |
-| Ask in SteamLab | 3 calls, $0.17 | Stays on the API: a new chat is too slow to start |
-
-Needs: connector tools to read a day and save a recap, a small job table or column (database change, ask first), and the morning check.
+- **How:** each feature puts its rules and data in a job (`claude_work`), Steamhub presses "run" on the person's Claude task, and the chat takes the job with `work_start`, answers with `work_done` and waits for more with `work_next` (`mcp/work.ts`). The function `claude-work` checks each answer and saves it. No API key anywhere.
+- **Whose Claude:** questions, meetings and bought parts use the Claude of whoever pressed. The nightly recap and the reject reports use the first admin who connected one (Yoni). Nobody works on someone else's Claude. Without one, the button says to connect it.
+- **When it doesn't answer:** the recap tries every hour, three times, then tells the admin. A reject report goes out after half an hour with the lead's own note.
+- **Check:** `node supabase/checks/claude-work.mjs`.
+- **Going live, in this order:** the migration `20261225190000_claude_work.sql` without its last block, the functions `claude-work`, `mcp` and `steamlab-recap`, the last block, then the site. After that, and after the old paid drawing features are gone from the `claude` function, delete that function and the secret `ANTHROPIC_API_KEY`.
 
 ### Each seat is its own Claude
 

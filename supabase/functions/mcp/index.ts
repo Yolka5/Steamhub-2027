@@ -14,6 +14,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4'
 import { CadSay, cadTools } from './cad.ts'
 import { JobSay, jobTools } from './drawjobs.ts'
+import { workTools } from './work.ts'
 import { DrawSay, drawPart, getDrawing, resetDrawing, undoDrawing } from './drawings.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
@@ -1733,7 +1734,7 @@ const TOOLS: Record<string, Tool> = {
 }
 
 // Claude in Onshape, through the extension in the open tab (cad.ts).
-Object.assign(TOOLS, cadTools, jobTools)
+Object.assign(TOOLS, cadTools, jobTools, workTools)
 
 // ---------- MCP ----------
 

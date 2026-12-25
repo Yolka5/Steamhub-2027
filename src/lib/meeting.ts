@@ -1,7 +1,7 @@
 // Import meeting (CHANGES.md): a meeting summary in, each group's changes out. The doc comes from
 // Google Drive (Google's own picker), a Docs link, a .docx file or pasted text. Claude splits it in
-// the `claude` edge function; nothing is saved until the person checks it and presses Save.
-import { supabase } from './supabase'
+// the person's own chat; nothing is saved until the person checks it and presses Save.
+import { ownClaude } from './claudeWork'
 
 export interface MeetingSplit {
   title: string
@@ -12,18 +12,8 @@ export interface MeetingSplit {
   chars: number
 }
 
-type Res<T> = { data?: T; error?: string; code?: string }
-
 /** Sends the doc to Claude. `doc_key` lets it skip what this doc already gave. */
-export async function splitMeeting(input: { text?: string; doc_id?: string; doc_key: string; doc_name: string; season: number | null }): Promise<Res<MeetingSplit>> {
-  const { data, error } = await supabase.functions.invoke('claude', { body: { feature: 'meeting_changes', ...input } })
-  if (error) return { error: navigator.onLine ? "Couldn't reach Claude. Try again." : 'No connection.' }
-  if (data && typeof data === 'object' && 'error' in data) {
-    const d = data as { error: unknown; code?: unknown }
-    return { error: String(d.error), code: typeof d.code === 'string' ? d.code : undefined }
-  }
-  return { data: data as MeetingSplit }
-}
+export const splitMeeting = (input: { text?: string; doc_id?: string; doc_key: string; doc_name: string; season: number | null }) => ownClaude<MeetingSplit>({ feature: 'meeting_changes', ...input })
 
 // ---------- Where a doc came from, so importing it again only adds what's new ----------
 

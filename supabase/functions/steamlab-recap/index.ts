@@ -1,10 +1,10 @@
-// SteamLab's nightly recap (STEAMLAB.md). Collects one workshop day (Israel time) into JSON, asks
-// Claude for a team recap and one per subsystem, saves them in steamlab_recaps, and pushes the
+// SteamLab's nightly recap (STEAMLAB.md). Collects one workshop day (Israel time) into JSON, and gives it
+// to an admin's own Claude as a job. claude-work saves the answer in steamlab_recaps and pushes the
 // headlines: the team one to mentors and admins, each subsystem's to its lead.
 //
-//   POST {}                              the nightly run (cron at 00:00 UTC): recaps yesterday
+//   POST {}                              the nightly run (cron, 00:00 to 04:00 UTC): recaps yesterday
 //   POST { day: 'YYYY-MM-DD', dry, force }  an admin's manual run; dry saves but sends no pushes
-//   POST { day, peek }                   returns the recap and its CAD part, saves and sends nothing.
+//   POST { day, peek }                   the answer stays in claude_work, nothing is saved or sent.
 //                                        The Onshape test document counts only here
 //
 // Deployed with verify_jwt off, because cron has no user token. A call needs either the Vault key
@@ -12,13 +12,15 @@
 // to Claude, no rows, no pushes. A day that already has a recap is skipped unless forced.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
-import Anthropic from 'npm:@anthropic-ai/sdk'
+import { background, begin, Say } from '../_shared/work.ts'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
-const MODEL = 'claude-opus-5-5'
+const CLAUDE = Deno.env.get('CLAUDE_URL') ?? 'https://api.anthropic.com'
 const TZ = 'Asia/Jerusalem'
 const MIN = 60_000
 const STALE = 3 * 60 * MIN
+/** Cron comes every hour from 00:00 to 04:00 UTC: three tries, then the admin hears about it. */
+const TRIES = 3
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -371,31 +373,6 @@ How to write:
 - Only facts that are in the JSON. Never invent numbers, causes or plans.
 - No markdown, no em dashes, no exclamation marks, no greetings.`
 
-interface Out {
-  team: { headline: string; paragraphs: string[]; look: string[] }
-  subsystems: { subsystem_id: string; headline: string; paragraphs: string[]; look: string[] }[]
-}
-
-async function write(input: unknown): Promise<{ out: Out; model: string }> {
-  const client = new Anthropic()
-  // Server-side fallback: if the model declines, the API re-runs the request on another model.
-  const params: Record<string, unknown> = {
-    model: MODEL,
-    max_tokens: 16000,
-    betas: ['server-side-fallback-2026-07-01'],
-    fallbacks: 'default',
-    output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
-    system: SYSTEM,
-    messages: [{ role: 'user', content: JSON.stringify(input) }],
-  }
-  const res = await client.beta.messages.create(params as never)
-  if (res.stop_reason === 'refusal') throw new Error('Claude declined to write this recap')
-  if (res.stop_reason === 'max_tokens') throw new Error('The recap was cut off')
-  const text = res.content.find((b: { type: string }) => b.type === 'text') as { text: string } | undefined
-  if (!text) throw new Error('No recap in the answer')
-  return { out: JSON.parse(text.text) as Out, model: res.model }
-}
-
 // ---------- Run ----------
 
 async function allowed(req: Request) {
@@ -433,38 +410,27 @@ Deno.serve(async (req) => {
   const { input, events, subs } = await collect(day, body.peek)
   if (!events) return json({ day, skipped: 'no activity' })
 
-  let result: { out: Out; model: string }
+  // Claude does it in the admin's own chat; claude-work saves the answer and pushes the headlines.
+  const runner = await background(db)
+  if (!runner) return json({ day, error: 'No admin has connected a Claude.' }, 502)
+  const { data: before } = await db.from('claude_work').select('status, error, created_at').eq('kind', 'recap').eq('ctx->>day', day).eq('ctx->>peek', String(!!body.peek)).order('created_at', { ascending: false })
+  const tries = (before ?? []) as { status: string; error: string | null; created_at: string }[]
+  if (who === 'cron' && !body.peek) {
+    if (tries[0] && ['queued', 'working'].includes(tries[0].status) && Date.now() - Date.parse(tries[0].created_at) < 50 * MIN) return json({ day, skipped: 'Claude is on it' })
+    if (tries.length >= TRIES) {
+      const link = `/steamlab?day=${day}`
+      const { data: told } = await db.from('notifications').select('id').eq('user_id', runner).eq('link', link).limit(1)
+      if (!told?.length) await db.from('notifications').insert({ user_id: runner, kind: 'steamlab', text: `SteamLab has no recap for ${weekday(day)}: ${tries[0].error ?? "your Claude didn't finish it"}`, link })
+      return json({ day, skipped: 'gave up' })
+    }
+  }
+  // An earlier try that never came back can't save a second recap later.
+  if (tries.length) await db.from('claude_work').update({ status: 'error', error: "Claude didn't finish in time." }).eq('kind', 'recap').eq('ctx->>day', day).eq('ctx->>peek', String(!!body.peek)).in('status', ['queued', 'working'])
   try {
-    result = await write(input)
+    const job = await begin(db, CLAUDE, runner, 'recap', { how: SYSTEM, text: JSON.stringify(input), schema: SCHEMA }, { day, weekday: weekday(day), events, subs: subs.map(({ id, name, lead_id }) => ({ id, name, lead_id })), peek: !!body.peek, dry: !!body.dry })
+    return json({ day, by: who, events, ...job })
   } catch (e) {
-    console.error('steamlab recap failed', (e as Error).message)
-    return json({ day, error: (e as Error).message }, 502)
+    console.error('steamlab recap not started', (e as Error).message)
+    return json({ day, error: e instanceof Say ? e.message : 'Something went wrong while starting Claude.' }, 502)
   }
-  const { out, model } = result
-  if (body.peek) return json({ day, events, model, out, cad: { other: input.cad_versions_other, subsystems: input.subsystems.filter((s) => s.cad_versions.length).map((s) => ({ name: s.name, cad: s.cad_versions })) } })
-  const ids = new Set(subs.map((s) => s.id))
-  const rows = [
-    { day, scope: 'team', ...out.team, events, model },
-    ...out.subsystems.filter((s) => ids.has(s.subsystem_id)).map(({ subsystem_id, ...r }) => ({ day, scope: subsystem_id, ...r, events, model })),
-  ].map((r) => ({ day: r.day, scope: r.scope, headline: r.headline, paragraphs: r.paragraphs, look: r.look.slice(0, 3), events: r.events, model: r.model }))
-  const { error } = await db.from('steamlab_recaps').upsert(rows, { onConflict: 'day,scope' })
-  if (error) return json({ day, error: error.message }, 500)
-
-  let pushed = 0
-  if (!body.dry) {
-    const wd = weekday(day)
-    const { data: mentors } = await db.from('profiles').select('id').or('mentor.eq.true,is_admin.eq.true').eq('banned', false).eq('shared', false)
-    const mentorIds = new Set(((mentors ?? []) as { id: string }[]).map((m) => m.id))
-    const notes = [...mentorIds].map((user_id) => ({ user_id, kind: 'steamlab', text: `SteamLab, ${wd}: ${out.team.headline}`, link: `/steamlab?day=${day}` }))
-    for (const r of rows.filter((x) => x.scope !== 'team')) {
-      const lead = subs.find((s) => s.id === r.scope)?.lead_id
-      if (lead && !mentorIds.has(lead)) notes.push({ user_id: lead, kind: 'steamlab', text: `SteamLab, ${wd}, ${subs.find((s) => s.id === r.scope)!.name}: ${r.headline}`, link: `/steamlab?day=${day}&scope=${r.scope}` })
-    }
-    if (notes.length) {
-      const { error: nerr } = await db.from('notifications').insert(notes)
-      if (nerr) console.error('steamlab push failed', nerr.message)
-      else pushed = notes.length
-    }
-  }
-  return json({ day, by: who, events, recaps: rows.length, pushed, model })
 })

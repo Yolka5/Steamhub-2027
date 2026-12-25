@@ -86,6 +86,11 @@ const c = await O.edit('chamfer', { ids: ['JHe'], size: 0.5 }); await O.revert(c
   ok('unless something later uses it too: all of it stays', /would break/.test(await said(O.revertAll([...r].reverse()))) && full() === before && uses() === to, full())
   await O.revert(h.undo); await O.revertAll([...r].reverse()); await O.revertAll([later, one, cut, A].map((k) => k.undo)); ok('and the document is clean', now() === start, now())
 }
+{ // Where parts are, one of them turned around.
+  state.instances.push({ ...state.instances[0], id: 'turned', name: 'Side plate <2>' }); state.mv++
+  const r = await O.look('positions', { tab: ASM, name: 'side PLATE' }); state.instances.pop(); state.mv++
+  ok('positions of parts, turned ones too', JSON.stringify([r.parts[0].x, r.parts[0].z, r.parts[1].x, r.parts[1].z, r.parts[1].own_z_points]) === '[[0,100],[0,5],[-90,10],[15,20],[0,0,-1]]', r.parts)
+}
 { // Onshape breaks a mate with a connector inside when it's changed, even with the same values.
   const F = () => state.mates.find((m) => m.featureId === 'Mfast'), z = () => F().parameters[1].expression, fine = () => !state.mates.some(loose), many = () => state.mates.length
   const e1 = await O.edit('set', { tab: ASM, feature: 'Mfast', values: { mateOffsetDistanceZ: '5 mm' } })

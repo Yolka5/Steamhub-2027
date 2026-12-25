@@ -276,6 +276,32 @@ const Onshape = (() => {
       const idle = /^-?0(\.0*)?( \w+)?$/
       return { total: top.length, parts: group(top, true), ...(inside.length ? { inside_subassemblies: inside } : {}), mates: short(f).map((m) => ({ ...m, sizes: Object.fromEntries(Object.entries(m.sizes).filter(([, v]) => !idle.test(v))) })) }
     },
+    /** Where parts are in the assembly, in mm, also the ones hidden behind others. name: a piece of the part's name. */
+    positions: async (a) => {
+      const t = await tab(a.tab)
+      if (!t.assembly) throw new Error("That tab isn't an assembly")
+      const d = await get(t.path), all = new Map([d.rootAssembly, ...(d.subAssemblies || [])].flatMap((x) => (x.instances || []).map((i) => [i.id, i])))
+      const want = String(a.name || '').toLowerCase()
+      const hits = d.rootAssembly.occurrences.map((o) => ({ o, i: all.get(o.path.at(-1)), up: o.path.slice(0, -1).map((x) => all.get(x)?.name || '') }))
+        .filter(({ i, up }) => i?.type === 'Part' && !i.suppressed && [i.name, ...up].some((n) => n.toLowerCase().includes(want)))
+      if (!hits.length) throw new Error(`No part here has "${a.name}" in its name`)
+      const boxes = new Map(), box = (i) => {
+        const p = `/parts/d/${i.documentId}/${i.documentVersion ? 'v/' + i.documentVersion : 'm/' + i.documentMicroversion}/e/${i.elementId}/partid/${q(i.partId)}/boundingboxes?configuration=${q(i.fullConfiguration || i.configuration || '')}`
+        if (!boxes.has(p)) boxes.set(p, get(p).catch(() => null))
+        return boxes.get(p)
+      }
+      const mm = (x) => Math.round(x * 1e5) / 100, n = (x) => Math.round(x * 1000) / 1000 + 0
+      const rows = await Promise.all(hits.slice(0, 60).map(async ({ o, i, up }) => {
+        const m = o.transform, b = await box(i), row = { name: i.name, ...(up.length ? { inside: up.join(' / ') } : {}), id: o.path.join('/') }
+        if (b?.lowX !== undefined) ['x', 'y', 'z'].forEach((k, r) => {
+          const e = [[b.lowX, b.highX], [b.lowY, b.highY], [b.lowZ, b.highZ]].map(([lo, hi], c) => [m[r * 4 + c] * lo, m[r * 4 + c] * hi].sort((u, v) => u - v))
+          row[k] = [mm(m[r * 4 + 3] + e[0][0] + e[1][0] + e[2][0]), mm(m[r * 4 + 3] + e[0][1] + e[1][1] + e[2][1])]
+        })
+        else row.origin = [mm(m[3]), mm(m[7]), mm(m[11])]
+        return { ...row, own_z_points: [n(m[2]), n(m[6]), n(m[10])] }
+      }))
+      return { note: 'x, y and z are from-to in mm, in the assembly. A box is bigger than the part when the part is turned at an angle. Copies whose own_z_points are opposite face opposite ways', total: hits.length, parts: rows }
+    },
     versions: async () => (await get(`/documents/d/${here().did}/versions`)).map((v) => ({ id: v.id, name: v.name, description: v.description, at: v.createdAt })),
     compare: async (a) => {
       const h = here(), t = await tab(a.tab)

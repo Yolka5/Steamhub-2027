@@ -24,7 +24,7 @@ const must = <T>(r: { data: T; error: Any }) => {
 const said = (s: string | null | undefined) => (s ? `«${s}»` : null)
 const str = (description: string, extra: Record<string, unknown> = {}) => ({ type: 'string', description, ...extra })
 
-const LOOKS = ['features', 'feature', 'about', 'picture', 'parts', 'part', 'mass', 'assembly', 'tabs', 'versions', 'compare', 'comments', 'script']
+const LOOKS = ['features', 'feature', 'about', 'picture', 'parts', 'part', 'mass', 'assembly', 'positions', 'tabs', 'versions', 'compare', 'comments', 'script']
 const EDITS = ['set', 'replace', 'add', 'chamfer', 'fillet', 'remove', 'property', 'insert', 'suppress', 'rename_version', 'save_version']
 
 const HOW =
@@ -225,11 +225,11 @@ export const cadTools: Record<string, Any> = {
     description:
       'Look at the design in Onshape. Nothing is changed. op: ' +
       'features (every feature, its sizes and their keys), feature (one in full: feature), about (what picked ids are, with diameter, position and edges in mm: ids), picture (view: front, back, top, bottom, left, right, isometric), ' +
-      'parts, part (all properties of a part: part), mass, assembly (parts and mates), tabs, versions, compare (what changed since a version: version, other for a second version), comments, ' +
+      'parts, part (all properties of a part: part), mass, assembly (parts and mates), positions (exact place in mm of assembly parts, also hidden ones, better than pictures for what touches, collides or faces the wrong way: name, a piece of the part name), tabs, versions, compare (what changed since a version: version, other for a second version), comments, ' +
       'script (a read-only FeatureScript function for anything else: script).',
     input: {
       job: JOB, op: str('What to look at.', { enum: LOOKS }), say: SAY, tab: TAB,
-      feature: str('Feature id.'), ids: { type: 'array', items: { type: 'string' }, description: 'Ids of faces, edges or bodies.' }, part: str('Part id.'), view: str('For picture.'),
+      feature: str('Feature id.'), ids: { type: 'array', items: { type: 'string' }, description: 'Ids of faces, edges or bodies.' }, part: str('Part id.'), name: str('For positions.'), view: str('For picture.'),
       version: str('Version id.'), other: str('A second version id, for compare.'), script: str('"function(context is Context, queries) { ... }", returning a value.'),
       call: str('Instead of op: a call that was still running, to get its answer.'),
     },

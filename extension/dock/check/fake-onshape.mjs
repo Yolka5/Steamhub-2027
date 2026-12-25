@@ -55,6 +55,7 @@ function answer(method, path, q, input, headers) {
     return [200, {}]
   }
   if (p.endsWith('/shadedviews')) return [200, { images: [state.picture] }]
+  if (p.endsWith('/boundingboxes')) return [200, { lowX: 0, highX: 0.1, lowY: 0, highY: 0.05, lowZ: 0, highZ: 0.005 }]
   if (p.endsWith('/massproperties')) return [200, { bodies: { JHD: body() } }]
   if (p.endsWith('/bom')) return [200, { headers: ['Name', 'Quantity', 'Material', 'Mass'].map((x) => ({ name: x, id: x })), bomSource: { document: { name: state.name } }, rows: [{ headerIdToValue: { Name: 'Side plate', Quantity: 1, Material: { displayName: state.material }, Mass: `${body().mass[0]} kg` }, itemSource: { documentId: DID, elementId: STUDIO, wvmType: 'w', wvmId: WID, partId: 'JHD', viewHref: 'https://cad.onshape.com/x' } }] }]
   if (p.endsWith('/featurescript')) return [200, { serializationVersion: '1.2', result: bs([{ id: 'JHe', kind: 'circular edge', diameter: size('Fsketch', 'dia') }]), notices: [] }]
@@ -73,7 +74,7 @@ function answer(method, path, q, input, headers) {
       if (method === 'DELETE') { state.mates.splice(i, 1); return [200, {}] }
       state.mates[i] = mate(input.feature, false); return [200, { feature: state.mates[i], featureState: st(state.mates[i]) }]
     }
-    return [200, { rootAssembly: { instances: state.instances.filter((i) => !i.seeds?.some((s) => state.instances.find((x) => x.id === s)?.suppressed)) } }]
+    return [200, { rootAssembly: { occurrences: state.instances.map((i, k) => ({ path: [i.id], transform: k ? [-1, 0, 0, 0.01, 0, 1, 0, 0, 0, 0, -1, 0.02, 0, 0, 0, 1] : [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1] })), instances: state.instances.filter((i) => !i.seeds?.some((s) => state.instances.find((x) => x.id === s)?.suppressed)) } }]
   }
   const at = p.match(/\/features\/featureid\/(.+)$/)
   if (at) {

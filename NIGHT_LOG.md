@@ -11,3 +11,5 @@
 - 21:58 microphone button in the dock (0.2.11). Tried on a local copy with a pretend speech engine. Not tried with a real voice: Chrome asks Yoni for permission first
 - 21:55 stopped at 98% of the five-hour limit, starts again 22:43. The document is clean, except a hidden connector "Claude: point of Fastened 4" (delete it by restoring microversion 80952a32..., or leave it)
 - Next: 1) `positions` in cad_look: box in assembly mm for parts by name, so Claude doesn't hunt with pictures (needs onshape.js, LOOKS in cad.ts, deploy). 2) change a mate's offset + Undo on 0.2.11. 3) more requests from NIGHT.md. 4) after 17:41: the 5.5 mm hole
+- 25 Dec 12:20 the night run never happened: the wake-up came but nothing was done, and Chrome was closed in the morning. Going on by day
+- 12:27 cad_look has positions now (0.2.12 and the live mcp function), 53 checks pass

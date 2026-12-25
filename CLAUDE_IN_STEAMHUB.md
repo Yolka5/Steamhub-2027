@@ -82,7 +82,7 @@ A mentor uses AI heavily at his job. He built an extension that lets Claude work
 
 ### Everything runs on your own Claude (Yoni, 25 Dec: "move everything, I don't want my API there")
 
-Live since 25 Dec 2026. The first trial recap took 22 seconds, the first real SteamLab question 37. The old `claude` function and the secret `ANTHROPIC_API_KEY` are deleted. Rejected parts, meetings and bought parts are only checked against a pretend Claude so far.
+Live since 25 Dec 2026. The first trial recap took 22 seconds, the first real SteamLab question 37. The old `claude` function and the secret `ANTHROPIC_API_KEY` are deleted. Bought parts (34 seconds) and a pasted meeting were tried on a real Claude too. Rejected parts only against a pretend one so far.
 
 - **How:** each feature puts its rules and data in a job (`claude_work`), Steamhub presses "run" on the person's Claude task, and the chat takes the job with `work_start`, answers with `work_done` and waits for more with `work_next` (`mcp/work.ts`). The function `claude-work` checks each answer and saves it. No API key anywhere.
 - **Whose Claude:** questions, meetings and bought parts use the Claude of whoever pressed. The nightly recap and the reject reports use the first admin who connected one (Yoni). Nobody works on someone else's Claude. Without one, the button says to connect it.

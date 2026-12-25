@@ -85,19 +85,19 @@ export default function SubsystemPage() {
   // Bought parts matched to the catalog (CATALOG.md, phase D).
   const [matching, setMatching] = useState<string | null>(null)
   const [matchOpen, setMatchOpen] = useState(false)
-  const matchBought = async () => {
+  const matchBought = async (quiet = false) => {
     const res = await guessBought(id, (done, total) => setMatching(`Claude is matching bought parts ${done}/${total}`))
     setMatching(null)
     if (res.asked || res.error === undefined) reloadParts()
-    if (res.error) toast(res.error)
+    if (res.error && !quiet) toast(res.error)
   }
-  // Once per visit: new bought parts, or ones from before the catalog, get their guess.
+  // Once per visit: new bought parts, or ones from before the catalog, get their guess. Quiet: not everyone here connected a Claude.
   const guessedFor = useRef<string | null>(null)
   useEffect(() => {
     if (guessedFor.current === id || !parts.length) return
     if (!parts.some((p) => needsConfirm(p) && (!p.cots_guess || p.cots_guess.for !== p.name || p.cots_guess.by === 'name'))) return
     guessedFor.current = id
-    matchBought()
+    matchBought(true)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, parts])
   const [sort, setSort] = usePartSort()

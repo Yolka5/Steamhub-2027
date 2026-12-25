@@ -134,6 +134,7 @@ const c = await O.edit('chamfer', { ids: ['JHe'], size: 0.5 }); await O.revert(c
     const edge = () => F().parameters[0].queries[1]?.deterministicIds[0], start = structuredClone(state.mates)
     F().parameters[0].queries.push({ btType: 'BTMIndividualQueryWithOccurrence-811', path: ['i1'], deterministicIds: ['sharp'], nodeId: 'nq' }); state.mv++
     const c = await O.edit('chamfer', { ids: ['JHe'], size: 1 }), d = structuredClone(F()); d.parameters[0].queries[1].deterministicIds = ['worn']
+    ok('a part change says which mates it broke', c.result.now_failing_in_assembly?.[0] === 'Intake: Fastened 1', c.result)
     const m = await O.edit('replace', { tab: ASM, definition: d }); ok('a blank reference is saved from before', edge() === 'worn' && JSON.stringify(m.undo).includes('sharp'), edge())
     let q = (await O.revertAll([m.undo, c.undo])).records; ok('undo puts the old edge back', edge() === 'sharp' && !state.features.some((f) => f.featureType === 'chamfer'), edge())
     q = (await O.revertAll([...q].reverse())).records; ok('bring back the new one', edge() === 'worn' && state.features.some((f) => f.featureType === 'chamfer'), edge())

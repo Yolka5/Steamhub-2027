@@ -437,8 +437,19 @@ const Onshape = (() => {
       : call('POST', t.path + '/features', pack(before, bare(u.feature))))
   const bare = ({ featureId: _, nodeId: __, ...rest }) => rest
 
+  /** What fails in the assemblies of this document. A part that changes can break mates in a tab nobody is looking at. */
+  async function around() {
+    const h = here(), all = await get(`/documents/d/${h.did}/${h.wvm}/${h.wid}/elements`).catch(() => [])
+    return Promise.all(all.filter((e) => e.elementType === 'ASSEMBLY').slice(0, 6).map(async (e) => {
+      const l = await Promise.race([tab(e.id).then((t) => featureList(t.path)).catch(() => null), pause(8000).then(() => null)])
+      return { name: e.name, fails: l && [...broken(l), ...warned(l)].filter((id) => !find(l, id).suppressed).map((id) => ({ id, name: find(l, id).name })) }
+    }))
+  }
+  const newly = (was, now) => now.flatMap((a, i) => (a.fails && was[i]?.fails ? a.fails.filter((x) => !was[i].fails.some((y) => y.id === x.id)).map((x) => `${a.name}: ${x.name}`) : []))
+
   /** Sends one feature change and checks the whole tab after it. If something new breaks, takes it back. */
   async function guarded(t, before, send, undoOf, sent) {
+    const asm = t.assembly ? [] : await around()
     const was = new Set(broken(before)), warnedBefore = new Set(warned(before))
     const r = await send()
     const undo = undoOf(r)
@@ -461,7 +472,8 @@ const Onshape = (() => {
     // What was just sent is complete, so the next change to it doesn't need a limited read.
     if (r?.feature) { await remember(t.path, r.feature); if (sent && blanks(r.feature).length) await remember(t.path, { ...sent, featureId: r.feature.featureId }) }
     const name = (id) => after.features.find((f) => f.featureId === id)?.name || id
-    return { undo, after, feature: r?.feature, more: warnings.length ? { new_warnings: warnings.map((id) => `${name(id)}: ${after.featureStates[id].text || 'warning'}`) } : {} }
+    const mates = asm.length ? newly(asm, await around()) : [], unread = asm.filter((a) => !a.fails).map((a) => a.name)
+    return { undo, after, feature: r?.feature, more: { ...(mates.length ? { now_failing_in_assembly: mates } : {}), ...(unread.length ? { assemblies_not_checked: unread } : {}), ...(warnings.length ? { new_warnings: warnings.map((id) => `${name(id)}: ${after.featureStates[id].text || 'warning'}`) } : {}) } }
   }
 
   async function setFeature(t, before, next) {

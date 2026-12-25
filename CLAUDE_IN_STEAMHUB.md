@@ -82,13 +82,13 @@ A mentor uses AI heavily at his job. He built an extension that lets Claude work
 
 ### Everything runs on your own Claude (Yoni, 25 Dec: "move everything, I don't want my API there")
 
-Built and checked on the PC on 25 Dec, on the branch `claude/own-claude`. Not live: the database change waits for Yoni's yes.
+Live since 25 Dec 2026. The first trial recap took 22 seconds, the first real SteamLab question 37. The old `claude` function and the secret `ANTHROPIC_API_KEY` are deleted. Bought parts (34 seconds) and a pasted meeting were tried on a real Claude too. Rejected parts only against a pretend one so far.
 
 - **How:** each feature puts its rules and data in a job (`claude_work`), Steamhub presses "run" on the person's Claude task, and the chat takes the job with `work_start`, answers with `work_done` and waits for more with `work_next` (`mcp/work.ts`). The function `claude-work` checks each answer and saves it. No API key anywhere.
 - **Whose Claude:** questions, meetings and bought parts use the Claude of whoever pressed. The nightly recap and the reject reports use the first admin who connected one (Yoni). Nobody works on someone else's Claude. Without one, the button says to connect it.
 - **When it doesn't answer:** the recap tries every hour, three times, then tells the admin. A reject report goes out after half an hour with the lead's own note.
 - **Check:** `node supabase/checks/claude-work.mjs`.
-- **Going live, in this order:** the migration `20261225190000_claude_work.sql` without its last block, the functions `claude-work`, `mcp` and `steamlab-recap`, the last block, then the site. After that, and after the old paid drawing features are gone from the `claude` function, delete that function and the secret `ANTHROPIC_API_KEY`.
+- **Deploying `mcp`:** always from a folder that has `mcp/work.ts`, or these features stop answering.
 
 ### Each seat is its own Claude
 
@@ -105,6 +105,8 @@ Every EDU Onshape seat gets **2,500 API calls a year**. Steamhub's read-only syn
 **Stack:** React 19 + Vite (TypeScript) on Vercel (steamhub1577.com, built from GitHub main), Supabase (project `pzsxenrkaiolqulgxlcr`: Postgres, Google sign-in, storage, edge functions in Deno, pg_cron). It's an installable app (PWA) with a service worker (`sw/sw.js`). About 31 active members, 9 of them mentors. Database about 26 MB, files about 157 MB.
 
 **Roles** (`src/lib/auth.tsx`, `profiles`): admin (Yoni), captain, mentor, workshop lead (`canAssign`), shared workshop PCs (`shared`, CNC room PC has `room = 'cnc'`), section leads in the Calendar (`cal_groups.lead_id`, team groups like Mechanics), subsystem leads (`subsystems.lead_id`). `can_delete_robots()` and `sees_all()` are database functions. Connector tools must respect these exactly as the pages do.
+
+> **Deleted 25 Dec 2026** ("Everything runs on your own Claude" above). The rest of this part is history.
 
 **The Claude gateway**, edge function `claude` (`supabase/functions/claude/index.ts`):
 - The only place Steamhub calls Claude. The key is the secret `ANTHROPIC_API_KEY` (Yoni's for now). Model `claude-opus-5-5` ($4 / $20 per million tokens) with server-side fallbacks.

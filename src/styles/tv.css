@@ -69,42 +69,50 @@
   padding: 1.25rem 1.5rem calc(7.5rem + env(safe-area-inset-bottom));
 }
 
-/* ===== Home: a status display that fills the screen ===== */
-:root.tall .home {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-areas:
-    'hero hero'
-    'count count'
-    'tasks activity'
-    'wnow wnow'
-    'quick quick'
-    'mine mine';
+/* ===== Home: a status display that fills the screen =====
+   Title and search, the countdown, the team's month and the workshop, all without scrolling.
+   The month takes whatever height the others leave. Mentors have their own Home. */
+:root.tall .home:not(.home--mentor) {
+  grid-template-rows: auto auto minmax(26rem, 1fr) auto auto;
+  grid-template-areas: none;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1rem;
+  min-height: calc(100vh - 11.45rem);
+  min-height: calc(100dvh - 11.45rem);
+  margin-bottom: -1.6rem;
 }
 
-:root.tall .home > .hero {
+:root.tall .home:not(.home--mentor) > * {
+  grid-area: auto;
+}
+
+:root.tall .home:not(.home--mentor) > .hero {
+  display: flex;
+  gap: 1.25rem;
+  align-items: center;
   max-width: none;
-  gap: 0.6rem;
-  padding: 0.5rem 0 0;
+  padding: 0;
 }
 
 :root.tall .home .hero__title {
-  font-size: 4.25rem;
+  font-size: 2.6rem;
 }
 
-:root.tall .home .hero__sub {
-  font-size: 1.05rem;
-}
-
+:root.tall .home:not(.home--mentor) .hero__subrow,
 :root.tall .home > .hero > .small {
   display: none;
+}
+
+:root.tall .home .hero__search {
+  flex: 1;
+  margin: 0;
 }
 
 :root.tall .home > .countdown {
   grid-template-columns: auto minmax(0, 1fr);
   gap: 1rem 1.5rem;
   margin: 0;
-  padding: 1.25rem 1.5rem;
+  padding: 0.75rem 1.5rem;
 }
 
 :root.tall .home .countdown__units {
@@ -125,45 +133,101 @@
   color: var(--ink-soft);
 }
 
-/* Your tasks and Team activity side by side, each on its own card. */
-:root.tall .home > .home__cal,
-:root.tall .home > .activity {
-  align-self: stretch;
-  margin: 0;
-  padding: 1.1rem 1.25rem;
-  background: var(--surface-1);
-  border-radius: var(--radius-shell);
-}
-
-:root.tall .home > .home__cal .your-tasks {
-  margin: 0;
-}
-
-:root.tall .home .activity__item {
-  min-height: 2.25rem;
-  font-size: 0.875rem;
-  line-height: 1.35;
-}
-
-:root.tall .home .activity__item:nth-child(n + 6) {
-  display: none;
-}
-
-:root.tall .home > .wnow {
-  grid-area: wnow;
-}
-
-:root.tall .home > .quick {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-:root.tall .quick__item[data-dock] {
+/* Add to calendar puts it in one person's own calendar: nothing to press on a shared screen. */
+:root.tall .home:not(.home--mentor) .countdown__info .q-btn {
   display: none;
 }
 
 /* Workshop now: the grid's gap spaces it, not its own margin. */
 :root.tall .home > .wnow--rooms {
   margin: 0;
+}
+
+/* The month. A week is as high as what's in it, and they share the height that's left. */
+.wall-cal {
+  display: flex;
+  align-self: stretch;
+  min-width: 0;
+  padding: 0.6rem 1rem 0.4rem;
+  background: var(--surface-1);
+  border-radius: var(--radius-shell);
+}
+
+.wall-cal .cal-month {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.wall-cal .cal-month__bar {
+  flex-wrap: nowrap;
+  margin-bottom: 0.15rem;
+}
+
+.wall-cal .cal-month__bar .q-btn {
+  min-height: 2.5rem;
+}
+
+.wall-cal .cal-month__title {
+  min-width: 10.5rem;
+}
+
+.wall-cal .cal-month__add {
+  margin-left: auto;
+}
+
+.wall-cal .cal-week {
+  flex: 1 0 auto;
+  grid-template-rows: 1.35rem repeat(calc(var(--prows) + var(--rows)), 1.1rem) minmax(0, 1fr);
+  row-gap: 2px;
+  min-height: 2.75rem;
+  padding-bottom: 0;
+}
+
+.wall-cal .cal-cell {
+  min-height: 0;
+  padding: 0.1rem 0.25rem;
+}
+
+.wall-cal .cal-cell[data-out] {
+  background: none;
+  opacity: 0.6;
+}
+
+.wall-cal .cal-cell__no {
+  min-width: 1.3rem;
+  height: 1.3rem;
+  font-weight: 600;
+}
+
+.wall-cal .cal-bar-item {
+  display: flex;
+  gap: 0.25rem;
+  margin: 0 0.1rem;
+  padding: 0 0.35rem;
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+  border-radius: 0.3rem;
+}
+
+/* A long Hebrew title loses its end, not its beginning. */
+.wall-cal .cal-bar-item bdi {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Bars this thin are hard to hit with a finger: the whole day is the button, and lists what's on it. */
+.wall-cal .cal-bar-item,
+.wall-cal .cal-more {
+  pointer-events: none;
+}
+
+.wall-cal .cal-more {
+  justify-self: end;
+  padding: 0 0.35rem;
+  font-weight: 600;
 }
 
 /* ===== Calendar ===== */

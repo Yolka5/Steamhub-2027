@@ -14,3 +14,6 @@
 - 25 Dec 12:20 the night run never happened: the wake-up came but nothing was done, and Chrome was closed in the morning. Going on by day
 - 12:27 cad_look has positions now (0.2.12 and the live mcp function), 53 checks pass
 - 12:32 which way do the 15 mm bearings face: right, also the hidden one (about 2 min). Positions without a name took 45 s, so a name is needed now. Extension icon is the Steampunk logo (0.2.13)
+- 12:35 move the motor 3 mm: right (exactly 3 mm, nothing else moved). Asked a good question about the bearing on its shaft. Undo exact. The helper connectors ("Claude: point of ...") still show as small axes in the assembly, even with isHidden and implicit true
+- 12:42 four holes on a 60 mm square, skip what hits: right. Asked, because two would be 0.44 mm from the edge and one under the motor. Then two 5 mm holes (82,407 mm3, exact)
+- Clean the assembly: POST /api/v15/documents/{did}/w/{wid}/restore/m/5918d6715da0b09cde1527f2 (17 features, no helpers)

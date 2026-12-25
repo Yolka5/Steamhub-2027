@@ -40,7 +40,15 @@ function mate(f, fresh) {
   for (const m of f.mateConnectors || []) { const id = 'M' + ++n + 'in'; s = fresh ? s.replaceAll(`"${m.featureId}"`, `"${id}"`) : s; const g = JSON.parse(s); Object.assign(g.mateConnectors.find((x) => x.featureId === (fresh ? id : m.featureId)), { featureId: id, nodeId: id }); s = JSON.stringify(g) }
   return JSON.parse(s)
 }
+/** An edge that's gone is given blank, and a blank one that's sent back makes Onshape crash. */
+const edges = () => (state.features.some((f) => f.featureType === 'chamfer' && !f.suppressed) ? ['wall', 'worn'] : ['wall', 'sharp'])
+const shown = (l) => JSON.parse(JSON.stringify(l), (k, v) => (k === 'deterministicIds' ? v.map((x) => (['worn', 'sharp'].includes(x) && !edges().includes(x) ? '' : x)) : v))
+const past = []
 function answer(method, path, q, input, headers) {
+  if (past.at(-1)?.id !== 'mv' + state.mv) past.push({ id: 'mv' + state.mv, mates: shown(state.mates) })
+  if (path.endsWith('/documenthistory')) return [200, past.slice(-50).reverse().map((x) => ({ microversionId: x.id, date: '', description: '' }))]
+  const old = path.match(/\/assemblies\/.*\/m\/([^/]+)\/.*\/features$/)
+  if (old) return [200, { features: past.find((x) => x.id === old[1]).mates }]
   if (method !== 'GET' && !headers.authorization && headers['x-xsrf-token'] !== TOKEN) return [403, { message: 'xsrf' }]
   const p = path.replace(/^\/api\/v\d+/, '')
   if (p === '/users/sessioninfo') return [200, { id: 'os-dana', name: 'Dana K' }]
@@ -64,12 +72,13 @@ function answer(method, path, q, input, headers) {
     if (p.includes('/instance/nodeid/')) { state.mv++; state.instances = state.instances.filter((i) => i.id !== p.split('/').pop()); return [200, {}] }
     if (p.endsWith('/modify')) { state.mv++; for (const i of state.instances) { if (input.suppressInstances?.includes(i.id)) i.suppressed = true; if (input.unsuppressInstances?.includes(i.id)) i.suppressed = false } return [200, {}] }
     const st = (f) => ({ featureStatus: loose(f) ? 'ERROR' : 'OK' })
-    if (p.endsWith('/features') && method === 'POST') { state.mv++; const id = 'M' + ++n + 'new', f = { ...mate(input.feature, true), featureId: id, nodeId: id }; state.mates.push(f); return [200, { feature: f, featureState: st(f) }] }
-    if (p.endsWith('/features')) return [200, { features: structuredClone(state.mates), featureStates: Object.fromEntries(state.mates.map((f) => [f.featureId, st(f)])), serializationVersion: '1.2', sourceMicroversion: 'm' + state.mv }]
+    if (p.endsWith('/features') && method === 'POST') { state.mv++; const id = 'M' + ++n + 'new', f = { ...mate(input.feature, true), featureId: id, nodeId: id }; state.mates.push(f); return [200, { feature: f, featureState: state.noPoint?.(f) ? { featureStatus: 'ERROR' } : st(f) }] }
+    if (p.endsWith('/features')) return [200, { features: shown(state.mates), featureStates: Object.fromEntries(state.mates.map((f) => [f.featureId, st(f)])), serializationVersion: '1.2', sourceMicroversion: 'm' + state.mv }]
     const one = p.match(/\/features\/featureid\/(.+)$/)
     if (one) {
       const i = state.mates.findIndex((f) => f.featureId === decodeURIComponent(one[1]))
       if (i < 0) return [404, { message: 'no feature' }]
+      if (method === 'POST' && (state.crash?.(input.feature) || JSON.stringify(input.feature).includes('"deterministicIds":[""]'))) return [500, { message: 'An internal error has occurred' }]
       state.mv++
       if (method === 'DELETE') { state.mates.splice(i, 1); return [200, {}] }
       state.mates[i] = mate(input.feature, false); return [200, { feature: state.mates[i], featureState: st(state.mates[i]) }]

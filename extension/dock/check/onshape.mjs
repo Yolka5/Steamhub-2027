@@ -109,6 +109,36 @@ const c = await O.edit('chamfer', { ids: ['JHe'], size: 0.5 }); await O.revert(c
   const a = await O.edit('add', { tab: ASM, definition: { ...structuredClone(state.mates[0]), featureId: undefined, name: 'Nut', mateConnectors: [{ ...structuredClone(state.mates[1]), featureId: 'Mmine', implicit: true }], parameters: [{ ...structuredClone(F().parameters[0]), queries: [{ btType: 'BTMFeatureQueryWithOccurrence-157', path: [], featureId: 'Mmine' }] }, structuredClone(F().parameters[1])] } })
   const id = a.result.id, bad = structuredClone(state.mates.find((m) => m.featureId === id)); bad.mateConnectors = []; bad.parameters[0].queries[0].featureId = 'Mgone'
   ok('a change that breaks a mate is really taken back', /taken back/.test(await said(O.edit('replace', { tab: ASM, definition: bad }))) && fine(), state.mates.filter(loose).map((m) => m.name))
+  { // A mate on an edge: 1 mm needs the sharp edge, 2 mm the chamfered one, like Replicate 3 on 25 Dec.
+    const sharp = () => !state.features.some((f) => f.featureType === 'chamfer' && !f.suppressed), set = (v) => O.edit('set', { tab: ASM, feature: 'Mfast', values: { mateOffsetDistanceZ: v } })
+    const base = z(), m0 = many(); await set('1 mm')
+    state.crash = (f) => { const v = f.parameters?.find((p) => p.parameterId === 'mateOffsetDistanceZ')?.expression; return v === '1 mm' ? !sharp() : v === '2 mm' ? sharp() : false }
+    const c = await O.edit('chamfer', { ids: ['JHe'], size: 1 }), m = await set('2 mm')
+    let q = (await O.revertAll([m.undo, c.undo])).records; ok('a step Onshape crashes on waits for the others', z() === '1 mm' && sharp() && fine(), z())
+    q = (await O.revertAll([...q].reverse())).records; ok('and bring back too', z() === '2 mm' && !sharp() && fine(), z())
+    state.mates[0].parameters[1].expression = '2 mm'
+    const cid = () => state.features.find((f) => f.featureType === 'chamfer')?.featureId, had = cid(); const crash = state.crash; state.crash = (f) => crash(f) || f.parameters?.[1]?.expression === '1 mm'
+    const e = await O.revertAll([...q].reverse()).catch((x) => x), err = e.message; ok('when it never works, all of it stays', /error of its own/.test(err) && z() === '2 mm' && !sharp() && fine() && cid() === had, [err, z(), had, cid()])
+    state.crash = crash; await O.revertAll(e.records || [...q].reverse()); state.crash = null
+    { // The same, when what fails is the connector inside the old mate.
+      const at = F().parameters[0].queries[0].featureId, d = { ...structuredClone(F()), mateConnectors: [{ ...structuredClone(state.mates.find((m) => m.featureId === at)), featureId: 'Mold', implicit: true, isHidden: true }] }; d.parameters[0].queries[0].featureId = 'Mold'
+      state.noPoint = (f) => f.featureType === 'mateConnector' && !sharp()
+      const c2 = await O.edit('chamfer', { ids: ['JHe'], size: 1 }), l2 = await set('3 mm'), n0 = many()
+      const rec = (await O.revertAll([{ ...l2.undo, feature: d }, c2.undo])).records, was = !!state.mates.find((m) => m.featureId === at).suppressed; state.noPoint = null
+      ok('a connector on a missing edge waits too', z() === '1 mm' && sharp() && fine() && many() === n0 + 1, [z(), many(), n0])
+      const old = () => state.mates.find((m) => m.featureId === at).suppressed, k2 = (await O.revertAll([...rec].reverse())).records, on = !old() && z() === '3 mm' && fine()
+      await O.revertAll([...k2].reverse()); ok('a helper connector goes off when nothing uses it, and on again', was && on && old() && z() === '1 mm' && fine() && many() === n0 + 1, [was, on, old(), z(), many() - n0])
+      const p = state.mates.pop(); F().parameters[0].queries[0].featureId = at; state.mv++; if (!/^Claude: point/.test(p.name)) throw new Error('not the point: ' + p.name) }
+    await set(base); ok('and nothing is left behind', z() === base && many() === m0, [z(), many(), m0]) }
+  { // The reference itself goes blank when its edge is gone. It has to come back from before the chamfer.
+    const edge = () => F().parameters[0].queries[1]?.deterministicIds[0], start = structuredClone(state.mates)
+    F().parameters[0].queries.push({ btType: 'BTMIndividualQueryWithOccurrence-811', path: ['i1'], deterministicIds: ['sharp'], nodeId: 'nq' }); state.mv++
+    const c = await O.edit('chamfer', { ids: ['JHe'], size: 1 }), d = structuredClone(F()); d.parameters[0].queries[1].deterministicIds = ['worn']
+    const m = await O.edit('replace', { tab: ASM, definition: d }); ok('a blank reference is saved from before', edge() === 'worn' && JSON.stringify(m.undo).includes('sharp'), edge())
+    let q = (await O.revertAll([m.undo, c.undo])).records; ok('undo puts the old edge back', edge() === 'sharp' && !state.features.some((f) => f.featureType === 'chamfer'), edge())
+    q = (await O.revertAll([...q].reverse())).records; ok('bring back the new one', edge() === 'worn' && state.features.some((f) => f.featureType === 'chamfer'), edge())
+    await O.revertAll([...q].reverse()); ok('and undo again', edge() === 'sharp', edge())
+    state.mates = start; state.mv++ }
   const w = many(); r = (await O.revertAll([a.undo])).records; ok('a mate Claude made comes off', many() === w - 1 && fine())
   await O.revertAll(r); ok('and back on', many() === w && fine())
 }

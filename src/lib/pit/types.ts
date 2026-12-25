@@ -157,6 +157,14 @@ export interface Debrief {
   t: number
 }
 
+/** One thing we did to the robot, written down when it was done. */
+export interface LogEntry {
+  id: string
+  text: string
+  by: string
+  t: number
+}
+
 export interface Call {
   id: string
   /** Who was called. Null on a call from before 24 Dec 2026, which was for everyone. */

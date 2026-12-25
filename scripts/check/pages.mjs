@@ -56,6 +56,7 @@ export const PAGES = [
   ['pit-tv','/pit/tv'],
   ['pit-robot','/pit/robot'],
   ['pit-batt','/pit/batteries'],
+  ['pit-log','/pit/log'],
   ['pit-deb','/pit/debriefs'],
   ['pit-stand','/pit/standings'],
   ['pit-play','/pit/playoffs'],

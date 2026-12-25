@@ -935,6 +935,19 @@ export const CHAPTERS: Chapter[] = [
         shot: { name: 'pit-after', alt: 'After a match: Write the debrief marked 1.' },
       },
       {
+        title: 'Every fix, when it happens',
+        body: 'Changed a belt, tightened a module, zeroed an encoder? Write it down on the spot, before or after any match.',
+        how: [
+          <>
+            On the Pit’s first page, type it under <B>What did you do to the robot?</B> and press <B>Add</B>. Your name, the time and the last match we played are added for you.
+          </>,
+          <>
+            Everything done at the event is under Robot, <A to="/pit/log">Fix log</A>, day by day. Press a line to change or delete it.
+          </>,
+        ],
+        shot: { name: 'pit-log', alt: 'The fix log: where to write a fix marked 1, and one from earlier marked 2.' },
+      },
+      {
         title: 'Call someone to the pit',
         how: [
           <>

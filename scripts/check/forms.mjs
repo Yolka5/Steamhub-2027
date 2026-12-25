@@ -20,6 +20,7 @@ const FORMS = [
   ['library item', '/prototypes/library', 'New'],
   ['add battery', '/pit/batteries', 'Add battery'],
   ['debrief', '/pit/debriefs', 'Edit'],
+  ['edit fix', '/pit/log', '\\d\\d:\\d\\d ?Swapped the intake belt'],
   ['call to pit', '/pit', 'Call to pit'],
 ]
 

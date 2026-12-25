@@ -519,6 +519,14 @@ export const SHOTS = [
     marks: [{ sel: btn('Add battery') }, { sel: '.batt__seg >> nth=0' }, { sel: btn('Log reading') }],
   },
   {
+    name: 'pit-log',
+    path: '/pit/log',
+    viewport: { width: 390, height: 1000 },
+    css: `${NO_TABBAR}.pit-alert{display:none!important}`,
+    height: 760,
+    marks: [{ sel: '.fixlog__add' }, { sel: '.fixlog__row >> nth=0' }],
+  },
+  {
     name: 'pit-after',
     path: '/pit?moment=after',
     css: '.pit-alert{display:none!important}',

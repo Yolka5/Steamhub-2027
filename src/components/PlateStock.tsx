@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { SolidView } from './Solid'
 import { pieceIn3d } from './stock3d'
 import { Icon } from './Icon'
-import { NumField } from './NumField'
+import { LeftKindPick, LeftPieces, PlateLeftForm, PlateShape } from './PlateLeft'
 import { StockRender } from './StockRender'
 import type { Piece } from '../lib/stock'
 import { Select } from './Select'
@@ -12,6 +12,7 @@ import { uploadPhoto } from '../lib/actions'
 import { useWho } from '../lib/auth'
 import { deleteLater } from '../lib/later'
 import { ago } from '../lib/mfg'
+import { placeTyped, startPieces, typedProblem, type LeftKind, type TypedPiece } from '../lib/plateShape'
 import { useStore } from '../lib/store'
 import {
   addPlate,
@@ -24,10 +25,9 @@ import {
   MATERIALS,
   plateArea,
   leftText,
-  plateLeft,
-  plateSides,
+  plateAreaLeft,
+  plateHolds,
   setPlatePhoto,
-  setPlateUsed,
   spotsOutside,
   setPlateState,
   STATE_WORD,
@@ -77,7 +77,7 @@ export function PlateRows({ list, setPlates }: { list: Plate[]; setPlates: Dispa
             {list.map((p) => (
               <li key={p.id} className="row plate-row" data-state={p.state}>
                 <button type="button" className="bearing-row__render" aria-label={`Open ${p.code ?? 'plate'}`} onClick={() => setViewing(p)}>
-                  <StockRender piece={asPiece(p)} />
+                  {p.used.length ? <PlateShape plate={p} /> : <StockRender piece={asPiece(p)} />}
                 </button>
                 {p.photo_url ? (
                   <button type="button" className="plate-row__photo" aria-label="See photo" onClick={() => setViewing(p)}>
@@ -157,10 +157,10 @@ export function PlateStock({ thickness, length, width, tol }: { thickness?: numb
   const list = plates
     .filter((p) => p.state !== 'gone')
     .filter((p) => thickness == null || Math.abs(p.thickness - thickness) <= tol)
-    .filter((p) => p.length >= big && p.width >= small)
+    .filter((p) => plateHolds(p, big, small))
     .sort((a, b) => a.thickness - b.thickness || plateArea(a) - plateArea(b) || (a.code ?? '').localeCompare(b.code ?? ''))
   const asked = thickness != null || !!big
-  const m2 = list.reduce((s, p) => s + plateArea(p) * (p.state === 'partly_used' ? 0.5 : 1), 0)
+  const m2 = list.reduce((s, p) => s + plateAreaLeft(p), 0)
 
   return (
     <section className="bearings">
@@ -229,7 +229,8 @@ export function PlateSheet({
   return (
     <div className="form">
       {plate.photo_url && <img className="plate-photo" src={plate.photo_url} alt="" />}
-      <SolidView part={pieceIn3d(asPiece(plate))} />
+      {/* The 3D view only knows whole sheets; a cut one is drawn with what's left, below. */}
+      {!(plate.state === 'partly_used' && plate.used.length) && <SolidView part={pieceIn3d(asPiece(plate))} />}
       <label className="photo-btn">
         <input type="file" accept="image/*" capture="environment" onChange={(e) => onPhoto(e.target.files?.[0])} />
         <Icon name="camera" size={22} />
@@ -247,7 +248,7 @@ export function PlateSheet({
         {plate.updated_by_name ? ` · ${plate.updated_by_name}, ${ago(plate.updated_at)}` : ''}
       </p>
 
-      {plate.state === 'partly_used' && <PlateLeftForm plate={plate} onSaved={(p) => onChanged([p])} />}
+      {plate.state === 'partly_used' && <PlateLeftForm key={`${plate.length}x${plate.width}`} plate={plate} onSaved={(p) => onChanged([p])} />}
 
       <PlateNumber plate={plate} onChanged={onChanged} who={who} toast={toast} />
 
@@ -405,12 +406,36 @@ export function AddPlate({
   const [photo, setPhoto] = useState<File | null>(null)
   const photoUrl = useMemo(() => (photo ? URL.createObjectURL(photo) : null), [photo])
   useEffect(() => () => void (photoUrl && URL.revokeObjectURL(photoUrl)), [photoUrl])
+  // A used plate that isn't a plain rectangle: its clean pieces. Null: what's typed above is all clean.
+  const [kind, setKind] = useState<LeftKind>('one')
+  const [pieces, setPieces] = useState<TypedPiece[] | null>(null)
+  /** The plate size those pieces were made for, long side first. */
+  const [piecesFor, setPiecesFor] = useState<[number, number]>([0, 0])
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState<Plate[]>([])
 
   const code = localNextCode(plates, material)
   const [th, l, w] = [thickness, length, width].map((v) => Number(v.replace(',', '.')))
-  const problem = !(th > 0) ? 'Type the thickness' : !(l > 0) ? 'Type the length' : !(w > 0) ? 'Type the width' : null
+  const [long, short] = [Math.max(l, w), Math.min(l, w)]
+  const sized = l > 0 && w > 0
+  const odd = used ? pieces : null
+  const problem = !(th > 0) ? 'Type the thickness' : !(l > 0) ? 'Type the length' : !(w > 0) ? 'Type the width' : odd ? typedProblem(odd, long, short) : null
+
+  const pickKind = (k: LeftKind) => {
+    setKind(k)
+    setPieces(k === 'one' ? null : startPieces(k, long, short))
+    setPiecesFor([long, short])
+  }
+  // The strips of an L run the plate's full length and width, so they follow a corrected size.
+  const resize = (nl: string, nw: string) => {
+    setLength(nl)
+    setWidth(nw)
+    const [a, b] = [nl, nw].map((v) => Number(v.replace(',', '.')))
+    if (!pieces || !(a > 0 && b > 0)) return
+    const [L2, W2] = [Math.max(a, b), Math.min(a, b)]
+    setPieces(pieces.map((p) => ({ ...p, length: p.length === String(piecesFor[0]) ? String(L2) : p.length, width: p.width === String(piecesFor[1]) ? String(W2) : p.width })))
+    setPiecesFor([L2, W2])
+  }
 
   const save = async () => {
     if (problem) return toast(problem)
@@ -431,6 +456,7 @@ export function AddPlate({
           width: Math.min(l, w),
           state: used ? 'partly_used' : 'available',
           source: 'manual',
+          ...(odd ? { used: spotsOutside(long, short, odd.map((p) => placeTyped(p, long, short)), who.name) } : {}),
           photo_url,
           notes: notes.trim() || null,
           location: place || null,
@@ -444,6 +470,8 @@ export function AddPlate({
       setSaved((cur) => [res.plate!, ...cur])
       setLength('')
       setWidth('')
+      setKind('one')
+      setPieces(null)
       setNotes('')
       setPhoto(null)
       const made = res.plate
@@ -495,13 +523,20 @@ export function AddPlate({
         </label>
         <label className="ctl">
           <span className="ctl__name">Length</span>
-          <input className="field num" inputMode="decimal" value={length} onChange={(e) => setLength(e.target.value)} />
+          <input className="field num" inputMode="decimal" value={length} onChange={(e) => resize(e.target.value, width)} />
         </label>
         <label className="ctl">
           <span className="ctl__name">Width</span>
-          <input className="field num" inputMode="decimal" value={width} onChange={(e) => setWidth(e.target.value)} />
+          <input className="field num" inputMode="decimal" value={width} onChange={(e) => resize(length, e.target.value)} />
         </label>
       </div>
+      {used && (
+        <div className="plate-left">
+          <LeftKindPick value={odd ? (odd.length > 2 ? null : kind) : 'one'} onChange={pickKind} />
+          {odd && <p className="small">Length and width above are the whole plate, at its widest.</p>}
+          {odd && sized && <LeftPieces L={long} W={short} pieces={odd} onChange={setPieces} />}
+        </div>
+      )}
       <label className="photo-btn">
         <input type="file" accept="image/*" capture="environment" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
         {photoUrl ? <img src={photoUrl} alt="New plate" className="photo-btn__preview" /> : <Icon name="camera" size={22} />}
@@ -549,58 +584,6 @@ export function AddPlate({
         </section>
       )}
     </form>
-  )
-}
-
-/**
- * For a partly used plate: type the clean piece that's left, measured from the plate's corner, and
- * everything outside it is saved as cut. Nest parts then lays out inside it, and the part pages
- * count the plate by that piece. Shows the piece already known when there is one.
- */
-export function PlateLeftForm({ plate, onSaved }: { plate: Plate; onSaved: (p: Plate) => void }) {
-  const toast = useToast()
-  const who = useWho()
-  const [L, W] = plateSides(plate)
-  const known = plateLeft(plate)
-  const [a, setA] = useState(known?.[0] ?? 0)
-  const [b, setB] = useState(known?.[1] ?? 0)
-  const [busy, setBusy] = useState(false)
-  const name = plate.code ?? `${L} × ${W}`
-
-  const save = async () => {
-    if (busy) return
-    if (!who) return toast('Sign in to save it on the plate.')
-    const x = Math.max(a, b)
-    const y = Math.min(a, b)
-    if (!(x > 0 && y > 0)) return toast('Type the length and width of the clean piece.')
-    if (x > L || y > W) return toast(`That's bigger than ${name} itself (${L} × ${W}).`)
-    const before = plate.used
-    setBusy(true)
-    const res = await setPlateUsed(plate.id, spotsOutside(L, W, x, y, who.name), who)
-    setBusy(false)
-    if (res.error || !res.data) return toast(res.error ?? 'Saving failed')
-    onSaved(res.data)
-    toast(`${name}: ${x} × ${y} left.`, {
-      undo: async () => {
-        const r = await setPlateUsed(plate.id, before, who)
-        if (r.data) onSaved(r.data)
-      },
-    })
-  }
-
-  return (
-    <div className="plate-left">
-      <p className="small">
-        {known ? `The biggest clean piece left is ${known[0]} × ${known[1]} mm.` : 'How big is the clean piece left?'} Measure it from a corner of the plate.
-      </p>
-      <div className="plate-left__row">
-        <NumField label="Length" unit="mm" value={a} min={0} onChange={setA} />
-        <NumField label="Width" unit="mm" value={b} min={0} onChange={setB} />
-        <button type="button" className="q-btn" onClick={save}>
-          {busy ? 'Saving' : known ? 'Change it' : 'Save'}
-        </button>
-      </div>
-    </div>
   )
 }
 

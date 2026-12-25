@@ -5,7 +5,7 @@ import { Link } from 'react-router-dom'
 import { putBack, releasePiece, reservePiece } from '../lib/actions'
 import { useWho } from '../lib/auth'
 import { bentThickness, stockLength, updatePart, type Part, type Subsystem } from '../lib/mfg'
-import { cutFromPlate, fitGroups, plateArea, plateLeft, plateMaterialOf, STATE_WORD, tText, usePlates, type PlateState } from '../lib/plates'
+import { cutFromPlate, fitGroups, leftText, plateArea, plateMaterialOf, STATE_WORD, tText, usePlates, type PlateState } from '../lib/plates'
 import { findMatches, sizeLabel, type Query } from '../lib/stock'
 import { holdFor, stockQuery, takenIds, TOL } from '../lib/stockLinks'
 import { useStore } from '../lib/store'
@@ -110,7 +110,7 @@ function PlatePick({ part, onPart }: { part: Part; onPart: (p: Part) => void }) 
                   {pl.length} × {pl.width}
                 </strong>{' '}
                 <span className="soft">
-                  {pl.state === 'partly_used' ? (plateLeft(pl) ? `partly used, ${plateLeft(pl)!.join(' × ')} left` : 'partly used, may have enough') : `${plateArea(pl).toFixed(2)} m²`}
+                  {pl.state === 'partly_used' ? (leftText(pl) ? `partly used, ${leftText(pl)}` : 'partly used, may have enough') : `${plateArea(pl).toFixed(2)} m²`}
                   {n > 1 ? ` · ${n} like it` : ''}
                 </span>
               </span>

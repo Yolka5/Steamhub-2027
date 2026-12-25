@@ -4,6 +4,7 @@ import { useReloadOnReturn } from './useReturn'
 import { updatePart, type Part, type Who } from './mfg'
 import { uploadPhoto } from './actions'
 import { staying, useLeaving } from './later'
+import { cleanLeft, fitsIn, outsidePieces, type CleanLeft, type Piece } from './plateShape'
 
 // CNC plate stock and end mills. Plates have no labels; they're found by size. One row per
 // physical plate, so each can be Available, Partly used (someone cut from it, there may be enough
@@ -236,7 +237,7 @@ export async function syncSheet(): Promise<{ plates?: number; added?: number; ad
 /**
  * Plates a part can be cut from: same thickness (±0.2 mm), big enough either way round with
  * 5 mm to spare on each side. Partly used ones first (use them up), then smallest first. A partly
- * used plate counts by its biggest clean piece when its cut spots are known, else by its whole size
+ * used plate counts by its clean pieces when its cut spots are known, else by its whole size
  * (it may have enough left, never more).
  */
 export function platesFor(plates: Plate[], size: number[], material?: string | null): Plate[] {
@@ -246,192 +247,64 @@ export function platesFor(plates: Plate[], size: number[], material?: string | n
   return plates
     .filter((p) => p.state !== 'gone' && Math.abs(p.thickness - t) <= 0.2)
     .filter((p) => !material || p.material === material)
-    .filter((p) => {
-      // A partly used plate fits by its biggest clean piece when the cut spots are known.
-      const [L, W] = plateLeft(p) ?? plateSides(p)
-      return L >= x + m && W >= y + m
-    })
+    .filter((p) => plateHolds(p, x + m, y + m))
     .sort((a, b) => (a.state === b.state ? plateArea(a) - plateArea(b) : a.state === 'partly_used' ? -1 : 1))
-}
-
-/** A clean rectangle left on a plate, in mm from its corner, x along the long side. */
-export interface Piece {
-  x: number
-  y: number
-  w: number
-  h: number
-}
-
-/**
- * The biggest clean rectangle on an L × W plate once the given spots are cut out, keeping `clear`
- * mm off each spot (the end mill's path runs outside the part). Spots that are all square boxes
- * (typed or marked by hand) are worked out exactly. Otherwise a grid of about 100k cells:
- * a cell is taken when its centre is inside a spot, then every taken cell grows by `clear`.
- * Then the biggest all-free rectangle, row by row (largest rectangle in a histogram).
- */
-export function biggestPiece(L: number, W: number, spots: [number, number][][], clear = 3): Piece | null {
-  if (!(L > 0 && W > 0)) return null
-  if (!spots.length) return { x: 0, y: 0, w: L, h: W }
-  if (spots.length <= 40 && spots.every(isBox)) return biggestBetweenBoxes(L, W, spots, clear)
-  const c = Math.max(1, Math.sqrt((L * W) / 100000))
-  const nx = Math.max(1, Math.floor(L / c))
-  const ny = Math.max(1, Math.floor(W / c))
-  const cx = L / nx
-  const cy = W / ny
-  const taken = new Uint8Array(nx * ny)
-  for (const poly of spots) {
-    if (poly.length < 3) continue
-    let y0 = Infinity
-    let y1 = -Infinity
-    for (const q of poly) {
-      y0 = Math.min(y0, q[1])
-      y1 = Math.max(y1, q[1])
-    }
-    const j0 = Math.max(0, Math.floor(y0 / cy))
-    const j1 = Math.min(ny - 1, Math.floor(y1 / cy))
-    for (let j = j0; j <= j1; j++) {
-      // Even-odd crossings of the row's centre line, then fill between pairs.
-      const yc = (j + 0.5) * cy
-      const xs: number[] = []
-      for (let k = 0, m = poly.length - 1; k < poly.length; m = k++) {
-        const [ax, ay] = poly[m]
-        const [bx, by] = poly[k]
-        if (ay > yc !== by > yc) xs.push(ax + ((yc - ay) / (by - ay)) * (bx - ax))
-      }
-      xs.sort((a, b) => a - b)
-      for (let k = 0; k + 1 < xs.length; k += 2) {
-        const i0 = Math.max(0, Math.ceil(xs[k] / cx - 0.5))
-        const i1 = Math.min(nx - 1, Math.floor(xs[k + 1] / cx - 0.5))
-        for (let i = i0; i <= i1; i++) taken[j * nx + i] = 1
-      }
-      // A thin spot can miss every centre: mark the cells its edges pass through too.
-    }
-    for (let k = 0, m = poly.length - 1; k < poly.length; m = k++) {
-      const [ax, ay] = poly[m]
-      const [bx, by] = poly[k]
-      const n = Math.ceil(Math.hypot(bx - ax, by - ay) / (Math.min(cx, cy) / 2)) + 1
-      for (let t = 0; t <= n; t++) {
-        const i = Math.floor((ax + ((bx - ax) * t) / n) / cx)
-        const j = Math.floor((ay + ((by - ay) * t) / n) / cy)
-        if (i >= 0 && i < nx && j >= 0 && j < ny) taken[j * nx + i] = 1
-      }
-    }
-  }
-  // Grow by the clearance: a square around each taken cell, done as two 1D passes.
-  const gx = Math.ceil(clear / cx)
-  const gy = Math.ceil(clear / cy)
-  const grow = (src: Uint8Array, r: number, along: 'x' | 'y') => {
-    if (r <= 0) return src
-    const out = new Uint8Array(src.length)
-    for (let j = 0; j < ny; j++)
-      for (let i = 0; i < nx; i++) {
-        if (!src[j * nx + i]) continue
-        if (along === 'x') for (let d = Math.max(0, i - r); d <= Math.min(nx - 1, i + r); d++) out[j * nx + d] = 1
-        else for (let d = Math.max(0, j - r); d <= Math.min(ny - 1, j + r); d++) out[d * nx + i] = 1
-      }
-    return out
-  }
-  const grid = grow(grow(taken, gx, 'x'), gy, 'y')
-  const hist = new Int32Array(nx)
-  let best: { a: number; i: number; j: number; w: number; h: number } | null = null
-  for (let j = 0; j < ny; j++) {
-    for (let i = 0; i < nx; i++) hist[i] = grid[j * nx + i] ? 0 : hist[i] + 1
-    const stack: number[] = []
-    for (let i = 0; i <= nx; i++) {
-      const hgt = i < nx ? hist[i] : 0
-      while (stack.length && hist[stack[stack.length - 1]] >= hgt) {
-        const top = stack.pop()!
-        const h = hist[top]
-        const left = stack.length ? stack[stack.length - 1] + 1 : 0
-        const w = i - left
-        const a = w * cx * h * cy
-        if (h > 0 && (!best || a > best.a)) best = { a, i: left, j: j - h + 1, w, h }
-      }
-      stack.push(i)
-    }
-  }
-  if (!best) return null
-  return { x: best.i * cx, y: best.j * cy, w: best.w * cx, h: best.h * cy }
-}
-
-const isBox = (poly: [number, number][]) => {
-  if (poly.length !== 4) return false
-  const xs = new Set(poly.map((q) => q[0]))
-  const ys = new Set(poly.map((q) => q[1]))
-  return xs.size === 2 && ys.size === 2
-}
-
-/** Exact biggest rectangle among a few boxes: try every box edge as a side (few boxes, so it's quick). */
-function biggestBetweenBoxes(L: number, W: number, spots: [number, number][][], clear: number): Piece | null {
-  const boxes = spots.map((poly) => {
-    const xs = poly.map((q) => q[0])
-    const ys = poly.map((q) => q[1])
-    return [Math.min(...xs) - clear, Math.min(...ys) - clear, Math.max(...xs) + clear, Math.max(...ys) + clear]
-  })
-  const clamp = (v: number, hi: number) => Math.max(0, Math.min(hi, v))
-  const xs = [...new Set([0, L, ...boxes.flatMap((b) => [clamp(b[0], L), clamp(b[2], L)])])].sort((a, b) => a - b)
-  const ys = [...new Set([0, W, ...boxes.flatMap((b) => [clamp(b[1], W), clamp(b[3], W)])])].sort((a, b) => a - b)
-  const hits = (x0: number, y0: number, x1: number, y1: number) => boxes.some((b) => b[0] < x1 && b[2] > x0 && b[1] < y1 && b[3] > y0)
-  let best: Piece | null = null
-  for (let a = 0; a < xs.length; a++)
-    for (let b = a + 1; b < xs.length; b++)
-      for (let c = 0; c < ys.length; c++)
-        for (let d = c + 1; d < ys.length; d++) {
-          const w = xs[b] - xs[a]
-          const h = ys[d] - ys[c]
-          if (best && w * h <= best.w * best.h) continue
-          if (hits(xs[a], ys[c], xs[b], ys[d])) break
-          best = { x: xs[a], y: ys[c], w, h }
-        }
-  return best
 }
 
 /** The plate's long and short side, the way Nest parts lays it out. */
 export const plateSides = (p: Pick<Plate, 'length' | 'width'>): [number, number] => [Math.max(p.length, p.width), Math.min(p.length, p.width)]
 
+const leftCache = new WeakMap<UsedArea[], { L: number; W: number; left: CleanLeft }>()
+
 /**
- * What a plate has left to cut from, long side first: the whole plate when nothing's cut, the
- * biggest clean piece when the cut spots are known, and null for a partly used plate nobody
- * marked (could be anything up to the whole plate).
+ * What's clean on a plate with known cut spots; null for a new plate and for a partly used one
+ * nobody marked (could be anything up to the whole plate).
  */
-export function plateLeft(p: Plate): [number, number] | null {
+export function plateClean(p: Pick<Plate, 'length' | 'width' | 'used'>): CleanLeft | null {
+  if (!p.used.length) return null
   const [L, W] = plateSides(p)
-  if (!p.used.length) return p.state === 'partly_used' ? null : [L, W]
   // Lists ask for every plate on every render; the answer only changes with the spots.
   const hit = leftCache.get(p.used)
   if (hit && hit.L === L && hit.W === W) return hit.left
   // Spots typed or marked by hand are the edge of what's left; cut parts keep the end mill's room.
   const clear = p.used.some((u) => u.parts.length) ? 3 : 0
-  const b = biggestPiece(L, W, p.used.map((u) => u.poly), clear)
-  const left = (b ? [Math.max(b.w, b.h), Math.min(b.w, b.h)].map((v) => Math.floor(v + 1e-6)) : [0, 0]) as [number, number]
+  const left = cleanLeft(L, W, p.used.map((u) => u.poly), clear)
   leftCache.set(p.used, { L, W, left })
   return left
 }
-const leftCache = new WeakMap<UsedArea[], { L: number; W: number; left: [number, number] }>()
 
-/** "1000 × 377 left" for a partly used plate whose cut spots are known. */
-export function leftText(p: Plate): string | null {
-  if (p.state !== 'partly_used') return null
-  const left = plateLeft(p)
-  return left ? `${left[0]} × ${left[1]} left` : null
+/** Whether a flat x × y piece can come out of this plate. Unmarked partly used plates count whole. */
+export function plateHolds(p: Plate, x: number, y: number): boolean {
+  return fitsIn(plateClean(p)?.sizes ?? [plateSides(p)], x, y)
+}
+
+/** m² to cut from: what's clean when it's known, and half of a partly used plate nobody marked. */
+export function plateAreaLeft(p: Plate): number {
+  const clean = plateClean(p)
+  return clean ? clean.area / 1e6 : plateArea(p) * (p.state === 'partly_used' ? 0.5 : 1)
 }
 
 /**
- * Spots for a plate cut before Nest parts kept them: the team types the clean piece that's left
- * (anchored at the plate's corner), and everything outside it becomes cut.
+ * "1000 × 200 and 400 × 500 left" for a partly used plate whose cut spots are known: every clean
+ * piece when there are up to three, else the biggest one.
  */
-export function spotsOutside(L: number, W: number, a: number, b: number, by: string): UsedArea[] {
+export function leftText(p: Plate): string | null {
+  if (p.state !== 'partly_used') return null
+  const clean = plateClean(p)
+  if (!clean) return null
+  const words = (r: Piece) => `${Math.floor(Math.max(r.w, r.h) + 1e-6)} × ${Math.floor(Math.min(r.w, r.h) + 1e-6)}`
+  // Slivers under 20 mm aren't worth a line.
+  const good = clean.rects?.filter((r) => Math.min(r.w, r.h) >= 20) ?? []
+  const list = good.length && good.length <= 3 ? good : clean.biggest ? [clean.biggest] : []
+  if (!list.length) return 'nothing clean left'
+  const all = list.map(words)
+  return `${all.length > 1 ? `${all.slice(0, -1).join(', ')} and ${all[all.length - 1]}` : all[0]} left`
+}
+
+/** Cut spots for a plate where only these clean pieces are left (typed by the team). */
+export function spotsOutside(L: number, W: number, pieces: Piece[], by: string): UsedArea[] {
   const at = new Date().toISOString()
-  const box = (x0: number, y0: number, x1: number, y1: number): [number, number][] => [
-    [x0, y0],
-    [x1, y0],
-    [x1, y1],
-    [x0, y1],
-  ]
-  const out: UsedArea[] = []
-  if (a < L) out.push({ poly: box(a, 0, L, W), parts: [], at, by })
-  if (b < W) out.push({ poly: box(0, b, Math.min(a, L), W), parts: [], at, by })
-  return out
+  return outsidePieces(L, W, pieces).map((poly) => ({ poly, parts: [], at, by }))
 }
 
 /** The plates that fit. Old plates without a number, identical and in the same state, are shown once and counted. */
@@ -439,7 +312,7 @@ export function fitGroups(plates: Plate[], size: number[], material?: string | n
   const groups = new Map<string, { plate: Plate; n: number }>()
   for (const pl of platesFor(plates, size, material)) {
     // A numbered plate is its own row: the number says which one on the shelf to take.
-    const k = pl.code ?? `${pl.material}|${pl.length}|${pl.width}|${pl.state}|${plateLeft(pl)?.join('x') ?? ''}`
+    const k = pl.code ?? `${pl.material}|${pl.length}|${pl.width}|${pl.state}|${leftText(pl) ?? ''}`
     const g = groups.get(k)
     if (g) g.n++
     else groups.set(k, { plate: pl, n: 1 })

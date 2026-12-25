@@ -913,6 +913,7 @@
 
 .plate-row__size {
   display: grid;
+  flex: 1 1 12rem;
   min-width: 12rem;
   padding: 0;
   font: inherit;
@@ -1004,11 +1005,83 @@
   display: grid;
   gap: 0.5rem;
 }
-.plate-left__row {
+/* A used plate from above: what's left is filled, what's cut away is only its dashed edge. */
+.plate-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.plate-shape--big {
+  height: auto;
+  max-height: 14rem;
+}
+.plate-shape__edge {
+  fill: none;
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+.plate-shape__left {
+  fill: color-mix(in srgb, var(--ink-soft) 38%, var(--surface-0));
+}
+.left-pieces {
   display: grid;
-  grid-template-columns: 1fr 1fr auto;
+  gap: 0.5rem;
+}
+.left-pieces__plate {
+  /* On the whole drawing: phones ignore it on the shapes inside, and the page scrolled mid-drag. */
+  touch-action: none;
+  display: block;
+  width: 100%;
+  max-height: 15rem;
+}
+.left-pieces__piece {
+  cursor: grab;
+  outline: none;
+}
+.left-pieces__piece rect {
+  fill: transparent;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+/* Its numbers aren't typed yet, so its size here is a stand-in. */
+.left-pieces__piece[data-guess] rect {
+  stroke: var(--ink-soft);
+  stroke-dasharray: 6 4;
+}
+.left-pieces__piece:focus-visible rect {
+  stroke-width: 3;
+}
+.left-pieces__piece text {
+  font-weight: 600;
+  fill: var(--ink);
+  pointer-events: none;
+  user-select: none;
+}
+.left-pieces__list {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.left-pieces__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 0.5rem;
   align-items: end;
+}
+.left-pieces__row[data-many] {
+  grid-template-columns: 1.25rem minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+.left-pieces__no {
+  align-self: end;
+  padding-bottom: 0.7rem;
+}
+.left-pieces__more {
+  justify-self: start;
 }
 .plates-attach .form {
   margin-top: 0.5rem;

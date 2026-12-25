@@ -11,6 +11,23 @@ For the Claude session on Yoni's PC that takes over this work. Written 2026-12-2
 5. Call `whoami` on the Steamhub connector, so you know it works.
 6. Tell Yoni in a few lines what you understood and what's missing from his list, then start step 2.
 
+## Where it stands on 25 Dec (read this first)
+
+The older parts below are history. The full log is NIGHT_LOG.md. The dock is 0.2.21, on this branch, and the live `mcp` function matches it. Yoni agreed that connector fixes go live right away. Not agreed: database changes, and merging to main.
+
+**The night run of 24 Dec never happened.** The wake-ups came but nothing was done.
+
+**What real mates taught us (all handled in `onshape.js`, checks in `extension/dock/check/onshape.mjs`):**
+- Changing a mate through the API breaks it when it has its connector inside. So the connector gets a feature of its own first ("Claude: point of ..."). It shows as small axes in the assembly even when hidden, so it's turned off when nothing uses it.
+- When an edge is gone (a chamfer on a hole), Onshape gives the reference of every mate on it blank, and a blank one can't be put back. `heal` reads it from the document's history: `/m/{microversion}` instead of `/w/{workspace}`. The history gives the newest 50 entries.
+- Onshape answers 500 on a mate that points at something missing. In Undo that step waits for the others.
+- Onshape renames mates by itself when their type changes. A name isn't a person's change.
+- A part change can break mates in an assembly nobody looks at. Every Part Studio edit now compares the assemblies of the document (up to 6) and tells Claude: `now_failing_in_assembly`.
+
+**The whole test document can go back:** `POST /documents/{did}/w/{wid}/restore/m/{microversion}` with `{}`. Clean is `5918d6715da0b09cde1527f2` (17 mates, plate 82,564 mm3). Only for "extention test".
+
+**FRCShaper:** Yoni decided on 25 Dec that it stays apart from our dock, no shared menu. Metric screws and spacers for hex shaft are already in it, by its own guides (not tried yet). Standoffs that are hex on the outside aren't. Its license forbids reverse-engineering, so only its public docs and official mods.
+
 ## Next: the first real request (as of 24 Dec, evening)
 
 **Live since 24 Dec:** the two migrations, the functions `mcp` and `onshape`, and the site. Yoni said yes to all of it. The extension is loaded in his Chrome, signed in, and the Claude task is saved in it, but it was switched off when this was written.

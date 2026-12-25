@@ -23,3 +23,6 @@
 - FRCShaper (an agent read their public guides): metric screws are a setting (Settings, General, Units), hex spacers for hex shaft exist too (click the two bearings). Missing: standoffs that are hex on the outside. A private mod is the allowed way. Not tried in Onshape
 - 13:06 same request again: Claude first broke five mates and didn't look, so every part change now checks the assemblies. Then it repaired all five, kept the slider and asked about the shaft being 2 mm short. About 6 minutes, most of it waiting for sizes of library parts: Onshape needs 43 to 52 s for one configured part, every time. They're kept now (0.2.22)
 - 13:17 its Undo went right to the end and stopped on a false alarm: a helper that's off still counts as failing in Onshape. Everything was put back. Fixed in 0.2.22
+- 13:20 Undo on 0.2.22: exact, 82,564 mm3, every mate works, 0 of 119 parts moved, repairs included. About 30 to 55 s, and the dock now says it's busy
+- 13:22 Bring it back of that request: refused, and everything was put back. A chamfer that's deleted and added again has new edges in Onshape, so mates on it can't come back. The dock says so plainly since 0.2.23. Without assembly repairs Bring it back works
+- Left over: every Undo of repaired mates leaves small "Claude: point of ..." features in the assembly (4 on, 8 off now). They do nothing, but they add up

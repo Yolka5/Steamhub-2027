@@ -208,6 +208,9 @@ const turn = (j, forward, force) => queue(async () => {
   }
   try { back = await Onshape.revertAll(list.map((c) => c.undo), force) } catch (e) {
     if (e.records) await save(e)
+    // A chamfer that comes back has new edges in Onshape, and mates on the old ones can't find them.
+    const broke = forward && e.message.match(/^This would break (.+), which was made later/)
+    if (broke) { note(j, `This one can't be brought back, because it would break ${broke[1].split(', ').filter((x) => !x.startsWith('"Claude: point')).join(', ') || 'mates in the assembly'}. Nothing changed. Ask Claude to do it again`); return }
     note(j, e.message, !force && /Someone changed/.test(e.message)); return
   }
   const at = new Date().toISOString()

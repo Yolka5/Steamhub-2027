@@ -1,5 +1,7 @@
 # Night run on Yoni's PC (24 to 25 Dec 2026)
 
+**This run did not happen.** What was done instead is in NIGHT_LOG.md, and where it stands is in ONSHAPE_HANDOFF.md.
+
 It runs on Yoni's home PC, not the workshop one. Nobody can touch it until morning.
 Read ONSHAPE_HANDOFF.md first. Talk to Yoni in short plain sentences with no tables or symbols: he listens with text-to-speech.
 

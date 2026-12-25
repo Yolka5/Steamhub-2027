@@ -31,6 +31,7 @@ import {
   useView,
 } from './parts'
 import { BatteryMark, Bumper, Moment, PitLines, Ring } from './Moment'
+import { FixLogCard } from './FixLog'
 import { BatterySheet, DebriefSheet, PitSheet, ReadingSheet } from './sheets'
 import { Indicator } from '../../components/Indicator'
 
@@ -46,6 +47,7 @@ export function MatchesView() {
       <Notices />
       {M.stage === 'selection' ? <SelectionBoard /> : <Moment />}
       {M.stage !== 'selection' && <PitLines />}
+      <FixLogCard />
       <div className="pit-cols">
         <section className="pit-card">
           <div className="pit-card__head">

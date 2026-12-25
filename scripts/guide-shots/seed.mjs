@@ -457,6 +457,13 @@ export function seed() {
   ]
   db.pit_checks = [{ event_key: 'demo', match_key: 'demo_qm9', battery: db.pit_batteries[0].id, updated_at: ago(3), items: { c0: { by: 'Omer', t: Date.parse(ago(4)) }, c1: { by: 'Noa', t: Date.parse(ago(3)) } } }]
   db.pit_debriefs = [{ event_key: 'demo', match_key: 'demo_qm3', rating: 3, worked: 'Auto scored both', broke: 'Intake belt slipped once', driver: 'Turning felt slow at the end', by_name: 'Noa Ben David', updated_at: ago(30) }]
+  const fix = (min, text, by_name) => ({ id: uuid(), event_key: 'demo', text, by_user: null, by_name, created_at: ago(min) })
+  db.pit_log = [
+    fix(12, 'Swapped the intake belt, the old one had 3 missing teeth', 'Noa Ben David'),
+    fix(41, 'Tightened the front left module, two M5 screws were loose', 'Omer Katz'),
+    fix(75, 'החלפנו את הבאמפר האחורי', 'Maya'),
+    fix(60 * 26, 'Zeroed the arm encoder after the weigh-in', 'Omer Katz'),
+  ]
   db.pit_notes = [{ event_key: 'demo', team: 5654, text: 'Fast on the ground, no climb', by_name: 'Maya', updated_at: ago(90) }]
 
   // Bearings and the COTS shelf

@@ -56,6 +56,7 @@ const PAGES: Item[] = [
   { key: 'p-pit', label: 'Pit: next match, queue and standings at competitions', to: '/pit', keywords: 'competition event match queue nexus tba statbotics epa ranking תחרות פיט' },
   { key: 'p-pit-batt', label: 'Pit: batteries', to: '/pit/batteries', keywords: 'battery charge voltage סוללה' },
   { key: 'p-pit-check', label: 'Pit: robot checklist', to: '/pit/robot', keywords: 'checklist match prep' },
+  { key: 'p-pit-log', label: 'Pit: fix log, what we did to the robot', to: '/pit/log', keywords: 'fix repair log document robot event תיקון תיעוד רובוט' },
   { key: 'p-pit-tv', label: 'Pit TV: full-screen pit dashboard', to: '/pit/tv', keywords: 'tv screen display' },
   { key: 'p-notes', label: 'Notifications', to: '/notifications', keywords: 'push phone notify bell' },
   { key: 'p-cal', label: 'Calendar: tasks for every team', to: '/calendar', keywords: 'tasks board monday לוח משימות' },

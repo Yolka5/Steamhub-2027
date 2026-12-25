@@ -12,6 +12,7 @@ import { buildModel, STAGE_LABEL } from '../../lib/pit/model'
 import { CALL_TTL, callOver, PitStoreProvider, usePit } from '../../lib/pit/store'
 import { PitViewCtx, type PitView } from './parts'
 import { CallSheet, MatchSheet, TeamSheet } from './sheets'
+import { FixLogView } from './FixLog'
 import { BatteriesView, ChecklistView, DebriefsView, MatchesView, PitsView, PlayoffsView, SettingsView, StandingsView } from './views'
 import { Indicator } from '../../components/Indicator'
 
@@ -143,11 +144,12 @@ function Frame({ tv, children }: { tv: boolean; children: (v: PitView, extra: { 
 
 // ---------- The section ----------
 
-type ViewKey = 'matches' | 'robot' | 'batteries' | 'debriefs' | 'standings' | 'playoffs' | 'pits' | 'settings'
+type ViewKey = 'matches' | 'robot' | 'batteries' | 'log' | 'debriefs' | 'standings' | 'playoffs' | 'pits' | 'settings'
 const VIEWS: Record<string, ViewKey> = {
   '': 'matches',
   robot: 'robot',
   batteries: 'batteries',
+  log: 'log',
   debriefs: 'debriefs',
   standings: 'standings',
   playoffs: 'playoffs',
@@ -158,6 +160,7 @@ const GROUP: Record<ViewKey, string> = {
   matches: 'matches',
   robot: 'robot',
   batteries: 'robot',
+  log: 'robot',
   debriefs: 'robot',
   standings: 'standings',
   playoffs: 'standings',
@@ -196,6 +199,7 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
       ? [
           { to: '/pit/robot', label: 'Checklist' },
           { to: '/pit/batteries', label: 'Batteries' },
+          { to: '/pit/log', label: 'Fix log' },
           { to: '/pit/debriefs', label: 'Debriefs' },
         ]
       : group === 'standings' && late
@@ -211,6 +215,7 @@ function Section({ view, v, callsLive, openCall }: { view: ViewKey; v: PitView; 
     matches: <MatchesView />,
     robot: <ChecklistView />,
     batteries: <BatteriesView />,
+    log: <FixLogView />,
     debriefs: <DebriefsView />,
     standings: <StandingsView />,
     playoffs: <PlayoffsView />,

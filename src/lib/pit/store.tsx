@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { supabase } from '../supabase'
 import { useReloadOnReturn } from '../useReturn'
-import type { Battery, Call, Check, Debrief, PitConfig } from './types'
+import type { Battery, Call, Check, Debrief, LogEntry, PitConfig } from './types'
 
 // The team's shared pit data (the pit_* tables, supabase/pending/pit.sql), live on every phone and
 // the pit TV. Until those tables exist on the server, the Pit keeps it on this device only and
@@ -38,6 +38,8 @@ interface Shared {
   pits: Record<number, string>
   map: string | null
   calls: Call[]
+  /** What we did to the robot at this event, newest first. */
+  log: LogEntry[]
 }
 
 export interface PitStore extends Shared {
@@ -51,6 +53,10 @@ export interface PitStore extends Shared {
   deleteBattery: (id: string) => Promise<string | null>
   saveCheck: (matchKey: string, patch: Partial<Omit<Check, 'match_key'>>) => Promise<string | null>
   saveDebrief: (d: Debrief) => Promise<string | null>
+  /** Also puts a deleted one back, with its own time. */
+  addLog: (e: LogEntry) => Promise<string | null>
+  editLog: (id: string, text: string) => Promise<string | null>
+  deleteLog: (id: string) => Promise<string | null>
   saveNote: (team: number, text: string, by: string) => Promise<string | null>
   savePit: (team: number, pit: string | null, by: string) => Promise<string | null>
   saveMap: (image: string, by: string) => Promise<string | null>
@@ -102,7 +108,7 @@ function demoBatteries(now: number): Battery[] {
   ]
 }
 
-const EMPTY: Shared = { config: DEFAULT_CONFIG, batteries: [], checks: {}, debriefs: {}, notes: {}, pits: {}, map: null, calls: [] }
+const EMPTY: Shared = { config: DEFAULT_CONFIG, batteries: [], checks: {}, debriefs: {}, notes: {}, pits: {}, map: null, calls: [], log: [] }
 
 export function PitStoreProvider({ children }: { children: ReactNode }) {
   const [s, setS] = useState<Shared>(EMPTY)
@@ -186,22 +192,30 @@ export function PitStoreProvider({ children }: { children: ReactNode }) {
       }))
   }, [])
 
+  const loadLog = useCallback(async (e: string) => {
+    const { data, error } = await supabase.from('pit_log').select('*').eq('event_key', e).order('created_at', { ascending: false })
+    if (e !== evRef.current || error) return
+    setS((cur) => ({ ...cur, log: (data as Row[]).map((r) => ({ id: r.id as string, text: r.text as string, by: r.by_name as string, t: ms(r.created_at as string) })) }))
+  }, [])
+
   const loadAll = useCallback(async () => {
     await loadConfig()
     if (localRef.current) return
-    await Promise.all([loadBatteries(), loadEvent(evRef.current), loadCalls()])
+    await Promise.all([loadBatteries(), loadEvent(evRef.current), loadLog(evRef.current), loadCalls()])
     setReady(true)
-  }, [loadConfig, loadBatteries, loadEvent, loadCalls])
+  }, [loadConfig, loadBatteries, loadEvent, loadLog, loadCalls])
 
   useEffect(() => {
     loadAll()
   }, [loadAll])
   useReloadOnReturn(loadAll)
 
-  // The event changed: its checklists, debriefs and pits.
+  // The event changed: its checklists, debriefs, pits and fix log.
   useEffect(() => {
-    if (ready && !local) loadEvent(ev)
-  }, [ev, ready, local, loadEvent])
+    if (!ready || local) return
+    loadEvent(ev)
+    loadLog(ev)
+  }, [ev, ready, local, loadEvent, loadLog])
 
   // Live: any change on another phone reloads just that table. These are small tables.
   useEffect(() => {
@@ -211,6 +225,7 @@ export function PitStoreProvider({ children }: { children: ReactNode }) {
       on('pit_config', loadConfig),
       on('pit_batteries', loadBatteries),
       on('pit_calls', loadCalls),
+      on('pit_log', () => loadLog(evRef.current)),
       ...['pit_checks', 'pit_debriefs', 'pit_notes', 'pit_pits', 'pit_maps'].map((t) => on(t, () => loadEvent(evRef.current))),
     ]
     let ch = supabase.channel('pit')
@@ -219,7 +234,7 @@ export function PitStoreProvider({ children }: { children: ReactNode }) {
     return () => {
       supabase.removeChannel(ch)
     }
-  }, [local, loadConfig, loadBatteries, loadCalls, loadEvent])
+  }, [local, loadConfig, loadBatteries, loadCalls, loadEvent, loadLog])
 
   // Calls age out on screen too, without a reload.
   useEffect(() => {
@@ -292,6 +307,26 @@ export function PitStoreProvider({ children }: { children: ReactNode }) {
           }),
         )
       },
+      addLog: async (e: LogEntry) => {
+        const drop = (l: LogEntry[]) => l.filter((x) => x.id !== e.id)
+        setS((cur) => ({ ...cur, log: [e, ...drop(cur.log)].sort((a, b) => b.t - a.t) }))
+        const err = await write(() => supabase.from('pit_log').insert({ id: e.id, event_key: evRef.current, text: e.text, by_name: e.by, created_at: iso(e.t) }))
+        if (err) setS((cur) => ({ ...cur, log: drop(cur.log) }))
+        return err
+      },
+      editLog: async (id: string, text: string) => {
+        setS((cur) => ({ ...cur, log: cur.log.map((x) => (x.id === id ? { ...x, text } : x)) }))
+        const err = await write(() => supabase.from('pit_log').update({ text }).eq('id', id))
+        // Not saved: show what's really there again
+        if (err) void loadLog(evRef.current)
+        return err
+      },
+      deleteLog: async (id: string) => {
+        setS((cur) => ({ ...cur, log: cur.log.filter((x) => x.id !== id) }))
+        const err = await write(() => supabase.from('pit_log').delete().eq('id', id))
+        if (err) void loadLog(evRef.current)
+        return err
+      },
       saveNote: async (team: number, text: string, by: string) => {
         setS((cur) => ({ ...cur, notes: { ...cur.notes, [team]: { text, by, t: Date.now() } } }))
         return write(() => supabase.from('pit_notes').upsert({ event_key: evRef.current, team, text, by_name: by, updated_at: iso(Date.now()) }))
@@ -335,7 +370,7 @@ export function PitStoreProvider({ children }: { children: ReactNode }) {
         return write(() => supabase.from('pit_calls').update({ done: true }).eq('id', id))
       },
     }),
-    [write, loadCalls],
+    [write, loadCalls, loadLog],
   )
 
   const value = useMemo<PitStore>(() => ({ ...s, ready, local, error, ...actions }), [s, ready, local, error, actions])

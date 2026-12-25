@@ -8,10 +8,10 @@ Status: built on 2026-12-16. It runs on demo data and on this device only until 
 
 | Path | What |
 |---|---|
-| `/pit`, `/pit/:view` | The section. Tabs: Matches, Robot (checklist, batteries, debriefs), Standings (rankings, playoffs), Pits. Settings is the gear. |
+| `/pit`, `/pit/:view` | The section. Tabs: Matches, Robot (checklist, batteries, fix log, debriefs), Standings (rankings, playoffs), Pits. Settings is the gear. |
 | `/pit/tv` | Pit TV for a landscape screen in the pit. Always dark, keeps the screen awake, sits outside the app shell. Not built for the portrait CAD-room screen on purpose. |
 | `src/lib/pit/` | `types.ts`, `model.ts` (the event model: next match, queue time, projections, bracket, battery warnings), `demo.ts`, `data.ts` (fetching and device settings), `store.tsx` (shared team data in Supabase), `alerts.ts` (sounds and alert bar). |
-| `src/pages/pit/` | `Pit.tsx`, `PitTv.tsx`, `views.tsx`, `sheets.tsx`, `parts.tsx`. |
+| `src/pages/pit/` | `Pit.tsx`, `PitTv.tsx`, `views.tsx`, `FixLog.tsx`, `sheets.tsx`, `parts.tsx`. |
 | `src/styles/pit.css` | All Pit styles. |
 | `supabase/functions/pit-data/` | Edge function that talks to The Blue Alliance, Statbotics and Nexus. |
 | `supabase/pending/pit.sql` | The migration, not applied yet. |
@@ -35,6 +35,14 @@ Queue time is Nexus's estimate when there is one, otherwise match start minus th
 `pit_config` (one row: event, team, checklist, battery charge time, queue lead), `pit_batteries`, `pit_checks`, `pit_debriefs`, `pit_notes`, `pit_pits`, `pit_maps` and `pit_calls`. Members only, through `is_member()`, and all of them are on realtime so every phone updates together.
 
 If the tables don't exist yet the section switches to local mode and says so: everything still works, but only on that device.
+
+## Fix log
+
+25 Dec 2026, from a mentor: is there somewhere in the Pit to write what we did to the robot, so it's documented during the event and not only filled in at the end of the day? There wasn't. A debrief needs a match that was played, and it says what broke, not what we did about it.
+
+`pit_log` is one line per thing done, for the event. The field sits on the Pit's first page under the three cards, and everything is under Robot, Fix log (`/pit/log`), by day. Only the text is typed: name and time are added, and "after Qual 12" is worked out from the match times, not stored. Anyone can change or delete a line, and a delete has Undo. What was typed stays when you switch tabs. With no signal it waits on the phone like every other change.
+
+Left out on purpose, to keep it one line: subsystem, category, status, photo. It isn't on Pit TV or in the nightly recap.
 
 ## Call to pit
 

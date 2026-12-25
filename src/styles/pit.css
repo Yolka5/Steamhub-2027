@@ -2795,3 +2795,80 @@ html[data-lab='on'] .qs--now::after {
 .pit-ready .pit-duty {
   margin: 0;
 }
+
+/* ===== Fix log: one field, then what was done, newest first ===== */
+.fixlog__add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+.fixlog__add .field {
+  min-height: 2.75rem;
+  max-height: 12rem;
+  field-sizing: content;
+  resize: none;
+}
+.fixlog__add .q-btn {
+  min-height: 2.75rem;
+}
+.fixlog__add .error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.fixlog__list {
+  display: grid;
+  margin: 0 -0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.fixlog__add + .fixlog__list {
+  margin-top: 0.5rem;
+}
+.fixlog__row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.9rem;
+  align-items: baseline;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.6rem;
+  font: inherit;
+  color: var(--ink);
+  text-align: start;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-control);
+  transition: background 120ms ease;
+}
+.fixlog__row .icon,
+.fixlog__row > svg {
+  align-self: center;
+  color: var(--ink-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .fixlog__row:hover {
+    background: var(--surface-2);
+  }
+}
+.fixlog__time {
+  font-weight: 600;
+}
+/* A Hebrew line stays beside its time. */
+.fixlog__what {
+  display: grid;
+  justify-items: start;
+  gap: 0.1rem;
+}
+.fixlog__text {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.fixlog__all {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  color: var(--ink);
+}

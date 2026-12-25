@@ -203,6 +203,36 @@ export const DAYS = [
     is('everyone sees it on Updates', (await p.locator('main').innerText()).includes('Rollers grip at 18 mm'))
   }),
 
+  day('competition: a fix, written down as it happens', '/pit', async (p, db, is) => {
+    const field = p.getByLabel('What did you do to the robot?')
+    const log = () => db.pit_log ?? []
+    await field.fill('Changed the shooter belt')
+    await p.goto(new URL('/pit', p.url()).href)
+    await field.fill('Changed the climber rope')
+    await p.locator('.pit-tabs').getByText('Robot').click()
+    await p.locator('.pit-subtabs').getByText('Fix log').click()
+    is('a half-written fix waits on the other tab', (await field.inputValue()) === 'Changed the climber rope')
+    await field.press('Enter')
+    await p.locator('.fixlog__row', { hasText: 'Changed the climber rope' }).waitFor()
+    await p.waitForTimeout(300)
+    const saved = log().filter((x) => x.text === 'Changed the climber rope')
+    is('the fix is saved once, with a name and the event', saved.length === 1 && !!saved[0].by_name && saved[0].event_key === 'demo')
+    is('the field is empty again', (await field.inputValue()) === '')
+    await p.getByRole('button', { name: 'Add', exact: true }).click()
+    is('an empty fix says what to do', await p.getByText('Write what you did first.').isVisible())
+    await p.locator('.fixlog__row', { hasText: 'climber rope' }).click()
+    await p.locator('dialog[open] textarea').fill('Changed the climber rope, 6 mm')
+    await p.locator('dialog[open]').getByRole('button', { name: 'Save' }).click()
+    await p.waitForTimeout(400)
+    is('the edit is saved', log().some((x) => x.text === 'Changed the climber rope, 6 mm'))
+    await p.locator('.fixlog__row', { hasText: 'climber rope' }).click()
+    await p.locator('dialog[open]').getByRole('button', { name: 'Delete' }).click()
+    await p.waitForTimeout(400)
+    is('the fix is deleted', !log().some((x) => /climber rope/.test(x.text)))
+    await p.getByRole('button', { name: 'Undo' }).click()
+    await p.waitForTimeout(400)
+    is('undo brings it back', log().filter((x) => /climber rope/.test(x.text)).length === 1)
+  }),
   day('competition: checklist, battery, debrief', '/pit/robot', async (p, db, is) => {
     await button(p, 'Dismiss').click().catch(() => {})
     for (const step of ['Radio powered and linked', 'Latest code deployed']) await p.locator('main').getByRole('button', { name: step }).first().click()

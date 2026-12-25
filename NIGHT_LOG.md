@@ -13,3 +13,4 @@
 - Next: 1) `positions` in cad_look: box in assembly mm for parts by name, so Claude doesn't hunt with pictures (needs onshape.js, LOOKS in cad.ts, deploy). 2) change a mate's offset + Undo on 0.2.11. 3) more requests from NIGHT.md. 4) after 17:41: the 5.5 mm hole
 - 25 Dec 12:20 the night run never happened: the wake-up came but nothing was done, and Chrome was closed in the morning. Going on by day
 - 12:27 cad_look has positions now (0.2.12 and the live mcp function), 53 checks pass
+- 12:32 which way do the 15 mm bearings face: right, also the hidden one (about 2 min). Positions without a name took 45 s, so a name is needed now. Extension icon is the Steampunk logo (0.2.13)

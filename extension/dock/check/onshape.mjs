@@ -89,6 +89,7 @@ const c = await O.edit('chamfer', { ids: ['JHe'], size: 0.5 }); await O.revert(c
 { // Where parts are, one of them turned around.
   state.instances.push({ ...state.instances[0], id: 'turned', name: 'Side plate <2>' }); state.mv++
   const r = await O.look('positions', { tab: ASM, name: 'side PLATE' }); state.instances.pop(); state.mv++
+  ok('positions need a name, scripts a Part Studio', /piece of the part name/.test(await said(O.look('positions', { tab: ASM }))) && /Part Studio/.test(await said(O.look('script', { tab: ASM, script: 'x' }))))
   ok('positions of parts, turned ones too', JSON.stringify([r.parts[0].x, r.parts[0].z, r.parts[1].x, r.parts[1].z, r.parts[1].own_z_points]) === '[[0,100],[0,5],[-90,10],[15,20],[0,0,-1]]', r.parts)
 }
 { // Onshape breaks a mate with a connector inside when it's changed, even with the same values.

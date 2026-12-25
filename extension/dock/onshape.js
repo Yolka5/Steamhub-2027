@@ -247,7 +247,11 @@ const Onshape = (() => {
       return copy && fill(f, copy, false) ? f : { ...f, note: 'References with no ids point outside this sketch. They are kept when you change a size with set.' }
     },
     about: async (a) => (await script((await tab(a.tab)).path, ABOUT((a.ids || []).map(String).filter((x) => /^[\w+/=]{2,40}$/.test(x)).slice(0, 40)))).value,
-    script: async (a) => script((await tab(a.tab)).path, String(a.script)),
+    script: async (a) => {
+      const t = await tab(a.tab)
+      if (t.assembly) throw new Error('Onshape only runs scripts in a Part Studio. Give the tab id of the Part Studio, or use positions in an assembly')
+      return script(t.path, String(a.script))
+    },
     tabs: async () => { const h = here(); return (await get(`/documents/d/${h.did}/${h.wvm}/${h.wid}/elements`)).map((e) => ({ id: e.id, name: e.name, type: e.elementType })) },
     parts: async (a) => {
       const h = here(), t = await tab(a.tab)
@@ -281,7 +285,8 @@ const Onshape = (() => {
       const t = await tab(a.tab)
       if (!t.assembly) throw new Error("That tab isn't an assembly")
       const d = await get(t.path), all = new Map([d.rootAssembly, ...(d.subAssemblies || [])].flatMap((x) => (x.instances || []).map((i) => [i.id, i])))
-      const want = String(a.name || '').toLowerCase()
+      const want = String(a.name || '').trim().toLowerCase()
+      if (!want) throw new Error('Give a piece of the part name. Every part at once takes too long')
       const hits = d.rootAssembly.occurrences.map((o) => ({ o, i: all.get(o.path.at(-1)), up: o.path.slice(0, -1).map((x) => all.get(x)?.name || '') }))
         .filter(({ i, up }) => i?.type === 'Part' && !i.suppressed && [i.name, ...up].some((n) => n.toLowerCase().includes(want)))
       if (!hits.length) throw new Error(`No part here has "${a.name}" in its name`)

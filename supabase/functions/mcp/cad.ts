@@ -225,8 +225,8 @@ export const cadTools: Record<string, Any> = {
     description:
       'Look at the design in Onshape. Nothing is changed. op: ' +
       'features (every feature, its sizes and their keys), feature (one in full: feature), about (what picked ids are, with diameter, position and edges in mm: ids), picture (view: front, back, top, bottom, left, right, isometric), ' +
-      'parts, part (all properties of a part: part), mass, assembly (parts and mates), positions (exact place in mm of assembly parts, also hidden ones, better than pictures for what touches, collides or faces the wrong way: name, a piece of the part name), tabs, versions, compare (what changed since a version: version, other for a second version), comments, ' +
-      'script (a read-only FeatureScript function for anything else: script).',
+      'parts, part (all properties of a part: part), mass, assembly (parts and mates), positions (exact place in mm of assembly parts, also hidden ones, better than pictures for what touches, collides or faces the wrong way: name, a piece of the part name, required), tabs, versions, compare (what changed since a version: version, other for a second version), comments, ' +
+      'script (a read-only FeatureScript function for anything else, only in a Part Studio: script).',
     input: {
       job: JOB, op: str('What to look at.', { enum: LOOKS }), say: SAY, tab: TAB,
       feature: str('Feature id.'), ids: { type: 'array', items: { type: 'string' }, description: 'Ids of faces, edges or bodies.' }, part: str('Part id.'), name: str('For positions.'), view: str('For picture.'),

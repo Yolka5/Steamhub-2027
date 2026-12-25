@@ -410,11 +410,11 @@ function torqueSpeedLines(m: Motor, sheetV: number, volts: number[]): Series[] {
 
 export function MotorsTab({ robot, update }: { robot: Robot; update: Update }) {
   const used = new Set([...robot.mechanisms.map((m) => m.motor), robot.swerve.motor])
-  const edit = (i: number, p: Partial<Motor>) => update((r) => ({ ...r, motors: r.motors.map((m, j) => (j === i ? { ...m, ...p } : m)) }))
+  const edit = (i: number, p: Partial<Motor>) => update((r) => ({ ...r, motors: r.motors.map((m, j) => (j === i ? { ...m, ...p, source: 'name' in p ? m.source : 'Edited' } : m)) }))
   return (
     <div>
       <Help text={HELP.motorsIntro} className="help--block" />
-      <p className="calc-note soft">Datasheet numbers at 12 V. Torque in Nm, current in A. Check them against the WCP docs for the exact motor version.</p>
+      <p className="calc-note soft">CTRE’s dyno numbers at 12 V, the same ReCalc uses. Torque in Nm, current in A. A motor you edit here keeps your numbers.</p>
       <div className="table-wrap">
         <table className="ctable num">
           <thead>

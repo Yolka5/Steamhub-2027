@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { Robot } from './calc'
-import { DEFAULT_ROBOT } from './calcDefaults'
+import { DEFAULT_ROBOT, withCurrentMotors } from './calcDefaults'
 import { supabase } from './supabase'
 
 // The team shares one robot. Anyone can change numbers freely: changes stay a private draft on
@@ -76,13 +76,13 @@ export function useCalcRobot(who: { userId: string; name: string } | null) {
     writeDraft(d)
   }, [])
 
-  const robot = draft?.data ?? remote.data
+  const robot = useMemo(() => withCurrentMotors(draft?.data ?? remote.data), [draft, remote.data])
 
   /** Every edit goes through here. The first edit starts a draft from the team robot. */
   const update = useCallback(
     (fn: (r: Robot) => Robot) => {
       setDraftState((d) => {
-        const next: Draft = { data: fn(d?.data ?? remote.data), base: d?.base ?? remote.updatedAt }
+        const next: Draft = { data: fn(withCurrentMotors(d?.data ?? remote.data)), base: d?.base ?? remote.updatedAt }
         writeDraft(next)
         return next
       })

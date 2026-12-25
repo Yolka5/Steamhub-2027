@@ -71,7 +71,7 @@ function answer(method, path, q, input, headers) {
     if (p.endsWith('/instances')) { state.mv++; state.instances.push({ id: 'i' + ++n + 'x', name: 'Bolt <1>', type: 'Part', partId: input.partId, documentId: input.documentId, documentVersion: input.versionId, elementId: input.elementId, isStandardContent: true }); return [200, {}] }
     if (p.includes('/instance/nodeid/')) { state.mv++; state.instances = state.instances.filter((i) => i.id !== p.split('/').pop()); return [200, {}] }
     if (p.endsWith('/modify')) { state.mv++; for (const i of state.instances) { if (input.suppressInstances?.includes(i.id)) i.suppressed = true; if (input.unsuppressInstances?.includes(i.id)) i.suppressed = false } return [200, {}] }
-    const st = (f) => ({ featureStatus: loose(f) || (!f.suppressed && JSON.stringify(shown([f])).includes('"deterministicIds":[""]')) ? 'ERROR' : 'OK' })
+    const st = (f) => ({ featureStatus: loose(f) || (f.suppressed && state.offFails) || (!f.suppressed && JSON.stringify(shown([f])).includes('"deterministicIds":[""]')) ? 'ERROR' : 'OK' })
     if (p.endsWith('/features') && method === 'POST') { state.mv++; const id = 'M' + ++n + 'new', f = { ...mate(input.feature, true), featureId: id, nodeId: id }; state.mates.push(f); return [200, { feature: f, featureState: state.noPoint?.(f) ? { featureStatus: 'ERROR' } : st(f) }] }
     if (p.endsWith('/features')) return [200, { features: shown(state.mates), featureStates: Object.fromEntries(state.mates.map((f) => [f.featureId, st(f)])), serializationVersion: '1.2', sourceMicroversion: 'm' + state.mv }]
     const one = p.match(/\/features\/featureid\/(.+)$/)

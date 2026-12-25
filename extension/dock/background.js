@@ -176,15 +176,16 @@ async function sync(did, edited = false) {
 /* ---------- What the dock and the settings page can ask for ---------- */
 
 const uuid = /^[0-9a-f-]{36}$/
+let keeping = Promise.resolve() // One at a time, so two never overwrite each other.
 const actions = {
-  /** Complete copies of sketches, so they don't have to be read again. The last 40. */
-  async keep({ key, feature }) {
-    const { copies = {} } = await store.get('copies')
-    delete copies[key]; copies[key] = feature
-    for (const k of Object.keys(copies).slice(0, -40)) delete copies[k]
-    await store.set({ copies })
-  },
-  async kept({ key }) { return (await store.get('copies')).copies?.[key] ?? null },
+  /** Complete copies of sketches, so they don't have to be read again (the last 40), and sizes of library parts (300). */
+  keep: ({ key, feature, where }) => (keeping = keeping.catch(() => {}).then(async () => {
+    const at = where === 'boxes' ? 'boxes' : 'copies', all = (await store.get(at))[at] || {}
+    delete all[key]; all[key] = feature
+    for (const k of Object.keys(all).slice(0, at === 'boxes' ? -300 : -40)) delete all[k]
+    await store.set({ [at]: all })
+  })),
+  async kept({ key, where }) { const at = where === 'boxes' ? 'boxes' : 'copies'; return (await store.get(at))[at]?.[key] ?? null },
   async here({ place }, tab) {
     if (place) { chrome.tabs.update(tab.id, { autoDiscardable: false }).catch(() => {}); const old = (await open())[tab.id]?.did; await change((t) => { t[tab.id] = place }); beat = 0; wake(); if (old !== place.did) sync(place.did) } else await change((t) => { delete t[tab.id] })
     const { session, task } = await store.get(['session', 'task'])

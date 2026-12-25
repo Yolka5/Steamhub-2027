@@ -122,7 +122,7 @@ const c = await O.edit('chamfer', { ids: ['JHe'], size: 0.5 }); await O.revert(c
     state.crash = crash; await O.revertAll(e.records || [...q].reverse()); state.crash = null
     { // The same, when what fails is the connector inside the old mate.
       const at = F().parameters[0].queries[0].featureId, d = { ...structuredClone(F()), mateConnectors: [{ ...structuredClone(state.mates.find((m) => m.featureId === at)), featureId: 'Mold', implicit: true, isHidden: true }] }; d.parameters[0].queries[0].featureId = 'Mold'
-      state.noPoint = (f) => f.featureType === 'mateConnector' && !sharp()
+      state.offFails = true; state.noPoint = (f) => f.featureType === 'mateConnector' && !sharp()
       const c2 = await O.edit('chamfer', { ids: ['JHe'], size: 1 }), l2 = await set('3 mm'), n0 = many()
       const rec = (await O.revertAll([{ ...l2.undo, feature: d }, c2.undo])).records, was = !!state.mates.find((m) => m.featureId === at).suppressed; state.noPoint = null
       ok('a connector on a missing edge waits too', z() === '1 mm' && sharp() && fine() && many() === n0 + 1, [z(), many(), n0])

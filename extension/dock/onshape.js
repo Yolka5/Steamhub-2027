@@ -196,8 +196,10 @@ const Onshape = (() => {
   /** Only the sizes. The page and the API write small things differently, so this compares across them. */
   const brief = (f) => JSON.stringify([!!f.suppressed, values(f).filter((v) => v.field === 'expression').map((v) => [v.key, v.value]).sort((a, b) => (a[0] < b[0] ? -1 : 1))])
   const left = (l, id) => ({ left: print(find(l, id)), live: !!l.live, sizes: brief(find(l, id)) })
-  const warned = (l) => Object.entries(l.featureStates || {}).filter(([, s]) => s.featureStatus === 'WARNING').map(([id]) => id)
-  const broken = (l) => Object.entries(l.featureStates || {}).filter(([, s]) => s.featureStatus === 'ERROR').map(([id]) => id)
+  // Onshape can still call a feature that's turned off an error.
+  const states = (l, status) => { const off = new Set(l.features.filter((f) => f.suppressed).map((f) => f.featureId)); return Object.entries(l.featureStates || {}).filter(([id, s]) => s.featureStatus === status && !off.has(id)).map(([id]) => id) }
+  const warned = (l) => states(l, 'WARNING')
+  const broken = (l) => states(l, 'ERROR')
   const find = (l, id) => { const f = l.features.find((x) => x.featureId === id); if (!f) throw new Error(`No feature with the id ${id} here`); return f }
   const pack = (l, feature) => ({ btType: 'BTFeatureDefinitionCall-1406', feature, serializationVersion: l.serializationVersion, sourceMicroversion: l.sourceMicroversion, rejectMicroversionSkew: false })
 
@@ -331,12 +333,13 @@ const Onshape = (() => {
       if (!hits.length) throw new Error(`No part here has "${a.name}" in its name`)
       const boxes = new Map(), box = (i) => {
         const p = `/parts/d/${i.documentId}/${i.documentVersion ? 'v/' + i.documentVersion : 'm/' + i.documentMicroversion}/e/${i.elementId}/partid/${q(i.partId)}/boundingboxes?configuration=${q(i.fullConfiguration || i.configuration || '')}`
-        if (!boxes.has(p)) boxes.set(p, get(p).catch(() => null))
+        if (!boxes.has(p)) boxes.set(p, i.documentVersion ? sizeOf(p) : get(p).catch(() => null))
         return boxes.get(p)
       }
       const mm = (x) => Math.round(x * 1e5) / 100, n = (x) => Math.round(x * 1000) / 1000 + 0
+      const waiting = new Set(), soon = (i) => Promise.race([box(i), pause(20000).then(() => { waiting.add(i.name); return null })])
       const rows = await Promise.all(hits.slice(0, 60).map(async ({ o, i, up }) => {
-        const m = o.transform, b = await box(i), row = { name: i.name, ...(up.length ? { inside: up.join(' / ') } : {}), id: o.path.join('/') }
+        const m = o.transform, b = await soon(i), row = { name: i.name, ...(up.length ? { inside: up.join(' / ') } : {}), id: o.path.join('/') }
         if (b?.lowX !== undefined) ['x', 'y', 'z'].forEach((k, r) => {
           const e = [[b.lowX, b.highX], [b.lowY, b.highY], [b.lowZ, b.highZ]].map(([lo, hi], c) => [m[r * 4 + c] * lo, m[r * 4 + c] * hi].sort((u, v) => u - v))
           row[k] = [mm(m[r * 4 + 3] + e[0][0] + e[1][0] + e[2][0]), mm(m[r * 4 + 3] + e[0][1] + e[1][1] + e[2][1])]
@@ -344,7 +347,7 @@ const Onshape = (() => {
         else row.origin = [mm(m[3]), mm(m[7]), mm(m[11])]
         return { ...row, own_z_points: [n(m[2]), n(m[6]), n(m[10])] }
       }))
-      return { note: 'x, y and z are from-to in mm, in the assembly. A box is bigger than the part when the part is turned at an angle. Copies whose own_z_points are opposite face opposite ways', total: hits.length, parts: rows }
+      return { ...(waiting.size ? { still_measuring: [...waiting], how: 'Onshape is slow with these the first time. Look again in half a minute, meanwhile origin is where they are' } : {}), note: 'x, y and z are from-to in mm, in the assembly. A box is bigger than the part when the part is turned at an angle. Copies whose own_z_points are opposite face opposite ways', total: hits.length, parts: rows }
     },
     versions: async () => (await get(`/documents/d/${here().did}/versions`)).map((v) => ({ id: v.id, name: v.name, description: v.description, at: v.createdAt })),
     compare: async (a) => {
@@ -437,12 +440,25 @@ const Onshape = (() => {
       : call('POST', t.path + '/features', pack(before, bare(u.feature))))
   const bare = ({ featureId: _, nodeId: __, ...rest }) => rest
 
+  // A part from a version never changes, and Onshape can take 50 seconds to measure one, so that's done once.
+  const sizes = new Map()
+  function sizeOf(p) {
+    if (!sizes.has(p)) sizes.set(p, (async () => {
+      const had = await background({ do: 'kept', key: p, where: 'boxes' })
+      if (had) return had
+      const b = await get(p)
+      if (b?.lowX !== undefined) await background({ do: 'keep', key: p, feature: b, where: 'boxes' })
+      return b
+    })().catch(() => { sizes.delete(p); return null }))
+    return sizes.get(p)
+  }
+
   /** What fails in the assemblies of this document. A part that changes can break mates in a tab nobody is looking at. */
   async function around() {
     const h = here(), all = await get(`/documents/d/${h.did}/${h.wvm}/${h.wid}/elements`).catch(() => [])
     return Promise.all(all.filter((e) => e.elementType === 'ASSEMBLY').slice(0, 6).map(async (e) => {
       const l = await Promise.race([tab(e.id).then((t) => featureList(t.path)).catch(() => null), pause(8000).then(() => null)])
-      return { name: e.name, fails: l && [...broken(l), ...warned(l)].filter((id) => !find(l, id).suppressed).map((id) => ({ id, name: find(l, id).name })) }
+      return { name: e.name, fails: l && [...broken(l), ...warned(l)].map((id) => ({ id, name: find(l, id).name })) }
     }))
   }
   const newly = (was, now) => now.flatMap((a, i) => (a.fails && was[i]?.fails ? a.fails.filter((x) => !was[i].fails.some((y) => y.id === x.id)).map((x) => `${a.name}: ${x.name}`) : []))

@@ -46,7 +46,8 @@ export interface PitStore extends Shared {
   local: boolean
   error: string | null
   saveConfig: (patch: Partial<PitConfig>) => Promise<string | null>
-  saveBattery: (id: string | null, patch: Partial<Battery>) => Promise<string | null>
+  saveBattery: (id: string, patch: Partial<Battery>) => Promise<string | null>
+  addBatteries: (names: string[], notes: string) => Promise<string | null>
   deleteBattery: (id: string) => Promise<string | null>
   saveCheck: (matchKey: string, patch: Partial<Omit<Check, 'match_key'>>) => Promise<string | null>
   saveDebrief: (d: Debrief) => Promise<string | null>
@@ -238,23 +239,31 @@ export function PitStoreProvider({ children }: { children: ReactNode }) {
         setS((cur) => ({ ...cur, config: { ...cur.config, ...patch } }))
         return write(() => supabase.from('pit_config').update({ ...patch, updated_at: iso(Date.now()) }).eq('id', 1))
       },
-      saveBattery: async (id: string | null, patch: Partial<Battery>) => {
+      saveBattery: async (id: string, patch: Partial<Battery>) => {
         const row: Row = { ...patch }
         if (patch.since != null) row.since = iso(patch.since)
         delete row.id
-        if (!id) {
-          const name = patch.name?.trim() ?? ''
-          if (localRef.current) {
-            setS((cur) => ({ ...cur, batteries: [...cur.batteries, { id: `local-${name}-${Date.now()}`, name, notes: '', status: 'ready', since: Date.now(), readings: [], uses: [], ...patch }] }))
-            return null
-          }
-          const { data, error } = await supabase.from('pit_batteries').insert(row).select('*').single()
-          if (error) return error.code === '23505' ? `There's already a battery called ${name}.` : error.message
-          setS((cur) => ({ ...cur, batteries: [...cur.batteries, toBattery(data as Row)] }))
+        const name = patch.name
+        if (name && sRef.current.batteries.some((b) => b.id !== id && b.name === name)) return `There's already a battery called ${name}.`
+        setS((cur) => ({ ...cur, batteries: cur.batteries.map((b) => (b.id === id ? { ...b, ...patch } : b)) }))
+        const err = await write(() => supabase.from('pit_batteries').update(row).eq('id', id))
+        // Not saved: show what's really there again
+        if (err) void loadBatteries()
+        return err
+      },
+      /** A few new ones in one go: all of them or, if a number is taken, none. */
+      addBatteries: async (names: string[], notes: string) => {
+        const taken = names.filter((n) => sRef.current.batteries.some((b) => b.name === n))
+        if (taken.length) return `There's already a battery called ${taken.join(', ')}.`
+        if (localRef.current) {
+          const now = Date.now()
+          setS((cur) => ({ ...cur, batteries: [...cur.batteries, ...names.map((name): Battery => ({ id: `local-${name}-${now}`, name, notes, status: 'ready', since: now, readings: [], uses: [] }))] }))
           return null
         }
-        setS((cur) => ({ ...cur, batteries: cur.batteries.map((b) => (b.id === id ? { ...b, ...patch } : b)) }))
-        return write(() => supabase.from('pit_batteries').update(row).eq('id', id))
+        const { error } = await supabase.from('pit_batteries').insert(names.map((name) => ({ name, notes, status: 'ready', since: iso(Date.now()) })))
+        if (error) return error.code === '23505' ? 'One of these numbers was just added by someone else. Look at the list and try again.' : error.message
+        await loadBatteries()
+        return null
       },
       deleteBattery: async (id: string) => {
         setS((cur) => ({ ...cur, batteries: cur.batteries.filter((b) => b.id !== id) }))

@@ -542,10 +542,22 @@ export function BatterySheet({ open, id, onClose }: { open: boolean; id?: string
   const { store } = useView()
   const b = id ? store.batteries.find((x) => x.id === id) : undefined
   return (
-    <Sheet open={open} onClose={onClose} title={b ? b.name : 'Add battery'}>
+    <Sheet open={open} onClose={onClose} title={b ? `Battery ${b.name}` : 'Add batteries'}>
       {open && <BatteryForm key={id ?? 'new'} id={id} onDone={onClose} />}
     </Sheet>
   )
+}
+
+/** The number after the highest one there is, written the same way: 12 gives 13, B07 gives B08. */
+function nextName(names: string[]) {
+  const last = names.map((n) => /^(.*?)(\d+)$/.exec(n)).filter((m) => m !== null).sort((a, b) => Number(b[2]) - Number(a[2]))[0]
+  return last ? countFrom(last[0], 2)[1] : '1'
+}
+
+/** "13", 3 gives 13, 14, 15. A name without a number at the end can't be counted on. */
+function countFrom(name: string, n: number) {
+  const m = /^(.*?)(\d+)$/.exec(name)
+  return m ? Array.from({ length: n }, (_, i) => m[1] + String(Number(m[2]) + i).padStart(m[2].length, '0')) : [name]
 }
 
 function BatteryForm({ id, onDone }: { id?: string; onDone: () => void }) {
@@ -553,18 +565,40 @@ function BatteryForm({ id, onDone }: { id?: string; onDone: () => void }) {
   const toast = useToast()
   const [busy, run] = useBusy()
   const b = id ? store.batteries.find((x) => x.id === id) : undefined
-  const [name, setName] = useState('')
+  const [name, setName] = useState(() => b?.name ?? nextName(store.batteries.map((x) => x.name)))
+  const [count, setCount] = useState('1')
   const [notes, setNotes] = useState(b?.notes ?? '')
   const [err, setErr] = useState<string | null>(null)
   const [sure, setSure] = useState(false)
   if (id && !b) return <p className="soft">This battery was deleted.</p>
+  const clean = name.trim().toUpperCase()
+  const many = Math.min(50, Math.max(1, Math.floor(Number(count)) || 1))
+  const adding = countFrom(clean, many)
+  const save = async () => {
+    if (!clean) return setErr('Give it a number first, like 7.')
+    if (!b && many > 1 && adding.length === 1) return setErr('To add a few at once, the first one needs a number at the end, like 7 or B07.')
+    const e = b ? await store.saveBattery(b.id, { name: clean, notes: notes.trim() }) : await store.addBatteries(adding, notes.trim())
+    if (e) return setErr(e)
+    onDone()
+  }
   return (
     <div className="pit-form">
-      {!b && (
+      <div className={b ? undefined : 'pit-two'}>
         <label className="ctl">
           <span className="ctl__name">Number or name</span>
-          <input className="field" data-autofocus value={name} onChange={(e) => setName(e.target.value)} placeholder="B07" />
+          <input className="field" value={name} onChange={(e) => setName(e.target.value)} placeholder="7" />
         </label>
+        {!b && (
+          <label className="ctl">
+            <span className="ctl__name">How many to add</span>
+            <input className="field num" inputMode="numeric" value={count} onChange={(e) => setCount(e.target.value)} placeholder="1" />
+          </label>
+        )}
+      </div>
+      {!b && adding.length > 1 && (
+        <p>
+          Adds {adding[0]} to {adding[adding.length - 1]}.
+        </p>
       )}
       <label className="ctl">
         <span className="ctl__name">Notes</span>
@@ -626,16 +660,9 @@ function BatteryForm({ id, onDone }: { id?: string; onDone: () => void }) {
           type="button"
           className="q-btn q-btn--main"
           aria-busy={busy}
-          onClick={() =>
-            run(async () => {
-              if (!b && !name.trim()) return setErr('Give it a number first, like B07.')
-              const e = b ? await store.saveBattery(b.id, { notes: notes.trim() }) : await store.saveBattery(null, { name: name.trim().toUpperCase(), notes: notes.trim(), status: 'ready', since: Date.now() })
-              if (e) return setErr(e)
-              onDone()
-            })
-          }
+          onClick={() => run(save)}
         >
-          {b ? 'Save notes' : 'Add battery'}
+          {b ? 'Save' : adding.length > 1 ? `Add ${adding.length} batteries` : 'Add battery'}
         </button>
       </div>
     </div>

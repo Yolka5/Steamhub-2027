@@ -913,7 +913,7 @@ export const CHAPTERS: Chapter[] = [
         title: 'Batteries',
         how: [
           <>
-            <B>Add battery</B>, with the number written on it.
+            <B>Add battery</B>, with the number written on it, one or a few at once. <B>Edit</B> changes the number or notes, retires it or deletes it.
           </>,
           <>Say where it is each time you move it: Charging, Ready or Resting. Steamhub counts the time.</>,
           <>

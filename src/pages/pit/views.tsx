@@ -296,13 +296,13 @@ export function BatteriesView() {
                   Log reading
                 </button>
                 <button type="button" className="q-btn" onClick={() => setSheet({ kind: 'more', id: b.id })}>
-                  More
+                  Edit
                 </button>
               </div>
             </section>
           )
         })}
-        {!list.length && <p className="soft">Add your batteries with their number, like B01.</p>}
+        {!list.length && <p className="soft">Add your batteries with the number written on them. You can add a few at once.</p>}
       </div>
       <BatterySheet open={sheet?.kind === 'add' || sheet?.kind === 'more'} id={sheet?.kind === 'more' ? sheet.id : undefined} onClose={() => setSheet(null)} />
       <ReadingSheet open={sheet?.kind === 'read'} id={sheet?.id} onClose={() => setSheet(null)} />

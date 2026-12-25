@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Steamhub for Onshape",
-  "version": "0.2.23",
+  "version": "0.2.24",
   "description": "Claude in Onshape, for team 1577. Pick something, describe a change, Claude does it.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAshTRNFtdsXoGoe5lO127OpZQgA4AzDk7UmexMU3nSwNS/scVkES8gS43FN9TU380MhfU4C61bSQ5V+BsFYC/c6qoDPKB3JXq9Z4RTnTNF7YD0r0XwA03W1i3jgiWQB8Ty8eFb28U7mXp2DC2ACxh8I9dwccdwdb4nUWbU6GLgKroe8Ju90FLHVDKopVqeReToHBy4Ks+IZ9MMt/rE4XfsqEMm2UwZGdnDZ2xWnUmU41MxPWYcWuvQlON5A7z6JGUCwMeEvFC3tWXsT8q5P3vByT/8SZ6GOzj+0I7oVnxt9YqmFMMnXfSHIhLmVsccos33Z9T2g/fjouPv0yc4ZqBjwIDAQAB",
   "minimum_chrome_version": "116",

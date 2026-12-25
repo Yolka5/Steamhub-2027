@@ -29,7 +29,7 @@ const Onshape = (() => {
         const wait = +r.headers.get('retry-after') || 60
         if (wait <= 20 && tries < 3) { await new Promise((ok) => setTimeout(ok, wait * 1000)); return call(method, path, body, tries + 1) }
         const left = wait < 90 ? 'a minute' : wait < 5400 ? `${Math.ceil(wait / 60)} minutes` : `${Math.round(wait / 3600)} hours`
-        throw new Error(`Onshape's limit for this kind of request is used up. It opens again in about ${left}. Trying again before that won't help`)
+        throw new Error(`Onshape's limit for this kind of request is used up. It opens again in about ${left}. Trying again before that won't help${/^\/partstudios\/.*\/features$/.test(path) && !path.includes(here()?.eid) ? ". It does work in a Part Studio that's open on the screen, so ask the person with cad_ask to click that tab, then go on" : ''}`)
       }
       const why = { 401: "Onshape says you're signed out", 403: "Your Onshape account isn't allowed to do that" }[r.status]
       if (r.status >= 500) throw Object.assign(new Error(`Onshape had an error of its own (${r.status}). Something this needs is probably missing right now`), { crash: true })
@@ -579,7 +579,7 @@ const Onshape = (() => {
     async insert(a) {
       const t = await tab(a.tab)
       if (!t.assembly) throw new Error("That tab isn't an assembly")
-      const from = { documentId: a.document, versionId: a.version, elementId: a.from_tab, partId: a.part, configuration: a.configuration, isAssembly: !!a.is_assembly, isWholePartStudio: false }
+      const from = { documentId: a.document, versionId: a.version, elementId: a.from_tab, partId: a.part, configuration: a.configuration, isAssembly: !!a.is_assembly && !a.part, isWholePartStudio: false }
       return insert(t, from)
     },
     async suppress(a) {

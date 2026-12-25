@@ -26,3 +26,6 @@
 - 13:20 Undo on 0.2.22: exact, 82,564 mm3, every mate works, 0 of 119 parts moved, repairs included. About 30 to 55 s, and the dock now says it's busy
 - 13:22 Bring it back of that request: refused, and everything was put back. A chamfer that's deleted and added again has new edges in Onshape, so mates on it can't come back. The dock says so plainly since 0.2.23. Without assembly repairs Bring it back works
 - Left over: every Undo of repaired mates leaves small "Claude: point of ..." features in the assembly (4 on, 8 off now). They do nothing, but they add up
+- 13:24 "make it lighter" (unclear on purpose): gave the weight and asked, pockets or 3 mm. Pockets: three, 225 to 185 g, right by my own measuring (smallest margin 6.15 mm), about 2.5 minutes. Undo exact
+- 13:27 three 60 mm holes that don't fit (impossible on purpose): said why with the right numbers in under half a minute, changed nothing
+- 13:28 "make the hex shaft 76 mm and the motor holes 6 mm" from the assembly tab: changed nothing and said so. Two causes, both fixed in 0.2.24: a library part was sent as an assembly and Onshape ignores that without a word, and the feature list limit (which doesn't count for the Part Studio that's open on the screen, so Claude now asks to open it)

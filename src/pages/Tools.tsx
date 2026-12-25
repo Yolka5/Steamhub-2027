@@ -18,7 +18,7 @@ interface Tool {
 
 export const OUR_TOOLS: Tool[] = [
   { name: 'Motor and gearbox', what: 'Gear ratio, current and battery budget for every mechanism on the robot.', icon: 'calc', to: '/calculators', keywords: 'ratio gearbox current amps kraken מנוע תמסורת' },
-  { name: 'Tap drills and cheat sheet', what: 'Tap drill, clearance hole and thread depth for any screw, plus the full tables: metric and imperial screws, bearings with flanges, hex shaft.', icon: 'screw', to: '/tools/tap-drills', keywords: 'tap tapping drill clearance thread cheat sheet bearing flange hex הברזה הברזות קידוח מיסב' },
+  { name: 'Tap drills and cheat sheet', what: 'Tap drill, clearance hole and thread depth for any screw, plus the full tables: metric and imperial screws, bearings with flanges, gear and pinion diameters, hex shaft.', icon: 'screw', to: '/tools/tap-drills', keywords: 'tap tapping drill clearance thread cheat sheet bearing flange hex gear pinion dp pitch outer diameter הברזה הברזות קידוח מיסב גלגל שיניים פיניון' },
   { name: 'Center distance', what: 'Belt, chain and gear center distances: the belts or gears that fit your spacing, or the spacing for a belt you already have.', icon: 'ruler', to: '/tools/center-distance', keywords: 'belt chain gear pulley sprocket timing מרחק רצועה שרשרת' },
   { name: 'Swerve ratios', what: 'Compare the three drive ratios: top speed, acceleration and current.', icon: 'wheel', to: '/calculators?tab=swerve', keywords: 'drive drivetrain sds mk5n סוורב' },
   // Calendar has its own way in from Home and the menu, so the calculators come first.

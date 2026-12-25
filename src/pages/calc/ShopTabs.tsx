@@ -19,6 +19,7 @@ import {
   type DriveType,
 } from '../../lib/centers'
 import { COMMON_ORDER, TAP_MATERIALS, THREADS, drillDepth, findThreads, tapMaterial, threadDepth, threadsInWall, type TapMaterial, type Thread } from '../../lib/threads'
+import { GEARS_20, GEARS_OTHER, PINIONS, type GearSize } from '../../lib/gears'
 import { f, Seg } from './shared'
 import { Working } from '../../components/Working'
 import { beltFindWorking, beltHaveWorking, chainFindWorking, chainHaveWorking, gearFindWorking, gearWorking, threadWorking } from '../../lib/workings'
@@ -512,7 +513,7 @@ function SheetTable({ title, head, rows, note, highlight, start }: { title: stri
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={String(r[0])} className={highlight?.has(String(r[0])) ? 'is-sel' : undefined}>
+              <tr key={`${r[0]} ${r[1]}`} className={highlight?.has(String(r[0])) ? 'is-sel' : undefined}>
                 {r.map((c, i) => (
                   <td key={i}>{i === 0 || typeof c === 'string' ? c : <Copy value={c} />}</td>
                 ))}
@@ -597,6 +598,11 @@ const HEX: Row[] = [
   ['3/8 in hex', 9.525, 11.0, 22.23],
   ['1/2 in hex', 12.7, 14.66, 28.58],
 ]
+
+const gearOutside = (g: GearSize): string | number => (g.outside === null ? NONE : g.approx ? `~${g.outside.toFixed(1)}` : g.outside)
+const PINION_ROWS: Row[] = PINIONS.map((g) => [`${g.teeth}T`, `${g.spacedAs}T`, g.pitch, gearOutside(g)])
+const GEAR_ROWS: Row[] = GEARS_20.map((g) => [`${g.teeth}T`, g.pitch, gearOutside(g)])
+const OTHER_GEAR_ROWS: Row[] = GEARS_OTHER.map((g) => [`${g.dp} DP, ${g.teeth}T`, g.pitch, gearOutside(g)])
 
 /** Type a thread, get the holes. The answer is the biggest thing on the screen. */
 function TapLookup({ text, setText, matches }: { text: string; setText: (s: string) => void; matches: Thread[] }) {
@@ -776,6 +782,28 @@ export function SheetTab() {
         note="Width is the whole bearing, flange included. R6 and R8 widths are for sealed bearings (open ones are thinner). For a flanged bearing, the pocket is the OD, as deep as the width minus the flange width. Brands differ by a tenth, so check the drawing of the one you bought."
       />
       <SheetTable title="Hex shaft" head={['Shaft', 'Across flats (mm)', 'Across corners (mm)', 'Hex bearing OD (mm)']} rows={HEX} note="Hex bearing ODs are 7/8 in and 1.125 in (same as R8). Width changes by vendor, so check the drawing." />
+      </div>
+      <div className="sheet-grid sheet-grid--narrow">
+        <div>
+          <SheetTable
+            title="Motor pinions, 20 DP"
+            head={['Pinion', 'Spaced as', 'Pitch (mm)', 'Outer (mm)']}
+            rows={PINION_ROWS}
+            note='A 10T "spaced as 12T" has its teeth shifted outward so it fits where a 12T was. Use 12 teeth for the center distance and 10 for the ratio. Pitch and Outer are diameters, and this pitch is the one to space by. Outer diameters are from vendor drawings and differ by up to 0.2 mm between brands. ~ means no drawing was found, so measure yours.'
+          />
+          <SheetTable
+            title="32 DP and 10 DP gears"
+            head={['Gear', 'Pitch (mm)', 'Outer (mm)']}
+            rows={OTHER_GEAR_ROWS}
+            note="A lower DP means bigger teeth. 32 DP is for small, light gearboxes, and 10 DP is big enough to cut your own gears. Both are 20° pressure angle at WCP."
+          />
+        </div>
+        <SheetTable
+          title="20 DP gears"
+          head={['Gear', 'Pitch (mm)', 'Outer (mm)']}
+          rows={GEAR_ROWS}
+          note="Any other size: pitch diameter is teeth × 25.4 / DP, and outer diameter is (teeth + 2) × 25.4 / DP. Two gears only mesh if they have the same DP and pressure angle. WCP and AndyMark 20 DP gears are 14.5°."
+        />
       </div>
       {/* Last on purpose: the team rarely uses imperial screws. */}
       <div className="sheet-threads">

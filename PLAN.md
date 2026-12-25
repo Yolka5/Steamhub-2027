@@ -97,6 +97,7 @@ A full review of every section, on phone and desktop, judged on one question: is
 - Phone layouts: piece page puts ID, length and Reserve first; prototype page puts tests first; the calculator opens on the mechanisms with the battery budget folded into one line; Stock folds tolerance, view and show-reserved into one Options row, and the shape picker wraps.
 - Plates and end mills are kept in both the sheet and Steamhub. The sync merges: end mills apply only the sheet's change since the last sync (`end_mills.sheet_qty`); plates marked Gone leave once the sheet drops them; a plate added in Steamhub and then in the sheet stays one plate. Both pages sync on open (once the merging sync has run) and list what the sheet doesn't have yet, with Copy.
 - Tap drills and Center distance have their own pages (`/tools/tap-drills`, `/tools/center-distance`); the Calculator tabs stay.
+- Cheat sheet has gear sizes (Yoni, 25 Dec 2026: "diameter, DP and the outer diameter for each gear"): 20 DP motor pinions, 20 DP gears, 32 and 10 DP. Numbers in `src/lib/gears.ts`; shifted pinions come from the WCP drawings, not the formula.
 - Sign-in branches that could never show are gone (the whole site is behind sign-in).
 - Decided, don't reverse: everything loads at entry, KaTeX preloads, pages fetch fresh data on open.
 

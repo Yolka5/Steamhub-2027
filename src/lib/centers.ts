@@ -109,6 +109,8 @@ export const wrapOk = (d: DriveType, w: Wrap) => (d.kind === 'chain' ? w.angle >
 export const pulleyPitchDiameter = (p: number, z: number) => (z * p) / Math.PI
 export const sprocketPitchDiameter = (p: number, z: number) => p / Math.sin(Math.PI / z)
 export const gearPitchDiameter = (m: number, z: number) => m * z
+/** Outside of a standard spur gear: one module of tooth above the pitch line on each side. */
+export const gearOutsideDiameter = (m: number, z: number) => m * (z + 2)
 export const gearCenter = (m: number, z1: number, z2: number) => (m * (z1 + z2)) / 2
 
 export interface Option {

@@ -11,7 +11,7 @@ import { ConnectOnshape } from './Onshape'
  * of tapping your own avatar. `placement` sets which way the menu grows from its trigger.
  */
 export function AccountMenu({ placement, compact = false }: { placement: 'up' | 'down'; compact?: boolean }) {
-  const { session, name, signOut, isAdmin, seesAll } = useAuth()
+  const { session, name, signOut, managesPeople, seesAll } = useAuth()
   const [open, setOpen] = useState(false)
   const [onshape, setOnshape] = useState(false)
   const [claude, setClaude] = useState(false)
@@ -57,7 +57,7 @@ export function AccountMenu({ placement, compact = false }: { placement: 'up' | 
           </div>
           {seesAll && (
             <Link to="/people" role="menuitem" className="pick" onClick={() => setOpen(false)}>
-              {isAdmin ? 'People and bans' : 'People'}
+              {managesPeople ? 'People and bans' : 'People'}
             </Link>
           )}
           <button

@@ -10,16 +10,17 @@ import { selectAll, supabase } from '../lib/supabase'
 
 // The admin's page: everyone who has signed in, who else may join (new accounts are refused
 // unless their email is on that list), how much each section is used, and a backup of everything.
-// A ban takes effect on their next page load. The captain and mentors see it all too, without the buttons.
+// A ban takes effect on their next page load. Mentors have the same buttons, except
+// on the admin's own row (profiles_mentor_guard). The captain sees it all without them.
 
 export default function People() {
-  const { isAdmin, seesAll, userId, profile } = useAuth()
+  const { isAdmin, seesAll, managesPeople, userId, profile } = useAuth()
   if (!profile) return <div className="page page--narrow"><p className="soft">Loading</p></div>
   if (!seesAll) return <AdminOnly />
-  return <Admin userId={userId} edits={isAdmin} />
+  return <Admin userId={userId} edits={managesPeople} isAdmin={isAdmin} />
 }
 
-function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
+function Admin({ userId, edits, isAdmin }: { userId: string | null; edits: boolean; isAdmin: boolean }) {
   const toast = useToast()
   const [people, setPeople] = useState<Profile[]>([])
   const cad = useCadPeople()
@@ -95,6 +96,9 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
     toast(mentor ? `${p.name} is a mentor and can open SteamLab` : `${p.name} is no longer a mentor`)
   }
 
+  // Rows with only CAD and Pit: your own, the captain's, and the admin's when a mentor looks.
+  const listsOnly = (p: Profile) => p.id === userId || p.captain || (p.is_admin && !isAdmin)
+
   return (
     <div className="page page--narrow">
       <div className="page__head">
@@ -122,8 +126,8 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
             {p.mentor && <span className="tag">Mentor</span>}
             {cad.ids.includes(p.id) && <span className="tag">CAD</span>}
             {pit.ids.includes(p.id) && <span className="tag">Pit</span>}
-            {/* Your own row and the captain's have only these two: they're lists, not rights. */}
-            {edits && !p.shared && (p.id === userId || p.captain) && (
+            {/* These two are lists, not rights, so every row has them. */}
+            {edits && !p.shared && listsOnly(p) && (
               <span className="row__end people__acts">
                 <button type="button" className="q-btn q-btn--small" onClick={() => setCad(p, !cad.ids.includes(p.id))}>
                   {cad.ids.includes(p.id) ? 'Not CAD' : 'CAD'}
@@ -133,8 +137,8 @@ function Admin({ userId, edits }: { userId: string | null; edits: boolean }) {
                 </button>
               </span>
             )}
-            {/* The captain's row has no buttons: the database refuses a ban or shared PC for them. */}
-            {edits && p.id !== userId && !p.captain && (
+            {/* The database refuses these on the captain's row, and on the admin's from a mentor. */}
+            {edits && !listsOnly(p) && (
               <span className="row__end people__acts">
                 {!p.shared && (
                   <button type="button" className="q-btn q-btn--small" onClick={() => setCad(p, !cad.ids.includes(p.id))}>

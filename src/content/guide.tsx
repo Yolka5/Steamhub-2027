@@ -103,7 +103,7 @@ export const CHAPTERS: Chapter[] = [
         body: 'Tap your initial (your name on a computer).',
         how: [
           <>
-            <B>People and bans</B> only shows for the admin.
+            <B>People and bans</B> only shows for admins and mentors.
           </>,
           <>
             <B>Sign out</B>. On a shared computer, do this when you leave.

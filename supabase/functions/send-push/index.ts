@@ -3,7 +3,7 @@
 //            phone its person turned notifications on for, once (notifications.pushed_at).
 //   { key }  the app asks for the public VAPID key before subscribing. The key pair is made here
 //            on first use and kept in Supabase Vault, so nobody has to handle keys by hand.
-// A call to the pit (kind pit-call) is sent again every 12 seconds until it's answered, cleared, or
+// A call to the pit (kind pit-call) is sent again every 4 seconds until it's answered, cleared, or
 // two minutes passed: one notification is easy to miss in a loud hall.
 // Deployed with verify_jwt off: the trigger has no user token. Nothing here can be abused beyond
 // re-checking a notification that was already sent (it's claimed once) or reading a public key.
@@ -18,8 +18,8 @@ const cors = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 /** How often and how many times a call to the pit rings. Together under the function's 150 s limit. */
-const RING_EVERY = 12_000
-const RINGS = 10
+const RING_EVERY = 4_000
+const RINGS = 30
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void }
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } })
 

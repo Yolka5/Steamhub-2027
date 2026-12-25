@@ -2,19 +2,19 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Gone } from '../../components/Gone'
 import { Icon } from '../../components/Icon'
+import { ScrewPic } from '../../components/ScrewPic'
 import { Select } from '../../components/Select'
 import { LoadError, Sheet, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
 import { hardwareRows, JOINT_WORD, resToSvg, saveHardwareStock, useHardwareStock, type JointRow, type Stock } from '../../lib/guide'
 import { ago, fileSafe, fmtMm, saveFile, type CadScrew } from '../../lib/mfg'
-import { askToBuyOnce } from '../../lib/wish'
 import { useAnalysis, useHardwareState } from '../../lib/useAnalysis'
 import { Indicator } from '../../components/Indicator'
 
-// A subsystem's screws, in two parts:
+// What screws to take for the assembly, in two parts:
 //  - In the CAD: every screw, nut, washer and rivet the assembly STEP has drawn. The import puts
-//    them here instead of in the bought parts (upload.ts, saveScrews), so they're counted and
-//    collected in one place.
+//    them here instead of in the bought parts (upload.ts, saveScrews), so they're counted in
+//    one place.
 //  - From the holes: places where holes line up across parts with no screw drawn in them, and what
 //    goes there. Only a single assembly file has positions for this. A joint's type can be changed
 //    and everything updates.
@@ -28,7 +28,6 @@ export default function Screws() {
   const { values, set } = useHardwareState(id)
   const { stock, reload: reloadStock } = useHardwareStock()
   const who = useWho()
-  const toast = useToast()
   const [editing, setEditing] = useState(false)
 
   const types = useMemo(() => {
@@ -62,22 +61,14 @@ export default function Screws() {
   const holes = state === 'ready' && !!H
   const cadTotal = cad.reduce((n, x) => n + x.qty, 0)
 
-  const toggle = async (key: string) => {
-    if (!who) return
-    const st = values[key] as { done?: boolean } | undefined
-    const err = await set(key, st?.done ? { done: false } : { done: true, by: who.name }, who.name)
-    if (err) toast(err)
-  }
-
   const csv = () => {
     const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
-    const by = (key: string) => (values[key] as { done?: boolean; by?: string } | undefined)?.done ? ((values[key]?.by as string) ?? 'yes') : ''
-    const lines: unknown[][] = [['Screw', 'In the CAD', 'Take (+10%)', 'Collected by'], ...cad.map((x) => [x.name, x.qty, take(x.qty), by(`item:cad:${x.name}`)])]
+    const lines: unknown[][] = [['Screw', 'In the CAD', 'Take (+10%)'], ...cad.map((x) => [x.name, x.qty, take(x.qty)])]
     if (H)
       lines.push(
         [],
-        ['From the holes', 'Needed', 'Take (+10%)', 'Collected by'],
-        ...H.list.map((x) => [x.name, x.qty, x.take, by(`item:${x.name}`)]),
+        ['From the holes', 'Needed', 'Take (+10%)'],
+        ...H.list.map((x) => [x.name, x.qty, x.take]),
         [],
         ['Joint', 'Qty', 'Through', 'Stack (mm)', 'Hardware', 'Note'],
         ...H.rows.filter((r) => r.type !== 'none').map((r) => [JOINT_WORD[r.type], r.j.count, r.j.parts.map((p) => `${p.partNo} (Ø${fmtMm(p.d)}, ${fmtMm(p.len)} mm)`).join(' + '), r.j.type === 'shaft' ? '' : fmtMm(r.j.grip), r.hw.text, r.j.note ?? '']),
@@ -85,32 +76,18 @@ export default function Screws() {
     saveFile(`${fileSafe(`${robot.name} ${sub.number} ${sub.name} screws`)}.csv`, lines.map((l) => l.map(q).join(',')).join('\r\n'), 'text/csv')
   }
 
-  const buy = async (name: string, qty: number) => {
-    if (who) toast((await askToBuyOnce({ item: name, qty, subsystem_id: id }, who)).said)
-  }
-
-  const item = (key: string, name: string, line: string, need: number) => {
-    const st = values[key] as { done?: boolean; by?: string } | undefined
-    return (
-      <li key={key} className="row hw-item" data-done={st?.done || undefined}>
-        <span className="row__main">
-          <span className="strong">{name}</span>
-          <span className="soft small num">
-            {line}
-            {st?.done && st.by ? ` · collected by ${st.by}` : ''}
-          </span>
-        </span>
-        {!st?.done && (
-          <button type="button" className="q-btn q-btn--small" onClick={() => buy(name, need)}>
-            Ask to buy
-          </button>
-        )}
-        <button type="button" className={`q-btn q-btn--small${st?.done ? ' hw-item__got' : ''}`} onClick={() => toggle(key)}>
-          {st?.done && <Icon name="check" size={16} />} Got it
-        </button>
-      </li>
-    )
-  }
+  const item = (name: string, line: string, need: number) => (
+    <li key={name} className="row screw-row">
+      <ScrewPic name={name} line={`Take ${need}`} />
+      <span className="row__main">
+        <span className="strong">{name}</span>
+        <span className="soft small num">{line}</span>
+      </span>
+      <span className="screw-row__take">
+        <span className="soft small">Take</span> <strong className="num">{need}</strong>
+      </span>
+    </li>
+  )
 
   return (
     <div className="page">
@@ -156,8 +133,8 @@ export default function Screws() {
           <h2 className="section__title">
             In the CAD <span className="soft num">{cadTotal}</span>
           </h2>
-          <p className="soft small sp-hint">Every screw, nut and washer drawn in the assembly, with 10% spare to take.</p>
-          <ul className="rows">{cad.map((x) => item(`item:cad:${x.name}`, x.name, `${x.qty} in the CAD, take ${take(x.qty)}`, take(x.qty)))}</ul>
+          <p className="soft small sp-hint">Take these to the assembly. 10% spare is already in the number. Tap a picture to turn it in 3D.</p>
+          <ul className="rows">{cad.map((x) => item(x.name, `${x.qty} in the CAD`, take(x.qty)))}</ul>
         </section>
       )}
 
@@ -171,7 +148,7 @@ export default function Screws() {
                 From the holes <span className="soft num">{H.list.length}</span>
               </h2>
               <p className="soft small sp-hint">What the joints below need, plus 10% spare. Skip what's already in the CAD list above.</p>
-              <ul className="rows">{H.list.map((x) => item(`item:${x.name}`, x.name, `${x.qty} needed, take ${x.take}`, x.take))}</ul>
+              <ul className="rows">{H.list.map((x) => item(x.name, `${x.qty} needed`, x.take))}</ul>
             </section>
           )}
 

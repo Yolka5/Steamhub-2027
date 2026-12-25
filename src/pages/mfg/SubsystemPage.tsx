@@ -55,7 +55,7 @@ import { OnshapePanel } from '../../components/Onshape'
 import { massText } from '../../lib/onshape'
 import { claudeChat, needsDrawing, isRunning, useDrawJobs, useMyClaude } from '../../lib/drawJobs'
 import { DrawProgress } from '../../components/ClaudeDrawings'
-import { needsReview, openFindings, reviewParts, usePartReviews, useRejectReports, type PartReview } from '../../lib/claude'
+import { useRejectReports } from '../../lib/claude'
 
 // Where CAD works: drop the STEP, check machine and material, release parts to the workshop.
 
@@ -79,9 +79,7 @@ export default function SubsystemPage() {
   const [making, setMaking] = useState<string | null>(null)
   const [busy, run] = useBusy()
   const { pieces, densities } = useStore()
-  const { reviews, reload: reloadReviews, dismiss } = usePartReviews(id)
   const { reports, close: closeReport } = useRejectReports(id)
-  const [checking, setChecking] = useState<string | null>(null)
   const { on: hasClaude } = useMyClaude()
   const { jobs: drawJobs, reload: reloadJobs } = useDrawJobs({ subId: id })
   // Bought parts matched to the catalog (CATALOG.md, phase D).
@@ -291,27 +289,8 @@ export default function SubsystemPage() {
   }
   const afterUpload = () => {
     if (hasClaude) startDrawing()
-    else checkDrawings()
   }
-  /**
-   * Claude looks at the drawing and route of every part still in design that it hasn't seen in
-   * this shape (ONSHAPE.md phase 4). Runs by itself after an upload, so only new and changed parts cost anything.
-   */
-  const checkDrawings = async () => {
-    if (checking) return toast('Claude is still checking')
-    // Straight from the database: right after an upload the list on screen isn't the new one yet.
-    const { data } = await supabase.from('parts').select('*').eq('subsystem_id', sub.id)
-    const todo = needsReview((data as Part[]) ?? [], reviews)
-    if (!todo.length) return
-    setChecking(`Claude is checking the drawings 0/${todo.length}`)
-    const res = await reviewParts(todo, { robot, sub }, (done, total) => setChecking(`Claude is checking the drawings ${done}/${total}`))
-    setChecking(null)
-    await reloadReviews()
-    if (res.error) toast(res.error)
-  }
-  const toDraw = needsDrawing(parts.filter((p) => !p.released_at)).length
-  // With their own Claude drawing the parts, the separate check of the engine's drawings has nothing to add.
-  const unchecked = hasClaude || drawJobs.length ? 0 : needsReview(parts, reviews).length
+  const toDraw = needsDrawing(parts).length
 
   const last = uploads[0]
 
@@ -423,19 +402,6 @@ export default function SubsystemPage() {
 
       <DrawProgress jobs={drawJobs} reload={reloadJobs} parts={parts} waiting={toDraw} onStart={startDrawing} />
 
-      {checking ? (
-        <p className="mfg-note num os-note">{checking}</p>
-      ) : (
-        unchecked > 0 && (
-          <p className="soft small ai-pending">
-            Claude hasn't looked at {unchecked} {unchecked === 1 ? 'drawing' : 'drawings'} yet.{' '}
-            <button type="button" className="text-btn" onClick={checkDrawings}>
-              Check {unchecked === 1 ? 'it' : 'them'}
-            </button>
-          </p>
-        )
-      )}
-
       {reports.map((r) => (
         <section key={r.id} className="os rj" aria-label="Sent back by the workshop">
           <div className="os__head">
@@ -513,8 +479,6 @@ export default function SubsystemPage() {
             picked={picked}
             toggle={toggle}
             put={put}
-            reviews={reviews}
-            dismiss={dismiss}
             action={
               design.length > 0 && (
                 <button type="button" className="q-btn q-btn--small" disabled={busy} onClick={() => release(design)}>
@@ -806,8 +770,6 @@ function PartList({
   toggle,
   put,
   action,
-  reviews,
-  dismiss,
   onCheckBought,
 }: {
   title: string
@@ -817,8 +779,6 @@ function PartList({
   toggle: (id: string, shift?: boolean) => void
   put: (p: Part) => void
   action?: ReactNode
-  reviews?: Map<string, PartReview>
-  dismiss?: (r: PartReview, text: string) => void
   onCheckBought?: () => void
 }) {
   if (!parts.length) return null
@@ -833,7 +793,7 @@ function PartList({
       <p className="soft small sp-hint">{hint}</p>
       <ul className="sp-list">
         {parts.map((p) => (
-          <SubPartRow key={p.id} part={p} picked={picked.has(p.id)} toggle={(shift) => toggle(p.id, shift)} put={put} review={reviews?.get(p.id)} dismiss={dismiss} onCheckBought={onCheckBought} />
+          <SubPartRow key={p.id} part={p} picked={picked.has(p.id)} toggle={(shift) => toggle(p.id, shift)} put={put} onCheckBought={onCheckBought} />
         ))}
       </ul>
     </section>
@@ -845,16 +805,12 @@ function SubPartRow({
   picked,
   toggle,
   put,
-  review,
-  dismiss,
   onCheckBought,
 }: {
   part: Part
   picked: boolean
   toggle: (shift: boolean) => void
   put: (p: Part) => void
-  review?: PartReview
-  dismiss?: (r: PartReview, text: string) => void
   onCheckBought?: () => void
 }) {
   const toast = useToast()
@@ -964,15 +920,6 @@ function SubPartRow({
           <CotsLine part={part} onCheck={onCheckBought} />
         </span>
       )}
-      {/* What Claude noticed on the drawing or the route, before the part is released. */}
-      {openFindings(part, review).map((f) => (
-        <span key={f.text} className="small sp-row__why sp-row__why--os sp-row__os">
-          Worth a look: {f.text}{' '}
-          <button type="button" className="text-btn" onClick={() => review && dismiss?.(review, f.text)}>
-            Dismiss
-          </button>
-        </span>
-      ))}
       {/* Onshape says a released part is bought. In design it would have moved by itself; here a person decides. */}
       {part.os_bought && part.machine !== 'Bought' && !part.os_keep && (
         <span className="small sp-row__why sp-row__why--os sp-row__os">

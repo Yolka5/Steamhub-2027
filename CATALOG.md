@@ -1,5 +1,7 @@
 # Parts catalog, bought parts, wishlist and stock links
 
+> **Changed 25 Dec 2026:** the engine draws only parts made only on the CNC, and Claude draws the rest from the person's own chat (DRAWING_RULES.md). The paid drawing features are gone: the upload check (`part_review`), `drawing`, `drawing_edit`, `drawing_notes`, and the Claude drawings tab. What follows about them is history.
+
 A living plan for this batch of work (asked 2026-12-04). It covers five things Yoni asked for together:
 
 1. A big catalog of off-the-shelf (COTS) parts from the FRC vendors, with pictures, prices and links, used by bought parts after an upload and by the wishlist.

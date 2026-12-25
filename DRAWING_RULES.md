@@ -93,6 +93,8 @@ The symmetry symbol (two short lines across the centre line) and the word "SYMME
 
 ## CNC
 
+**Decided by Yoni, 25 Dec:** the engine draws only the parts made only on the CNC (the plate drawing). Claude draws everything else, from the person's own chat. The old Claude drawings through the paid API are removed.
+
 - A part made only on the CNC keeps the minimal drawing: width, thickness and bearing checks.
 - **A part that goes to the mill after the CNC** needs everything the mill does: hole positions, taps, depths. The profile block is the example.
 - A chamfer is written "3 x 45°" and points at the edge.
@@ -163,6 +165,22 @@ The profile block (CNC then mill) isn't relevant any more. Its rules stay.
 - **Every dimension's line reaches the part, on both sides.** Where the part is thinner on one side, that line goes further in, to the real edge. It never stops at the outline's corner. The tool does it by itself.
 - **Bought parts get no drawing, and aren't opened to find out.** The name decides it before the run starts.
 - Onshape's new exporter calls every product "0". `readAssembly` in `engine.js` then takes the name from the place where the part is used, or from its solid. Checked on Yoni's file: all 53 names are the same as in the 7 November export.
+
+## Model test (started 25 Dec)
+
+Same STEP each time (1577-2026-3000, 53 different parts), a new robot for each model, one at a time.
+
+| Model | Parts to draw | Time | Drawn | Skipped as bought | Questions | Notes |
+| --- | --- | --- | --- | --- | --- | --- |
+| Opus | 25 (names were broken, 16 with names) | 24 of 25 in 9 min | 17 | 7 | at least 8 | Robot deleted, no drawings kept. Needs a new run to compare |
+| Haiku | 16 | 9 min 50 s, about 37 s a part | 15 | 0 (the profile block, 3205, was skipped instead of drawn, because its hole depths were unclear) | 8 | Yoni, during the run: "haiku is good for this". Wrote BREAK SHARP EDGES a second time on all 15 (the tool drops the repeat now). Asked about an Ø5 hole although the rule says Ø5 is an M5 screw hole |
+| **Sonnet** | 16 | 10 min 22 s, about 39 s a part | 16 | 0 | 6 | Cutaways on the spacers, the profile block drawn in full, no repeated notes, no question about Ø5. The word STOCK floats away from its Ø on 3006 and 3020 |
+
+**Decided by Yoni, 25 Dec: Sonnet draws all the parts.** No split by part type, no new Opus run. The model is picked in each person's own task in Claude; Steamhub can't set it. Haiku asked about 25.99, 21.99 and 9.99, but the real sizes are 26, 22 and 10: the outside size Steamhub reports is a hair small on round parts.
+
+**Yoni said to remove them on 25 Dec, during the Haiku run:** the engine's own drawings of everything except CNC-only parts, and the old paid Claude drawings with their upload check. Built the same day, goes live when he says so. A part Claude hasn't drawn says "No drawing yet" on its page, and prints as a page that says the same.
+
+Questions can be answered right under them on the subsystem page.
 
 ## Layout format (new tools)
 

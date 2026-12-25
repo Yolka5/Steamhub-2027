@@ -1,10 +1,12 @@
-import { buildPDFz, buildZip, classifyPart, computeViews, makeDrawing, numberCandidates, Svg, type Candidate, type DrawChoice, type Framed, type Info, type TitleBlock } from './step/engine'
+import { buildPDFz, buildZip, classifyPart, computeViews, makeDrawing, Svg, type Framed, type Info, type TitleBlock } from './step/engine'
 import { plateDxf } from './step/dxf'
 import { makeFreeDrawing, type FreeSpec } from './step/free'
 import { download, fileSafe, gunzip, logPart, partName, partNo, saveFile, updatePart, type Part, type Robot, type Subsystem, type Who } from './mfg'
 import { parseDxf } from './nest/dxf'
 import { supabase } from './supabase'
 
+// Who draws (Yoni, 2026-12-25): the engine draws parts made only on the CNC, Claude lays out every
+// other part from the person's own chat (DRAWING_RULES.md, "The flow").
 // Drawings are built in the browser from each part's small geometry file, so the title block
 // (material, maker) is always current and a phone never has to parse a whole assembly.
 
@@ -29,47 +31,29 @@ export function loadGeometry(path: string): Promise<Framed> {
 }
 
 // 3D prints are printed from the STEP file: no drawing (CATALOG.md, 2026-12-04).
+/** The part gets a workshop drawing. Whether it has one yet: `hasDrawing`. */
 export const canDraw = (p: Part) => !!p.geometry_path && p.machine !== 'Bought' && p.machine !== '3D print'
+/** Made only on the CNC: the engine's plate drawing. One that goes to another machine after is Claude's. */
+export const engineDraws = (p: Pick<Part, 'machine' | 'notes'>) => p.machine === 'CNC' && !/^Route: .*→/m.test(p.notes ?? '')
+export const hasDrawing = (p: Part) => canDraw(p) && (engineDraws(p) || !!aiFor(p))
 
-/** Claude's pick of the engine's dimensions (CATALOG.md phase G), stored on the part or example. */
-export interface AiDrawing extends DrawChoice {
+/** The layout Claude made for a part, through the connector. Stored on the part. */
+export interface AiDrawing {
   geometry: string
-  engine: string
-  note: string
   why: string
-  model: string
   at: string
-  /** The machine it was made for: CNC draws a part differently, so a choice only fits its machine. */
+  /** The machine it was made for: a layout only fits its machine. */
   machine?: string
-  /** Changes asked for on the part page, oldest first (Change the drawing). */
-  edits?: DrawEdit[]
-  /**
-   * A freehand layout Claude made through the connector (free.js): its own views, places, scale
-   * and dimensions, every number measured from the geometry. When set, `keep` and `sides` are unused.
-   */
+  /** Its views, places, scale and dimensions (free.js). Every number is measured from the geometry. */
   free?: FreeSpec
-  /** Who had it drawn, for a freehand layout ("Dana, through Claude"). */
+  /** Who had it drawn. */
   by?: string
 }
-export interface DrawEdit {
-  text: string
-  reply: string
-  done: 'all' | 'some' | 'none'
-  by: string
-  at: string
-}
-/** Lathe and Mill parts get Claude drawings; CNC stays minimal and prints get none. */
-export const claudeDraws = (machine: string) => machine === 'Lathe' || machine === 'Mill'
-/** A stored choice still fits: same geometry file, so the candidate ids mean the same dimensions. */
-export const aiFits = (a: AiDrawing | null | undefined, geometryPath: string | null | undefined): a is AiDrawing => !!a && !!geometryPath && a.geometry === geometryPath && (a.keep?.length > 0 || !!a.free)
-/**
- * The layout a part is drawn with, when it has one that still fits: same geometry, and made for the
- * part's machine. Layouts from before `machine` was stored were all Lathe or Mill.
- */
-export function aiFor(p: Pick<Part, 'ai_drawing' | 'geometry_path' | 'machine'>): AiDrawing | null {
+/** Claude's layout, when it still fits: same geometry and same machine. */
+export function aiFor(p: Pick<Part, 'ai_drawing' | 'geometry_path' | 'machine'>): (AiDrawing & { free: FreeSpec }) | null {
   const a = p.ai_drawing as AiDrawing | null | undefined
-  if (!aiFits(a, p.geometry_path)) return null
-  return (a.machine ? a.machine === p.machine : claudeDraws(p.machine)) ? a : null
+  if (!a?.free || !p.geometry_path || a.geometry !== p.geometry_path) return null
+  return !a.machine || a.machine === p.machine ? (a as AiDrawing & { free: FreeSpec }) : null
 }
 
 function titleBlock(p: Part, ctx: Ctx): TitleBlock {
@@ -108,79 +92,25 @@ async function prepared(p: Pick<Part, 'geometry_path' | 'machine' | 'name'>) {
   return { G, ...v }
 }
 
-/** The part's drawing: Claude's layout when it has one that fits (unless `engine`), else the engine's. */
-export async function partDrawing(p: Part, ctx: Ctx, opts: { engine?: boolean } = {}) {
+/** The part's drawing: Claude's layout, or the engine's for a part made only on the CNC. */
+export async function partDrawing(p: Part, ctx: Ctx) {
   const { G, info, pre } = await prepared(p)
   const ai = aiFor(p)
-  if (!opts.engine && ai) return { ...chosen(G, info, titleBlock(p, ctx), ai), claude: true }
-  return { ...makeDrawing(G, info, titleBlock(p, ctx), pre), claude: false }
-}
-
-function chosen(G: Framed, info: Info, tb: TitleBlock, ai: AiDrawing) {
-  if (ai.free) {
-    // A layout that no longer draws (a changed engine) falls back to the engine's own drawing.
+  if (ai) {
     try {
-      return makeFreeDrawing(G, info, tb, ai.free)
+      return makeFreeDrawing(G, info, titleBlock(p, ctx), ai.free)
     } catch (e) {
-      console.warn('Freehand layout did not draw', e)
-      return makeDrawing(G, info, tb, computeViews(G, info))
+      if (!engineDraws(p)) throw e
+      console.warn('Claude’s layout did not draw', e)
     }
   }
-  return makeDrawing(G, info, { ...tb, special: ai.note || undefined }, computeViews(G, info, { choice: ai }))
+  if (!engineDraws(p)) throw new Error('Claude has not drawn it yet')
+  return makeDrawing(G, info, titleBlock(p, ctx), pre)
 }
-
-/**
- * The sheet Claude reads: every dimension the engine could draw, numbered, with the list. `engine`
- * marks the ones the engine's own drawing has, so Claude knows the plain layout.
- */
-async function candidates(G: Framed, info: Info, tb: TitleBlock, plain: unknown) {
-  const pre = computeViews(G, info, { candidates: true }) as { items: { key: string; D: Dims }[] }
-  const list = numberCandidates(pre)
-  const base = new Map(((plain as { items: { key: string; D: Dims }[] }).items ?? []).map((it) => [it.key, it.D]))
-  const near = (a: number, b: number) => Math.abs(a - b) < 0.05
-  const byId = new Map<string, { kind: string; o: Record<string, unknown> }>()
-  for (const it of pre.items) {
-    for (const d of it.D.dims) byId.set(d.id as string, { kind: 'dim', o: d })
-    for (const l of it.D.leaders) byId.set(l.id as string, { kind: 'leader', o: l })
-    for (const o of [...it.D.ordX, ...it.D.ordY, ...(it.D.ordXE ?? [])]) byId.set(o.id as string, { kind: 'ord', o })
-  }
-  const out = list.map((c) => {
-    const B = base.get(c.view)
-    const x = byId.get(c.id)
-    let engine = false
-    if (B && x) {
-      const o = x.o as { t?: string; a?: number; b?: number; c?: number[]; v?: number; text?: string }
-      if (x.kind === 'dim') engine = B.dims.some((d) => d.t === o.t && near(Math.min(d.a as number, d.b as number), Math.min(o.a!, o.b!)) && near(Math.max(d.a as number, d.b as number), Math.max(o.a!, o.b!)))
-      else if (x.kind === 'leader') engine = B.leaders.some((l) => String(o.text).endsWith(String(l.text)))
-      else engine = [...B.ordX, ...B.ordY, ...(B.ordXE ?? [])].some((q) => near(q.v as number, o.v!))
-    }
-    return { ...c, engine }
-  })
-  const d = makeDrawing(G, info, tb, pre)
-  return { svg: d.svg, list: out, views: pre.items.map((it) => it.key), plainViews: ((plain as { items: { key: string }[] }).items ?? []).map((it) => it.key) }
-}
-type Dims = { dims: Record<string, unknown>[]; leaders: Record<string, unknown>[]; ordX: Record<string, unknown>[]; ordY: Record<string, unknown>[]; ordXE?: Record<string, unknown>[] }
-
-export async function partCandidates(p: Part, ctx: Ctx) {
-  const { G, info, pre } = await prepared(p)
-  return candidates(G, info, titleBlock(p, ctx), pre)
-}
-export type { Candidate }
 
 /** A drawing-training example, drawn exactly as a real part with the same machine would be. */
-export async function trainingDrawing(x: { geometry_path: string; machine: string; name: string; material: string; qty: number }, opts: { ai?: AiDrawing | null; candidates?: boolean } = {}) {
+export async function trainingDrawing(x: { geometry_path: string; machine: string; name: string; material: string; qty: number }) {
   const { G, info, pre } = await prepared(x as Pick<Part, 'geometry_path' | 'machine' | 'name'>)
-  const tb: TitleBlock = {
-    team: 'STEAMPUNK 1577',
-    subsystem: 'DRAWING TRAINING',
-    name: x.name,
-    partNo: '',
-    version: 'Training',
-    material: x.material,
-    tolerance: x.machine === '3D print' ? '±0.15' : '',
-    qty: x.qty,
-  }
-  if (opts.ai && aiFits(opts.ai, x.geometry_path)) return chosen(G, info, tb, opts.ai)
   return makeDrawing(G, info, {
     team: 'STEAMPUNK 1577',
     subsystem: 'DRAWING TRAINING',
@@ -197,7 +127,7 @@ export async function trainingDrawing(x: { geometry_path: string; machine: strin
 function placeholder(p: Part) {
   const d = new Svg()
   d.text(20, 140, `${partNo(p)}  ${partName(p)}  x${p.qty}`, 9)
-  d.text(20, 125, p.machine === 'Bought' ? 'Bought part, no drawing.' : p.machine === '3D print' ? '3D printed from the STEP file, no drawing.' : 'No drawing: drop the STEP file again on the subsystem page.', 5)
+  d.text(20, 125, p.machine === 'Bought' ? 'Bought part, no drawing.' : p.machine === '3D print' ? '3D printed from the STEP file, no drawing.' : canDraw(p) ? 'No drawing yet: Claude has not drawn this part.' : 'No drawing: drop the STEP file again on the subsystem page.', 5)
   return d
 }
 
@@ -205,7 +135,7 @@ export async function batchPdf(parts: Part[], ctx: Ctx, onProgress?: (done: numb
   const pages = []
   let i = 0
   for (const p of parts) {
-    pages.push(canDraw(p) ? (await partDrawing(p, ctx)).doc : placeholder(p))
+    pages.push(hasDrawing(p) ? (await partDrawing(p, ctx)).doc : placeholder(p))
     onProgress?.(++i, parts.length)
     // Give the page a breath between heavy parts so the progress text updates.
     await new Promise((r) => setTimeout(r, 0))
@@ -274,10 +204,4 @@ export async function saveDxfAs(parts: Part[], name: string) {
 export async function saveStep(p: Part) {
   const blob = await download('parts', p.step_path!)
   saveFile(`${fileSafe(`${partNo(p)} ${partName(p)}`)}.step`, blob, 'application/step')
-}
-
-/** The sheet Claude reads for a training example. */
-export async function trainingCandidates(x: { geometry_path: string; machine: string; name: string; material: string; qty: number }) {
-  const { G, info, pre } = await prepared(x as Pick<Part, 'geometry_path' | 'machine' | 'name'>)
-  return candidates(G, info, { team: 'STEAMPUNK 1577', subsystem: 'DRAWING TRAINING', name: x.name, partNo: '', version: 'Training', material: x.material, qty: x.qty }, pre)
 }

@@ -1282,13 +1282,59 @@ span.wish-row__pic {
 }
 
 /* ===== Bolts ===== */
-.hw-item[data-done] .strong {
-  color: var(--ink-soft);
+.screw-row {
+  flex-wrap: nowrap;
 }
 
-.hw-item__got {
-  color: var(--meaning-b);
-  background: var(--meaning-b-soft);
+.thumb.screw-pic {
+  position: relative;
+  width: 5.5rem;
+  height: 3.75rem;
+  border: 0;
+}
+
+.thumb.screw-pic canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Most screws are black: on a dark page they need a light box behind them. */
+[data-theme='dark'] .thumb.screw-pic {
+  background: #c9c9c4;
+  color: #3a3a37;
+}
+
+@media (max-width: 40rem) {
+  .thumb.screw-pic {
+    width: 4.25rem;
+    height: 3.25rem;
+  }
+
+  .screw-row {
+    column-gap: 0.7rem;
+  }
+
+  .screw-row__take {
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-end;
+  }
+}
+
+.screw-row__take {
+  display: flex;
+  flex: none;
+  gap: 0.4rem;
+  align-items: baseline;
+  margin-left: auto;
+}
+
+.screw-row__take strong {
+  min-width: 1.6em;
+  font-size: 1.5rem;
+  text-align: right;
 }
 
 .joints {
@@ -3173,6 +3219,21 @@ span.wish-row__pic {
   display: grid;
   gap: 0.5rem;
   margin-top: 0.75rem;
+}
+.draw-this {
+  align-content: center;
+  gap: 0.6rem;
+}
+.draw-answer {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  max-width: 40rem;
+  margin-top: 0.5rem;
+}
+.draw-answer .field {
+  flex: 1 1 auto;
+  min-width: 0;
 }
 .draw-change__bar {
   display: flex;

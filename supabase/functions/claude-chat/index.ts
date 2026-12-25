@@ -60,11 +60,14 @@ async function give(who: { id: string; name: string }, subsystem: string, kind: 
   const old = must(await db.from('draw_chats').select('id, url, listening_at').eq('user_id', who.id).eq('subsystem_id', subsystem).order('created_at', { ascending: false }).limit(1)) as Any[]
   const alive = !fresh && old[0]?.listening_at && Date.now() - Date.parse(old[0].listening_at) < 25_000
   // Still drawing for this subsystem: the comment waits in the same chat, which takes it when it's done.
-  const { data: busy } = old[0] && !fresh ? await db.from('draw_jobs').select('id').eq('chat_id', old[0].id).eq('status', 'working').gt('updated_at', new Date(Date.now() - 600_000).toISOString()).limit(1) : { data: [] }
-  const chat = alive || busy?.length ? old[0] : (must(await db.from('draw_chats').insert({ user_id: who.id, subsystem_id: subsystem }).select('id, url').single()) as Any)
+  // Same for a chat that's just starting, so a few answers in a row don't open a chat each.
+  const { data: open } = old[0] && !fresh && !alive ? await db.from('draw_jobs').select('id, status, created_at, updated_at').eq('chat_id', old[0].id).in('status', ['queued', 'working']) : { data: [] }
+  const young = (at: string, min: number) => Date.now() - Date.parse(at) < min * 60_000
+  const busy = ((open ?? []) as Any[]).filter((j) => (j.status === 'working' ? young(j.updated_at, 10) : young(j.created_at, 3)))
+  const chat = alive || busy.length ? old[0] : (must(await db.from('draw_chats').insert({ user_id: who.id, subsystem_id: subsystem }).select('id, url').single()) as Any)
   const job = must(await db.from('draw_jobs').insert({ chat_id: chat.id, subsystem_id: subsystem, user_id: who.id, by_name: who.name, kind, request }).select('*').single()) as Any
   must(await db.from('draw_items').insert(parts.map((part_id) => ({ job_id: job.id, part_id }))).select('part_id'))
-  if (busy?.length) return { job: job.id, url: chat.url }
+  if (busy.length) return { job: job.id, url: chat.url }
   try {
     if (alive) {
       for (let i = 0; i < 10; i++) {

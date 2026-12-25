@@ -24,7 +24,7 @@ const HOW =
   'and send draw_part with this job. Use preview until warnings and missing are both empty and the picture reads well, then send it again without preview: it goes to the workshop page by itself, nobody has to approve it. ' +
   'Look at the picture every time and ask yourself if a student could make the part from it without a calculator. ' +
   "Check the stock with find_stock before you write STOCK. When something doesn't add up (an odd number like 11.98, a tap or a screw hole that isn't clear, a bearing seat, a tolerance), draw it as well as you can and put your question in draw_part's question. The CAD person sees it on the part and answers there. Never guess silently and never round. " +
-  "A part that is only cut on the CNC keeps its own drawing: draw_skip it. A part whose drawing Steamhub already does right can be skipped too, but only if it follows every rule. " +
+  "Steamhub draws only the parts made only on the CNC. Every other part has no drawing until you make one, so don't skip a part because something is unclear: draw it and ask. draw_skip is only for a part that needs no drawing, like one made only on the CNC or a bought part. " +
   'When every part is drawn or skipped, call draw_done, then draw_next to wait for comments.'
 
 export async function jobOf(me: Me, id: unknown): Promise<Any> {
@@ -129,7 +129,7 @@ export const jobTools: Record<string, Any> = {
   },
 
   draw_skip: {
-    description: "Leave a part of a drawing job with the drawing it has, like a part that's only cut on the CNC.",
+    description: "Leave out a part that needs no drawing from you: made only on the CNC (Steamhub draws those) or bought. Any other part stays without a drawing, so draw it and ask what's unclear.",
     input: { job: str('The job id.'), part: str('The part id from the job.'), why: str('Why, in a few words. People see it.', { maxLength: 300 }) },
     required: ['job', 'part', 'why'],
     change: true,

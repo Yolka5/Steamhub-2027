@@ -435,7 +435,8 @@ export function makeFreeDrawing(G, info, tb, spec) {
   R = R || REGIONS.T1;
 
   const sh = new Sheet();
-  const special = String(spec.special ?? tb.special ?? '').toUpperCase().slice(0, 70);
+  // The sheet prints BREAK SHARP EDGES by itself, so it isn't said twice.
+  const special = String(spec.special ?? tb.special ?? '').toUpperCase().replace(/[\s,;.]*\bBREAK (ALL )?SHARP EDGES\b[\s,;.]*/g, ' ').trim().slice(0, 70);
   const notes = ['MATERIAL - ' + (tb.material || ''), 'SPECIAL - ' + special, 'BREAK SHARP EDGES', 'USE STEP FOR UNSPECIFIED GEOMETRY'];
   const tolerance = String(spec.tolerance || tb.tolerance || defaultTolerance(G.size)).slice(0, 16);
   drawSheet(sh, { ...tb, tolerance, scale: scaleText(s), notes, projection: true });

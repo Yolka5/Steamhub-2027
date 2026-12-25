@@ -1,5 +1,7 @@
 # Drawing training
 
+> **Changed 25 Dec 2026:** the engine draws only parts made only on the CNC, and Claude draws the rest from the person's own chat (DRAWING_RULES.md). The paid drawing features are gone: the upload check (`part_review`), `drawing`, `drawing_edit`, `drawing_notes`, and the Claude drawings tab. What follows about them is history.
+
 **The rules Claude draws by are in DRAWING_RULES.md.** Read that first.
 
 A place to keep improving the drawings Steamhub makes from STEP uploads. Admin only, at

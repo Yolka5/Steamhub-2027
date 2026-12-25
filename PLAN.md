@@ -146,11 +146,11 @@ ReCalc (reca.lc, MIT) was cloned and its own arm, flywheel and linear code run o
 
 ### Keeping up with ReCalc (2026-12-25)
 
-Yoni asked for the calculator to follow ReCalc without someone having to look for changes.
+A script that shows what ReCalc changed, so nobody has to compare by eye.
 
 - `npx tsx scripts/recalc-check.ts` compares our four Krakens with ReCalc's current code, and lists changes in its arm, elevator, flywheel and motor code since the commit in `scripts/recalc-reviewed.json`. `--write` copies new motor numbers into `calcDefaults.ts`, `--mark` records the commit as looked at.
 - **Motor numbers** come over by script. **Formulas** never do: calc.ts is our own code and differs on purpose (above), so a person or Claude reads the change and decides.
-- *Proposal:* Claude runs it once a week and opens a pull request only when something we use changed. Nothing goes live without Yoni's merge.
+- Run by hand when someone wants to check. Nothing runs it on a schedule: Yoni dropped the weekly check the same day.
 - The saved team robot has its own copy of the motor table, so new numbers would never have reached it. Motors still marked with their source now follow `calcDefaults.ts` when the robot loads (`withCurrentMotors`). A motor someone edits in the Motors tab is marked Edited and keeps their numbers.
 - ReCalc's changes from 2 to 23 December were read: code moves, its own controller tuning and an input check. Nothing for calc.ts.
 

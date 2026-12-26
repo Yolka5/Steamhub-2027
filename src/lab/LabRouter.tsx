@@ -14,12 +14,12 @@ const SECTIONS = ['', 'stock', 'manufacturing', 'cnc', 'catalog', 'prototypes', 
 const section = (path: string) => SECTIONS.indexOf(path.split('/')[1] ?? '')
 
 /** What flies, on a list and on the page it opens. */
-const SOURCE = '.card, .pt-card, .task, .sp-row, .mfg-row, .row'
-const PIC = '.card__visual, .pt-poster, .poster, .thumb, .pt-card > :first-child'
-const NAME = '.card__id, .pt-card__name, .task__no, .sp-row__no, .mfg-row__no, .num.strong'
+const SOURCE = '.hbx-card, .card, .pt-card, .task, .sp-row, .mfg-row, .row'
+const PIC = '.hbx-card__pic, .card__visual, .pt-poster, .poster, .thumb, .pt-card > :first-child'
+const NAME = '.hbx-card__name, .card__id, .pt-card__name, .task__no, .sp-row__no, .mfg-row__no, .num.strong'
 // A part's picture lands on its 3D view, which starts as the same line drawing and then turns solid.
-const PAGE_PIC = '.piece__visual, .part__solid, .part__drawing'
-const PAGE_NAME = '.piece__id, .page__title'
+const PAGE_PIC = '.hbx-hero, .piece__visual, .part__solid, .part__drawing'
+const PAGE_NAME = '.hbx-title, .piece__id, .page__title'
 
 const tag = (el: Element | null | undefined, name: string) => {
   if (!big(el)) return false
@@ -65,7 +65,7 @@ export function LabRouter({ children }: { children: ReactNode }) {
       const pic = row ? tag(row.querySelector(PIC), 'lab-pic') : back ? tag(main?.querySelector(PAGE_PIC), 'lab-pic') : false
       const name = row ? tag(row.querySelector(NAME), 'lab-name') : back ? tag(main?.querySelector(PAGE_NAME), 'lab-name') : false
       root.dataset.nav = dir
-      Object.assign(nav, { back, flew: pic, at: performance.now() })
+      Object.assign(nav, { back, flew: pic, named: name, moving: true, at: performance.now() })
 
       let landed: HTMLElement | null = null
       const t = document.startViewTransition(async () => {
@@ -84,9 +84,10 @@ export function LabRouter({ children }: { children: ReactNode }) {
           landed = spot
         }
         if (pic) tag(back ? spot?.querySelector(PIC) : document.querySelector(`.main :is(${PAGE_PIC})`), 'lab-pic')
-        if (name) tag(back ? spot?.querySelector(NAME) : document.querySelector(`.main :is(${PAGE_NAME})`), 'lab-name')
+        if (name) nav.named = tag(back ? spot?.querySelector(NAME) : document.querySelector(`.main :is(${PAGE_NAME})`), 'lab-name')
       })
       running = t
+      nav.done = t.finished.catch(() => {})
       t.ready.catch(() => {})
       t.finished
         .catch(() => {})
@@ -94,6 +95,7 @@ export function LabRouter({ children }: { children: ReactNode }) {
           if (landed) landed.style.contentVisibility = ''
           if (running !== t) return
           running = null
+          nav.moving = false
           clear()
           delete root.dataset.nav
         })

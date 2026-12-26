@@ -65,7 +65,7 @@ Our three fonts have no Russian or Hebrew, so each has a partner: Unbounded and 
 - What people typed stays as they typed it: tasks, notes, names of parts, subsystems and prototypes.
 - Notifications, Excel and CSV exports, and the workshop drawings stay in English, because one text goes to people with different languages.
 - Names of materials, match labels ("Qual 12") and units in formulas stay in English.
-- The Handbook's own text stays in Hebrew in every language.
+- The Handbook's own text is in English in every language (since 27 Dec 2026, before that Hebrew).
 - The pictures in the guide still show Steamhub in English.
 - This replaces "English in the app, Hebrew only in the Handbook". English is still the default.
 

@@ -1063,17 +1063,16 @@ export const CHAPTERS: Chapter[] = [
   {
     id: 'handbook',
     title: 'Handbook',
-    intro: 'The Handbook is in Hebrew. On a phone, it’s under More.',
+    intro: 'What we know about building robots, in 15 articles. On a phone, it’s under More.',
     steps: [
       {
-        title: 'Two parts',
-        how: [<>The mechanical design handbook.</>, <>FRC information sources: sites, forums, videos and teams to learn from.</>],
-        shot: { name: 'handbook', alt: 'The Handbook page with its two parts marked 1 and 2.' },
+        title: 'Open an article',
+        how: [<>Start with how we design.</>, <>Or pick a mechanism. Point at a drawing to see it move.</>],
+        shot: { name: 'handbook', alt: 'The Handbook page with two articles marked 1 and 2.' },
       },
       {
         title: 'Reading it',
-        how: [<>Search inside it.</>, <>Or tap a topic.</>, <>The contents follow you as you read; tap a chapter to jump.</>],
-        shot: { name: 'handbook-design', alt: 'The design handbook: search, topics and contents marked 1 to 3.' },
+        how: [<>Try the drawing at the top: change something and see what it does.</>, <>Tap a picture to make it bigger.</>, <>To find something, use Search: it looks inside the articles too.</>],
       },
     ],
   },

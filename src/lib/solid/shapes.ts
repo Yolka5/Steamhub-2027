@@ -150,6 +150,11 @@ export class Shape {
     return this
   }
 
+  /** Every corner, normal, edge and colour where it was put, not centred or turned: for a scene of moving pieces. */
+  raw() {
+    return { pos: this.pos, nrm: this.nrm, lines: this.lines, paint: this.paint }
+  }
+
   /** The mesh, centred. The longest side runs across the screen and the thinnest faces you, like every part's own frame. `turnedAround`: its far end first. */
   mesh(turnedAround = false): Mesh {
     const box = [0, 1, 2].map((k) => {

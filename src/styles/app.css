@@ -3,7 +3,7 @@
 
 /* A grid with no columns of its own is as wide as its widest word or button, and pushed whole pages
    off small phones. These may be as narrow as the screen. No weight: a list's own columns win. */
-:where(.main) :where(.mechs, .mech, .mech__grid, .fields, .num-field, .mlist, .plist, .tcol, .tcol__list, .finder__more, .imp, .form, .ctl, .piece, .piece__info, .mw, .rows, .section, .stats, .chart, .pit-card, .stock-pick, .ckready, .hb-text, .hb-sec, .page) {
+:where(.main) :where(.mechs, .mech, .mech__grid, .fields, .num-field, .mlist, .plist, .tcol, .tcol__list, .finder__more, .imp, .form, .ctl, .piece, .piece__info, .mw, .rows, .section, .stats, .chart, .pit-card, .stock-pick, .ckready, .page) {
   grid-template-columns: minmax(0, 1fr);
 }
 
@@ -2136,7 +2136,7 @@ dialog {
 
 /* On paper: the page itself, without menus or buttons that float over it. Dark screens print light (tokens.css). */
 @media print {
-  :is(.rail, .side, .tabbar, .topbar, .toast, .app-status, .back, .lab-panel, .guide-toc, .hb-toc, .no-print) {
+  :is(.rail, .side, .tabbar, .topbar, .toast, .app-status, .back, .lab-panel, .guide-toc, .no-print) {
     display: none !important;
   }
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { currentLang, isRtl, LANGS, languageOf, loadLang, tr, type Lang } from '../lib/i18n'
-import { wipePage } from '../lib/motion'
+import { reducedMotion, wipePage } from '../lib/motion'
 import { Flag } from './Flag'
 import { Globe, type Place, type Travel } from './Globe'
 import { Icon } from './Icon'
@@ -47,14 +47,17 @@ export function LanguageMark() {
 
 /** `rail` is a line in the sidebar, `bar` an icon in the top bar, `gate` a small button on the sign-in page. */
 export function LanguageSwitch({ look }: { look: 'rail' | 'bar' | 'gate' }) {
-  const [open, setOpen] = useState(false)
+  // While it closes the menu is still there, on its way back into the flag
+  const [menu, setMenu] = useState<'open' | 'closing' | null>(null)
+  const open = menu === 'open'
   const trigger = useRef<HTMLButtonElement>(null)
   const id = useId()
   const now = languageOf(currentLang())
   const close = useCallback((focus = true) => {
-    setOpen(false)
+    setMenu((m) => m && 'closing')
     if (focus) trigger.current?.focus({ preventScroll: true })
   }, [])
+  const gone = useCallback(() => setMenu(null), [])
 
   return (
     <>
@@ -68,7 +71,7 @@ export function LanguageSwitch({ look }: { look: 'rail' | 'bar' | 'gate' }) {
         aria-controls={open ? id : undefined}
         aria-label={`${tr('Language')}: ${now.name}`}
         title={look === 'gate' ? undefined : tr('Language')}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => setMenu((m) => (m === 'open' ? 'closing' : 'open'))}
       >
         <LanguageMark />
         {look !== 'bar' && (
@@ -77,12 +80,22 @@ export function LanguageSwitch({ look }: { look: 'rail' | 'bar' | 'gate' }) {
           </span>
         )}
       </button>
-      {open && <LanguageMenu id={id} anchor={trigger} look={look} onClose={close} />}
+      {menu && <LanguageMenu id={id} anchor={trigger} look={look} closing={!open} onClose={close} onGone={gone} />}
     </>
   )
 }
 
-function LanguageMenu({ id, anchor, look, onClose }: { id: string; anchor: { current: HTMLButtonElement | null }; look: 'rail' | 'bar' | 'gate'; onClose: (focus?: boolean) => void }) {
+interface MenuProps {
+  id: string
+  anchor: { current: HTMLButtonElement | null }
+  look: 'rail' | 'bar' | 'gate'
+  closing: boolean
+  onClose: (focus?: boolean) => void
+  /** It has closed, so it can be taken away. */
+  onGone: () => void
+}
+
+function LanguageMenu({ id, anchor, look, closing, onClose, onGone }: MenuProps) {
   const panel = useRef<HTMLDivElement>(null)
   const current = indexOf(currentLang())
   // What the globe looks at: the language under the pointer or the keyboard, else the current one
@@ -128,13 +141,44 @@ function LanguageMenu({ id, anchor, look, onClose }: { id: string; anchor: { cur
     }
   }, [anchor, look])
 
+  // Closing: the menu rounds off like the ball and shrinks into the flag, which takes it with a small
+  // bounce. Pressed again on the way, it turns round and opens from where it is.
+  const leaving = useRef<Animation | null>(null)
+  useLayoutEffect(() => {
+    const m = panel.current
+    if (!m || (!closing && !leaving.current)) return
+    const still = reducedMotion()
+    const a = (leaving.current ??= m.animate(
+      still
+        ? [{ opacity: 0 }]
+        : [
+            { clipPath: 'inset(-48px round 48px)', offset: 0 },
+            { opacity: 1, offset: 0.78 },
+            { clipPath: 'inset(8% 20% round 50%)', transform: 'scale(0.12)', opacity: 0 },
+          ],
+      { duration: still ? 150 : 300, easing: still ? 'ease' : 'cubic-bezier(0.35, 0.1, 0.2, 1)', fill: 'forwards' },
+    ))
+    a.playbackRate = closing ? 1 : -1
+    a.onfinish = () => {
+      if (!closing) {
+        a.cancel()
+        leaving.current = null
+        return
+      }
+      if (!still) anchor.current?.querySelector('.lang-mark')?.animate({ scale: ['1', '1.18', '1'] }, { duration: 280, easing: 'ease-out' })
+      onGone()
+    }
+    a.play()
+  }, [closing, anchor, onGone])
+
   useEffect(() => {
+    if (closing) return
     const onDown = (e: PointerEvent) => {
       if (!panel.current?.contains(e.target as Node) && !anchor.current?.contains(e.target as Node)) onClose(false)
     }
     document.addEventListener('pointerdown', onDown, true)
     return () => document.removeEventListener('pointerdown', onDown, true)
-  }, [anchor, onClose])
+  }, [anchor, closing, onClose])
 
   const pick = async (i: number) => {
     if (busy.current) return
@@ -176,7 +220,7 @@ function LanguageMenu({ id, anchor, look, onClose }: { id: string; anchor: { cur
   }
 
   return (
-    <div ref={panel} id={id} className="lang-menu" role="menu" aria-label={tr('Language')} popover="manual" onKeyDown={onKey} onPointerLeave={() => !busy.current && setAim(chosen)}>
+    <div ref={panel} id={id} className="lang-menu" inert={closing} role="menu" aria-label={tr('Language')} popover="manual" onKeyDown={onKey} onPointerLeave={() => !busy.current && setAim(chosen)}>
       <div className="picks picks--stack lang-menu__list">
         <Indicator />
         {LANGS.map((l, i) => {

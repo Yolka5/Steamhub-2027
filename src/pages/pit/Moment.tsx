@@ -6,6 +6,7 @@ import { checkProgress, fmtCD, hm, isHot, shortLabel, type PMatch } from '../../
 import { EventSummary, PlayoffLine, QueueSteps, pitOf, useView, type PitView } from './parts'
 import { sparks } from '../../lab/sparks'
 import { DebriefSheet } from './sheets'
+import { EmptyBoard, Flaps } from '../../lab/Flaps'
 import { tr } from '../../lib/i18n'
 
 // The top of the Pit and of the pit TV (PIT.md): the one thing that matters right now, in the same
@@ -173,7 +174,7 @@ export function Moment({ tv = false }: { tv?: boolean }) {
       <>
         <div className="pit-now__do">
           <div className="pit-now__state">
-            <span className="pit-now__word">{won ? 'Won' : m.result === 'L' ? 'Lost' : 'Tied'}</span>
+            <Flaps className="pit-now__word">{won ? 'Won' : m.result === 'L' ? 'Lost' : 'Tied'}</Flaps>
             <span className="pit-now__sub">{m.label}</span>
             <NextIn kind={kind} m={m} />
           </div>
@@ -222,18 +223,19 @@ export function Moment({ tv = false }: { tv?: boolean }) {
         <div className="pit-now__state">
           {kind === 'go' ? (
             <>
-              <span className="pit-now__word">{onDeck ? 'On deck' : 'Go to queue'}</span>
+              <Flaps className="pit-now__word">{onDeck ? 'On deck' : 'Go to queue'}</Flaps>
               <span className="pit-now__sub">
                 {ck.done ? 'The robot is ready.' : ck.n ? `Still to tick: ${left.slice(0, show).map((x) => tr(x)).join(', ')}${left.length > show ? `, ${left.length - show} more` : ''}` : 'Nothing is ticked on the checklist yet.'}
               </span>
             </>
           ) : kind === 'field' ? (
             <>
-              <span className="pit-now__word">On the field</span>
+              <Flaps className="pit-now__word">On the field</Flaps>
               <span className="pit-now__sub">The score shows here when it's posted.</span>
             </>
           ) : m.queue ? (
             <>
+              <EmptyBoard />
               <span className="pit-now__sub">Queue in</span>
               {/* Only ?moment=wait on the demo event gets here after queue time: count down from 20 minutes. */}
               <Countdown ms={m.queue > now ? m.queue - now : 20 * MIN - ((now - m.queue) % (20 * MIN))} />
@@ -241,7 +243,7 @@ export function Moment({ tv = false }: { tv?: boolean }) {
             </>
           ) : (
             <>
-              <span className="pit-now__word">Next up</span>
+              <Flaps className="pit-now__word">Next up</Flaps>
               <span className="pit-now__sub">The match time isn't posted yet.</span>
             </>
           )}

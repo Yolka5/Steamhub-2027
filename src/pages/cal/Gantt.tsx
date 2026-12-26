@@ -40,6 +40,7 @@ import { putRows, type Cal } from '../../lib/useCal'
 import type { Profile } from '../../lib/mfg'
 import { usePhone, useTall } from '../../lib/usePhone'
 import { inSections, type BoardFilter } from './Board'
+import { Flow, type Bar } from '../../lab/Flow'
 import { Indicator } from '../../components/Indicator'
 import { tr } from '../../lib/i18n'
 
@@ -352,9 +353,9 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
       const bad = bStart <= aEnd && !isClosed(b.status)
       const mid = Math.max(x1 + 6, Math.min(x2 - 6, x1 + 12))
       const d = x2 >= x1 + 12 ? `M${x1},${y1} H${mid} V${y2} H${x2 - 2}` : `M${x1},${y1} h8 V${(y1 + y2) / 2} H${x2 - 10} V${y2} H${x2 - 2}`
-      return { key: `${a.id}-${b.id}`, d, bad }
+      return { key: `${a.id}-${b.id}`, from: a.id, to: b.id, d, bad }
     })
-    .filter((a): a is { key: string; d: string; bad: boolean } => !!a)
+    .filter((a) => !!a)
 
   const months: { key: string; left: number; label: string }[] = []
   for (let d = range.lo; d <= range.hi; d = addDays(d, 1)) {
@@ -368,9 +369,21 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
       if (zoom === 'week' || dt.getDay() === 0) ticks.push({ key: d, left: x(d), label: zoom === 'week' ? `${'SMTWTFS'[dt.getDay()]} ${dt.getDate()}` : String(dt.getDate()), weekend: dt.getDay() === 5 || dt.getDay() === 6 })
     }
 
+  // What the bars' movement goes by. Memoised, so a drag doesn't compare every date on each step.
+  const bars = useMemo<Bar[]>(() => {
+    const before = new Map<string, string[]>()
+    for (const w of cal.waits) before.set(w.task_id, [...(before.get(w.task_id) ?? []), w.waits_for_id])
+    return [
+      ...cal.tasks.map((t) => ({ id: t.id, at: `${t.starts_on} ${t.due_on}`, after: before.get(t.id) ?? [] })),
+      // A phase pushes the ones after it in its group
+      ...cal.phases.map((p) => ({ id: p.id, at: `${p.starts_on} ${p.ends_on}`, after: cal.phases.filter((o) => o.group_id === p.group_id && o.sort < p.sort).map((o) => o.id) })),
+    ]
+  }, [cal.tasks, cal.phases, cal.waits])
+
   const allOpen = groups.every((g) => openGroups.has(g.id))
 
   return (
+    <Flow zoom={zoom} bars={bars} rows={rows.map((r) => r.id).join()}>
     <div className="gantt" style={{ '--day': `${day}px`, '--row': `${ROW}px`, '--label': `${LABEL}px` } as CSSProperties}>
       <div className="gantt__bar">
         <div className="picks picks--seg" role="radiogroup" aria-label="Zoom">
@@ -432,7 +445,7 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
                 const isOpen = openGroups.has(g.id) || filter.mine
                 const undated = phases.filter((p) => !p.starts_on && !p.ends_on)
                 return (
-                  <div key={r.id} className="gantt__row gantt__row--group sec" style={secStyle(groupColor(g))} data-team={g.team}>
+                  <div key={r.id} data-row={r.id} className="gantt__row gantt__row--group sec" style={secStyle(groupColor(g))} data-team={g.team}>
                     <div className="gantt__label">
                       <button
                         type="button"
@@ -470,6 +483,7 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
                           <div
                             key={p.id}
                             className="gantt__phase"
+                            data-bar={p.id}
                             data-done={p.status === 'done' ? true : undefined}
                             data-tone={statusTone(p.status, p.starts_on)}
                             data-kind={p.kind}
@@ -514,7 +528,7 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
               // can be placed and dragged here, like any task.
               const gh = datesLocked(t)
               return (
-                <div key={r.id} className="gantt__row gantt__row--task">
+                <div key={r.id} data-row={r.id} className="gantt__row gantt__row--task">
                   <div className="gantt__label gantt__label--task">
                     <span className="cal-mini-status" data-status={t.status}>
                       <StatusIcon status={t.status} />
@@ -527,6 +541,7 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
                     {s && en ? (
                       <div
                         className="gantt__task"
+                        data-bar={t.id}
                         data-task-id={t.id}
                         data-status={t.status}
                         data-late={late || undefined}
@@ -583,7 +598,7 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
                 </marker>
               </defs>
               {arrows.map((a) => (
-                <path key={a.key} d={a.d} className="gantt__arrow" data-bad={a.bad || undefined} markerEnd={`url(#${a.bad ? 'gantt-arrow-bad' : 'gantt-arrow'})`} />
+                <path key={a.key} d={a.d} className="gantt__arrow" data-arrow data-from={a.from} data-to={a.to} data-bad={a.bad || undefined} markerEnd={`url(#${a.bad ? 'gantt-arrow-bad' : 'gantt-arrow'})`} />
               ))}
             </svg>
           </div>
@@ -603,5 +618,6 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
         </div>
       )}
     </div>
+    </Flow>
   )
 }

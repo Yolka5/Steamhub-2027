@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useTrace } from '../lab/trace'
 
 // One chart window for the calculator. Every line has a toggle in the legend, so related
 // graphs share one window instead of a stack of small charts.
 // Axes follow the units of the lines that are on: one unit gets one axis, two units get a
 // left and a right axis, three or more draw each line as a share of its own peak and the
 // tooltip keeps the real values.
-// Charts never animate when inputs change: people adjust these constantly.
+// Lines draw themselves when the chart is first seen or a line is switched on. Charts never animate
+// when inputs change: people adjust these constantly.
 
 export interface Series {
   name: string
@@ -115,6 +117,7 @@ export function LineChart({ series, xLabel, xLog, height = 320, fmtX = compact, 
     ro.observe(el)
     return () => ro.disconnect()
   }, [hasPlot])
+  useTrace(ref, hasPlot ? shown.map((s) => s.name).join() : '')
   const H = Math.round(Math.min(height, Math.max(220, W * 0.62)))
 
   const geo = (() => {
@@ -314,6 +317,7 @@ export function LineChart({ series, xLabel, xLog, height = 320, fmtX = compact, 
           {shown.map((s) => (
             <path
               key={s.name}
+              data-line={s.name}
               d={path(s)}
               fill="none"
               stroke={`var(--series-${s.slot})`}
@@ -328,7 +332,7 @@ export function LineChart({ series, xLabel, xLog, height = 320, fmtX = compact, 
           {geo.mode !== 'two' &&
             shown.length <= 4 &&
             endLabels.map((l) => (
-              <text key={`l${l.name}`} className="chart__tick" x={l.x} y={l.y} dominantBaseline="middle">
+              <text key={`l${l.name}`} data-ends={l.name} className="chart__tick" x={l.x} y={l.y} dominantBaseline="middle">
                 {l.name}
               </text>
             ))}

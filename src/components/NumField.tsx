@@ -93,14 +93,14 @@ export function NumField({
             if (e.key === 'Enter' && now.from && now.n != null) setText(tidy(now.n))
           }}
         />
-        {unit && <span className="num-field__unit">{unit}</span>}
+        {unit && <span className="num-field__unit" dir="ltr">{unit}</span>}
       </span>
       {now.problem ? (
         <span className="num-field__error" role="alert">
           {now.problem} Still using {tidy(shown)}.
         </span>
       ) : (
-        now.from && now.n != null && <span className="help help--always num">= {tidy(now.n)} {unit}</span>
+        now.from && now.n != null && <span className="help help--always num" dir="ltr">= {tidy(now.n)} {unit}</span>
       )}
       {hint && <span className="help help--always">{hint}</span>}
       <Help text={help} />

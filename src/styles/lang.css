@@ -198,6 +198,10 @@
   .lang-menu {
     grid-template-columns: minmax(0, 1fr) 8rem;
   }
+  /* As wide as the ball, so only the menu's edge cuts it. */
+  .globe {
+    width: calc(100% + 5.75rem);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -226,13 +230,24 @@
   direction: ltr;
 }
 
+/* The words on the map and the charts still read their own way. */
+:root[dir='rtl'] .wmap-stock {
+  direction: rtl;
+}
+
+/* The gears behind the countdown turn over in one piece, so they still mesh. */
+:root[dir='rtl'] .lab-gears {
+  inset: 0 auto 0 0;
+  scale: -1 1;
+}
+
 /* Drawings place their own words. */
 :root[dir='rtl'] svg {
   direction: ltr;
 }
 
 /* Titles people typed in English read left to right, but stay beside their row's button. */
-:where(:root[dir='rtl'] [dir='auto']:not(input, textarea, span, a)) {
+:where(:root[dir='rtl'] [dir='auto']:not(input, textarea)) {
   text-align: right;
 }
 

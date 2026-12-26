@@ -10,24 +10,11 @@ import { ROOT } from './files.mjs'
 
 const ID = 'virtual:steamhub-rtl'
 
-/** rtlcss leaves `inset: top right bottom left` alone: swap its left and right. */
-const insets = {
-  postcssPlugin: 'rtl-insets',
-  Declaration(d) {
-    if (d.prop !== 'inset' || d[SWAPPED]) return
-    const v = postcss.list.space(d.value)
-    if (v.length !== 4) return
-    d[SWAPPED] = true
-    d.value = [v[0], v[3], v[2], v[1]].join(' ')
-  },
-}
-const SWAPPED = Symbol('swapped')
-
 /**
  * Drawings, charts and timelines run left to right in Hebrew too, so their styles aren't swapped.
  * lang.css sets their direction; keep the two lists the same.
  */
-const ISLANDS = /\.(gantt|chart|spark|ex-chart|ex-tl|ex-meter|ex-tip|pt-chart|whist-tl|sl-tl|sl-track|sl-head|sl-map|sl-ava|wmap|mtag|dtrain__(sheet|box|pin|pop)|guide-marks|plate-shape|stock-render|left-pieces__plate|solid|katex)(?![a-z])/
+const ISLANDS = /\.(gantt|chart|spark|ex-chart|ex-tl|ex-meter|ex-tip|pt-chart|whist-tl|sl-tl|sl-track|sl-head|sl-map|sl-ava|wmap|mtag|dtrain__(sheet|box|pin|pop)|guide-marks|plate-shape|stock-render|left-pieces__plate|solid|katex|lab-gears)(?![a-z])/
 const islands = {
   postcssPlugin: 'rtl-islands',
   Rule(r) {
@@ -55,7 +42,7 @@ export function rtlStyles(plugins = []) {
       for (const f of files) {
         this.addWatchFile(f)
         const kept = await postcss([islands]).process(readFileSync(f, 'utf8'), { from: f })
-        const out = await postcss([rtlcss(), insets, ...plugins]).process(kept.css, { from: f })
+        const out = await postcss([rtlcss(), ...plugins]).process(kept.css, { from: f })
         css += `${out.css}\n`
       }
       if (build) css = (await transformWithEsbuild(css, 'rtl.css', { loader: 'css', minify: true })).code

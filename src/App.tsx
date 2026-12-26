@@ -530,6 +530,7 @@ function PublicGuide() {
           <span className="logo" style={{ width: 32, height: 32 }} aria-hidden="true" />
           <span className="brand__name">Steamhub</span>
         </Link>
+        <LanguageSwitch look="bar" />
       </header>
       <main className="main">
         <GuidePage signedIn={false} />

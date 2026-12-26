@@ -180,7 +180,7 @@ export const arrow = (back = false) => ((languageOf(lang).dir === 'rtl') !== bac
  * would move to the other end. Invisible marks, so only for showing.
  */
 export function ltr(text: string): string {
-  if (lang !== 'he' || !/[0-9]/.test(text) || !/[^0-9.,:]/.test(text) || /[\u0590-\u05ff\u2066-\u2069]/.test(text)) return text
+  if (lang !== 'he' || !/[0-9]/.test(text) || !/[^0-9.,]/.test(text) || /[\u0590-\u05ff\u2066-\u2069]/.test(text)) return text
   return `\u2066${text}\u2069`
 }
 

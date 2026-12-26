@@ -303,7 +303,7 @@ export function EpaBars({ n }: { n: number }) {
             <span>{l}</span>
             <span className="bar__track">
               <i style={{ width: `${(s[k] / max(k)) * 100}%` }} />
-              <u style={{ left: `${(avg(k) / max(k)) * 100}%` }} />
+              <u style={{ insetInlineStart: `${(avg(k) / max(k)) * 100}%` }} />
             </span>
             <b className="num">{f1(s[k])}</b>
           </div>

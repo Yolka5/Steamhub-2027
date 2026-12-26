@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { PartThumb } from './PartThumb'
 import { partName, partNo, statusWord, type Part } from '../lib/mfg'
 import { Indicator } from './Indicator'
-import { tr } from '../lib/i18n'
+import { arrow, tr } from '../lib/i18n'
 
 // Small shared parts of the Manufacturing pages.
 
@@ -94,7 +94,7 @@ function PartRowBody({ part, showMaker, showStatus, assignee }: { part: Part; sh
         {part.asking && part.status !== 'done' && <span className="tag tag--warn">Waiting for an answer</span>}
         {part.made_differently && part.status === 'done' && <span className="tag tag--warn">Made differently</span>}
         {part.urgent && part.status !== 'done' && <UrgentTag />}
-        {assignee && <span className="tag tag--who">→ {assignee.split(' ')[0]}</span>}
+        {assignee && <span className="tag tag--who">{arrow()} {assignee.split(' ')[0]}</span>}
         {showStatus && <PartStatusTag part={part} />}
       </span>
     </>

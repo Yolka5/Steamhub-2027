@@ -1,0 +1,236 @@
+/* The language changer (components/LanguageSwitch.tsx). */
+
+/* ----- The globe icon ----- */
+.lang-mark {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  /* As wide as the icons above it, so the names line up */
+  margin: -2px;
+}
+
+.lang-mark svg {
+  grid-area: 1 / 1;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+}
+
+.lang-mark svg path {
+  stroke-width: 1.3;
+  opacity: 0.55;
+}
+
+.lang-mark__band {
+  position: absolute;
+  inset: 2px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.lang-mark__band b {
+  grid-area: 1 / 1;
+  font-family: var(--font-work);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1;
+  transition:
+    transform 420ms var(--ease-out),
+    opacity 220ms ease;
+}
+
+/* Round the side of the ball: narrower, and gone at the edge */
+/*rtl:begin:ignore*/
+.lang-mark__band b[data-side='before'] {
+  opacity: 0;
+  transform: translateX(-9px) scaleX(0.2);
+}
+
+.lang-mark__band b[data-side='after'] {
+  opacity: 0;
+  transform: translateX(9px) scaleX(0.2);
+}
+
+@keyframes lang-turn {
+  45% {
+    opacity: 0;
+    transform: translateX(-9px) scaleX(0.2);
+  }
+  46% {
+    opacity: 0;
+    transform: translateX(9px) scaleX(0.2);
+  }
+}
+/*rtl:end:ignore*/
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .lang-btn:hover .lang-mark__band b:not([data-side]) {
+    animation: lang-turn 460ms var(--ease-in-out);
+  }
+}
+
+.lang-btn--gate {
+  position: absolute;
+  top: max(1rem, env(safe-area-inset-top));
+  right: 1rem;
+  gap: 0.6rem;
+}
+
+/* ----- The menu ----- */
+.lang-menu {
+  --globe-dot: #6d6d67;
+  --globe-paper: var(--surface-1);
+  position: fixed;
+  inset: auto;
+  z-index: 60;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 11rem;
+  box-sizing: border-box;
+  width: min(24.5rem, calc(100vw - 1rem));
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: var(--surface-0);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.14);
+  animation: lang-menu-in 240ms var(--ease-out);
+}
+
+:root[data-theme='dark'] .lang-menu {
+  --globe-dot: #a8a8a8;
+  background: var(--surface-1);
+  --globe-paper: var(--surface-2);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+@keyframes lang-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+.lang-menu__list {
+  align-content: center;
+  padding: 0.4rem;
+}
+
+.lang-menu .lang-menu__item {
+  justify-content: space-between;
+  gap: 0.5rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.4rem 0.75rem;
+  color: var(--ink);
+  text-align: start;
+  animation: lang-item-in 320ms var(--ease-out) backwards;
+}
+
+.lang-menu__item:nth-child(3) {
+  animation-delay: 30ms;
+}
+.lang-menu__item:nth-child(4) {
+  animation-delay: 60ms;
+}
+.lang-menu__item:nth-child(5) {
+  animation-delay: 90ms;
+}
+
+@keyframes lang-item-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.lang-menu__words {
+  display: grid;
+  line-height: 1.3;
+}
+
+.lang-menu__name {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.lang-menu__words small {
+  font-size: 0.8125rem;
+  font-weight: 400;
+}
+
+.lang-menu__tick {
+  display: grid;
+  opacity: 0;
+  transform: scale(0.5);
+  transition:
+    opacity 140ms ease,
+    transform 260ms var(--ease-spring);
+}
+
+.lang-menu__item[aria-checked='true'] .lang-menu__tick {
+  opacity: 1;
+  transform: none;
+}
+
+/* The ball is bigger than its side of the menu, so the edge cuts it off */
+.globe {
+  align-self: stretch;
+  width: calc(100% + 2.75rem);
+  height: 100%;
+  min-height: 15rem;
+}
+
+.lang-menu__error {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0.25rem 1rem 0.9rem;
+}
+
+@media (max-width: 359px) {
+  .lang-menu {
+    grid-template-columns: minmax(0, 1fr) 8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lang-mark__band b,
+  .lang-menu__tick {
+    transition: opacity 150ms ease;
+  }
+  .lang-menu,
+  .lang-menu .lang-menu__item {
+    animation: lang-fade 150ms ease;
+  }
+}
+
+@keyframes lang-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ----- Hebrew -----
+   The rest of the styles come mirrored from scripts/i18n/rtl.mjs. These stay left to right: words
+   and numbers built letter by letter, and drawings, charts and timelines (ISLANDS there). */
+/*rtl:begin:ignore*/
+:root[dir='rtl'] :is(.letters, .roll, .brand__name, code, kbd),
+:root[dir='rtl'] :is(.gantt, .chart__plot, .spark, .ex-chart, .ex-tl, .ex-meter, .pt-chart, .whist-tl, .sl-tl, .sl-track, .sl-map, .wmap, .dtrain__sheet, .guide-marks, .plate-shape, .stock-render, .left-pieces__plate, .solid, .katex) {
+  direction: ltr;
+}
+
+:root[dir='rtl'] .letters {
+  width: fit-content;
+}
+
+:root[dir='rtl'] .icon-dir {
+  scale: -1 1;
+}
+/*rtl:end:ignore*/

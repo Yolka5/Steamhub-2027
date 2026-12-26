@@ -10,7 +10,7 @@ import type { Profile } from '../../lib/mfg'
 import { usePhone } from '../../lib/usePhone'
 import { inSections, type BoardFilter } from './Board'
 import { Indicator } from '../../components/Indicator'
-import { tr } from '../../lib/i18n'
+import { arrow, isRtl, tr } from '../../lib/i18n'
 
 // Tasks, phases and events on the calendar. Computers: a month grid with bars across their days;
 // anything longer than a week is a thin bar in the "periods" strip at the top of the week, so long
@@ -247,7 +247,7 @@ function PhoneMonth({ cal, filter, picker }: { cal: Cal; filter: BoardFilter; pi
           const t0 = touch.current
           touch.current = null
           if (!t0) return
-          const dx = e.changedTouches[0].clientX - t0.x
+          const dx = (e.changedTouches[0].clientX - t0.x) * (isRtl() ? -1 : 1)
           const dy = e.changedTouches[0].clientY - t0.y
           // A clear sideways swipe changes the month; anything else is a tap or a scroll.
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) toMonth(dx < 0 ? nextMonth : prevMonth)
@@ -478,7 +478,7 @@ export function Month({ cal, filter, wall = false }: { cal: Cal; filter: BoardFi
               // Bars that started before this week say so with an arrow.
               const label = (
                 <>
-                  {period && item.start < ws && <span aria-hidden="true">← </span>}
+                  {period && item.start < ws && <span aria-hidden="true">{arrow(true)} </span>}
                   {item.note && item.kind === 'event' && <span className="num">{item.note} </span>}
                   <bdi dir="auto">{item.title}</bdi>
                 </>
@@ -521,7 +521,7 @@ function DayList({ items, onPick }: { items: Item[]; onPick?: () => void }) {
               </span>
               {(i.note || i.start !== i.end) && (
                 <span className="soft small num">
-                  {[i.kind === 'event' ? i.note : null, i.start !== i.end ? `${dayLabel(i.start)} → ${dayLabel(i.end)}` : null, i.kind === 'task' ? i.note : null].filter(Boolean).join(' · ')}
+                  {[i.kind === 'event' ? i.note : null, i.start !== i.end ? `${dayLabel(i.start)} ${arrow()} ${dayLabel(i.end)}` : null, i.kind === 'task' ? i.note : null].filter(Boolean).join(' · ')}
                 </span>
               )}
             </span>

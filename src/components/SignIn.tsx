@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
+import { LanguageSwitch } from './LanguageSwitch'
 
 // Steamhub is for the team, so everything sits behind a Google sign-in.
 
@@ -103,6 +104,7 @@ export function SignIn() {
   }, [])
   return (
     <main className="gate">
+      <LanguageSwitch look="gate" />
       <div className="shell gate__box">
         <span className="logo gate__logo" style={{ width: 72, height: 72 }} aria-hidden="true" />
         <h1 className="gate__title">Steamhub</h1>

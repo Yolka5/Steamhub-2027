@@ -7,7 +7,7 @@ import { CNC_ROOM } from '../lib/cncRoom'
 import { ROOM } from '../lib/workshopRoom'
 import { WorkshopMap } from './WorkshopMap'
 import { Indicator } from './Indicator'
-import { tr } from '../lib/i18n'
+import { isRtl, tr } from '../lib/i18n'
 
 // The map slides in over the Workshop list (WORKSHOP_MAP.md, phase 3). It always opens closed.
 // Ways out: Close, Escape, a click on the dimmed list, or dragging the grabber or header right.
@@ -88,7 +88,7 @@ export function WorkshopPanel({ open, onClose, parts, onDone, onShow }: Props) {
   const move = (e: React.PointerEvent) => {
     const d = dragFrom.current
     if (!d) return
-    const dx = e.clientX - d.x
+    const dx = (e.clientX - d.x) * (isRtl() ? -1 : 1)
     if (Math.abs(dx) > 4) d.moved = true
     if (d.moved) setDrag(Math.max(0, dx))
   }
@@ -96,7 +96,7 @@ export function WorkshopPanel({ open, onClose, parts, onDone, onShow }: Props) {
     const d = dragFrom.current
     if (!d) return
     dragFrom.current = null
-    const dx = e.clientX - d.x
+    const dx = (e.clientX - d.x) * (isRtl() ? -1 : 1)
     setDrag(null)
     if ((d.moved && dx > 90) || (!d.moved && d.grab)) onClose()
   }

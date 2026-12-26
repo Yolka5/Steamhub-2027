@@ -186,7 +186,7 @@ function Budget({ robot, res, update }: { robot: Robot; res: RobotResult; update
               />
               <div className="set__bar" aria-hidden="true">
                 <span className={`set__fill ${ok ? '' : 'is-bad'}`} style={{ width: `${Math.min(100, (draw / scaleMax) * 100)}%` }} />
-                <span className="set__budget" style={{ left: `${(robot.maxDraw / scaleMax) * 100}%` }} />
+                <span className="set__budget" style={{ insetInlineStart: `${(robot.maxDraw / scaleMax) * 100}%` }} />
               </div>
               <span className="set__value num">{f(draw)} A</span>
               <span className={`set__state small ${empty ? 'soft' : ok ? 'is-ok' : 'is-bad'}`}>

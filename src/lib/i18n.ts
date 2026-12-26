@@ -168,6 +168,9 @@ export function __list<T>(items: T[]): T[] {
   return items
 }
 
+/** From one thing to the next, the way the language reads. */
+export const arrow = (back = false) => ((languageOf(lang).dir === 'rtl') !== back ? '←' : '→')
+
 /** Translates a value that has to stay English in the code or the database: a machine, a status. */
 export function tr(text: string): string
 export function tr(text: string | null | undefined): string | null | undefined

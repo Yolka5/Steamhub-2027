@@ -301,7 +301,7 @@ function Lab({ embedded = false }: { embedded?: boolean }) {
               </span>
               <span className="sl-bar" title={s.plan != null ? `${s.pct}% made · plan ${s.plan}%` : `${s.pct}% made`}>
                 <i style={{ width: `${s.pct}%` }} />
-                {s.plan != null && <em style={{ left: `${s.plan}%` }} />}
+                {s.plan != null && <em style={{ insetInlineStart: `${s.plan}%` }} />}
               </span>
               <span className="soft small num">
                 {s.made}/{s.total} parts{s.plan != null ? ` · plan ${s.plan}%` : ''} · {s.sub.id === myLead ? 'your subsystem' : first(nameOf(s.sub.lead_id) ?? 'No lead')}

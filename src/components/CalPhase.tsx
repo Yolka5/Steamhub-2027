@@ -638,7 +638,7 @@ export function PhaseRow({
         <div className="cal-line__mid">
           {share != null && !isClosed(p.status) && (
             <span className="cal-bar" role="img" aria-label={`${Math.round(share * 100)}% done${doingShare ? `, ${Math.round(doingShare * 100)}% in progress` : ''}`}>
-              {doingShare > 0 && <span className="cal-bar__doing" style={{ left: `${share * 100}%`, width: `${doingShare * 100}%` }} />}
+              {doingShare > 0 && <span className="cal-bar__doing" style={{ insetInlineStart: `${share * 100}%`, width: `${doingShare * 100}%` }} />}
               <span className="cal-bar__fill" style={{ width: `${Math.round(share * 100)}%` }} />
             </span>
           )}

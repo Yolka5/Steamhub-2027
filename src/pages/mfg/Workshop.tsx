@@ -18,7 +18,7 @@ import { YourPartsLink } from './Board'
 import { useFinish } from '../../components/FinishPart'
 import { usePlateAsk } from '../../components/PlateAsk'
 import { Indicator } from '../../components/Indicator'
-import { tr } from '../../lib/i18n'
+import { isRtl, tr } from '../../lib/i18n'
 
 // What the workshop makes: every released part of every active robot, one list for everyone.
 // Grouped by subsystem, urgent first. Filters live in the URL so a link shows the same view.
@@ -369,7 +369,7 @@ export default function Workshop() {
             const from = pull.current
             pull.current = null
             // A tap, or a pull of any length to the left, opens it.
-            if (from && from.x - e.clientX > -10) setMapOpen(true)
+            if (from && (from.x - e.clientX) * (isRtl() ? -1 : 1) > -10) setMapOpen(true)
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {

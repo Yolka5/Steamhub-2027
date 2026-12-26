@@ -401,6 +401,9 @@
   "Hide explanations",
   "Explain"
  ],
+ "components/LanguageSwitch.tsx": [
+  "Language"
+ ],
  "components/LineChart.tsx": [
   "% of peak",
   "Every line is off. Turn one on above.",

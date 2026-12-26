@@ -9,7 +9,7 @@ import type { Part, Subsystem } from '../../lib/mfg'
 import { isoView, projectView } from '../../lib/step/engine'
 import { guessRoute } from '../../lib/step/classify.js'
 import { supabase } from '../../lib/supabase'
-import { tr } from '../../lib/i18n'
+import { arrow, tr } from '../../lib/i18n'
 
 // The right answer for every uploaded part, labelled by hand: a test set for the part classifier
 // (PLAN in memory "part-classifier-strategy"). One part at a time, two pictures, tap the machines
@@ -268,7 +268,7 @@ export default function LabelPage() {
                 )
               })}
             </div>
-            <p className="label__route">{route.length ? route.map((r) => tr(r)).join(' → ') : <span className="soft">Tap the machines in order</span>}</p>
+            <p className="label__route">{route.length ? route.map((r) => tr(r)).join(` ${arrow()} `) : <span className="soft">Tap the machines in order</span>}</p>
 
             <input className="field" placeholder="Note (optional): why, what it is" value={note} onChange={(e) => setNote(e.target.value)} />
 

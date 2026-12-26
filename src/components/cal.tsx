@@ -203,7 +203,7 @@ export function ProgressBar({ p }: { p: Progress | undefined }) {
   if (!p || p.share == null) return null
   return (
     <span className="cal-bar" role="img" aria-label={`${Math.round(p.share * 100)}% done${p.doing ? `, ${Math.round(p.doing * 100)}% in progress` : ''}`}>
-      {!!p.doing && <span className="cal-bar__doing" style={{ left: `${p.share * 100}%`, width: `${p.doing * 100}%` }} />}
+      {!!p.doing && <span className="cal-bar__doing" style={{ insetInlineStart: `${p.share * 100}%`, width: `${p.doing * 100}%` }} />}
       <span className="cal-bar__fill" style={{ width: `${Math.round(p.share * 100)}%` }} />
     </span>
   )

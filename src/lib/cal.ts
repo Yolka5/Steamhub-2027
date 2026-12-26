@@ -1,7 +1,7 @@
 import { notify, type Who } from './mfg'
 import { settle } from './later'
 import { supabase } from './supabase'
-import { tr } from './i18n'
+import { arrow, tr } from './i18n'
 import { count } from './words'
 
 // Calendar model: groups, phases, tasks, daily updates and events. See CALENDAR.md.
@@ -373,7 +373,7 @@ export const longDay = (day: string) => toDate(day).toLocaleDateString('en-GB', 
 
 /** "Mon 11 → Thu 14", or one day. */
 export function rangeLabel(start: string | null, end: string | null) {
-  if (start && end && start !== end) return `${dayLabel(start)} → ${dayLabel(end)}`
+  if (start && end && start !== end) return `${dayLabel(start)} ${arrow()} ${dayLabel(end)}`
   const one = end ?? start
   return one ? dayLabel(one) : 'No date'
 }
@@ -623,10 +623,10 @@ function pillRange(a: string, b: string) {
   const B = toDate(b)
   if (A.getMonth() === B.getMonth() && A.getFullYear() === B.getFullYear()) {
     const wd = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short' })
-    return `${wd(A)} ${A.getDate()} → ${wd(B)} ${B.getDate()}`
+    return `${wd(A)} ${A.getDate()} ${arrow()} ${wd(B)} ${B.getDate()}`
   }
   const dm = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-  return `${dm(A)} → ${dm(B)}`
+  return `${dm(A)} ${arrow()} ${dm(B)}`
 }
 
 /**

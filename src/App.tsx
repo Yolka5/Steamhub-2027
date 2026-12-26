@@ -12,6 +12,7 @@ import { AccountMenu } from './components/AccountMenu'
 import { Crash } from './components/Crash'
 import { BackButton } from './components/BackButton'
 import { Indicator } from './components/Indicator'
+import { LanguageSwitch } from './components/LanguageSwitch'
 import { MoreSheet, MoreTab } from './components/MoreMenu'
 import { Palette } from './components/Palette'
 import { ToastProvider } from './components/ui'
@@ -372,6 +373,7 @@ export default function App() {
               </span>
               <span className="rail__label">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
             </button>
+            <LanguageSwitch look="rail" />
             <button type="button" className="pick" onClick={toggleRail} aria-expanded={!railSmall} title={railSmall ? 'Open the sidebar' : undefined}>
               <Icon name="sidebar" />
               <span className="rail__label">Collapse sidebar</span>
@@ -401,6 +403,7 @@ export default function App() {
                 <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
               </span>
             </button>
+            <LanguageSwitch look="bar" />
             <AccountMenu placement="down" compact />
           </div>
         </header>

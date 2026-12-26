@@ -1,0 +1,236 @@
+/* The new Handbook. Only on localhost for now. */
+.hbx {
+  --paper: var(--surface-0);
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  align-items: center;
+  gap: 1rem 2rem;
+  max-width: 76rem;
+  margin-inline: auto;
+}
+
+.hbx h1 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: clamp(2.75rem, 6vw, 5rem);
+  line-height: 0.95;
+  color: var(--brand-text);
+}
+
+.hbx__lead {
+  margin: 1rem 0 1.75rem;
+  max-width: 30ch;
+  font-size: 1.125rem;
+  line-height: 1.5;
+}
+
+.hbx__line {
+  margin: 1.25rem 0 0;
+  max-width: 38ch;
+  min-height: 6.4em;
+  line-height: 1.55;
+  animation: hbx-line 420ms var(--ease-out);
+}
+
+.hbx__note {
+  margin: 0.75rem 0 0;
+  font-size: 0.9375rem;
+  color: var(--ink-soft);
+}
+
+@keyframes hbx-line {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.hbx-pick {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-2);
+}
+
+.hbx-pick::before {
+  content: '';
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 4px;
+  width: calc(50% - 4px);
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  transition: translate 420ms var(--ease-spring, var(--ease-out));
+}
+
+.hbx-pick[data-at='continuous']::before {
+  translate: 100% 0;
+}
+
+.hbx-pick button {
+  position: relative;
+  min-height: 44px;
+  padding: 0 1.25rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  transition: color 200ms;
+}
+
+.hbx-pick button[aria-checked='true'] {
+  color: var(--surface-0);
+}
+
+.hbx-draw {
+  position: relative;
+  height: min(46rem, calc(100dvh - 4rem));
+  min-height: 30rem;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.hbx-draw__canvas,
+.hbx-draw__dims {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hbx-draw__canvas {
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+
+.hbx-draw__dims {
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hbx-draw__dims line {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+
+.hbx-draw__dims path {
+  fill: var(--ink);
+}
+
+.hbx-draw__label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  padding: 0.1rem 0.35rem;
+  background: var(--paper);
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hbx-draw__label b {
+  font-size: 1.25rem;
+  font-weight: 650;
+}
+
+.hbx-draw__grip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: var(--size);
+  height: max(56px, calc(var(--size) * 0.62));
+  border-radius: 12px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.hbx-draw__grip:focus-visible {
+  outline: 2px solid var(--brand);
+}
+
+.hbx-draw__grip[data-held] {
+  cursor: grabbing;
+}
+
+.hbx-draw__knob {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 44px;
+  padding: 0 0.9rem 0 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  cursor: grab;
+  touch-action: none;
+  opacity: 0;
+  transition: scale 220ms var(--ease-out);
+}
+
+.hbx-draw__knob b {
+  display: inline-block;
+  font-weight: 650;
+}
+
+.hbx-draw__knob:hover {
+  scale: 1.05;
+}
+
+.hbx-draw__knob[data-held] {
+  scale: 0.95;
+  cursor: grabbing;
+}
+
+.hbx-draw__knob svg {
+  width: 20px;
+  fill: none;
+  stroke: var(--brand);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 899px) {
+  .hbx {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hbx__lead {
+    margin: 0.75rem 0 1rem;
+  }
+
+  .hbx__line {
+    min-height: 0;
+  }
+
+  .hbx-draw {
+    height: 33rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hbx__line {
+    animation: none;
+  }
+
+  .hbx-pick::before,
+  .hbx-draw__knob {
+    transition: none;
+  }
+}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type MouseEvent } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState, type MouseEvent } from 'react'
 import { PitAlarm } from './components/PitAlarm'
 import { SolidSheet } from './components/Solid'
 import { SEARCH_KEY } from './lib/pick'
@@ -95,6 +95,8 @@ const CATALOG: NavItem = { to: '/catalog', label: 'Catalog', icon: 'cart' }
 const PROTO: NavItem = { to: '/prototypes', label: 'Prototypes', icon: 'flask' }
 const CAL: NavItem = { to: '/calendar', label: 'Calendar', icon: 'calendar' }
 const TOOLS: NavItem = { to: '/tools', label: 'Tools', icon: 'wrench', also: ['/calculators'] }
+/** The new Handbook, being tried out: only on localhost, never in the built site. */
+const DrawingTry = import.meta.env.DEV ? lazy(() => import('./handbook/DrawingTry')) : null
 const HANDBOOK: NavItem = { to: '/handbook', label: 'Handbook', icon: 'book' }
 /** The team's dashboard at competitions (PIT.md). */
 const PIT: NavItem = { to: '/pit', label: 'Pit', icon: 'stopwatch' }
@@ -426,6 +428,7 @@ export default function App() {
             <Route path="/tools/center-distance" element={<ShopTool key="center" which="center" />} />
             <Route path="/calculators" element={<Calculator />} />
             <Route path="/handbook" element={<HandbookHub />} />
+            {DrawingTry && <Route path="/handbook/new" element={<Suspense fallback={null}><DrawingTry /></Suspense>} />}
             <Route path="/handbook/design" element={<Handbook key="design" part="design" />} />
             <Route path="/handbook/sources" element={<Handbook key="sources" part="sources" />} />
             <Route path="/manufacturing" element={<Workshop />} />

@@ -2,7 +2,7 @@
 
 Status (26 Dec 2026): being tried out, only on localhost. The live Handbook is unchanged.
 
-`npm run dev`, then sign in and open `/handbook`: the home page and all 15 articles, in English and Hebrew. On the built site `/handbook`, `/handbook/design` and `/handbook/sources` are still the old pages, read from `src/content/handbook.json`.
+`npm run dev`, then sign in and open `/handbook`: the home page and all 15 articles, in English. Hebrew is written too but hidden for now (Yoni, 26 Dec 2026): set `HEBREW` to `true` in `src/handbook/catalog.ts` and it comes back with the language switch. On the built site `/handbook`, `/handbook/design` and `/handbook/sources` are still the old pages, read from `src/content/handbook.json`.
 
 ## Decisions
 

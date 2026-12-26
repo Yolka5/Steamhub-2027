@@ -1,10 +1,11 @@
 import { useRef, useState, type RefObject } from 'react'
 import { flushSync } from 'react-dom'
 import { reducedMotion } from '../lib/motion'
-import { WORDS, type Lang } from './catalog'
+import { HEBREW, WORDS, type Lang } from './catalog'
 
 const KEY = 'handbook-lang'
 const first = (): Lang => {
+  if (!HEBREW) return 'en'
   try {
     const was = localStorage.getItem(KEY)
     if (was === 'en' || was === 'he') return was

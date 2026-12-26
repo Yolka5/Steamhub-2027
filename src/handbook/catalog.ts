@@ -2,6 +2,9 @@
 // apart from Steamhub's, so these don't go through src/i18n. Article texts live in the database.
 
 export type Lang = 'en' | 'he'
+
+/** Hebrew is hidden for now (Yoni, 26 Dec 2026). Its texts are all kept: true brings it and the switch back. */
+export const HEBREW: boolean = false
 export type DrawingId = 'elevator' | 'gearbox' | 'belt' | 'apart' | 'arm' | 'book' | 'cabinet' | 'claw' | 'conveyor' | 'plate' | 'proto' | 'seasons' | 'shooter' | 'slapdown' | 'winch'
 export type Group = 'start' | 'parts' | 'others'
 

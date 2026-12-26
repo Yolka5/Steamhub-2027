@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ENTRIES, type Entry, type Group, type Lang } from './catalog'
+import { ENTRIES, HEBREW, type Entry, type Group, type Lang } from './catalog'
 import { loadTexts, minutes, type Text } from './data'
 import { CardDrawing } from './Drawings'
 import { Toggle } from './Toggle'
@@ -47,7 +47,7 @@ export default function Home() {
     <div ref={root} className="hbx hbx-home" dir={t.dir} lang={lang}>
       <header className="hbx-home__head">
         <h1 data-roll="">{t.title}</h1>
-        <Toggle lang={lang} onFlip={flip} />
+        {HEBREW && <Toggle lang={lang} onFlip={flip} />}
         <p data-roll="">{hovers ? t.intro : t.introTouch}</p>
       </header>
       {GROUPS.map((g) => (

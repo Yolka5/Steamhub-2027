@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { justNow, nav } from '../lab/state'
-import { ENTRIES } from './catalog'
+import { HEBREW, ENTRIES } from './catalog'
 import { loadTexts, minutes, type Text } from './data'
 import { CardDrawing, Hero } from './Drawings'
 import { Toggle } from './Toggle'
@@ -84,7 +84,7 @@ function Page({ slug }: { slug: string }) {
     <div ref={root} className="hbx hbx-article" dir={t.dir} lang={lang}>
       <div className="hbx-top" data-draw={entry?.drawing}>
         <header className="hbx-top__words">
-          <Toggle lang={lang} onFlip={flip} />
+          {HEBREW && <Toggle lang={lang} onFlip={flip} />}
           <h1 className="hbx-title" data-roll="">{entry?.name[lang] ?? slug}</h1>
           <p className="hbx-lead" data-roll="">{text?.lead ?? (at < 0 ? t.soon : texts === 'gone' ? t.gone : t.loading)}</p>
           {text && <p className="hbx-min" data-roll="">{t.minutes(minutes(text))}</p>}

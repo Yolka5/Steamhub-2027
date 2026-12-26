@@ -128,14 +128,49 @@ export function specCard(spec: Spec) {
   }
 }
 
-/** Starting the drawings is heavy, so they wait until the laser is through the page's title. */
+/**
+ * Building a drawing holds the page still for a moment, so they're built one at a time with a breath in
+ * between, and only when the page has arrived, the laser is through its title and the sparks have burnt out.
+ */
+const line: (() => void)[] = []
+let building = false
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+async function build() {
+  building = true
+  while (line.length) {
+    await nav.done
+    const cut = nav.cut
+    await cut
+    const left = 550 - (performance.now() - nav.cutAt)
+    if (left > 0) await wait(left)
+    if (cut !== nav.cut) continue
+    line.shift()?.()
+    await new Promise(requestAnimationFrame)
+    await wait(40)
+  }
+  building = false
+}
+
 export function useNear(ref: React.RefObject<HTMLElement | null>) {
   const [near, setNear] = useState(false)
   useEffect(() => {
     if (near) return
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && nav.cut.then(() => setNear(true)), { rootMargin: '500px' })
+    const go = () => setNear(true)
+    const out = () => {
+      const i = line.indexOf(go)
+      if (i >= 0) line.splice(i, 1)
+    }
+    const io = new IntersectionObserver(([e]) => {
+      out()
+      if (!e.isIntersecting) return
+      line.push(go)
+      if (!building) build()
+    }, { rootMargin: '500px' })
     io.observe(ref.current!)
-    return () => io.disconnect()
+    return () => {
+      io.disconnect()
+      out()
+    }
   }, [near, ref])
   return near
 }

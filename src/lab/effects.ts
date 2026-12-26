@@ -36,7 +36,7 @@ function cutTitle(h: HTMLElement) {
   cutFor = location.pathname
   if (nav.back && justNow()) return
   // A Handbook title flies in from its card: the laser waits until it has landed.
-  if (h.matches('.hbx-title') && nav.named && justNow()) nav.done.then(() => h.isConnected && laser(h, true))
+  if (h.matches('.hbx-title') && nav.named && nav.moving) nav.done.then(() => h.isConnected && laser(h, true))
   else laser(h, false)
 }
 /** `solid`: the title is already standing there, so the laser goes over it and leaves it hot, instead of cutting it out. */
@@ -72,7 +72,7 @@ function laser(h: HTMLElement, solid: boolean) {
     requestAnimationFrame(spit)
   }
   requestAnimationFrame(spit)
-  nav.cut = run.finished.catch(() => {})
+  nav.cut = run.finished.catch(() => {}).then(() => (nav.cutAt = performance.now()))
   run.finished.then(() => beam.animate({ opacity: 0 }, { duration: 160 }).finished).catch(() => {}).finally(() => beam.remove())
 }
 

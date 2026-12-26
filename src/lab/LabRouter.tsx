@@ -65,7 +65,7 @@ export function LabRouter({ children }: { children: ReactNode }) {
       const pic = row ? tag(row.querySelector(PIC), 'lab-pic') : back ? tag(main?.querySelector(PAGE_PIC), 'lab-pic') : false
       const name = row ? tag(row.querySelector(NAME), 'lab-name') : back ? tag(main?.querySelector(PAGE_NAME), 'lab-name') : false
       root.dataset.nav = dir
-      Object.assign(nav, { back, flew: pic, named: name, at: performance.now() })
+      Object.assign(nav, { back, flew: pic, named: name, moving: true, at: performance.now() })
 
       let landed: HTMLElement | null = null
       const t = document.startViewTransition(async () => {
@@ -95,6 +95,7 @@ export function LabRouter({ children }: { children: ReactNode }) {
           if (landed) landed.style.contentVisibility = ''
           if (running !== t) return
           running = null
+          nav.moving = false
           clear()
           delete root.dataset.nav
         })

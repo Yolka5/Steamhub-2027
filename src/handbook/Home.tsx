@@ -5,6 +5,7 @@ import { loadTexts, minutes, type Text } from './data'
 import { CardDrawing } from './Drawings'
 import { Toggle } from './Toggle'
 import { useLang } from './useLang'
+import { useTop } from './useTop'
 import './handbook-new.css'
 
 const GROUPS: Group[] = ['start', 'parts', 'others']
@@ -34,9 +35,12 @@ function Card({ entry, lang, min }: { entry: Entry; lang: Lang; min: string | nu
 
 export default function Home() {
   const root = useRef<HTMLDivElement>(null)
+  useTop()
   const { lang, t, flip } = useLang(root)
   const [texts, setTexts] = useState<Text[]>([])
   useEffect(() => {
+    // Ready before the first card is pressed, so its name can fly
+    void import('./Article')
     loadTexts().then(setTexts, () => {})
   }, [])
   const min = (slug: string) => {

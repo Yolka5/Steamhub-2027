@@ -6,6 +6,7 @@ import { loadTexts, minutes, type Text } from './data'
 import { CardDrawing, Hero } from './Drawings'
 import { Toggle } from './Toggle'
 import { useLang } from './useLang'
+import { useTop } from './useTop'
 import { parse } from './parse'
 import { Pictures, picturesReady } from './Pictures'
 import { Blocks } from './Text'
@@ -18,6 +19,7 @@ export default function Article() {
 
 function Page({ slug }: { slug: string }) {
   const root = useRef<HTMLDivElement>(null)
+  useTop()
   const rail = useRef<HTMLElement>(null)
   const { lang, t, flip } = useLang(root)
   const [texts, setTexts] = useState<Text[] | null | 'gone'>(null)

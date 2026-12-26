@@ -9,8 +9,8 @@ export const press = { x: 0, y: 0, at: -1e9, target: null as Element | null }
 /** What has arrived on the page already, so it doesn't arrive twice. */
 export const seen = new WeakSet<Element>()
 
-/** Coming back, the list is where you left it: it doesn't arrive again. `flew`: a picture is on its way in, `named`: a name is, `done`: when they have landed. `cut`: when the laser is through the title. */
-export const nav = { back: false, flew: false, named: false, done: Promise.resolve() as Promise<unknown>, cut: Promise.resolve() as Promise<unknown>, at: -1e9 }
+/** Coming back, the list is where you left it: it doesn't arrive again. `flew`: a picture is on its way in, `named`: a name is, `moving`: until `done`, when they have landed. `cut`: when the laser is through the title. */
+export const nav = { back: false, flew: false, named: false, moving: false, done: Promise.resolve() as Promise<unknown>, cut: Promise.resolve() as Promise<unknown>, cutAt: -1e9, at: -1e9 }
 export const justNow = () => performance.now() - nav.at < 700
 
 export const OUT = 'cubic-bezier(0.23, 1, 0.32, 1)'

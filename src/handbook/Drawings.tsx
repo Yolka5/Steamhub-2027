@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import { reducedMotion } from '../lib/motion'
+import { nav } from '../lab/state'
 import { MOST, TOOTH, beltdrive } from './beltdrive'
 import type { DrawingId, Lang, Words } from './catalog'
 import { Pick, Slide } from './controls'
@@ -472,23 +473,48 @@ const CARDS: Partial<Record<DrawingId, (scene: Scene) => Model>> = {
 
 const forCard = (id: DrawingId) => CARDS[id] ?? specCard(SPECS[id]!)
 
-function Drawn({ id, playing }: { id: DrawingId; playing: boolean }) {
+/** How each card's drawing looked when you left, so it's there at once when you come back. */
+const kept = new Map<DrawingId, HTMLCanvasElement>()
+
+function useCopy(canvas: RefObject<HTMLCanvasElement | null>, was?: HTMLCanvasElement) {
+  useLayoutEffect(() => {
+    if (!was?.width || !was.height) return
+    const c = canvas.current!
+    c.width = was.width
+    c.height = was.height
+    c.getContext('2d')!.drawImage(was, 0, 0)
+  }, [canvas, was])
+}
+
+function Drawn({ id, playing, was }: { id: DrawingId; playing: boolean; was?: HTMLCanvasElement }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const { handle, failed } = useDrawing(canvas, (scene) => forCard(id)(scene), { ready: reducedMotion(), turns: false })
+  useCopy(canvas, was)
+  const { handle, failed } = useDrawing(canvas, (scene) => forCard(id)(scene), { ready: !!was || reducedMotion(), turns: false })
   useEffect(() => {
     handle.model?.play?.(playing)
     handle.wake()
   }, [playing, handle])
+  useEffect(() => {
+    const c = canvas.current!
+    return () => void kept.set(id, c)
+  }, [id])
   return <canvas ref={canvas} hidden={failed} aria-hidden="true" />
+}
+
+function Kept({ was }: { was: HTMLCanvasElement }) {
+  const canvas = useRef<HTMLCanvasElement>(null)
+  useCopy(canvas, was)
+  return <canvas ref={canvas} aria-hidden="true" />
 }
 
 /** Built only when you're about to reach it: fifteen at once would hold up the page. */
 export function CardDrawing({ id, playing }: { id: DrawingId; playing: boolean }) {
   const box = useRef<HTMLSpanElement>(null)
   const near = useNear(box)
+  const [was] = useState(() => (nav.back && nav.moving ? kept.get(id) : undefined))
   return (
     <span ref={box} className="hbx-card__pic">
-      {near && <Drawn id={id} playing={playing} />}
+      {near ? <Drawn id={id} playing={playing} was={was} /> : was && <Kept was={was} />}
     </span>
   )
 }

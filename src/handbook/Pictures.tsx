@@ -97,19 +97,23 @@ export function Gallery({ pics, lang }: { pics: Pic[]; lang: Lang }) {
   if (!here.length) return null
   return (
     <div className="hbx-gallery" data-roll="">
-      {rows(here, ({ file }) => all[file].w / all[file].h).map((row) => (
+      {rows(here, ({ file }) => all[file].w / all[file].h).map((row) => {
+        // As big as its smallest picture allows, or one would stop growing and the others wouldn't
+        const most = Math.min(...row.map(({ file }) => all[file].h * 1.25))
+        return (
         <div key={row[0].file} className="hbx-gallery__row" data-one={row.length === 1 || undefined}>
           {row.map(({ file, text }) => {
             const { w, h } = all[file]
             return (
-              <figure key={file} style={{ ['--ratio' as string]: w / h, ['--most' as string]: `${Math.round(w * 1.25)}px` }}>
+              <figure key={file} style={{ ['--ratio' as string]: w / h, ['--most' as string]: `${Math.round((most * w) / h)}px` }}>
                 <Picture file={file} alt={plain(text)} lang={lang} />
                 <figcaption>{rich(text)}</figcaption>
               </figure>
             )
           })}
         </div>
-      ))}
+        )
+      })}
     </div>
   )
 }

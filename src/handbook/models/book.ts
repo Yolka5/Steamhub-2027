@@ -268,7 +268,7 @@ export const book: Spec = {
         busy ||= s.v !== 0 || s.x !== want
       }
       // First everything folds, then the pages turn, then the chapter stands up
-      const down = pops.every((p, i) => i === v.page || p.up.x < 0.06)
+      const down = pops.every((p, i) => i === v.page || p.up.x < 0.02)
       leaves.forEach((l, i) => {
         const want = i < v.page ? 1 : 0
         // Pages go one after the other
@@ -287,12 +287,12 @@ export const book: Spec = {
         const want = i === v.page && flat && (time > 0.05 || still) ? 1 : 0
         // The first one is part of the ink drawing: it's already standing
         if (i === v.page && time < 0.1) p.up.x = 1
-        go(p.up, want || (i === v.page && time < 0.1) ? 1 : 0, want ? 46 : 90)
+        go(p.up, want || (i === v.page && time < 0.1) ? 1 : 0, want ? 46 : 150)
         const k = clamp(p.up.x, 0, 1)
         if (k < 0.02) return p.pieces.forEach((q) => (q.at = AWAY))
         // Lies on the right page, and sinks all the way into the paper at the end
         const a = (k - 1) * (Math.PI / 2)
-        const sink = (1 - ease(k / 0.35)) * 240
+        const sink = (1 - clamp(k / 0.35, 0, 1)) ** 2 * 300
         const pose = p.pose(clamp(work.x, 0, 1) * ease((k - 0.55) / 0.45))
         const put = (x: number, y: number): P2 => {
           const q = spot(x, y, a)

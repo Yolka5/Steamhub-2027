@@ -25,11 +25,11 @@ function refusedSignIn() {
   for (const k of ['error', 'error_code', 'error_description']) url.searchParams.delete(k)
   window.history.replaceState(null, '', url.pathname + url.search)
   return /database error saving new user|not on the steamhub list/i.test(err)
-    ? NOT_LISTED
+    ? notListed()
     : err
 }
 
-const NOT_LISTED = "That Google account doesn't have access yet. Ask for access below, then sign in again once Yoni lets you in."
+const notListed = () => "That Google account doesn't have access yet. Ask for access below, then sign in again once Yoni lets you in."
 
 /**
  * For someone who isn't on the list yet, new or not: their name and Google email go to the admin
@@ -95,7 +95,7 @@ export function SignIn() {
   const { signIn } = useAuth()
   const [error, setError] = useState<string | null>(refusedSignIn)
   // Someone who was just refused lands straight on the request form.
-  const [asking, setAsking] = useState(() => error === NOT_LISTED)
+  const [asking, setAsking] = useState(() => error === notListed())
   // While sign-ups are open to everyone (signups_open_until), there's nothing to ask for.
   const [open, setOpen] = useState<boolean | null>(null)
   useEffect(() => {

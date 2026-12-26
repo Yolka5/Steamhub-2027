@@ -9,6 +9,7 @@ import type { Mesh } from '../lib/solid/mesh'
 import { partThumb } from '../lib/thumb'
 import { Icon } from './Icon'
 import { Sheet } from './ui'
+import { tr } from '../lib/i18n'
 
 /** What a 3D view needs to know about a part. */
 export interface SolidPart {
@@ -306,7 +307,7 @@ export function SolidSheet() {
             <p className="num">
               {part.line && <strong>{part.line}</strong>}
               {part.size && part.size.length === 3 && <strong>{part.size.map(fmtMm).join(' × ')} mm</strong>}
-              <span className="soft">{[part.material, part.machine, part.qty ? `×${part.qty}` : ''].filter(Boolean).join(' · ')}</span>
+              <span className="soft">{[part.material, tr(part.machine), part.qty ? `×${part.qty}` : ''].filter(Boolean).join(' · ')}</span>
               {part.note && <span className="soft">{part.note}</span>}
             </p>
             {to && location.pathname !== to && (

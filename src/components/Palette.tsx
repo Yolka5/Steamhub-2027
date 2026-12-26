@@ -13,6 +13,7 @@ import { dayLabel, EVENT_WORD, isoDay, type CalEvent } from '../lib/cal'
 import type { Plate } from '../lib/plates'
 import { changesPath } from '../lib/changes'
 import { cotsName, searchCots, type CotsItem } from '../lib/cots'
+import { tr } from '../lib/i18n'
 
 /** A part as Ctrl K needs it: enough to find it by number or name and say where it belongs. */
 type FoundPart = Pick<Part, 'id' | 'part_no' | 'name' | 'shown_name' | 'cls' | 'size' | 'machine' | 'status' | 'material' | 'geometry_path'> & {
@@ -246,7 +247,7 @@ export function Palette({ open, animated, initial = '', steamlab, onClose }: { o
       .map((p) => ({
         key: `pt-${p.id}`,
         label: `${p.part_no}  ${partName(p)}`,
-        hint: [p.sub ? `${p.sub.number} ${p.sub.name}` : '', robots.size > 1 ? p.sub?.robot?.name : '', p.machine].filter(Boolean).join(' · '),
+        hint: [p.sub ? `${p.sub.number} ${p.sub.name}` : '', robots.size > 1 ? p.sub?.robot?.name : '', tr(p.machine)].filter(Boolean).join(' · '),
         to: `/manufacturing/p/${p.id}`,
         part: p,
       }))

@@ -18,6 +18,7 @@ import { YourPartsLink } from './Board'
 import { useFinish } from '../../components/FinishPart'
 import { usePlateAsk } from '../../components/PlateAsk'
 import { Indicator } from '../../components/Indicator'
+import { tr } from '../../lib/i18n'
 
 // What the workshop makes: every released part of every active robot, one list for everyone.
 // Grouped by subsystem, urgent first. Filters live in the URL so a link shows the same view.
@@ -210,7 +211,7 @@ export default function Workshop() {
         <Indicator />
         {[null, ...MADE].map((m) => (
           <button key={m ?? 'all'} type="button" role="radio" className="pick" aria-checked={machine === m} onClick={() => set('m', m)}>
-            {m ?? 'All'}
+            {m ? tr(m) : 'All'}
           </button>
         ))}
       </div>
@@ -305,7 +306,7 @@ export default function Workshop() {
         <>
           <p className="soft small num">
             {total} open {total === 1 ? 'part' : 'parts'}
-            {machine ? ` on ${machine}` : ''}
+            {machine ? ` on ${tr(machine)}` : ''}
           </p>
           {groups.map((g) => (
             <section key={g.sub.id} className="mfg-group">

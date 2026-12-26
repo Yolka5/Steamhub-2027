@@ -10,6 +10,7 @@ import type { Profile } from '../../lib/mfg'
 import { usePhone } from '../../lib/usePhone'
 import { inSections, type BoardFilter } from './Board'
 import { Indicator } from '../../components/Indicator'
+import { tr } from '../../lib/i18n'
 
 // Tasks, phases and events on the calendar. Computers: a month grid with bars across their days;
 // anything longer than a week is a thin bar in the "periods" strip at the top of the week, so long
@@ -79,7 +80,7 @@ function useItems(cal: Cal, filter: BoardFilter, from: string, to: string, phase
         const end = p.ends_on ?? p.starts_on
         if (!start || !end || end < from || start > to) continue
         const g = groups.get(p.group_id)
-        items.push({ key: `p${p.id}`, kind: 'phase', title: `${g?.name}: ${p.name}`, start, end, state: isClosed(p.status) ? 'done' : undefined, tone: statusTone(p.status, p.starts_on), open: () => {}, href: `/calendar/g/${p.group_id}`, color: colorOf(p.group_id) })
+        items.push({ key: `p${p.id}`, kind: 'phase', title: `${g?.name}: ${tr(p.name)}`, start, end, state: isClosed(p.status) ? 'done' : undefined, tone: statusTone(p.status, p.starts_on), open: () => {}, href: `/calendar/g/${p.group_id}`, color: colorOf(p.group_id) })
       }
     for (const e of cal.events) {
       if (!inTeam(e.group_id)) continue

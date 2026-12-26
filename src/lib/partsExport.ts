@@ -1,5 +1,6 @@
 import { fileSafe, partName, saveFile, sizeText, statusWord, type Part, type Robot, type Subsystem } from './mfg'
 import { writeXlsx, type Cell, type Sheet } from './xlsx'
+import { inEnglish } from './i18n'
 
 // A subsystem's parts to a spreadsheet: the made ones and the bought ones on a tab each, in the
 // order they're shown on the page, with filter arrows on the header.
@@ -44,5 +45,5 @@ export function partSheets(parts: Part[], nameOf: (id: string | null) => string 
 }
 
 export function savePartsFile(parts: Part[], ctx: { robot: Robot; sub: Subsystem }, nameOf: (id: string | null) => string | null | undefined) {
-  saveFile(`${fileSafe(`${ctx.robot.name} ${ctx.sub.number} ${ctx.sub.name} parts ${new Date().toISOString().slice(0, 10)}`)}.xlsx`, writeXlsx(partSheets(parts, nameOf)))
+  saveFile(`${fileSafe(`${ctx.robot.name} ${ctx.sub.number} ${ctx.sub.name} parts ${new Date().toISOString().slice(0, 10)}`)}.xlsx`, writeXlsx(inEnglish(() => partSheets(parts, nameOf))))
 }

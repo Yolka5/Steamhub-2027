@@ -55,6 +55,7 @@ import { Select } from '../../components/Select'
 import { MaterialPicker } from '../../components/MaterialPicker'
 import { PartChanges } from '../../components/Changes'
 import { useReleaseGuard } from '../../components/ReleaseGuard'
+import { tr } from '../../lib/i18n'
 
 // One part: its drawing, one main action for where it stands, the files, and its history.
 
@@ -457,7 +458,7 @@ export default function PartPage() {
           <p className="part__tags">
             <PartStatusTag part={part} />
             {part.urgent && part.status !== 'done' && <UrgentTag />}
-            <span className="tag">{part.machine}</span>
+            <span className="tag">{tr(part.machine)}</span>
             <span className="soft num">×{part.qty}</span>
           </p>
         </div>
@@ -651,7 +652,7 @@ export default function PartPage() {
             )}
             <dt>Machine</dt>
             <dd>
-              <Select className="field--inline" label="Machine" value={part.machine} onChange={(v) => save({ machine: v as Machine }, 'edited', { machine: v }, `Machine is ${v}`)} options={MACHINES.map((m) => ({ value: m, label: m }))} />
+              <Select className="field--inline" label="Machine" value={part.machine} onChange={(v) => save({ machine: v as Machine }, 'edited', { machine: v }, `Machine is ${tr(v)}`)} options={MACHINES.map((m) => ({ value: m, label: m }))} />
             </dd>
             {!bought && (
               <>

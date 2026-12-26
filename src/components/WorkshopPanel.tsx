@@ -7,6 +7,7 @@ import { CNC_ROOM } from '../lib/cncRoom'
 import { ROOM } from '../lib/workshopRoom'
 import { WorkshopMap } from './WorkshopMap'
 import { Indicator } from './Indicator'
+import { tr } from '../lib/i18n'
 
 // The map slides in over the Workshop list (WORKSHOP_MAP.md, phase 3). It always opens closed.
 // Ways out: Close, Escape, a click on the dimmed list, or dragging the grabber or header right.
@@ -168,7 +169,7 @@ function RoomCard({ machine, parts, now, lastUsed, onShow }: { machine: Machine;
   const target = v.cur ?? v.urgent[0] ?? v.waiting[0]
   return (
     <button type="button" className="wpanel__room" onClick={() => target && onShow(target)}>
-      <b>{machine}</b>
+      <b>{tr(machine)}</b>
       {v.cur && <PartThumb part={v.cur} still />}
       <span className="soft small num">
         {v.cur ? (
@@ -221,7 +222,7 @@ function History({ runs, error, now }: { runs: Run[] | null; error: string | nul
       <div className="whist-tl">
         {MAP_MACHINES.map((m) => (
           <div key={m} className="whist-tl__row">
-            <span className="whist-tl__label">{m}</span>
+            <span className="whist-tl__label">{tr(m)}</span>
             <div className="whist-tl__track">
               {today
                 .filter((r) => r.machine === m)

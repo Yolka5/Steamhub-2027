@@ -8,6 +8,7 @@ import { putRows, type Cal } from '../../lib/useCal'
 import { DoneChanges } from '../../components/Changes'
 import { DeleteUpdate } from '../../components/DeleteUpdate'
 import { doneOn } from '../../lib/changes'
+import { tr } from '../../lib/i18n'
 
 // Today's update, written right where the group's updates are read. Not sent yet: a box and
 // Send, and photos if there are any. Sent: the text and photos, with Edit. Sending again the same
@@ -46,7 +47,7 @@ export function TodayUpdate({ group, phase, cal }: { group: CalGroup; phase: Pha
       <div className="cal-today cal-today--sent">
         <div className="cal-feed__head">
           <span className="strong">Today</span>
-          <span className="soft small">Sent{phase ? ` · ${phase.name}` : ''}</span>
+          <span className="soft small">Sent{phase ? ` · ${tr(phase.name)}` : ''}</span>
           {canEditUpdate(sent, group, who?.userId ?? null) && (
             <button type="button" className="q-btn q-btn--small cal-today__edit" onClick={() => setEditing(true)}>
               Edit
@@ -81,7 +82,7 @@ export function TodayUpdate({ group, phase, cal }: { group: CalGroup; phase: Pha
         onChange={(e) => setText(e.target.value)}
         placeholder="What happened today, what's next, what's stuck."
       />
-      {phase && <span className="soft small">Goes under {phase.name}.</span>}
+      {phase && <span className="soft small">Goes under {tr(phase.name)}.</span>}
       <DoneChanges cal={cal} groupId={group.id} day={today} label="Changes done today go with it" />
       <EditPhotos photos={pics.photos} uploading={pics.uploading} remove={pics.remove} />
       <div className="cal-today__foot">

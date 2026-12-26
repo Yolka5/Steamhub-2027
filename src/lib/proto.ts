@@ -5,6 +5,7 @@ import { supabase } from './supabase'
 import { useRobots } from './useMfg'
 import { useReloadOnReturn } from './useReturn'
 import { isWs, putWorkshop, removeStored, signWorkshop, workshopReady, WORKSHOP_MAX_PUT } from './workshop'
+import { inEnglish } from './i18n'
 
 // Prototypes: see PROTOTYPES.md. A prototype hangs off a subsystem by season + number, so one
 // intake prototype shows on the 2027 V1 and V2 intake alike. A test is its videos (one or more)
@@ -706,7 +707,7 @@ export async function createPrototype(
     const { data: l } = await layoutQuery(supabase.from('subsystem_layouts').select('layout'), row).maybeSingle()
     if (Array.isArray(l?.layout) && l.layout.length) layout = l.layout as typeof DEFAULT_LAYOUT
   }
-  await supabase.from('prototype_blocks').insert(layout.map((b, i) => ({ prototype_id: data.id, kind: b.kind, title: b.title, position: i + 1, updated_by: who.userId })))
+  await supabase.from('prototype_blocks').insert(inEnglish(() => layout.map((b, i) => ({ prototype_id: data.id, kind: b.kind, title: b.title, position: i + 1, updated_by: who.userId }))))
   // Starter parameters from the library, by the subsystem's name (or the prototype's, with none
   // yet), unless the subsystem already has its set.
   const had =
@@ -943,7 +944,7 @@ export async function addBlock(protoId: string, kind: BlockKind, blocks: Block[]
   const position = Math.max(0, ...blocks.map((b) => b.position)) + 1
   const { data, error } = await supabase
     .from('prototype_blocks')
-    .insert({ prototype_id: protoId, kind, title: from?.title ?? BLOCK_WORD[kind].name, data: from?.data ?? {}, position, updated_by: who.userId })
+    .insert({ prototype_id: protoId, kind, title: from?.title ?? inEnglish(() => BLOCK_WORD[kind].name), data: from?.data ?? {}, position, updated_by: who.userId })
     .select()
     .single()
   return error ? { error: error.message } : { data: data as Block }

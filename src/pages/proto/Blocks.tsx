@@ -26,6 +26,7 @@ import {
 import { sizeLabel, weight } from '../../lib/stock'
 import { useStore } from '../../lib/store'
 import { supabase } from '../../lib/supabase'
+import { inEnglish } from '../../lib/i18n'
 
 // The modular part of a prototype page. Each block saves on its own, so two people editing
 // different blocks never overwrite each other. Drag the handle on desktop; up and down on touch.
@@ -206,7 +207,7 @@ function BlockFrame({
           value={title}
           aria-label="Block title"
           onChange={(e) => setTitle(e.target.value)}
-          onBlur={() => title !== block.title && save({ title: title.trim() || BLOCK_WORD[block.kind].name })}
+          onBlur={() => title !== block.title && save({ title: title.trim() || inEnglish(() => BLOCK_WORD[block.kind].name) })}
           onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
         />
         <button

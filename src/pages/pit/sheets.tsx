@@ -17,6 +17,7 @@ import { splitLines } from '../../lib/changes'
 import { fixesOf, fixGroups, sendFixes, sentTo } from '../../lib/pit/fixes'
 import { useCal } from '../../lib/useCal'
 import { Indicator } from '../../components/Indicator'
+import { inEnglish, tr } from '../../lib/i18n'
 
 // The Pit's sheets: match and team cards, and the forms.
 
@@ -191,7 +192,7 @@ function MatchBody({ m, onCheck, onDebrief }: { m: PMatch; onCheck: () => void; 
         {m.result ? (
           <span className={`res res--${m.result}`}>{m.result === 'W' ? 'Win' : m.result === 'L' ? 'Loss' : 'Tie'}</span>
         ) : st ? (
-          <span className={`pill ${/now|deck|field/i.test(st) ? 'pill--hot' : 'pill--soon'}`}>{st}</span>
+          <span className={`pill ${/now|deck|field/i.test(st) ? 'pill--hot' : 'pill--soon'}`}>{tr(st)}</span>
         ) : null}
         <span className="soft small">
           {m.played ? `Played ${hm(m.actual ?? m.start)}` : `Starts ~${hm(m.start)}, in ${fmtCD((m.start ?? now) - now)}`}
@@ -816,11 +817,14 @@ function CallForm({ onDone }: { onDone: () => void }) {
   const active = store.calls.filter((c) => !c.done && now - c.created < CALL_TTL)
   const toggle = (g: Group) => setGroups((cur) => (g === 'all' ? (cur.includes('all') ? ['pit', 'cad'] : ['all']) : cur.includes(g) ? cur.filter((x) => x !== g) : [...cur.filter((x) => x !== 'all'), g]))
   const first = (n: string) => n.split(/\s+/)[0]
-  const names = [...(['pit', 'cad'] as const).filter((g) => groups.includes(g) && inGroup(g).length).map((g) => (g === 'pit' ? 'Pit people' : 'CAD people')), ...team.filter((p) => extra.includes(p.id)).map((p) => p.name)]
-  const toName = groups.includes('all') ? 'Everyone' : called.length === 1 ? called[0].name : names.join(', ')
+  // Saved with the call, so everyone reads it: in English.
+  const toName = inEnglish(() => {
+    const names = [...(['pit', 'cad'] as const).filter((g) => groups.includes(g) && inGroup(g).length).map((g) => (g === 'pit' ? 'Pit people' : 'CAD people')), ...team.filter((p) => extra.includes(p.id)).map((p) => p.name)]
+    return groups.includes('all') ? 'Everyone' : called.length === 1 ? called[0].name : names.join(', ')
+  })
   const send = () =>
     run(async () => {
-      const text = `${reason.trim() ? `${reason.trim()}. ` : ''}${me.name} is calling you to the pit.`
+      const text = inEnglish(() => `${reason.trim() ? `${reason.trim()}. ` : ''}${me.name} is calling you to the pit.`)
       const e = await store.sendCall({ to_users: called.map((p) => p.id), to_name: toName, reason: reason.trim(), by_name: me.name }, text)
       toast(e ?? `Calling ${called.length === 1 ? called[0].name : `${called.length} people`} to the pit`)
       if (!e) onDone()
@@ -883,7 +887,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
           <Indicator />
           {REASONS.map((r) => (
             <button key={r} type="button" role="radio" className="pick" aria-checked={reason === r} onClick={() => setReason(reason === r ? '' : r)}>
-              {r}
+              {tr(r)}
             </button>
           ))}
         </div>
@@ -904,7 +908,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
               <div key={c.id} className="callrow">
                 <b>{c.to_name}</b>
                 <span className="soft small">
-                  {c.reason ? `${c.reason} · ` : ''}
+                  {c.reason ? `${tr(c.reason)} · ` : ''}
                   {hm(c.created)} by {c.by_name || 'someone'}
                 </span>
                 <span className="grow" />

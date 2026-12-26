@@ -78,11 +78,11 @@ export default function i18n(_, opts) {
           }
           const line = (path) => path.node.loc?.start.line
           const note = (kind, key, path, one) => found?.push({ file, kind, key, one, line: line(path) })
-          /** The call for a message; `rich` keeps elements as elements. */
-          const build = (m, rich) => {
+          /** The call for a message: 't' gives a string, 'x' keeps elements as elements. */
+          const build = (m, fn = 't') => {
             const extra = m.n ? [t.cloneNode(m.n), t.stringLiteral(m.one)] : []
             const list = m.args.length || m.n ? [t.arrayExpression(m.args)] : []
-            return call(rich ? 'x' : 't', t.stringLiteral(m.key), ...list, ...extra)
+            return call(fn, t.stringLiteral(m.key), ...list, ...extra)
           }
           /** At the top of a file: read when used, not once when the file loads. */
           const place = (path, node) => {
@@ -189,7 +189,8 @@ export default function i18n(_, opts) {
                 if (path.node.expressions[i]) parts.push(path.node.expressions[i])
               })
               const m = message(parts)
-              if (!hasWords(m.key)) return
+              // Short units like `{0} h` have no word in them; list them to translate them.
+              if (!hasWords(m.key) && !listed.has(m.key) && !opts.all?.has(m.key)) return
               note('template', m.key, path, m.n ? m.one : undefined)
               if (listed.has(m.key)) place(path, build(m))
             },
@@ -215,7 +216,8 @@ export default function i18n(_, opts) {
             const key = m.key.trim()
             if (!hasWords(key)) return
             note('text', key, path, m.n ? m.one.trim() : undefined)
-            const node = build({ ...m, key, one: m.one.trim() }, true)
+            // At the top of a file elements are made once, so the words get a component that reads them.
+            const node = build({ ...m, key, one: m.one.trim() }, path.getFunctionParent() ? 'x' : 'lazyText')
             const out = [t.jsxExpressionContainer(node)]
             if (lead) out.unshift(t.jsxExpressionContainer(t.stringLiteral(lead)))
             if (tail) out.push(t.jsxExpressionContainer(t.stringLiteral(tail)))

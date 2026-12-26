@@ -148,6 +148,11 @@ export function __x(key: string, args?: unknown[], n?: number, one?: string): Re
   return createElement(Fragment, null, ...parts)
 }
 
+type Words = [key: string, args?: unknown[], n?: number, one?: string]
+const Text = ({ words }: { words: Words }) => __x(...words)
+/** For elements made once at the top of a file, like the guide's: they read their words when drawn. */
+export const __lazyText = (...words: Words): ReactNode => createElement(Text, { words })
+
 export const __loc = () => languageOf(lang).locale
 
 const LAZY = Symbol('text')

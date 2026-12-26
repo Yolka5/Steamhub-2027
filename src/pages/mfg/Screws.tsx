@@ -8,6 +8,7 @@ import { hardwareRows, JOINT_WORD, saveHardwareStock, useHardwareStock, type Sto
 import { ago, fileSafe, fmtMm, saveFile, type CadScrew } from '../../lib/mfg'
 import { useAnalysis, useHardwareState } from '../../lib/useAnalysis'
 import { Indicator } from '../../components/Indicator'
+import { inEnglish } from '../../lib/i18n'
 
 // What screws to take for the assembly, in two parts:
 //  - In the CAD: every screw, nut, washer and rivet the assembly STEP has drawn. The import puts
@@ -50,7 +51,8 @@ export default function Screws() {
   const holes = state === 'ready' && !!H
   const cadTotal = cad.reduce((n, x) => n + x.qty, 0)
 
-  const csv = () => {
+  // The file stays in English, whatever the language here.
+  const csv = () => inEnglish(() => {
     const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
     const lines: unknown[][] = [['Screw', 'In the CAD', 'Take (+10%)'], ...cad.map((x) => [x.name, x.qty, take(x.qty)])]
     if (H)
@@ -63,7 +65,7 @@ export default function Screws() {
         ...H.rows.filter((r) => r.type !== 'none').map((r) => [JOINT_WORD[r.type], r.j.count, r.j.parts.map((p) => `${p.partNo} (Ø${fmtMm(p.d)}, ${fmtMm(p.len)} mm)`).join(' + '), r.j.type === 'shaft' ? '' : fmtMm(r.j.grip), r.hw.text, r.j.note ?? '']),
       )
     saveFile(`${fileSafe(`${robot.name} ${sub.number} ${sub.name} screws`)}.csv`, lines.map((l) => l.map(q).join(',')).join('\r\n'), 'text/csv')
-  }
+  })
 
   const item = (name: string, line: string, need: number) => (
     <li key={name} className="row screw-row">

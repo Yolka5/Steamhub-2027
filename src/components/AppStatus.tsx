@@ -2,8 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { dismissFailed, send, useOfflineQueue } from '../lib/offline'
 import { applyUpdate, useOnline, useShowingSaved, useUpdateReady } from '../lib/pwa'
 import { Sheet } from './ui'
-
-const n = (k: number, word: string) => `${k} ${word}${k === 1 ? '' : 's'}`
+import { count } from '../lib/words'
 
 /**
  * One quiet bar at the top: no connection, changes waiting to send, changes that couldn't be sent,
@@ -72,21 +71,21 @@ export function AppStatus() {
   if (q.failed.length)
     bar = (
       <div className="app-status app-status--problem" role="status">
-        <span>{n(q.failed.length, 'change')} couldn't be sent.</span>
+        <span>{count(q.failed.length, 'change')} couldn't be sent.</span>
         {see}
       </div>
     )
   else if (!online)
     bar = (
       <div className="app-status" role="status">
-        <span>{q.waiting ? `No connection. ${n(q.waiting, 'change')} saved here, sent when it's back.` : 'No connection. Changes are saved here and sent when it’s back.'}</span>
+        <span>{q.waiting ? `No connection. ${count(q.waiting, 'change')} saved here, sent when it's back.` : 'No connection. Changes are saved here and sent when it’s back.'}</span>
         {q.waiting > 0 && see}
       </div>
     )
   else if (q.waiting)
     bar = (
       <div className="app-status" role="status">
-        <span>{q.sending ? `Sending ${n(q.waiting, 'change')}…` : `${n(q.waiting, 'change')} waiting to send.`}</span>
+        <span>{q.sending ? `Sending ${count(q.waiting, 'change')}…` : `${count(q.waiting, 'change')} waiting to send.`}</span>
         {see}
       </div>
     )

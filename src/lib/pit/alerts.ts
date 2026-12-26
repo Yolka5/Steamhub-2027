@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { hm, type Model } from './model'
 import { callOver } from './store'
 import type { Call } from './types'
+import { tr } from '../i18n'
 
 // Queue alerts and calls to the pit: a bar across the top and a two-tone ding loud enough for a
 // noisy pit. A browser only plays sound after a tap on the page, so the first tap unlocks it.
@@ -191,7 +192,7 @@ export function usePitAlerts({ model, eventKey, alertLead, sound, calls, me, tv,
         show({
           id: `call:${c.id}`,
           title: `${c.to_name}, back to the pit now`,
-          sub: `${c.reason ? `${c.reason} · ` : ''}called by ${c.by_name || 'someone'} at ${hm(c.created)}`,
+          sub: `${c.reason ? `${tr(c.reason)} · ` : ''}called by ${c.by_name || 'someone'} at ${hm(c.created)}`,
           urgent: true,
         })
     }

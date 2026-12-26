@@ -4,6 +4,7 @@ import { partName, type Machine, type Part } from '../lib/mfg'
 import type { Room, Spot } from '../lib/roomKit'
 import { ROOM } from '../lib/workshopRoom'
 import { firstName, machineView, span, startedAt, STATE_WORD, type MachineView } from '../lib/workshopMap'
+import { tr } from '../lib/i18n'
 
 // A clay room with live machine states (WORKSHOP_MAP.md): the workshop, the CNC room, and any
 // room drawn with roomKit. Tags are HTML laid over the SVG so their text stays sharp and they can
@@ -178,7 +179,7 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
   }
 
   const map = (
-    <svg ref={svg} onAnimationEnd={compact ? undefined : place} className={`wmap__svg${hot ? ` hot-${hot}` : ''}`} viewBox={compact ? room.miniViewBox : room.viewBox} aria-hidden={compact || undefined} role={compact ? undefined : 'img'} aria-label={compact ? undefined : `${room.name} map, seen from the ${room.entryLabel.toLowerCase()}`}>
+    <svg ref={svg} onAnimationEnd={compact ? undefined : place} className={`wmap__svg${hot ? ` hot-${hot}` : ''}`} viewBox={compact ? room.miniViewBox : room.viewBox} aria-hidden={compact || undefined} role={compact ? undefined : 'img'} aria-label={compact ? undefined : `${tr(room.name)} map, seen from the ${tr(room.entryLabel).toLowerCase()}`}>
       <defs>
         <filter id={fid} x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="7" />
@@ -212,7 +213,7 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
       })}
       {!compact && (
         <text className="wmap__entry" x={room.entry[0]} y={room.entry[1]} textAnchor="middle">
-          {room.entryLabel}
+          {tr(room.entryLabel)}
         </text>
       )}
     </svg>
@@ -235,7 +236,7 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
       ))}
       {links.map((l) => (
         <button key={l.spot} type="button" className={`wmap-stock${hot === l.spot ? ' is-hot' : ''}`} data-anchor={l.spot} onClick={l.go} onPointerEnter={() => enter(l.spot)} onPointerLeave={leave}>
-          {l.label}
+          {tr(l.label)}
         </button>
       ))}
     </div>
@@ -297,7 +298,7 @@ function MachineTag(props: {
     const n = v.waiting.length
     lines.push(
       <p key="wait" className="num">
-        {n ? `${n} ${machine} part${n === 1 ? '' : 's'} waiting` : 'Nothing waiting'} · {v.lastUsed ? `last used ${span(now - v.lastUsed)} ago` : 'not used this week'}
+        {n ? `${n} ${tr(machine)} part${n === 1 ? '' : 's'} waiting` : 'Nothing waiting'} · {v.lastUsed ? `last used ${span(now - v.lastUsed)} ago` : 'not used this week'}
       </p>,
     )
     const next = v.urgent[0] ?? v.waiting[0]
@@ -318,7 +319,7 @@ function MachineTag(props: {
   return (
     <div className={`wmap-tag${open ? ' is-open' : ''}`} data-anchor={spot} onPointerEnter={props.onEnter} onPointerLeave={props.onLeave}>
       <button type="button" className="wmap-tag__head" aria-expanded={open} onClick={props.onToggle}>
-        <b>{machine}</b>
+        <b>{tr(machine)}</b>
         <span className="wmap-tag__st">
           <i className={`wmap-chip ${v.state}`} />
           {STATE_WORD[v.state]}

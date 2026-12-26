@@ -1,4 +1,5 @@
 import { STATUS_HELP } from '../../lib/calcHelp'
+import { statusWord } from './shared'
 
 // The workbook's Guide tab, reworded where it talked about spreadsheet cells and tabs.
 
@@ -66,9 +67,9 @@ const INPUTS: Rows = [
   ['Roller', 'Wheel diameter, spinning mass, drag torque, spin-up time, target speed (RPM).'],
 ]
 
-const STATUSES: Rows = [
+const statuses = (): Rows => [
   ...(['OK', 'HIGH LOAD', 'STALLED', 'OVER BATTERY', 'OVER STATOR', 'NO VOLTAGE', 'SLOW SPIN-UP', 'NO RATIO FITS'] as const).map(
-    (k) => [k === 'OK' ? 'OK' : k.charAt(0) + k.slice(1).toLowerCase(), STATUS_HELP[k]] as [string, string],
+    (k) => [statusWord(k), STATUS_HELP[k]] as [string, string],
   ),
   ['A dash', 'An input is missing or the row does not apply.'],
 ]
@@ -129,7 +130,7 @@ export function GuideTab() {
 
       <section>
         <h2 className="section__title">What the status words mean</h2>
-        <Table head={['Status', 'Meaning']} rows={STATUSES} />
+        <Table head={['Status', 'Meaning']} rows={statuses()} />
       </section>
 
       <section>

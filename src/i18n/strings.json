@@ -37,7 +37,11 @@
  "components/Activity.tsx": [
   "just now",
   " to {0} mm",
-  "Someone"
+  "Someone",
+  "{0} min",
+  "{0} h",
+  "{0} d",
+  " for {0}"
  ],
  "components/AppStatus.tsx": [
   "Sending",
@@ -99,7 +103,12 @@
   "Add a photo",
   "Saving",
   "Add {0} to them",
-  "Save"
+  "Save",
+  "{0} wide",
+  "flange {0}{1}",
+  "min {0}",
+  "{0} added",
+  "{0} deleted"
  ],
  "components/BoughtMatch.tsx": [
   "Confirmed {0}",
@@ -122,14 +131,15 @@
   "Parts to cut",
   "Parts to make",
   "the CNC",
-  "In progress{0}"
+  "In progress{0}",
+  "{0} to {1}",
+  "{0} urgent"
  ],
  "components/CalPhase.tsx": [
   "Someone",
   "waits for {0}",
   "Adding",
   "Add list",
-  "tasks stay",
   "Edit {0}",
   "Hide done",
   "{0} of {1} done",
@@ -146,7 +156,13 @@
   "next phase",
   "next {0} phases",
   "{0} is back",
-  "Already deleted"
+  "Already deleted",
+  "{0}{1}. Change status",
+  "{0}{1}{2}. Edit",
+  "{0} done",
+  ". Its {0} tasks stay in the group.",
+  "{0} {1} tasks",
+  "{0} finished"
  ],
  "components/Changes.tsx": [
   "Done: {0}",
@@ -196,7 +212,11 @@
   "Show less",
   "Show all {0}",
   "oldest from {0}, {1}",
-  "Changes done ({0})"
+  "Changes done ({0})",
+  "done {0}",
+  "{0} added",
+  "{0} deleted",
+  "{0} done"
  ],
  "components/ClaudeDrawings.tsx": [
   "Your Claude is connected",
@@ -229,7 +249,8 @@
   "Claude is on it. The drawing shows up here by itself.",
   "No drawing yet. Claude draws this part.",
   "Starting Claude",
-  "Draw it"
+  "Draw it",
+  "Connect"
  ],
  "components/Comments.tsx": [
   "{0} comments on {1}",
@@ -267,7 +288,8 @@
   "That photo couldn't be read",
   "Wait for the photo to finish uploading",
   "{0} will get a notification.",
-  "Sending"
+  "Sending",
+  "{0} and {1}"
  ],
  "components/CotsItem.tsx": [
   "Hidden from the catalog",
@@ -285,7 +307,8 @@
   "Looking",
   "Type a name or a SKU, or pick a kind above.",
   "Nothing matches{0}. Try fewer words or a SKU.",
-  "Loading more"
+  "Loading more",
+  " in {0}"
  ],
  "components/CutSheet.tsx": [
   "mm",
@@ -298,7 +321,9 @@
   "{0} mm goes back to stock{1} (after {2} mm for the saw cut).",
   "Nothing left over, so the piece is marked used.",
   "Saving",
-  "Cut it"
+  "Cut it",
+  "{0} cut",
+  " as {0}"
  ],
  "components/DateRange.tsx": [
   "Su",
@@ -348,7 +373,10 @@
   "Save event",
   "Add event",
   "Delete every week",
-  "Delete event"
+  "Delete event",
+  " to {0}",
+  "{0} added",
+  "{0} deleted"
  ],
  "components/ExportSheet.tsx": [
   "Pick at least one type first"
@@ -362,7 +390,9 @@
   "{0} done. {1} is used up.",
   "{0} done, note sent",
   "Putting it back",
-  "Undo, it isn’t cut yet"
+  "Undo, it isn’t cut yet",
+  "{0} done. {1}",
+  "{0} done"
  ],
  "components/Gone.tsx": [
   "Not here"
@@ -374,7 +404,8 @@
  "components/LineChart.tsx": [
   "% of peak",
   "Every line is off. Turn one on above.",
-  "Nothing to draw for these inputs."
+  "Nothing to draw for these inputs.",
+  "{0} against {1}"
  ],
  "components/LocationsEditor.tsx": [
   "{0} is already on the list",
@@ -383,7 +414,8 @@
   "New name for {0}",
   "Move {0} up",
   "Move {0} down",
-  "Remove {0}"
+  "Remove {0}",
+  "{0} removed"
  ],
  "components/MaterialPicker.tsx": [
   "Material",
@@ -409,7 +441,8 @@
   "Show",
   "Hide",
   "New name for {0}",
-  "the new name"
+  "the new name",
+  " by {0}"
  ],
  "components/MentorHome.tsx": [
   "Your tasks",
@@ -449,7 +482,8 @@
   "no lead",
   " · {0} in progress",
   " · {0} not released",
-  "No STEP yet"
+  "No STEP yet",
+  "{0}/{1} made{2}{3}"
  ],
  "components/MoveSubsystem.tsx": [
   "Pick another robot or number first",
@@ -460,8 +494,6 @@
   " with {0} parts",
   "Moved back",
   "{0} (now)",
-  "parts become",
-  "parts are",
   "Moving",
   "Move to {0}",
   "Change the number",
@@ -470,7 +502,9 @@
   " with {0} subsystems",
   "the robot",
   "Making it",
-  "Make {0} a robot"
+  "Make {0} a robot",
+  " to {0}",
+  ". Parts are {0}"
  ],
  "components/NumField.tsx": [
   "Type a number.",
@@ -479,8 +513,6 @@
   "Use a whole number."
  ],
  "components/Onshape.tsx": [
-  "printed part",
-  "printed parts",
   "{0} with no material or mass",
   "Onshape connected. This key can also write; a read-only key is safer.",
   "Onshape connected",
@@ -507,20 +539,10 @@
   " with {0}'s key",
   " and {0} more",
   "The lead got a push about it.",
-  "part weighs",
-  "parts weigh",
   "{0}: {1} kg{2}",
-  "made part has",
-  "made parts have",
   "They aren't counted in the weight, and their drawings still show Steamhub's guess.",
-  "part is",
-  "parts are",
   "Name them in Onshape, so the workshop knows what they are.",
   "{0} not matched",
-  "Onshape part",
-  "Onshape parts",
-  "Steamhub part",
-  "Steamhub parts",
   "Link this subsystem to its assembly tab in Onshape. Steamhub then reads each part's material and weight, and which parts are bought.",
   "Linked",
   "{0}, the lead,",
@@ -542,11 +564,10 @@
   " of “{0}”",
   " · {0} not counted",
   "Get the STEP from Onshape",
-  "synced subsystem",
-  "synced subsystems",
   "Link the full robot assembly to see the whole robot's CAD weight and centre of mass, with what belongs to no subsystem.",
   "Sync robot",
-  "the robot assembly"
+  "the robot assembly",
+  ". Check the material or mass set in Onshape."
  ],
  "components/Palette.tsx": [
   "Home",
@@ -660,7 +681,8 @@
   "Pick {0}",
   "Exact length",
   "{0} mm left after cut",
-  "Unknown material"
+  "Unknown material",
+  " by {0}"
  ],
  "components/PieceEditor.tsx": [
   "mm",
@@ -672,7 +694,8 @@
   "{0} was already deleted",
   "Round",
   ", empty if solid",
-  "Unknown"
+  "Unknown",
+  "{0} deleted"
  ],
  "components/PieceTable.tsx": [
   "ID",
@@ -782,7 +805,10 @@
   "Type the thickness, length and width in mm.",
   "Saving failed",
   "{0} saved. Change it in the Google Sheet too, or the next sync puts the old size back.",
-  "Save"
+  "Save",
+  "{0} marked {1}",
+  "{0} deleted",
+  "{0} saved"
  ],
  "components/PrintSheet.tsx": [
   "Pick at least one part first",
@@ -824,7 +850,8 @@
   "For which mechanism",
   "Saving",
   "Save",
-  "Reserving"
+  "Reserving",
+  "{0} reserved"
  ],
  "components/ScrewPic.tsx": [
   "{0} in 3D",
@@ -861,7 +888,8 @@
   "No lead yet",
   "Remove subsystem {0}",
   "Setting up",
-  "Set up V{0}"
+  "Set up V{0}",
+  " with {0}"
  ],
  "components/Select.tsx": [
   "Pick one"
@@ -899,7 +927,9 @@
   "On the shelf: {0} × {1}",
   "Adding",
   "Put on the shelf",
-  "Nothing in the catalog fits all of these. Take one away."
+  "Nothing in the catalog fits all of these. Take one away.",
+  " for {0} {1}",
+  ". Pick more above to narrow it down."
  ],
  "components/SignIn.tsx": [
   "That Google account doesn't have access yet. Ask for access below, then sign in again once Yoni lets you in.",
@@ -973,7 +1003,8 @@
   "An update takes {0} photos at most",
   "Only the first {0} fit, an update takes {1} at most",
   "That photo couldn't be read",
-  "Add photos"
+  "Add photos",
+  "{0} update, photo {1}"
  ],
  "components/WhoPicker.tsx": [
   "Who's making {0}?",
@@ -1015,7 +1046,10 @@
   "Gantt",
   "In progress",
   "{0}% done{1}",
-  ", {0}% in progress"
+  ", {0}% in progress",
+  "{0} done",
+  "{0}. Mark {1}",
+  "{0}. Tap for {1}"
  ],
  "components/proto.tsx": [
   "Shrinking the video{0} {1}%",
@@ -1028,7 +1062,8 @@
   "{0}, other",
   "Not set",
   "Other",
-  "{0}, other size"
+  "{0}, other size",
+  " {0} of {1}"
  ],
  "components/stock3d.ts": [
   "{0}, {1} mm long",
@@ -1295,7 +1330,9 @@
   "×{0} became ×{1}",
   "{0} has a new shape in the CAD",
   "{0}: {1} g became {2} g",
-  "{0} is the same in the CAD"
+  "{0} is the same in the CAD",
+  "{0} became {1}",
+  " for {0}"
  ],
  "lib/cal.ts": [
   "Mechanics",
@@ -1360,13 +1397,14 @@
   "Move or delete its groups first.",
   "It still has {0} tasks. Move them first.",
   "{0} events are for it. Change them first.",
-  "events are",
   "Give the group a name.",
   "Give the list a name.",
   "There is already a list called {0} here.",
   "There is already a list with that name here.",
   "The event status migration has not run on the database yet.",
-  "This event was deleted."
+  "This event was deleted.",
+  "{0} early",
+  "{0} late"
  ],
  "lib/calLinked.ts": [
   "{0} prototypes · {1} {2}{3}",
@@ -1525,7 +1563,9 @@
   "20 DP gear",
   "32 DP gear",
   "Module 1 gear",
-  "Module 1.5 gear"
+  "Module 1.5 gear",
+  "#25 chain",
+  "#35 chain"
  ],
  "lib/changes.ts": [
   "Steamhub's database needs its CAD list update first.",
@@ -1544,11 +1584,6 @@
   "No connection.",
   "Claude didn't answer. Try again.",
   "Your Claude didn't finish. Look at its chat in claude.ai, or try again."
- ],
- "lib/cncRoom.ts": [
-  "CNC room",
-  "Door",
-  "End mills →"
  ],
  "lib/cots.ts": [
   "Wheels",
@@ -1573,7 +1608,8 @@
   "Pneumatics",
   "Bumpers",
   "Tools",
-  "Other"
+  "Other",
+  "from {0}"
  ],
  "lib/counts.ts": [
   "Assembled",
@@ -1690,7 +1726,9 @@
   "{0} is on the way to the pit",
   "{0} can't come to the pit",
   "{0}, back to the pit now",
-  "{0}called by {1} at {2}"
+  "{0}called by {1} at {2}",
+  "{0} bumpers, station {1}",
+  "{0}. Run the checklist."
  ],
  "lib/pit/data.ts": [
   "Couldn't reach the server for event data."
@@ -1715,7 +1753,9 @@
   "Only {0} on the charger, aim for {1}m",
   "Low voltage, {0} V",
   "High resistance, {0} Ω",
-  "Charged"
+  "Charged",
+  "{0}m",
+  "{0}h {1}m"
  ],
  "lib/pit/siren.ts": [
   "Pit duty is on",
@@ -1735,7 +1775,10 @@
   "nothing clean left",
   "That photo couldn't be read",
   "Upload failed",
-  "The plate is marked, but part links stopped: {0}"
+  "The plate is marked, but part links stopped: {0}",
+  "{0}. Rename it by hand.",
+  "{0} left",
+  "{0} and {1}"
  ],
  "lib/proto.ts": [
   "Idea",
@@ -1793,7 +1836,8 @@
   "Gears",
   "Motors",
   "Other",
-  "{0} mm long"
+  "{0} mm long",
+  "{0} wide"
  ],
  "lib/steamlab.ts": [
   "{0} filmed test {1} of {2}",
@@ -1809,7 +1853,8 @@
   "On track",
   "{0} days behind",
   "1.5 days behind",
-  "A day behind"
+  "A day behind",
+  "{0} finished {1}"
  ],
  "lib/stock.ts": [
   "Round tube",
@@ -1879,7 +1924,6 @@
   "Saving parts {0}/{1}",
   "Updating the part list",
   "{0} parts were saved without a drawing: file storage refused it ({1}). Storage may be full.",
-  "parts were",
   "Parts saved, but the screw table's joints failed: {0}",
   "Parts saved, but the screw list failed: {0}"
  ],
@@ -1925,7 +1969,6 @@
   "Wrap angle offset",
   "How far the belt tilts from parallel because the pulleys are different sizes. Zero when they match. C is the center distance.",
   "Belt pitch length",
-  "mm",
   "Two straight spans plus the arc around each pulley. Exact, no approximation.",
   "Pulley pitch radii",
   "z is the teeth, p the belt pitch. The pitch line runs through the belt cords, so the circumference there is teeth × pitch.",
@@ -1965,8 +2008,6 @@
   "Tap and clearance drills are looked up, not calculated: the machinist chart for a 75% thread, converted to mm.",
   "Tap and clearance drills are looked up, not calculated: ISO coarse tap drills and ISO 273 clearance holes.",
   "Motor constants",
-  "RPM/V",
-  "Nm/A",
   "From the {0} 12 V datasheet. These belong to the motor, so they don't change with the battery. At free speed the motor still draws its free current, which uses a little of the 12 V, so Kv divides by what's left.",
   "Biggest set: {0}",
   "Each set adds the battery current of every mechanism ticked into it. A mechanism's battery current is its cruising current for all its motors, from its own working below.",
@@ -1974,12 +2015,9 @@
   "Budget scale factor",
   "Motors used",
   "Load torque",
-  "Nm",
   "m is the load mass, d the distance to its centre of mass in meters. Worst case: the arm level, where gravity has the longest lever.",
   "Output speed needed",
-  "RPM",
   "Mass the cable feels",
-  "kg",
   "Continuous rigging: at worst the cable lifts carriage and stages together.",
   "Cascade, s stages: each stage moves one cable speed faster than the one below, so its mass counts that many times over.",
   "r is the pulley radius in meters.",
@@ -2096,7 +2134,8 @@
   "Power",
   "Efficiency",
   "Counts the power taken from the battery{0}, so losses in the windings, the wires and the gearbox all show up here.",
-  " for all {0} motors"
+  " for all {0} motors",
+  "Duty cycle"
  ],
  "lib/workshop.ts": [
   "Sign in again to save files.",
@@ -2110,12 +2149,10 @@
   "Forgot Done?",
   "Urgent part waiting",
   "{0} h {1} min",
-  "Someone"
- ],
- "lib/workshopRoom.ts": [
-  "Workshop",
-  "Entry",
-  "Stock →"
+  "Someone",
+  "{0} min",
+  "{0} days",
+  "{0} h"
  ],
  "main.tsx": [
   "Steamhub"
@@ -2150,7 +2187,8 @@
   "Edit places",
   "Not set",
   "Saving",
-  "Save as {0}"
+  "Save as {0}",
+  "{0} saved"
  ],
  "pages/Calculator.tsx": [
   "Robot",
@@ -2192,7 +2230,8 @@
   "Loading",
   "Subsystem",
   "Writing DXFs",
-  "DXF{0}"
+  "DXF{0}",
+  "{0} blocks"
  ],
  "pages/CutList.tsx": [
   "Someone took these pieces a moment ago. Look at the new plan.",
@@ -2212,7 +2251,9 @@
   "Something else",
   "Reserving",
   "Reserve this piece",
-  "Reserve these {0} pieces"
+  "Reserve these {0} pieces",
+  "{0} released",
+  " for {0}"
  ],
  "pages/EndMills.tsx": [
   "Ø{0} {1} flute",
@@ -2229,7 +2270,8 @@
   "Ø{0} {1} flute added",
   "Saving",
   "Save",
-  "Add"
+  "Add",
+  "{0} deleted"
  ],
  "pages/GuidePoster.tsx": [
   "Sign in",
@@ -2275,7 +2317,6 @@
   "From the robot assembly",
   "In the robot assembly, no subsystem",
   " · synced {0}",
-  "mechanisms have",
   "Each piece weighs cross-section × density × length, using the planned cut length when there is one. A mechanism is the sum of its pieces. Worked for the heaviest piece:",
   "{0} at full length (no planned cut)",
   "{0} with unknown material, not counted",
@@ -2293,7 +2334,8 @@
   "That photo couldn't be read",
   "{0} photo saved",
   "Could not save",
-  "Uploading"
+  "Uploading",
+  "{0} copied"
  ],
  "pages/Nest.tsx": [
   "No lines in this DXF.",
@@ -2323,7 +2365,6 @@
   "Cleared the cut spots on {0}.",
   "{0} of {1} parts fit",
   "All {0} parts fit",
-  "parts fit",
   "{0}% of the plate used",
   "a {0} × {1} mm piece left",
   "mm",
@@ -2354,7 +2395,8 @@
   "Origin at the plate's corner. Cut lines on CUT, pockets on their own layer by depth.",
   "Pick a plate first.",
   "Pick the parts first.",
-  "Nothing fits on this plate yet."
+  "Nothing fits on this plate yet.",
+  "{0} and {1}"
  ],
  "pages/OAuthConsent.tsx": [
   "Sign in again.",
@@ -2446,7 +2488,9 @@
   ", {0} kg for all {1}",
   "Location saved",
   "Not set",
-  " {0} mm{1}, {2} mm left"
+  " {0} mm{1}, {2} mm left",
+  " for {0}",
+  " from {0}"
  ],
  "pages/Plates.tsx": [
   "All",
@@ -2488,7 +2532,9 @@
   "Team",
   "Subsystem",
   "Nothing yet today. Finished parts, filmed tests and daily updates show here as they happen.",
-  "Nothing happened by this time."
+  "Nothing happened by this time.",
+  "{0} h",
+  "{0} min"
  ],
  "pages/Stock.tsx": [
   "Any",
@@ -2530,7 +2576,8 @@
   "least waste",
   "Nothing in stock fits exactly.",
   "Nothing in stock with these filters.",
-  " Close sizes below."
+  " Close sizes below.",
+  "{0} available. "
  ],
  "pages/Tools.tsx": [
   "Motor and gearbox",
@@ -2590,7 +2637,9 @@
   "{0} added to {1}",
   "Scouting",
   "Group name",
-  "New group in {0}"
+  "New group in {0}",
+  "{0} late",
+  "{0} urgent"
  ],
  "pages/cal/Calendar.tsx": [
   "Everyone",
@@ -2617,7 +2666,11 @@
   "no lead",
   "{0}, {1} to {2}{3}",
   "{0}: click a day on this row to place it",
-  "{0} phases have no dates. Set them on the group page."
+  "{0} phases have no dates. Set them on the group page.",
+  "{0} moved",
+  "{0} phases",
+  "{0} {1} tasks",
+  "{0} to {1}"
  ],
  "pages/cal/GroupPage.tsx": [
   "Today’s update ✓",
@@ -2708,7 +2761,13 @@
   "To do",
   "High",
   "Importing",
-  "Import {0}{1}"
+  "Import {0}{1}",
+  ". Last change: {0}",
+  " and {0}",
+  ". {0} already here stayed as they are",
+  ". Not matched to anyone: {0}",
+  "{0} imported",
+  "due {0}"
  ],
  "pages/cal/ImportMeeting.tsx": [
   "Link",
@@ -2737,7 +2796,9 @@
   "Delete: {0}",
   " {0} already in the lists were left out.",
   "Saving…",
-  "Save {0}"
+  "Save {0}",
+  ".docx file",
+  "lead {0}"
  ],
  "pages/cal/MonthView.tsx": [
   ", {0} on it",
@@ -2751,11 +2812,13 @@
   "Sat",
   "Add an event on {0}",
   "Today",
-  "Tomorrow"
+  "Tomorrow",
+  "{0} more"
  ],
  "pages/cal/Plan.tsx": [
   "No lead",
-  "Show fewer"
+  "Show fewer",
+  "{0} more"
  ],
  "pages/cal/Sections.tsx": [
   "{0} added{1}. Tap the colour to change it.",
@@ -2778,7 +2841,9 @@
   "Delete group",
   "Delete {0}",
   "{0}: its groups, bars and filter use it, unless a group has its own.",
-  "{0}: its own colour, instead of its section's."
+  "{0}: its own colour, instead of its section's.",
+  "{0} deleted",
+  "{0} lead"
  ],
  "pages/cal/Summary.tsx": [
   "Steamhub updates, {0}",
@@ -2962,7 +3027,8 @@
   "So {0} A from the battery becomes {1} A in {2}, {3} times as much at {4} V instead of {5} V: the same trade a gearbox makes, volts for amps instead of speed for torque. ",
   "{0} W turns into heat in the windings (I² R){1}.",
   " and {0} W in the battery and wires",
-  " At stall nothing moves, so no power comes out."
+  " At stall nothing moves, so no power comes out.",
+  "{0} motors "
  ],
  "pages/calc/OtherTabs.tsx": [
   "Theoretical free speed",
@@ -3002,7 +3068,7 @@
   "Battery current (A)",
   "Lower voltage moves the whole line down: less torque at every speed, a lower stall torque and a lower top speed. Voltage never adds torque.",
   "Each point is a different motor speed. For the same battery current a lower voltage gives more stator current, so more torque, only because the motor is turning slower: the controller trades voltage for current. At the same speed, lower voltage always gives less torque.",
-  "Edited"
+  "Duty cycle"
  ],
  "pages/calc/RobotTab.tsx": [
   "Efficiency",
@@ -3033,7 +3099,8 @@
   "Time to move {0}°",
   "Time to travel {0} mm",
   "Gear ratio",
-  "No ratio from 0.25 to 2000 can move this load at this speed."
+  "No ratio from 0.25 to 2000 can move this load at this speed.",
+  "Duty cycle"
  ],
  "pages/calc/ShopTabs.tsx": [
   "Find a belt",
@@ -3107,7 +3174,8 @@
   "A 10T \"spaced as 12T\" has its teeth shifted outward so it fits where a 12T was. Use 12 teeth for the center distance and 10 for the ratio. Pitch and Outer are diameters, and this pitch is the one to space by. Outer diameters are from vendor drawings and differ by up to 0.2 mm between brands. ~ means no drawing was found, so measure yours.",
   "A lower DP means bigger teeth. 32 DP is for small, light gearboxes, and 10 DP is big enough to cut your own gears. Both are 20° pressure angle at WCP.",
   "Any other size: pitch diameter is teeth × 25.4 / DP, and outer diameter is (teeth + 2) × 25.4 / DP. Two gears only mesh if they have the same DP and pressure angle. WCP and AndyMark 20 DP gears are 14.5°.",
-  "Drill size in brackets. Tap drills for 75% thread, clearance from the machinist chart."
+  "Drill size in brackets. Tap drills for 75% thread, clearance from the machinist chart.",
+  "{0} in"
  ],
  "pages/mfg/Board.tsx": [
   "Someone",
@@ -3275,7 +3343,8 @@
   "×{0} to ×{1}",
   "{0} is too short for {1}: it needs {2} mm. Change it under Stock.",
   "Saving",
-  "Save"
+  "Save",
+  " to {0}"
  ],
  "pages/mfg/PersonList.tsx": [
   "Your parts",
@@ -3317,14 +3386,10 @@
   "Type {0} to delete it",
   "It has no subsystems yet. This can't be undone.",
   "This deletes {0} and {1} with their drawings and history. It can't be undone.",
-  "reserved stock piece goes",
-  "reserved stock pieces go",
-  "calendar phase",
-  "calendar phases",
-  "part was",
-  "parts were",
   "Deleting",
-  "Delete robot"
+  "Delete robot",
+  "{0} season",
+  "{0} deleted"
  ],
  "pages/mfg/Robots.tsx": [
   " · {0} done",
@@ -3401,7 +3466,13 @@
   "Added to the wishlist",
   "Pick {0}",
   "Onshape's standard parts",
-  "a parts library"
+  "a parts library",
+  "{0} to {1}",
+  "{0} new",
+  "{0} changed",
+  "{0} gone",
+  "{0} unchanged",
+  "{0} is {1}"
  ],
  "pages/mfg/Wishlist.tsx": [
   "Open",
@@ -3468,7 +3539,13 @@
   "{0} more on the shelf",
   "not matched to the catalog",
   "Add {0}{1}",
-  "Nothing to add"
+  "Nothing to add",
+  "{0} removed",
+  "{0} ticked",
+  "arrived {0}",
+  "ordered {0}",
+  " each",
+  "{0} arrived."
  ],
  "pages/mfg/Workshop.tsx": [
   "{0} started by {1}",
@@ -3484,7 +3561,8 @@
   "with done",
   "only urgent",
   "Nothing open for this filter.",
-  "Nothing to make yet."
+  "Nothing to make yet.",
+  " on {0}"
  ],
  "pages/pit/FixLog.tsx": [
   "Write what you did first.",
@@ -3528,7 +3606,10 @@
   "Before {0}",
   "Ready",
   "Battery",
-  "Not picked"
+  "Not picked",
+  "{0} to {1}",
+  "{0} {1}ready",
+  "more "
  ],
  "pages/pit/Pit.tsx": [
   "Someone",
@@ -3572,7 +3653,9 @@
   "The event is over",
   "Ranked {0}, {1}-{2}-{3} in quals. ",
   "Alliance {0}: {1} ({2}).",
-  "Not on a playoff alliance."
+  "Not on a playoff alliance.",
+  "{0} details",
+  " yet"
  ],
  "pages/pit/sheets.tsx": [
   "Auto",
@@ -3642,7 +3725,9 @@
   "Everyone",
   "Calling {0} to the pit",
   " and {0} more",
-  "An admin or mentor picks them on People"
+  "An admin or mentor picks them on People",
+  " of {0}",
+  "{0} people"
  ],
  "pages/pit/views.tsx": [
   "Show",
@@ -3689,7 +3774,11 @@
   "Between matches",
   "Go to queue",
   "On the field",
-  "Just played"
+  "Just played",
+  "{0}{1}{2} at {3}",
+  "{0} status",
+  "next {0} {1}",
+  "{0} found"
  ],
  "pages/proto/Blocks.tsx": [
   "Expand",
@@ -3728,7 +3817,10 @@
   "Column {0} name",
   "Remove column {0}",
   "{0}, row {1}",
-  "Remove row {0}"
+  "Remove row {0}",
+  "{0} copy",
+  "{0} deleted",
+  "{0} against {1}"
  ],
  "pages/proto/Compare.tsx": [
   "Test {0}{1}",
@@ -3780,7 +3872,10 @@
   "This prototype's subsystem has no list in the Calendar",
   "{0} to {1}'s CAD list",
   "Adding…",
-  "Add"
+  "Add",
+  " by {0}",
+  "{0} target",
+  "{0} added"
  ],
  "pages/proto/Library.tsx": [
   "Number",
@@ -3800,7 +3895,8 @@
   "Compliant, Flex, Stealth",
   "Always shown",
   "Saving",
-  "Save"
+  "Save",
+  "is {0}"
  ],
  "pages/proto/Params.tsx": [
   "Number",
@@ -3840,7 +3936,8 @@
   "Tick at least one parameter",
   "{0} is in the library",
   "Saving",
-  "Save to the library"
+  "Save to the library",
+  "is {0}"
  ],
  "pages/proto/PrototypePage.tsx": [
   "No subsystem yet",
@@ -3874,7 +3971,9 @@
   " (link)",
   "Making the video {0}%",
   "Video ready, share it",
-  "Share with parameters"
+  "Share with parameters",
+  "{0} deleted",
+  " video {0}"
  ],
  "pages/proto/Prototypes.tsx": [
   "All subsystems",
@@ -3884,7 +3983,8 @@
   "It starts with the subsystem's parameters, so its tests line up with the others.",
   "No subsystems this season yet. Add them under Manufacturing → Robots, or pick one later.",
   "Creating",
-  "Create prototype"
+  "Create prototype",
+  "{0} season"
  ],
  "pages/proto/SubsystemPrototypes.tsx": [
   "Also tried: ",
@@ -3897,7 +3997,8 @@
   " · {0} prototypes, {1} test{2}",
   "No prototypes yet this season.",
   "No prototypes for {0} this season.",
-  "Measured"
+  "Measured",
+  " to {0}"
  ],
  "pages/proto/TestCompare.tsx": [
   "None of these tests have",

@@ -8,6 +8,7 @@ import type { Progress } from '../../lib/calLinked'
 import type { Profile } from '../../lib/mfg'
 import type { Cal } from '../../lib/useCal'
 import { inSections, type BoardFilter } from './Board'
+import { tr } from '../../lib/i18n'
 
 // The Gantt for phones: the same plan as a list, readable without sideways scrolling. What's
 // coming up first, then each group's phases (done, now, next, with dates and progress) and its
@@ -76,7 +77,7 @@ export function Plan({ cal, linked, filter, people }: { cal: Cal; linked: Map<st
                         <span className="cal-step__dot" aria-hidden="true" />
                         <div className="cal-step__body">
                           <div className="cal-step__top">
-                            <span className="cal-step__name" dir="auto">{p.name}</span>
+                            <span className="cal-step__name" dir="auto">{tr(p.name)}</span>
                             <StatusPill status={p.status} startsOn={p.starts_on} />
                           </div>
                           <DatePill start={p.starts_on} end={p.ends_on} status={p.status} doneDay={p.done_at ? isoDay(new Date(p.done_at)) : null} />

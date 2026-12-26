@@ -12,6 +12,7 @@ import { listOf, subLabel, useTaskActions, useTaskRules, useTasks } from '../../
 import { usePhone } from '../../lib/usePhone'
 import { supabase } from '../../lib/supabase'
 import { Indicator } from '../../components/Indicator'
+import { tr } from '../../lib/i18n'
 
 // The board: Unassigned first, then a column per person with parts, in the lead's order. The
 // workshop PC shows this; the lead hands out parts here (WORKSHOP_TASKS.md).
@@ -254,7 +255,7 @@ export default function Board() {
         <Indicator />
         {[null, ...MADE].map((m) => (
           <button key={m ?? 'all'} type="button" role="radio" className="pick" aria-checked={machine === m} onClick={() => set('m', m)}>
-            {m ?? 'All'}
+            {m ? tr(m) : 'All'}
           </button>
         ))}
       </div>

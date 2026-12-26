@@ -16,6 +16,7 @@ import { supabase } from '../lib/supabase'
 import { askToBuyOnce } from '../lib/wish'
 import { count } from '../lib/words'
 import { Indicator } from './Indicator'
+import { currentLang, languageOf } from '../lib/i18n'
 
 // Stock's COTS shelf: wheels, belts, pulleys, sprockets, pinions, motors, MAXPlanetary, counted.
 // Everything on it is picked from the vendors' catalog with chips (no typing), or is a 3D printed
@@ -212,7 +213,7 @@ function ShelfDetails({ item, onDone }: { item: ShelfItem; onDone: () => void })
               <li key={i} className="soft small num">
                 {WHY[m.reason] ?? m.reason} {m.delta > 0 ? `+${m.delta}` : m.delta}
                 {m.subsystem ? ` for ${m.subsystem.number} ${m.subsystem.name}` : ''}
-                {m.by_name ? ` · ${m.by_name.split(' ')[0]}` : ''} · {new Date(m.at).toLocaleDateString()}
+                {m.by_name ? ` · ${m.by_name.split(' ')[0]}` : ''} · {new Date(m.at).toLocaleDateString(languageOf(currentLang()).locale)}
               </li>
             ))}
           </ul>

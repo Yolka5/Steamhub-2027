@@ -34,6 +34,7 @@ import { BatteryMark, Bumper, Moment, PitLines, Ring } from './Moment'
 import { FixLogCard } from './FixLog'
 import { BatterySheet, DebriefSheet, PitSheet, ReadingSheet } from './sheets'
 import { Indicator } from '../../components/Indicator'
+import { tr } from '../../lib/i18n'
 
 // ---------- Matches ----------
 
@@ -197,7 +198,7 @@ export function ChecklistView() {
                 <span className="chk__box">
                   <Icon name="check" size={16} />
                 </span>
-                <span>{txt}</span>
+                <span>{tr(txt)}</span>
                 {it && (
                   <span className="chk__who">
                     {it.by} {hm(it.t)}

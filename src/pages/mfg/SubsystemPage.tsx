@@ -56,6 +56,7 @@ import { massText } from '../../lib/onshape'
 import { claudeChat, needsDrawing, isRunning, useDrawJobs, useMyClaude } from '../../lib/drawJobs'
 import { DrawProgress } from '../../components/ClaudeDrawings'
 import { useRejectReports } from '../../lib/claude'
+import { tr } from '../../lib/i18n'
 
 // Where CAD works: drop the STEP, check machine and material, release parts to the workshop.
 
@@ -187,12 +188,12 @@ export default function SubsystemPage() {
   const setMachine = (machine: Machine) =>
     run(async () => {
       const todo = pickedParts.filter((p) => p.machine !== machine)
-      if (!todo.length) return toast(`Already ${machine}`)
+      if (!todo.length) return toast(`Already ${tr(machine)}`)
       const res = await Promise.all(todo.map((p) => updatePart(p.id, machinePatch(p, machine))))
       const saved = res.flatMap((r) => (r.data ? [r.data] : []))
       if (saved.length) put(saved)
       const why = res.find((r) => r.error)?.error
-      toast(why ?? `${saved.length} set to ${machine}`, undoOf(todo.filter((p) => saved.some((s) => s.id === p.id)), ['machine', 'material']))
+      toast(why ?? `${saved.length} set to ${tr(machine)}`, undoOf(todo.filter((p) => saved.some((s) => s.id === p.id)), ['machine', 'material']))
     })
   const setMaterial = (material: string) =>
     run(async () => {
@@ -324,7 +325,7 @@ export default function SubsystemPage() {
                 )}
               </>
             )}
-            {(status === 'Ready for assembly' || sub.assembled) && (
+            {(status === tr('Ready for assembly') || sub.assembled) && (
               <>
                 {' · '}
                 <button type="button" className="text-btn" onClick={() => setAssembled(!sub.assembled)}>
@@ -554,7 +555,7 @@ export default function SubsystemPage() {
                 label="Machine for the picked parts"
                 value=""
                 placeholder="Machine"
-                options={MACHINES.map((m) => ({ value: m, label: m }))}
+                options={MACHINES.map((m) => ({ value: m, label: tr(m) }))}
                 onChange={(v) => v && setMachine(v as Machine)}
               />
               {pickedParts.some((p) => p.machine !== 'Bought') && (
@@ -886,9 +887,9 @@ function SubPartRow({
         className="field--inline sp-row__machine"
         value={part.machine}
         label="Machine"
-        options={MACHINES.map((m) => ({ value: m, label: m }))}
+        options={MACHINES.map((m) => ({ value: m, label: tr(m) }))}
         // Taking a part Onshape calls bought back to a machine is a decision; a sync leaves it alone after.
-        onChange={(v) => save({ ...machinePatch(part, v as Machine), ...(part.os_bought && v !== 'Bought' ? { os_keep: true } : {}) }, `${part.part_no} is ${v}`)}
+        onChange={(v) => save({ ...machinePatch(part, v as Machine), ...(part.os_bought && v !== 'Bought' ? { os_keep: true } : {}) }, `${part.part_no} is ${tr(v)}`)}
       />
       {part.machine === 'Bought' ? (
         <span className="sp-row__mat sp-got" role="group" aria-label="Collected">

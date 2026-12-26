@@ -6,6 +6,7 @@ import { UrgentTag } from './mfg'
 import { PartThumb } from './PartThumb'
 import { partName, partNo, type Part } from '../lib/mfg'
 import type { useTaskActions, useTaskRules } from '../lib/useTasks'
+import { tr } from '../lib/i18n'
 
 type Actions = ReturnType<typeof useTaskActions>
 type Rules = ReturnType<typeof useTaskRules>
@@ -64,7 +65,7 @@ export function TaskCard({
   extra?: ReactNode
 }) {
   const done = part.status === 'done'
-  const meta = [part.machine, `×${part.qty}`, sub?.replace(' ', '\u00a0')].filter(Boolean).join(' · ')
+  const meta = [tr(part.machine), `×${part.qty}`, sub?.replace(' ', '\u00a0')].filter(Boolean).join(' · ')
   const body = (
     <>
       <PartThumb part={part} still={!!select} />

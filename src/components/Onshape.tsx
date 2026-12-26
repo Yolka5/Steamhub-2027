@@ -8,15 +8,15 @@ import { useAuth } from '../lib/auth'
 import { ago, type Robot, type Subsystem } from '../lib/mfg'
 import { kgText, os, OS_BUDGET, osUrl, stepFromOnshape, useOsAccounts, useOsLink, useOsLinks, weightLimitKg, type OsFlag, type OsLink, type SyncResult } from '../lib/onshape'
 import { usePeople } from '../lib/useMfg'
+import { count } from '../lib/words'
 
 const first = (name: string | null) => (name ?? '').trim().split(/\s+/)[0] || 'someone'
-const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
 /** What a sync didn't count, in words. */
 function notCounted(l: OsLink) {
   const prints = l.summary.prints ?? 0
   const none = l.summary.no_mass ?? 0
-  return [prints && plural(prints, 'printed part', 'printed parts'), none && `${plural(none, 'part', 'parts')} with no material or mass`].filter(Boolean).join(' and ')
+  return [prints && count(prints, 'printed part', 'printed parts'), none && `${count(none, 'part', 'parts')} with no material or mass`].filter(Boolean).join(' and ')
 }
 
 // ---------- Connect ----------
@@ -199,7 +199,7 @@ function SyncedLine({ link, extra }: { link: OsLink; extra?: ReactNode }) {
     <p className="soft small num">
       Synced {ago(link.last_sync_at)} by {by}
       {key}
-      {link.last_calls ? ` · ${plural(link.last_calls, 'call', 'calls')}` : ''}
+      {link.last_calls ? ` · ${count(link.last_calls, 'call', 'calls')}` : ''}
       {extra}
     </p>
   )
@@ -222,19 +222,19 @@ function flagText(f: OsFlag): { text: ReactNode; sub?: ReactNode; partId?: strin
       return { text: <>Over the season's weight limit by <span className="num strong">{f.kg?.toFixed(2)} kg</span> in CAD.</> }
     case 'heavy':
       return {
-        text: <>{plural(f.parts?.length ?? 0, 'part weighs', 'parts weigh')} more than seems right.</>,
+        text: <>{count(f.parts?.length ?? 0, 'part weighs', 'parts weigh')} more than seems right.</>,
         sub: (f.parts ?? []).map((p) => `${p.name}: ${p.kg} kg${(p.qty ?? 1) > 1 ? ` ×${p.qty}` : ''}`).join(' · ') + '. Check the material or mass set in Onshape.',
       }
     case 'nomat':
       return {
-        text: <>{plural(f.n ?? 0, 'made part has', 'made parts have')} no material in Onshape: <span className="num">{list(f.parts, f.n)}</span>.</>,
+        text: <>{count(f.n ?? 0, 'made part has', 'made parts have')} no material in Onshape: <span className="num">{list(f.parts, f.n)}</span>.</>,
         sub: "They aren't counted in the weight, and their drawings still show Steamhub's guess.",
         partId: f.parts?.length === 1 ? f.parts[0].id : undefined,
       }
     case 'stock':
       return { text: <><span className="strong num">{f.part?.part_no}</span> is {f.part?.t} mm aluminum, and there's no {f.part?.t} mm plate in stock.</>, partId: f.part?.id }
     case 'names':
-      return { text: <>{plural(f.n ?? 0, 'part is', 'parts are')} still called “Part N”: <span className="num">{list(f.parts, f.n)}</span>.</>, sub: 'Name them in Onshape, so the workshop knows what they are.' }
+      return { text: <>{count(f.n ?? 0, 'part is', 'parts are')} still called “Part N”: <span className="num">{list(f.parts, f.n)}</span>.</>, sub: 'Name them in Onshape, so the workshop knows what they are.' }
     case 'dup':
       return {
         text: <>Some parts share a name, so they can't be matched with Onshape.</>,
@@ -293,7 +293,7 @@ function Unmatched({ link }: { link: OsLink }) {
   return (
     <details className="more">
       <summary>
-        {[na && `${plural(na, 'Onshape part', 'Onshape parts')} not matched`, nb && `${plural(nb, 'Steamhub part', 'Steamhub parts')} not matched`].filter(Boolean).join(', ')}
+        {[na && `${count(na, 'Onshape part', 'Onshape parts')} not matched`, nb && `${count(nb, 'Steamhub part', 'Steamhub parts')} not matched`].filter(Boolean).join(', ')}
       </summary>
       {na > 0 && (
         <>
@@ -551,7 +551,7 @@ export function RobotWeight({ robot, subs }: { robot: Robot; subs: Subsystem[] }
               <span className="rw__v">
                 {kgText(sum)} <small>kg</small>
               </span>
-              <span className="soft">in {plural(known.length, 'synced subsystem', 'synced subsystems')}, not the whole robot</span>
+              <span className="soft">in {count(known.length, 'synced subsystem', 'synced subsystems')}, not the whole robot</span>
             </div>
           )}
           {canLink ? (

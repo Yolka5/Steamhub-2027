@@ -7,6 +7,7 @@ import { partName, type Machine, type Part } from '../lib/mfg'
 import { useParts, useRobots } from '../lib/useMfg'
 import { machineView, MAP_MACHINES, span, startedAt, STATE_WORD } from '../lib/workshopMap'
 import { WorkshopMap } from './WorkshopMap'
+import { tr } from '../lib/i18n'
 
 // Home's "Workshop now" card (WORKSHOP_MAP.md, phase 5): the back of the room where the machines
 // are, live, and one line per machine. Tapping it opens the full map on the Workshop page.
@@ -27,7 +28,7 @@ function MachineList({ machines, live, now }: { machines: Machine[]; live: Part[
         return (
           <li key={m}>
             <i className={`wmap-chip ${v.state}`} aria-hidden="true" />
-            <b>{m}</b>
+            <b>{tr(m)}</b>
             <span className="soft num">{v.state === 'stale' ? `${STATE_WORD.stale} ${text}` : text}</span>
           </li>
         )
@@ -70,7 +71,7 @@ export function WorkshopNow() {
           <div key={room.name} className="wnow__room">
             <div className="wnow__map">
               <WorkshopMap room={room} parts={live} lastUsed={{}} now={now} compact />
-              <span className="wnow__name">{room.name}</span>
+              <span className="wnow__name">{tr(room.name)}</span>
             </div>
             <MachineList machines={roomMachines(room)} live={live} now={now} />
           </div>

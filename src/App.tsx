@@ -128,7 +128,7 @@ const TV_TABS: { item: NavItem; label: string }[] = [
   { item: PROTO, label: 'Prototypes' },
   { item: CAL, label: 'Calendar' },
   { item: CALC, label: 'Calculator' },
-  { item: { ...TOOLS, also: [] }, label: 'Tools' },
+  { item: { ...TOOLS, label: 'Tools', also: [] }, label: 'Tools' },
   { item: HANDBOOK, label: 'Handbook' },
 ]
 

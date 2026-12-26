@@ -35,6 +35,7 @@ import type { Profile } from '../lib/mfg'
 import { applyRow, putRows, type Cal } from '../lib/useCal'
 import { deleteLater } from '../lib/later'
 import { QuickAdd } from '../pages/cal/Board'
+import { tr } from '../lib/i18n'
 
 // The Calendar's rows, shared by the Board and the group page so they read the same everywhere:
 //   name · progress · notes · status · dates
@@ -608,7 +609,7 @@ export function PhaseRow({
   const name = (
     <span className="cal-line__title">
       {p.status === 'done' && <Icon name="check" size={15} />}
-      <bdi dir="auto">{p.name}</bdi>
+      <bdi dir="auto">{tr(p.name)}</bdi>
     </span>
   )
 
@@ -648,8 +649,8 @@ export function PhaseRow({
         ) : (
           <CommentChip cal={cal} kind="phase" id={p.id} label={p.name} />
         )}
-        <StatusPill status={p.status} startsOn={p.starts_on} label={p.name} onPick={big ? undefined : (s) => setStatus(p, s)} />
-        <DatePill start={p.starts_on} end={p.ends_on} status={p.status} doneDay={doneDayOf(p.done_at)} label={p.name} onClick={big ? undefined : () => openPhase(p.id)} />
+        <StatusPill status={p.status} startsOn={p.starts_on} label={tr(p.name)} onPick={big ? undefined : (s) => setStatus(p, s)} />
+        <DatePill start={p.starts_on} end={p.ends_on} status={p.status} doneDay={doneDayOf(p.done_at)} label={tr(p.name)} onClick={big ? undefined : () => openPhase(p.id)} />
       </div>
 
       {suggest && (

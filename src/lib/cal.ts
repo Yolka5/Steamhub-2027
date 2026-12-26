@@ -1,6 +1,8 @@
 import { notify, type Who } from './mfg'
 import { settle } from './later'
 import { supabase } from './supabase'
+import { tr } from './i18n'
+import { count } from './words'
 
 // Calendar model: groups, phases, tasks, daily updates and events. See CALENDAR.md.
 
@@ -43,7 +45,7 @@ export const setSections = (list: Section[]) => {
   if (list.length) SECTIONS = [...list].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name))
 }
 export const sectionList = () => SECTIONS
-export const sectionName = (key: string | null | undefined) => SECTIONS.find((x) => x.key === key)?.name ?? (key ? key[0].toUpperCase() + key.slice(1) : '')
+export const sectionName = (key: string | null | undefined) => tr(SECTIONS.find((x) => x.key === key)?.name) ?? (key ? key[0].toUpperCase() + key.slice(1) : '')
 const sectionRank = (key: string) => {
   const i = SECTIONS.findIndex((x) => x.key === key)
   return i === -1 ? 999 : i
@@ -627,8 +629,6 @@ function pillRange(a: string, b: string) {
   return `${dm(A)} → ${dm(B)}`
 }
 
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
-
 /**
  * The date pill: the time already gone fills it, green until the last 25% of the time, yellow in
  * it, red once late. Done shows the planned dates against when it was finished.
@@ -641,10 +641,10 @@ export function timePill(item: { start: string | null; end: string | null; statu
   if (status === 'done') {
     const done = item.doneDay ?? today
     const diff = end ? daysBetween(end, done) : 0
-    const extra = !end ? undefined : diff < 0 ? `${plural(-diff, 'day')} early` : diff > 0 ? `${plural(diff, 'day')} late` : 'on time'
+    const extra = !end ? undefined : diff < 0 ? `${count(-diff, 'day')} early` : diff > 0 ? `${count(diff, 'day')} late` : 'on time'
     return { tone: 'green', fill: 1, label, extra }
   }
-  if (end && end < today) return { tone: 'red', fill: 1, label: `${plural(daysBetween(end, today), 'day')} late` }
+  if (end && end < today) return { tone: 'red', fill: 1, label: `${count(daysBetween(end, today), 'day')} late` }
   if (!start || !end) {
     // One day only (a due day): yellow for the last two days, grey before.
     const day = (end ?? start)!

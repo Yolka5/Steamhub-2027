@@ -21,6 +21,9 @@
     <script>
       try {
         if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark'
+        var lang = localStorage.getItem('lang')
+        if (/^(nb|ru|he)$/.test(lang)) document.documentElement.lang = lang
+        if (lang === 'he') document.documentElement.dir = 'rtl'
       } catch (e) {}
     </script>
     <!-- Startup frame: shows before the app's code arrives, then React replaces it. -->

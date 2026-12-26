@@ -15,7 +15,7 @@ const ATTRS = new Set(['title', 'aria-label', 'placeholder', 'alt', 'aria-descri
 /** Attributes that are never wording. */
 const NEVER = new Set(['className', 'style', 'key', 'to', 'href', 'src', 'type', 'id', 'role', 'name', 'd', 'viewBox', 'transform', 'points', 'accept', 'pattern', 'inputMode', 'autoComplete', 'selector'])
 /** Calls whose strings never show: comparing, looking up, writing to the database. */
-const DATA_CALLS = new Set(['includes', 'startsWith', 'endsWith', 'indexOf', 'has', 'get', 'querySelector', 'querySelectorAll', 'closest', 'matches', 'insert', 'upsert', 'update', 'eq', 'neq', 'in', 'select', 'from', 'rpc', 'channel', 'getItem', 'setItem', 'removeItem', 'addEventListener', 'removeEventListener', 'split', 'join', 'setAttribute', 'createElement', 'invoke', 'order', 'or', 'warn', 'log'])
+const DATA_CALLS = new Set(['includes', 'startsWith', 'endsWith', 'indexOf', 'has', 'get', 'querySelector', 'querySelectorAll', 'closest', 'matches', 'insert', 'upsert', 'update', 'eq', 'neq', 'in', 'select', 'from', 'rpc', 'channel', 'getItem', 'setItem', 'removeItem', 'addEventListener', 'removeEventListener', 'split', 'join', 'setAttribute', 'createElement', 'invoke', 'order', 'or', 'warn', 'log', 'notify', 'tellPrevious', 'numIn', 'u', 'inEnglish'])
 const DATES = new Set(['toLocaleDateString', 'toLocaleTimeString', 'toLocaleString', 'DateTimeFormat'])
 
 const hasWords = (s) => /\p{L}{2}/u.test(s.replace(/\{\d+\}/g, ''))

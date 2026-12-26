@@ -434,7 +434,6 @@
   "\"Ask first\" questions for you. Hidden when there are none",
   "Your parts and stock",
   "Parts handed to you and stock you reserved",
-  "updates",
   "Move {0} up",
   "Move {0} down",
   "Remove {0}",
@@ -1002,7 +1001,6 @@
   "Idle"
  ],
  "components/WorkshopPanel.tsx": [
-  "3D print",
   "Now",
   "History",
   "Urgent {0} waiting",
@@ -1013,15 +1011,11 @@
   "Calendar"
  ],
  "components/cal.tsx": [
-  "board",
   "Plan",
   "Gantt",
   "In progress",
   "{0}% done{1}",
   ", {0}% in progress"
- ],
- "components/mfg.tsx": [
-  "board"
  ],
  "components/proto.tsx": [
   "Shrinking the video{0} {1}%",
@@ -1272,9 +1266,6 @@
   "People (from the account menu) lists every account.",
   "People: Shared PC marked 1 and Ban marked 2."
  ],
- "content/handbookSynonyms.ts": [
-  "calculator"
- ],
  "lib/actions.ts": [
   "Could not take one",
   "Someone just took this piece. Pick another one.",
@@ -1397,13 +1388,6 @@
   "{0} of {1} done{2}",
   "No tasks yet",
   "Every task is done. Finish {0}?"
- ],
- "lib/calParts.ts": [
-  "CNC",
-  "3D print"
- ],
- "lib/calc.ts": [
-  "OK"
  ],
  "lib/calcHelp.ts": [
   "Your battery current budget for the whole robot. Each set below is checked against it.",
@@ -1549,8 +1533,6 @@
   "Give the review a name.",
   "This review was deleted.",
   "Type the change first, like Plate 3001 from 5 mm to 3",
-  "Someone",
-  "{0} changes",
   "A change needs some text.",
   "This change was deleted."
  ],
@@ -1566,7 +1548,6 @@
  "lib/cncRoom.ts": [
   "CNC room",
   "Door",
-  "CNC",
   "End mills →"
  ],
  "lib/cots.ts": [
@@ -1632,8 +1613,6 @@
   "Nothing"
  ],
  "lib/mfg.ts": [
-  "CNC",
-  "3D print",
   "To do",
   "In progress",
   "Done",
@@ -1641,20 +1620,6 @@
   "Missing",
   "Needed",
   "Got it",
-  "Plate",
-  "Profile",
-  "Round",
-  "Hex",
-  "{0} · {1} mm",
-  "Bent plate {0} mm, {1}",
-  "Hex {0}, {1} long",
-  "Block {0}",
-  "Plate {0} mm, {1} × {2}",
-  "Tube {0} × {1}, {2} long",
-  "Round Ø{0}, {1} long",
-  "Bar {0} × {1}, {2} long",
-  "Printed part {0}",
-  "Part {0}",
   "Someone else just changed this part. It shows their change now.",
   "Took {0} from the shelf, all it had. {1} more on the wishlist.",
   "Took {0} from the shelf, {1} left.",
@@ -1665,11 +1630,7 @@
   "Download failed",
   "just now",
   "{0} min ago",
-  "{0} h ago",
-  "Someone",
-  "{0} parts",
-  "moved to {0}",
-  "{0} and {1} more"
+  "{0} h ago"
  ],
  "lib/motorLab.ts": [
   "free speed",
@@ -1719,12 +1680,6 @@
   "Downloading the STEP",
   "The STEP didn't download. Try again."
  ],
- "lib/partMaterials.ts": [
-  "Plate",
-  "Profile",
-  "Round",
-  "Hex"
- ],
  "lib/pit/alerts.ts": [
   "Red",
   "Blue",
@@ -1742,7 +1697,6 @@
  ],
  "lib/pit/model.ts": [
   "Event champions",
-  "out",
   "Event finalists",
   "Eliminated",
   "Finals, series {0}-{1}",
@@ -1789,7 +1743,6 @@
   "Testing",
   "Chosen",
   "Dropped",
-  "partly",
   "Worked",
   "Partly",
   "Failed",
@@ -1840,10 +1793,6 @@
   "Gears",
   "Motors",
   "Other",
-  "Blue",
-  "Red",
-  "Purple",
-  "Intake",
   "{0} mm long"
  ],
  "lib/steamlab.ts": [
@@ -1897,9 +1846,6 @@
   "2.5 × diameter, or a heat-set insert"
  ],
  "lib/training.ts": [
-  "CNC",
-  "3D print",
-  "Other",
   "The STEP reader didn't start. Refresh the page and drop the file again.",
   "No STEP files there. Export the assembly from Onshape as STEP.",
   "No parts found in this file.",
@@ -1925,8 +1871,6 @@
  "lib/upload.ts": [
   "The STEP reader didn't start. If Steamhub just updated, tap Refresh at the top and drop the file again.",
   "Unexpected reply from the STEP reader",
-  "CNC",
-  "3D print",
   "Saving the screw table",
   "No STEP files there. Export the assembly from Onshape as STEP.",
   "None of these files could be read as STEP.",
@@ -1936,12 +1880,8 @@
   "Updating the part list",
   "{0} parts were saved without a drawing: file storage refused it ({1}). Storage may be full.",
   "parts were",
-  "in progress",
   "Parts saved, but the screw table's joints failed: {0}",
   "Parts saved, but the screw list failed: {0}"
- ],
- "lib/useCal.ts": [
-  "updates"
  ],
  "lib/useTasks.tsx": [
   "Reject {0}",
@@ -2358,7 +2298,6 @@
  "pages/Nest.tsx": [
   "No lines in this DXF.",
   "Couldn't find an outline in this DXF.",
-  "Reading",
   "Couldn't make its DXF: {0}",
   "Type a size",
   "No number",
@@ -2654,7 +2593,6 @@
   "New group in {0}"
  ],
  "pages/cal/Calendar.tsx": [
-  "board",
   "Everyone",
   "All sections",
   "with done"
@@ -2682,7 +2620,6 @@
   "{0} phases have no dates. Set them on the group page."
  ],
  "pages/cal/GroupPage.tsx": [
-  "updates",
   "Today’s update ✓",
   "Write today’s update",
   "No lead yet",
@@ -2777,7 +2714,6 @@
   "Link",
   "Text",
   "Meeting",
-  "the meeting",
   "Paste the link from the address bar of the Google Doc",
   "Pick a .docx file. In Google Docs: File, Download, Microsoft Word.",
   "That file couldn't be read. Is it a Word document?",
@@ -2934,7 +2870,6 @@
   "Rigging (cascade or continuous), carriage mass, middle stage mass, stages, pulley radius (mm), target speed (m/s).",
   "Roller",
   "Wheel diameter, spinning mass, drag torque, spin-up time, target speed (RPM).",
-  "OK",
   "A dash",
   "An input is missing or the row does not apply.",
   "Load torque",
@@ -3174,9 +3109,6 @@
   "Any other size: pitch diameter is teeth × 25.4 / DP, and outer diameter is (teeth + 2) × 25.4 / DP. Two gears only mesh if they have the same DP and pressure angle. WCP and AndyMark 20 DP gears are 14.5°.",
   "Drill size in brackets. Tap drills for 75% thread, clearance from the machinist chart."
  ],
- "pages/calc/shared.tsx": [
-  "OK"
- ],
  "pages/mfg/Board.tsx": [
   "Someone",
   "Unassigned",
@@ -3219,17 +3151,12 @@
   " · approved {0}",
   "Engine pick (route, material, shape)",
   "Marks and notes",
-  "fixed",
-  "partly",
-  "broke",
   "engine picks only",
   " · route {0}",
   "Scoring {0}/{1}",
   "Re-score all"
  ],
  "pages/mfg/Label.tsx": [
-  "CNC",
-  "3D print",
   "Not saved: {0}",
   "To do",
   "All",
@@ -3410,18 +3337,6 @@
   "Create robot"
  ],
  "pages/mfg/Screws.tsx": [
-  "Screw",
-  "In the CAD",
-  "Take (+10%)",
-  "From the holes",
-  "Needed",
-  "Joint",
-  "Qty",
-  "Through",
-  "Stack (mm)",
-  "Hardware",
-  "Note",
-  "{0} (Ø{1}, {2} mm)",
   "Take {0}",
   " · from {0}, {1}",
   "The screw table couldn't be loaded. Drop the assembly STEP again on the subsystem page.",
@@ -3496,18 +3411,6 @@
   "No vendor",
   "no prices",
   ", {0} without a price",
-  "Item",
-  "Qty",
-  "Vendor",
-  "Link",
-  "Price each ($)",
-  "Price each (₪)",
-  "Total ($)",
-  "Total (₪)",
-  "Priority",
-  "Needed by",
-  "Subsystem",
-  "Asked by",
   "Nothing {0} to copy",
   "Copied {0}. Paste into the first cell of a new sheet.",
   "This device didn't allow copying. Use CSV instead.",

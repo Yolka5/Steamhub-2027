@@ -5,3 +5,9 @@ declare module 'mammoth/mammoth.browser.js' {
   const mammoth: { extractRawText(input: { arrayBuffer: ArrayBuffer }): Promise<{ value: string }> }
   export default mammoth
 }
+
+// The styles mirrored for Hebrew, made by scripts/i18n/rtl.mjs.
+declare module 'virtual:steamhub-rtl' {
+  const css: string
+  export default css
+}

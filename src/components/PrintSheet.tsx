@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { canDraw, hasDrawing, saveDxf, savePdf, type Ctx } from '../lib/drawing'
 import { partName, partNo, type Part } from '../lib/mfg'
 import { Sheet, useToast } from './ui'
+import { ltr, tr } from '../lib/i18n'
 
 // Pick a subsystem's parts and get one PDF of their drawings for the USB stick, or the DXFs for
 // the CNC. One subsystem at a time, since the workshop never mixes them.
@@ -55,7 +56,7 @@ function PrintBody({ parts, ctx, onClose }: { parts: Part[]; ctx: Ctx; onClose: 
   return (
     <div className="form">
       <p className="soft small">
-        {ctx.sub.number} {ctx.sub.name}, {ctx.robot.name}. Open parts are picked. One PDF, a page per part, ready to copy to the USB stick.
+        {ltr(`${ctx.sub.number} ${ctx.sub.name}`)}, {ctx.robot.name}. Open parts are picked. One PDF, a page per part, ready to copy to the USB stick.
       </p>
       <div className="print-pick">
         <label className="check">
@@ -73,7 +74,7 @@ function PrintBody({ parts, ctx, onClose }: { parts: Part[]; ctx: Ctx; onClose: 
             <span className="print-pick__name">{partName(p)}</span>
             <span className="soft small num">
               {hasDrawing(p) ? '' : 'No drawing yet · '}
-              {p.machine} ×{p.qty}
+              {tr(p.machine)} ×{p.qty}
             </span>
           </label>
         ))}

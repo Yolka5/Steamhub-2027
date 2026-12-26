@@ -1,6 +1,8 @@
 import { notify, type Who } from './mfg'
 import { settle } from './later'
 import { supabase } from './supabase'
+import { arrow, tr } from './i18n'
+import { count } from './words'
 
 // Calendar model: groups, phases, tasks, daily updates and events. See CALENDAR.md.
 
@@ -43,7 +45,7 @@ export const setSections = (list: Section[]) => {
   if (list.length) SECTIONS = [...list].sort((a, b) => a.sort - b.sort || a.name.localeCompare(b.name))
 }
 export const sectionList = () => SECTIONS
-export const sectionName = (key: string | null | undefined) => SECTIONS.find((x) => x.key === key)?.name ?? (key ? key[0].toUpperCase() + key.slice(1) : '')
+export const sectionName = (key: string | null | undefined) => tr(SECTIONS.find((x) => x.key === key)?.name) ?? (key ? key[0].toUpperCase() + key.slice(1) : '')
 const sectionRank = (key: string) => {
   const i = SECTIONS.findIndex((x) => x.key === key)
   return i === -1 ? 999 : i
@@ -353,7 +355,8 @@ export const maxDay = (a: string, b: string) => (a > b ? a : b)
 export const minDay = (a: string, b: string) => (a < b ? a : b)
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-export const WEEKDAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+/** The one-letter names over a month, in the language that's on. 1 Jan 2023 was a Sunday. */
+export const weekdayLetters = () => Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString('en-GB', { weekday: 'narrow' }))
 
 /** "Today", "Tomorrow", "Thu 14", or "Thu 14 Dec" outside this month. */
 export function dayLabel(day: string, today = todayIso()) {
@@ -371,7 +374,7 @@ export const longDay = (day: string) => toDate(day).toLocaleDateString('en-GB', 
 
 /** "Mon 11 → Thu 14", or one day. */
 export function rangeLabel(start: string | null, end: string | null) {
-  if (start && end && start !== end) return `${dayLabel(start)} → ${dayLabel(end)}`
+  if (start && end && start !== end) return `${dayLabel(start)} ${arrow()} ${dayLabel(end)}`
   const one = end ?? start
   return one ? dayLabel(one) : 'No date'
 }
@@ -621,13 +624,11 @@ function pillRange(a: string, b: string) {
   const B = toDate(b)
   if (A.getMonth() === B.getMonth() && A.getFullYear() === B.getFullYear()) {
     const wd = (d: Date) => d.toLocaleDateString('en-GB', { weekday: 'short' })
-    return `${wd(A)} ${A.getDate()} → ${wd(B)} ${B.getDate()}`
+    return `${wd(A)} ${A.getDate()} ${arrow()} ${wd(B)} ${B.getDate()}`
   }
   const dm = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-  return `${dm(A)} → ${dm(B)}`
+  return `${dm(A)} ${arrow()} ${dm(B)}`
 }
-
-const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`
 
 /**
  * The date pill: the time already gone fills it, green until the last 25% of the time, yellow in
@@ -641,10 +642,10 @@ export function timePill(item: { start: string | null; end: string | null; statu
   if (status === 'done') {
     const done = item.doneDay ?? today
     const diff = end ? daysBetween(end, done) : 0
-    const extra = !end ? undefined : diff < 0 ? `${plural(-diff, 'day')} early` : diff > 0 ? `${plural(diff, 'day')} late` : 'on time'
+    const extra = !end ? undefined : diff < 0 ? `${count(-diff, 'day')} early` : diff > 0 ? `${count(diff, 'day')} late` : 'on time'
     return { tone: 'green', fill: 1, label, extra }
   }
-  if (end && end < today) return { tone: 'red', fill: 1, label: `${plural(daysBetween(end, today), 'day')} late` }
+  if (end && end < today) return { tone: 'red', fill: 1, label: `${count(daysBetween(end, today), 'day')} late` }
   if (!start || !end) {
     // One day only (a due day): yellow for the last two days, grey before.
     const day = (end ?? start)!

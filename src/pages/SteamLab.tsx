@@ -19,6 +19,7 @@ import { STALE_MS } from '../lib/workshopMap'
 import { ROOM } from '../lib/workshopRoom'
 import { count } from '../lib/words'
 import { Indicator } from '../components/Indicator'
+import { tr } from '../lib/i18n'
 
 // SteamLab (STEAMLAB.md): a bird's-eye view for mentors and leads. Are we on schedule, where is
 // everyone, what happened, and Claude's recap of each day. Any day can be replayed on the
@@ -300,7 +301,7 @@ function Lab({ embedded = false }: { embedded?: boolean }) {
               </span>
               <span className="sl-bar" title={s.plan != null ? `${s.pct}% made · plan ${s.plan}%` : `${s.pct}% made`}>
                 <i style={{ width: `${s.pct}%` }} />
-                {s.plan != null && <em style={{ left: `${s.plan}%` }} />}
+                {s.plan != null && <em style={{ insetInlineStart: `${s.plan}%` }} />}
               </span>
               <span className="soft small num">
                 {s.made}/{s.total} parts{s.plan != null ? ` · plan ${s.plan}%` : ''} · {s.sub.id === myLead ? 'your subsystem' : first(nameOf(s.sub.lead_id) ?? 'No lead')}
@@ -501,7 +502,7 @@ function Timeline(props: {
         <div className={`sl-tl__rows${props.hotSub ? ' is-filtered' : ''}`}>
           {MADE.map((m) => (
             <div key={m} className="sl-tl__row">
-              <span className="soft small">{m}</span>
+              <span className="soft small">{tr(m)}</span>
               <div className="sl-track">
                 {props.isToday && <i className="sl-track__future" style={{ left: `${pct(props.liveEnd)}%` }} />}
                 {props.runs

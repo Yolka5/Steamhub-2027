@@ -19,6 +19,7 @@ import { useRobots } from '../../lib/useMfg'
 import { useReloadOnReturn } from '../../lib/useReturn'
 import { count } from '../../lib/words'
 import { Indicator } from '../../components/Indicator'
+import { inEnglish } from '../../lib/i18n'
 
 // The buy list. Bought parts marked Missing land here on their own; anyone can add from the catalog
 // or by hand. Open → Ordered → Arrived: Arrived puts it on the COTS shelf, or marks the waiting
@@ -55,7 +56,7 @@ const TABS: { key: WishStatus; label: string }[] = [
 ]
 const PRI_ORDER: Record<WishPriority, number> = { urgent: 0, normal: 1, low: 2 }
 const today = () => new Date().toISOString().slice(0, 10)
-const dayText = (d: string) => new Date(`${d}T12:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const dayText = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 
 export default function Wishlist() {
   const [all, setList] = useState<Wish[]>([])
@@ -180,7 +181,7 @@ export default function Wishlist() {
     w.price != null && rate ? String(Math.round(w.price * rate)) : '',
     w.price != null ? (w.price * w.qty).toFixed(2) : '',
     w.price != null && rate ? String(Math.round(w.price * w.qty * rate)) : '',
-    PRIORITIES.find((p) => p.key === w.priority)?.label ?? '',
+    inEnglish(() => PRIORITIES.find((p) => p.key === w.priority)?.label ?? ''),
     w.needed_by ?? '',
     subName(w.subsystem_id),
     w.asked_by_name ?? '',
@@ -197,7 +198,7 @@ export default function Wishlist() {
     if (!rows.length) return toast(`Nothing ${tabWord} to export`)
     const q = (c: string) => `"${c.replace(/"/g, '""')}"`
     // The BOM makes Excel read ₪ right.
-    saveFile(`Wishlist ${tabWord} ${today()}.csv`, '﻿' + [COLUMNS, ...rows].map((r) => r.map(q).join(',')).join('\r\n'), 'text/csv')
+    saveFile(`Wishlist ${show} ${today()}.csv`, '﻿' + [COLUMNS, ...rows].map((r) => r.map(q).join(',')).join('\r\n'), 'text/csv')
   }
 
   // ---------- Moving between Open, Ordered and Arrived ----------

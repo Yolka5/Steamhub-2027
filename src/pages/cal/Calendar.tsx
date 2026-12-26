@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { tr } from '../../lib/i18n'
 import { Link, useSearchParams } from 'react-router-dom'
 import { CalTabs, useCalSeason } from '../../components/cal'
 import { Icon } from '../../components/Icon'
@@ -203,7 +204,7 @@ export default function CalendarPage() {
       {phone ? (
         <details className="finder__more mfg-filters-fold">
           <summary>
-            Filters <span className="soft">{[sections.length ? sections.map(sectionName).join(' + ') : 'All sections', personName || (mine ? 'mine' : 'everyone'), done && view === 'board' ? 'with done' : ''].filter(Boolean).join(' · ')}</span>
+            Filters <span className="soft">{[sections.length ? sections.map(sectionName).join(' + ') : 'All sections', personName || (mine ? tr('mine') : 'everyone'), done && view === 'board' ? 'with done' : ''].filter(Boolean).join(' · ')}</span>
           </summary>
           {filters}
         </details>

@@ -1,15 +1,17 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Turn } from '../../lab/Turn'
 import { Icon } from '../../components/Icon'
 import { useOpenTask } from '../../components/cal'
 import { Sheet } from '../../components/ui'
 import { useWho } from '../../lib/auth'
-import { addDays, daysBetween, dayLabel, eventStatus, groupColor, isoDay, longDay, occurrences, secStyle, STATUS_WORD, statusTone, timeLabel, toDate, todayIso, type CalGroup, type StatusTone, type Task, isClosed } from '../../lib/cal'
+import { addDays, daysBetween, dayLabel, eventStatus, groupColor, isoDay, longDay, occurrences, secStyle, STATUS_WORD, statusTone, timeLabel, toDate, todayIso, type CalGroup, type StatusTone, type Task, isClosed, weekdayLetters } from '../../lib/cal'
 import type { Cal } from '../../lib/useCal'
 import type { Profile } from '../../lib/mfg'
 import { usePhone } from '../../lib/usePhone'
 import { inSections, type BoardFilter } from './Board'
 import { Indicator } from '../../components/Indicator'
+import { arrow, isRtl, tr } from '../../lib/i18n'
 
 // Tasks, phases and events on the calendar. Computers: a month grid with bars across their days;
 // anything longer than a week is a thin bar in the "periods" strip at the top of the week, so long
@@ -79,7 +81,7 @@ function useItems(cal: Cal, filter: BoardFilter, from: string, to: string, phase
         const end = p.ends_on ?? p.starts_on
         if (!start || !end || end < from || start > to) continue
         const g = groups.get(p.group_id)
-        items.push({ key: `p${p.id}`, kind: 'phase', title: `${g?.name}: ${p.name}`, start, end, state: isClosed(p.status) ? 'done' : undefined, tone: statusTone(p.status, p.starts_on), open: () => {}, href: `/calendar/g/${p.group_id}`, color: colorOf(p.group_id) })
+        items.push({ key: `p${p.id}`, kind: 'phase', title: `${g?.name}: ${tr(p.name)}`, start, end, state: isClosed(p.status) ? 'done' : undefined, tone: statusTone(p.status, p.starts_on), open: () => {}, href: `/calendar/g/${p.group_id}`, color: colorOf(p.group_id) })
       }
     for (const e of cal.events) {
       if (!inTeam(e.group_id)) continue
@@ -246,17 +248,18 @@ function PhoneMonth({ cal, filter, picker }: { cal: Cal; filter: BoardFilter; pi
           const t0 = touch.current
           touch.current = null
           if (!t0) return
-          const dx = e.changedTouches[0].clientX - t0.x
+          const dx = (e.changedTouches[0].clientX - t0.x) * (isRtl() ? -1 : 1)
           const dy = e.changedTouches[0].clientY - t0.y
           // A clear sideways swipe changes the month; anything else is a tap or a scroll.
           if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) toMonth(dx < 0 ? nextMonth : prevMonth)
         }}
       >
         <div className="cal-pm__days" aria-hidden="true">
-          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+          {weekdayLetters().map((d, i) => (
             <span key={i}>{d}</span>
           ))}
         </div>
+        <Turn month={monthStart}>
         {Array.from({ length: weeks }, (_, w) => {
           const ws = addDays(gridStart, w * 7)
           const we = addDays(ws, 6)
@@ -310,6 +313,7 @@ function PhoneMonth({ cal, filter, picker }: { cal: Cal; filter: BoardFilter; pi
             </div>
           )
         })}
+        </Turn>
       </div>
 
       <section className="cal-pm__list" aria-live="polite">
@@ -413,6 +417,7 @@ export function Month({ cal, filter, wall = false }: { cal: Cal; filter: BoardFi
           <span key={d}>{d}</span>
         ))}
       </div>
+      <Turn month={monthStart}>
       {Array.from({ length: weeks }, (_, w) => {
         const ws = addDays(gridStart, w * 7)
         const we = addDays(ws, 6)
@@ -477,7 +482,7 @@ export function Month({ cal, filter, wall = false }: { cal: Cal; filter: BoardFi
               // Bars that started before this week say so with an arrow.
               const label = (
                 <>
-                  {period && item.start < ws && <span aria-hidden="true">← </span>}
+                  {period && item.start < ws && <span aria-hidden="true">{arrow(true)} </span>}
                   {item.note && item.kind === 'event' && <span className="num">{item.note} </span>}
                   <bdi dir="auto">{item.title}</bdi>
                 </>
@@ -500,6 +505,7 @@ export function Month({ cal, filter, wall = false }: { cal: Cal; filter: BoardFi
           </div>
         )
       })}
+      </Turn>
       <Sheet open={!!more} onClose={() => setMore(null)} title={more ? longDay(more) : ''}>
         {more && <DayList items={items.filter((i) => i.start <= more && i.end >= more)} onPick={() => setMore(null)} />}
       </Sheet>
@@ -520,7 +526,7 @@ function DayList({ items, onPick }: { items: Item[]; onPick?: () => void }) {
               </span>
               {(i.note || i.start !== i.end) && (
                 <span className="soft small num">
-                  {[i.kind === 'event' ? i.note : null, i.start !== i.end ? `${dayLabel(i.start)} → ${dayLabel(i.end)}` : null, i.kind === 'task' ? i.note : null].filter(Boolean).join(' · ')}
+                  {[i.kind === 'event' ? i.note : null, i.start !== i.end ? `${dayLabel(i.start)} ${arrow()} ${dayLabel(i.end)}` : null, i.kind === 'task' ? i.note : null].filter(Boolean).join(' · ')}
                 </span>
               )}
             </span>

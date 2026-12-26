@@ -12,6 +12,7 @@ import { AccountMenu } from './components/AccountMenu'
 import { Crash } from './components/Crash'
 import { BackButton } from './components/BackButton'
 import { Indicator } from './components/Indicator'
+import { LanguageSwitch } from './components/LanguageSwitch'
 import { MoreSheet, MoreTab } from './components/MoreMenu'
 import { Palette } from './components/Palette'
 import { ToastProvider } from './components/ui'
@@ -128,7 +129,7 @@ const TV_TABS: { item: NavItem; label: string }[] = [
   { item: PROTO, label: 'Prototypes' },
   { item: CAL, label: 'Calendar' },
   { item: CALC, label: 'Calculator' },
-  { item: { ...TOOLS, also: [] }, label: 'Tools' },
+  { item: { ...TOOLS, label: 'Tools', also: [] }, label: 'Tools' },
   { item: HANDBOOK, label: 'Handbook' },
 ]
 
@@ -372,6 +373,7 @@ export default function App() {
               </span>
               <span className="rail__label">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
             </button>
+            <LanguageSwitch look="rail" />
             <button type="button" className="pick" onClick={toggleRail} aria-expanded={!railSmall} title={railSmall ? 'Open the sidebar' : undefined}>
               <Icon name="sidebar" />
               <span className="rail__label">Collapse sidebar</span>
@@ -401,6 +403,7 @@ export default function App() {
                 <Icon name={theme === 'dark' ? 'sun' : 'moon'} />
               </span>
             </button>
+            <LanguageSwitch look="bar" />
             <AccountMenu placement="down" compact />
           </div>
         </header>
@@ -527,6 +530,7 @@ function PublicGuide() {
           <span className="logo" style={{ width: 32, height: 32 }} aria-hidden="true" />
           <span className="brand__name">Steamhub</span>
         </Link>
+        <LanguageSwitch look="bar" />
       </header>
       <main className="main">
         <GuidePage signedIn={false} />

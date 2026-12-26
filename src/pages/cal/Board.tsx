@@ -33,6 +33,7 @@ import { useTasks } from '../../lib/useTasks'
 import type { Progress } from '../../lib/calLinked'
 import { putRows, type Cal } from '../../lib/useCal'
 import type { Profile } from '../../lib/mfg'
+import { arrow } from '../../lib/i18n'
 
 // Every group, inside its section's card, in the section's colour: Mechanics holds CNC, Workshop,
 // the subsystems and the off-season projects; any section can hold groups added by hand. Subsystems and projects show their phases with progress; CNC and Workshop the
@@ -389,7 +390,7 @@ export function QuickAdd({
     )
 
   const chips = [
-    q.starts_on && q.due_on ? `${dayLabel(q.starts_on)} → ${dayLabel(q.due_on)}` : q.due_on ? `Due ${dayLabel(q.due_on)}` : null,
+    q.starts_on && q.due_on ? `${dayLabel(q.starts_on)} ${arrow()} ${dayLabel(q.due_on)}` : q.due_on ? `Due ${dayLabel(q.due_on)}` : null,
     q.priority !== 'normal' ? PRIORITY_WORD[q.priority] : null,
     ...q.owners.map((id) => active.find((p) => p.id === id)?.name ?? ''),
   ].filter(Boolean)

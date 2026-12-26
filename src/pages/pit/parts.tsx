@@ -17,6 +17,7 @@ import type { PitStore } from '../../lib/pit/store'
 import type { EventData } from '../../lib/pit/types'
 import { Icon } from '../../components/Icon'
 import { reducedMotion } from '../../lib/motion'
+import { tr } from '../../lib/i18n'
 
 // The Pit's building blocks, shared by the pages and the pit TV.
 
@@ -56,7 +57,7 @@ export function QueueSteps({ m, at }: { m: PMatch; at?: number }) {
         const ts = t[k] ? t[k]! + off * 60000 : null
         return (
           <li key={l} className={`qs${i === cur ? ' qs--now' : i < cur ? ' qs--past' : ''}`} aria-current={i === cur ? 'step' : undefined}>
-            <b>{STOP[i]}</b>
+            <b>{tr(STOP[i])}</b>
             <span className="num">{ts ? hm(ts) : '-'}</span>
           </li>
         )
@@ -110,7 +111,7 @@ export function MatchRow({ m }: { m: PMatch }) {
   let right: ReactNode = null
   if (m.played && m.result) right = <Result m={m} />
   else if (m.played) right = <span className="soft small">Done</span>
-  else if (st && /queuing|deck|field/i.test(st)) right = <span className={`pill ${/now|deck|field/i.test(st) ? 'pill--hot' : 'pill--soon'}`}>{st}</span>
+  else if (st && /queuing|deck|field/i.test(st)) right = <span className={`pill ${/now|deck|field/i.test(st) ? 'pill--hot' : 'pill--soon'}`}>{tr(st)}</span>
   const tag = (n: number) => (
     <b key={n} className={n === v.M.T ? 'is-us' : ''}>
       {n}
@@ -302,7 +303,7 @@ export function EpaBars({ n }: { n: number }) {
             <span>{l}</span>
             <span className="bar__track">
               <i style={{ width: `${(s[k] / max(k)) * 100}%` }} />
-              <u style={{ left: `${(avg(k) / max(k)) * 100}%` }} />
+              <u style={{ insetInlineStart: `${(avg(k) / max(k)) * 100}%` }} />
             </span>
             <b className="num">{f1(s[k])}</b>
           </div>
@@ -479,7 +480,7 @@ export function BracketBox({ e }: { e: BracketMatch }) {
     )
   }
   const m = e.m
-  const when = e.dec && !isF ? 'Done' : m ? (m.nx?.status && /queu|deck|field/i.test(m.nx.status) ? m.nx.status : hm(m.start)) : ''
+  const when = e.dec && !isF ? 'Done' : m ? (m.nx?.status && /queu|deck|field/i.test(m.nx.status) ? tr(m.nx.status) : hm(m.start)) : ''
   const cls = `bmx${e.ra === our || e.ba === our ? ' bmx--ours' : ''}${P.st?.nextE === e ? ' bmx--next' : ''}`
   const inner = (
     <>

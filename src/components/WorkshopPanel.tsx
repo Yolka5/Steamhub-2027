@@ -7,6 +7,7 @@ import { CNC_ROOM } from '../lib/cncRoom'
 import { ROOM } from '../lib/workshopRoom'
 import { WorkshopMap } from './WorkshopMap'
 import { Indicator } from './Indicator'
+import { isRtl, ltr, tr } from '../lib/i18n'
 
 // The map slides in over the Workshop list (WORKSHOP_MAP.md, phase 3). It always opens closed.
 // Ways out: Close, Escape, a click on the dimmed list, or dragging the grabber or header right.
@@ -87,7 +88,7 @@ export function WorkshopPanel({ open, onClose, parts, onDone, onShow }: Props) {
   const move = (e: React.PointerEvent) => {
     const d = dragFrom.current
     if (!d) return
-    const dx = e.clientX - d.x
+    const dx = (e.clientX - d.x) * (isRtl() ? -1 : 1)
     if (Math.abs(dx) > 4) d.moved = true
     if (d.moved) setDrag(Math.max(0, dx))
   }
@@ -95,7 +96,7 @@ export function WorkshopPanel({ open, onClose, parts, onDone, onShow }: Props) {
     const d = dragFrom.current
     if (!d) return
     dragFrom.current = null
-    const dx = e.clientX - d.x
+    const dx = (e.clientX - d.x) * (isRtl() ? -1 : 1)
     setDrag(null)
     if ((d.moved && dx > 90) || (!d.moved && d.grab)) onClose()
   }
@@ -168,12 +169,12 @@ function RoomCard({ machine, parts, now, lastUsed, onShow }: { machine: Machine;
   const target = v.cur ?? v.urgent[0] ?? v.waiting[0]
   return (
     <button type="button" className="wpanel__room" onClick={() => target && onShow(target)}>
-      <b>{machine}</b>
+      <b>{tr(machine)}</b>
       {v.cur && <PartThumb part={v.cur} still />}
       <span className="soft small num">
         {v.cur ? (
           <>
-            {v.cur.part_no} · {partName(v.cur)}
+            {ltr(`${v.cur.part_no} · ${partName(v.cur)}`)}
             <br />
             {firstName(v.cur.maker_name)} · {span(now - startedAt(v.cur))}
           </>
@@ -221,7 +222,7 @@ function History({ runs, error, now }: { runs: Run[] | null; error: string | nul
       <div className="whist-tl">
         {MAP_MACHINES.map((m) => (
           <div key={m} className="whist-tl__row">
-            <span className="whist-tl__label">{m}</span>
+            <span className="whist-tl__label">{tr(m)}</span>
             <div className="whist-tl__track">
               {today
                 .filter((r) => r.machine === m)

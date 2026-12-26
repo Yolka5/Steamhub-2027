@@ -5,6 +5,7 @@ import { Icon } from './Icon'
 import { useCalSeason, useOpenTask } from './cal'
 import { EditPhotos } from './UpdatePhotos'
 import { Select } from './Select'
+import { Glide } from '../lab/Glide'
 import { Indicator } from './Indicator'
 import { Sheet, useBusy, useToast } from './ui'
 import { useAuth, useWho } from '../lib/auth'
@@ -167,7 +168,7 @@ export function ChangeRow({ change, cal, open, onOpen, meta }: { change: Change;
     </>
   )
   return (
-    <li className="chg" data-status={status} data-open={open || undefined}>
+    <li className="chg" data-glide={change.id} data-status={status} data-open={open || undefined}>
       <div className="chg__line">
         <Tick change={change} cal={cal} />
         {editable ? (
@@ -882,7 +883,7 @@ function ChangeList({ changes, cal, openId, onOpen }: { changes: Change[]; cal: 
     </ul>
   )
   return (
-    <>
+    <Glide order={[...open, null, ...done].map((c) => c?.id).join()}>
       {open.length > 0 && rows(open)}
       {done.length > 0 && (
         <>
@@ -892,7 +893,7 @@ function ChangeList({ changes, cal, openId, onOpen }: { changes: Change[]; cal: 
           </button>
         </>
       )}
-    </>
+    </Glide>
   )
 }
 
@@ -970,11 +971,13 @@ export function YourChanges() {
           )}
         </div>
         {list.length > 0 ? (
-          <ul className="chg-list chg-list--short">
-            {(more ? list : list.slice(0, HOME_ROWS)).map((c) => (
-              <ChangeRow key={c.id} change={c} cal={cal} meta={from(c, cal)} />
-            ))}
-          </ul>
+          <Glide order={list.map((c) => c.id).join()}>
+            <ul className="chg-list chg-list--short">
+              {(more ? list : list.slice(0, HOME_ROWS)).map((c) => (
+                <ChangeRow key={c.id} change={c} cal={cal} meta={from(c, cal)} />
+              ))}
+            </ul>
+          </Glide>
         ) : (
           <p className="soft">{open.length ? 'None are yours.' : 'No open changes. Each subsystem has its own Changes on its page.'}</p>
         )}
@@ -1052,8 +1055,10 @@ export function DoneChanges({ cal, groupId, day, label }: { cal: Cal; groupId: s
       <span className="soft small">{label ?? `Changes done (${list.length})`}</span>
       <ul className="chg-done__list">
         {list.map((c) => (
-          <li key={c.id} dir="auto">
-            <ChangeText change={c} />
+          <li key={c.id}>
+            <bdi dir="auto">
+              <ChangeText change={c} />
+            </bdi>
           </li>
         ))}
       </ul>

@@ -45,6 +45,7 @@ import { Blocks } from './Blocks'
 import { Experiment } from './Experiment'
 import { ParamsPanel } from './Params'
 import { Indicator } from '../../components/Indicator'
+import { arrow } from '../../lib/i18n'
 
 // One prototype: what it is, every test as video + parameters + result, and its blocks.
 
@@ -532,7 +533,7 @@ function TestCard({
         <p className="pt-test__changes small num">
           {changes.map((c) => (
             <span key={c.def.id}>
-              {c.def.name} {fmtValue(c.def, c.from)} → <strong>{fmtValue(c.def, c.to)}</strong>
+              {c.def.name} {fmtValue(c.def, c.from)} {arrow()} <strong>{fmtValue(c.def, c.to)}</strong>
             </span>
           ))}
         </p>

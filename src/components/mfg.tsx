@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { PartThumb } from './PartThumb'
 import { partName, partNo, statusWord, type Part } from '../lib/mfg'
 import { Indicator } from './Indicator'
+import { arrow, tr } from '../lib/i18n'
 
 // Small shared parts of the Manufacturing pages.
 
@@ -78,7 +79,7 @@ function PartRowBody({ part, showMaker, showStatus, assignee }: { part: Part; sh
       <span className="row__main">
         <span className="mfg-row__name">{partName(part)}</span>
         <span className="soft small num">
-          {[part.machine, part.material].filter(Boolean).join(' · ')}
+          {[tr(part.machine), part.material].filter(Boolean).join(' · ')}
           {/* The dot stays with the count, so a line never starts with a dot */}
           <span className="mfg-row__qty">
             {part.machine || part.material ? ' · ' : ''}×{part.qty}
@@ -93,7 +94,7 @@ function PartRowBody({ part, showMaker, showStatus, assignee }: { part: Part; sh
         {part.asking && part.status !== 'done' && <span className="tag tag--warn">Waiting for an answer</span>}
         {part.made_differently && part.status === 'done' && <span className="tag tag--warn">Made differently</span>}
         {part.urgent && part.status !== 'done' && <UrgentTag />}
-        {assignee && <span className="tag tag--who">→ {assignee.split(' ')[0]}</span>}
+        {assignee && <span className="tag tag--who">{arrow()} {assignee.split(' ')[0]}</span>}
         {showStatus && <PartStatusTag part={part} />}
       </span>
     </>

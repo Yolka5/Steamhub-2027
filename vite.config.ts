@@ -4,6 +4,9 @@ import { join } from 'node:path'
 import type { Plugin as PostcssPlugin } from 'postcss'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import i18n from './scripts/i18n/plugin.mjs'
+import { isEnglish, readJson } from './scripts/i18n/files.mjs'
+import { rtlStyles } from './scripts/i18n/rtl.mjs'
 
 /** Files from public/ the app needs to open offline. Fonts and images not listed are saved on first use. */
 const PUBLIC_PRECACHE = [
@@ -92,5 +95,10 @@ function oldPhones(): PostcssPlugin {
 // https://vite.dev/config/
 export default defineConfig({
   css: { postcss: { plugins: [oldPhones()] } },
-  plugins: [react(), serviceWorker()],
+  plugins: [
+    // Hands the wording in the code to src/lib/i18n.ts, for the other languages. See TRANSLATIONS.md.
+    react({ babel: { plugins: [[i18n, { strings: readJson('src/i18n/strings.json', {}), skip: isEnglish }]] } }),
+    rtlStyles([oldPhones()]),
+    serviceWorker(),
+  ],
 })

@@ -1,3 +1,4 @@
+import { ltr } from '../../lib/i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Gone } from '../../components/Gone'
@@ -11,6 +12,7 @@ import { supabase } from '../../lib/supabase'
 import { usePeople, useRobots } from '../../lib/useMfg'
 import { Select } from '../../components/Select'
 import { RobotWeight } from '../../components/Onshape'
+import { count } from '../../lib/words'
 
 // One robot: a card per subsystem with its lead and how far its parts are.
 
@@ -68,7 +70,7 @@ export default function RobotPage() {
   return (
     <div className="page">
       <div className="page__head">
-        <h1 className="page__title">{robot.name}</h1>
+        <h1 className="page__title">{ltr(robot.name)}</h1>
         <MfgTabs />
       </div>
       {renaming ? (
@@ -235,7 +237,6 @@ function DeleteRobot({ robot, onCancel, onDone }: { robot: Robot; onCancel: () =
 
   if (!f) return <p className="soft">Counting what it holds</p>
   const askName = f.worked > 0
-  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
   const remove = () =>
     run(async () => {
       if (askName && typed.trim() !== robot.name.trim()) return toast(`Type ${robot.name} to delete it`)
@@ -256,18 +257,18 @@ function DeleteRobot({ robot, onCancel, onDone }: { robot: Robot; onCancel: () =
       <p>
         {f.subs === 0
           ? "It has no subsystems yet. This can't be undone."
-          : `This deletes ${plural(f.subs, 'subsystem', 'subsystems')} and ${plural(f.parts, 'part', 'parts')} with their drawings and history. It can't be undone.`}
+          : `This deletes ${count(f.subs, 'subsystem', 'subsystems')} and ${count(f.parts, 'part', 'parts')} with their drawings and history. It can't be undone.`}
       </p>
       <ul className="soft small del-list">
-        {f.stock > 0 && <li>{plural(f.stock, 'reserved stock piece goes', 'reserved stock pieces go')} back to available.</li>}
-        {f.phases > 0 && <li>{plural(f.phases, 'calendar phase', 'calendar phases')} for this robot go too.</li>}
+        {f.stock > 0 && <li>{count(f.stock, 'reserved stock piece goes', 'reserved stock pieces go')} back to available.</li>}
+        {f.phases > 0 && <li>{count(f.phases, 'calendar phase', 'calendar phases')} for this robot go too.</li>}
         {f.parts > 0 && <li>Open wishlist items for its parts are removed.</li>}
         <li>To keep it but hide it, archive it instead.</li>
       </ul>
       {askName && (
         <label className="ctl">
           <span className="ctl__name">
-            {plural(f.worked, 'part was', 'parts were')} released or made. Type <strong>{robot.name}</strong> to delete it.
+            {count(f.worked, 'part was', 'parts were')} released or made. Type <strong>{robot.name}</strong> to delete it.
           </span>
           <input className="field" data-autofocus value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" />
         </label>

@@ -3,6 +3,7 @@ import { addDays, daysBetween, toDate, type CalGroup, type Phase } from './cal'
 import type { Machine, Part, Robot, Subsystem } from './mfg'
 import { supabase } from './supabase'
 import { pairRuns, type Run } from './workshopMap'
+import { tr } from './i18n'
 
 // SteamLab (STEAMLAB.md): one day of the whole team, for mentors and leads. Machine sessions come
 // from part_events (the same pairing as the workshop map's History), the feed from the tables
@@ -129,7 +130,7 @@ export async function loadDay(day: string, ctx: Ctx): Promise<DayData> {
   for (const r of runs)
     if (r.done && r.end && r.end >= from && r.end < to) {
       const p = partOf.get(r.partId)
-      feed.push({ t: r.end, kind: 'done', text: `${first(r.who)} finished ${r.partNo} ${p?.name ?? ''}`.trim(), meta: `${r.machine} · ${ctx.nameOfSub(r.subsystemId)}`, sub: r.subsystemId, link: `/manufacturing/p/${r.partId}` })
+      feed.push({ t: r.end, kind: 'done', text: `${first(r.who)} finished ${r.partNo} ${p?.name ?? ''}`.trim(), meta: `${tr(r.machine)} · ${ctx.nameOfSub(r.subsystemId)}`, sub: r.subsystemId, link: `/manufacturing/p/${r.partId}` })
     }
   type Test = { id: string; n: number; result: string | null; measure_name: string; measure_value: number | null; by_name: string | null; at: string; prototype: { id: string; name: string; season: number; subsystem_number: number | null; project_sub?: string | null } }
   for (const x of (tests.data as unknown as Test[] | null) ?? []) {

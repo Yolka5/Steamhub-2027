@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ltr } from '../lib/i18n'
 import { Working } from './Working'
 import { plateFitWorking } from '../lib/workings'
 import { Link } from 'react-router-dom'
@@ -78,7 +79,7 @@ function PlatePick({ part, onPart }: { part: Part; onPart: (p: Part) => void }) 
           <span className="num">
             <strong>
               {used.code ? `${used.code} · ` : ''}
-              {used.length} × {used.width}
+              {ltr(`${used.length} × ${used.width}`)}
             </strong>{' '}
             <span className="soft">
               {tText(used.thickness)} mm, {STATE_WORD[used.state].toLowerCase()}
@@ -107,7 +108,7 @@ function PlatePick({ part, onPart }: { part: Part; onPart: (p: Part) => void }) 
               <span className="num">
                 <strong>
                   {pl.code ? `${pl.code} · ` : ''}
-                  {pl.length} × {pl.width}
+                  {ltr(`${pl.length} × ${pl.width}`)}
                 </strong>{' '}
                 <span className="soft">
                   {pl.state === 'partly_used' ? (leftText(pl) ? `partly used, ${leftText(pl)}` : 'partly used, may have enough') : `${plateArea(pl).toFixed(2)} m²`}
@@ -135,7 +136,7 @@ function PlatePick({ part, onPart }: { part: Part; onPart: (p: Part) => void }) 
                 <span className="num">
                   <strong>
                     {pl.code ? `${pl.code} · ` : ''}
-                    {pl.length} × {pl.width}
+                    {ltr(`${pl.length} × ${pl.width}`)}
                   </strong>{' '}
                   <span className="soft">{STATE_WORD[pl.state].toLowerCase()}</span>
                 </span>

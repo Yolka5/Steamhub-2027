@@ -8,6 +8,7 @@ import { hardwareRows, JOINT_WORD, saveHardwareStock, useHardwareStock, type Sto
 import { ago, fileSafe, fmtMm, saveFile, type CadScrew } from '../../lib/mfg'
 import { useAnalysis, useHardwareState } from '../../lib/useAnalysis'
 import { Indicator } from '../../components/Indicator'
+import { inEnglish, ltr } from '../../lib/i18n'
 
 // What screws to take for the assembly, in two parts:
 //  - In the CAD: every screw, nut, washer and rivet the assembly STEP has drawn. The import puts
@@ -50,7 +51,8 @@ export default function Screws() {
   const holes = state === 'ready' && !!H
   const cadTotal = cad.reduce((n, x) => n + x.qty, 0)
 
-  const csv = () => {
+  // The file stays in English, whatever the language here.
+  const csv = () => inEnglish(() => {
     const q = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`
     const lines: unknown[][] = [['Screw', 'In the CAD', 'Take (+10%)'], ...cad.map((x) => [x.name, x.qty, take(x.qty)])]
     if (H)
@@ -63,7 +65,7 @@ export default function Screws() {
         ...H.rows.filter((r) => r.type !== 'none').map((r) => [JOINT_WORD[r.type], r.j.count, r.j.parts.map((p) => `${p.partNo} (Ø${fmtMm(p.d)}, ${fmtMm(p.len)} mm)`).join(' + '), r.j.type === 'shaft' ? '' : fmtMm(r.j.grip), r.hw.text, r.j.note ?? '']),
       )
     saveFile(`${fileSafe(`${robot.name} ${sub.number} ${sub.name} screws`)}.csv`, lines.map((l) => l.map(q).join(',')).join('\r\n'), 'text/csv')
-  }
+  })
 
   const item = (name: string, line: string, need: number) => (
     <li key={name} className="row screw-row">
@@ -85,9 +87,9 @@ export default function Screws() {
           <h1 className="page__title">Screws</h1>
           <p className="soft sub-meta">
             <Link to={`/manufacturing/s/${sub.id}`}>
-              {sub.number} {sub.name}
+              {ltr(`${sub.number} ${sub.name}`)}
             </Link>{' '}
-            · {robot.name}
+            · {ltr(robot.name)}
             {file ? ` · from ${file.name}, ${ago(file.at)}` : ''}
           </p>
         </div>
@@ -112,7 +114,7 @@ export default function Screws() {
           </p>
           <p className="soft small">One assembly file also finds holes that line up with no screw in them, and says what goes there. A folder of separate part files has no positions for that.</p>
           <Link to={`/manufacturing/s/${sub.id}`} className="q-btn">
-            {sub.number} {sub.name}
+            {ltr(`${sub.number} ${sub.name}`)}
           </Link>
         </div>
       )}

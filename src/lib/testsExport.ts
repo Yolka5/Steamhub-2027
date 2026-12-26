@@ -2,6 +2,7 @@ import type { ExpTest } from './experiment'
 import { fileSafe, saveFile } from './mfg'
 import { clipsOf, RESULT_WORD, type ParamDef, type Prototype, type Test } from './proto'
 import { writeXlsx, type Cell } from './xlsx'
+import { inEnglish } from './i18n'
 
 // A prototype's tests to a spreadsheet: one row per test, one column per parameter and measured
 // number, for charts of your own or a report. Linked videos come as links; the rest play in Steamhub.
@@ -38,7 +39,7 @@ export function testRows(tests: Test[], params: ParamDef[]): Cell[][] {
 }
 
 export function saveTestsFile(proto: Prototype, tests: Test[], params: ParamDef[]) {
-  const rows = testRows(tests, params)
+  const rows = inEnglish(() => testRows(tests, params))
   const widths = rows[0].map((h, i) => Math.min(44, Math.max(String(h ?? '').length + 3, ...rows.slice(1).map((r) => String(r[i] ?? '').length + 1))))
   saveFile(`${fileSafe(`${proto.name} tests ${new Date().toISOString().slice(0, 10)}`)}.xlsx`, writeXlsx([{ name: 'Tests', rows, widths, filter: true }]))
 }

@@ -17,6 +17,8 @@
 .indicator {
   position: absolute;
   top: 0;
+  /* Moved from the left edge in Hebrew too */
+  /*rtl:ignore*/
   left: 0;
   z-index: 0;
   background: var(--surface-2);

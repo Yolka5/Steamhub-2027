@@ -4,6 +4,7 @@ import { Indicator } from '../components/Indicator'
 import { Icon } from '../components/Icon'
 import { CHAPTERS, type ShotName } from '../content/guide'
 import SHOTS from '../content/guide-shots.json'
+import { isRtl } from '../lib/i18n'
 
 // How to use Steamhub, for new students. Opened from the QR code on the workshop wall, so it's
 // phone first and works signed out. The words are in content/guide.tsx; the pictures and their
@@ -146,7 +147,9 @@ export default function Guide({ signedIn = true }: { signedIn?: boolean }) {
     const nav = toc.current
     const a = nav?.querySelector<HTMLElement>(`[href="#${active}"]`)
     if (!nav || !a || nav.scrollWidth <= nav.clientWidth) return
-    nav.scrollTo({ left: a.offsetLeft - 16 })
+    const box = nav.getBoundingClientRect()
+    const at = a.getBoundingClientRect()
+    nav.scrollBy({ left: isRtl() ? at.right - box.right + 16 : at.left - box.left - 16 })
   }, [active])
 
   useEffect(() => {

@@ -11,7 +11,9 @@ import { MADE, doneRecently, isOpen, partHit, type Machine, type Part } from '..
 import { listOf, subLabel, useTaskActions, useTaskRules, useTasks } from '../../lib/useTasks'
 import { usePhone } from '../../lib/usePhone'
 import { supabase } from '../../lib/supabase'
+import { Glide } from '../../lab/Glide'
 import { Indicator } from '../../components/Indicator'
+import { tr } from '../../lib/i18n'
 
 // The board: Unassigned first, then a column per person with parts, in the lead's order. The
 // workshop PC shows this; the lead hands out parts here (WORKSHOP_TASKS.md).
@@ -177,6 +179,7 @@ export default function Board() {
   const card = (p: Part, c: Column) => (
     <li
       key={p.id}
+      data-glide={p.id}
       data-open-card={p.status !== 'done' ? p.id : undefined}
       className={drag?.part.id === p.id ? 'is-dragging' : undefined}
       onClickCapture={(e) => onCardClick(e, p, c)}
@@ -254,7 +257,7 @@ export default function Board() {
         <Indicator />
         {[null, ...MADE].map((m) => (
           <button key={m ?? 'all'} type="button" role="radio" className="pick" aria-checked={machine === m} onClick={() => set('m', m)}>
-            {m ?? 'All'}
+            {m ? tr(m) : 'All'}
           </button>
         ))}
       </div>
@@ -331,12 +334,18 @@ export default function Board() {
               </button>
             ))}
           </div>
-          {current && column(current)}
+          {current && (
+            <Glide key={current.id} order={[...current.open, ...current.done].map((p) => p.id).join()}>
+              {column(current)}
+            </Glide>
+          )}
         </>
       ) : (
-        <div className="tboard" ref={boardRef}>
-          {columns.map(column)}
-        </div>
+        <Glide order={columns.map((c) => `${c.id}:${[...c.open, ...c.done].map((p) => p.id).join()}`).join(';')}>
+          <div className="tboard" ref={boardRef}>
+            {columns.map(column)}
+          </div>
+        </Glide>
       )}
 
       {selecting && (

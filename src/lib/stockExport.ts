@@ -8,6 +8,7 @@ import { kindLabel, specsText, type ShelfItem } from './shelf'
 import { sizeLabel, splineOf, type Kind, type Piece } from './stock'
 import { selectAll, supabase } from './supabase'
 import { writeXlsx, type Cell, type Sheet } from './xlsx'
+import { inEnglish } from './i18n'
 
 /** The same keys as the Stock page's shape filter, so the export can start from what's shown there. */
 export type ExportType = 'round' | 'rect_tube' | 'angle' | 'hex' | 'spline' | 'flat' | 'other' | 'plate' | 'bearing' | 'shelf' | 'endmill'
@@ -265,4 +266,5 @@ export function stockFileName(labels: string[], now = new Date()) {
   return `Steamhub ${what} ${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}.xlsx`
 }
 
-export const stockFile = (d: StockData, types: Set<ExportType>, gone: boolean) => writeXlsx(stockSheets(d, types, gone))
+/** In English whatever the language: the file goes to the whole team. */
+export const stockFile = (d: StockData, types: Set<ExportType>, gone: boolean) => writeXlsx(inEnglish(() => stockSheets(d, types, gone)))

@@ -41,6 +41,7 @@ import type { Profile } from '../../lib/mfg'
 import { usePhone, useTall } from '../../lib/usePhone'
 import { inSections, type BoardFilter } from './Board'
 import { Indicator } from '../../components/Indicator'
+import { tr } from '../../lib/i18n'
 
 // Phases and tasks on a timeline. Each group's row holds its phase bars with the progress inside;
 // its tasks fold out under it. On computers and the workshop screen: drag a bar to move it, drag
@@ -474,8 +475,8 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
                             data-kind={p.kind}
                             role="button"
                             tabIndex={0}
-                            aria-label={`${p.name}, ${s} to ${en}${prog ? `. ${prog.line}` : ''}`}
-                            title={`${p.name}${prog ? `: ${prog.line}` : ''}`}
+                            aria-label={`${tr(p.name)}, ${s} to ${en}${prog ? `. ${prog.line}` : ''}`}
+                            title={`${tr(p.name)}${prog ? `: ${prog.line}` : ''}`}
                             style={{ left: x(s), width: (daysBetween(s, en) + 1) * day }}
                             onPointerDown={(e) => startDrag(e, 'phase', p.id, 'move')}
                             onPointerUp={() => endDrag(() => navigate(`/calendar/g/${g.id}`))}
@@ -485,7 +486,7 @@ export function Gantt({ cal, linked, filter, people }: { cal: Cal; linked: Map<s
                             }}
                           >
                             {prog?.share != null && <span className="gantt__fill" style={{ width: `${Math.round(prog.share * 100)}%` }} />}
-                            <span className="gantt__text">{p.name}</span>
+                            <span className="gantt__text">{tr(p.name)}</span>
                             {edit && (
                               <>
                                 <span className="gantt__grip gantt__grip--start" onPointerDown={(e) => startDrag(e, 'phase', p.id, 'start')} />

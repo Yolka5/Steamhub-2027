@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Piece } from '../lib/stock'
 import { exportPicks, loadStockData, stockFile, stockFileName, type ExportType, type StockData } from '../lib/stockExport'
+import { tr } from '../lib/i18n'
 import { download } from '../lib/xlsx'
 import { Sheet, useToast } from './ui'
 
@@ -67,7 +68,7 @@ function ExportBody({ pieces, shape, onClose }: { pieces: Piece[]; shape: string
         {picks.map((p) => (
           <label key={p.type} className="check print-pick__row">
             <input type="checkbox" checked={on.has(p.type)} onChange={() => toggle(p.type)} />
-            <span className="print-pick__name">{p.label}</span>
+            <span className="print-pick__name">{tr(p.label)}</span>
             <span className="soft small num">{p.count.toLocaleString('en-US')}</span>
           </label>
         ))}

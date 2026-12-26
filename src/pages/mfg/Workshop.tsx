@@ -18,6 +18,8 @@ import { YourPartsLink } from './Board'
 import { useFinish } from '../../components/FinishPart'
 import { usePlateAsk } from '../../components/PlateAsk'
 import { Indicator } from '../../components/Indicator'
+import { Glide } from '../../lab/Glide'
+import { isRtl, ltr, tr } from '../../lib/i18n'
 
 // What the workshop makes: every released part of every active robot, one list for everyone.
 // Grouped by subsystem, urgent first. Filters live in the URL so a link shows the same view.
@@ -210,7 +212,7 @@ export default function Workshop() {
         <Indicator />
         {[null, ...MADE].map((m) => (
           <button key={m ?? 'all'} type="button" role="radio" className="pick" aria-checked={machine === m} onClick={() => set('m', m)}>
-            {m ?? 'All'}
+            {m ? tr(m) : 'All'}
           </button>
         ))}
       </div>
@@ -305,8 +307,9 @@ export default function Workshop() {
         <>
           <p className="soft small num">
             {total} open {total === 1 ? 'part' : 'parts'}
-            {machine ? ` on ${machine}` : ''}
+            {machine ? ` on ${tr(machine)}` : ''}
           </p>
+          <Glide order={groups.map((g) => g.parts.map((p) => p.id).join()).join(';')}>
           {groups.map((g) => (
             <section key={g.sub.id} className="mfg-group">
               <div className="mfg-group__head">
@@ -316,7 +319,7 @@ export default function Workshop() {
                   </h2>
                 </Link>
                 <span className="soft small">
-                  {multiRobot ? `${g.robot.name} · ` : ''}
+                  {multiRobot ? `${ltr(g.robot.name)} · ` : ''}
                   {g.open} open
                 </span>
                 <button type="button" className="q-btn q-btn--small mfg-group__print" onClick={() => setPrinting(g)}>
@@ -328,7 +331,7 @@ export default function Workshop() {
                   // The button says the status (Start: to do, Done: in progress), so the tag isn't repeated.
                   const action = quick(p)
                   return (
-                    <li key={p.id} id={`part-${p.id}`} className="mfg-row-wrap">
+                    <li key={p.id} data-glide={p.id} id={`part-${p.id}`} className="mfg-row-wrap">
                       <PartRow part={p} action={action} showStatus={!action} assignee={p.assignee_id ? nameOf(p.assignee_id) : null} />
                     </li>
                   )
@@ -336,6 +339,7 @@ export default function Workshop() {
               </ul>
             </section>
           ))}
+          </Glide>
         </>
       )}
 
@@ -368,7 +372,7 @@ export default function Workshop() {
             const from = pull.current
             pull.current = null
             // A tap, or a pull of any length to the left, opens it.
-            if (from && from.x - e.clientX > -10) setMapOpen(true)
+            if (from && (from.x - e.clientX) * (isRtl() ? -1 : 1) > -10) setMapOpen(true)
           }}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {

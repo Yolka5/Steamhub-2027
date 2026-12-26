@@ -13,6 +13,7 @@ import { putRows, useCal, type Cal } from '../../lib/useCal'
 import { usePeople } from '../../lib/useMfg'
 import { count } from '../../lib/words'
 import { Indicator } from '../../components/Indicator'
+import { tr } from '../../lib/i18n'
 
 // Import meeting (CHANGES.md): a meeting summary in, each group's changes out. Claude reads the doc
 // and sorts its changes by group; the person checks every line, can fix it, move it or drop it, and
@@ -167,7 +168,7 @@ function Pick({ cal, season, onRead }: { cal: Cal; season: number | null; onRead
   if (reading)
     return (
       <div className="imp-reading" role="status" aria-live="polite">
-        <p className="strong">Claude is reading {reading === 'the meeting' ? 'the meeting' : <bdi dir="auto">{reading}</bdi>}…</p>
+        <p className="strong">Claude is reading {reading === 'the meeting' ? tr('the meeting') : <bdi dir="auto">{reading}</bdi>}…</p>
         <p className="soft small">It sorts every change under its group. This takes about half a minute.</p>
       </div>
     )

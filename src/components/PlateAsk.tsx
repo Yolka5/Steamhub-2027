@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { ltr } from '../lib/i18n'
 import { PartThumb } from './PartThumb'
 import { useWho } from '../lib/auth'
 import { plateThickness, updatePart, type Part } from '../lib/mfg'
@@ -113,7 +114,7 @@ export function usePlateAsk() {
     <span className="num">
       <strong>
         {pl.code ? `${pl.code} · ` : ''}
-        {pl.length} × {pl.width}
+        {ltr(`${pl.length} × ${pl.width}`)}
       </strong>{' '}
       <span className="soft">
         {pl.state === 'partly_used' ? (leftText(pl) ? `partly used, ${leftText(pl)}` : 'partly used') : `${plateArea(pl).toFixed(2)} m²`}
@@ -160,7 +161,7 @@ export function usePlateAsk() {
       {asking?.kind === 'left' && (
         <div className="plate-ask">
           <p className="soft small num">
-            {asking.part.part_no} was cut from {plateWord(asking.plate)} ({asking.plate.length} × {asking.plate.width}). Tap what's left of it, so Plates stays right.
+            {asking.part.part_no} was cut from {plateWord(asking.plate)} ({ltr(`${asking.plate.length} × ${asking.plate.width}`)}). Tap what's left of it, so Plates stays right.
           </p>
           <div className="plate-ask__end">
             <button type="button" className="q-btn" onClick={() => mark(asking.plate, 'partly_used')}>

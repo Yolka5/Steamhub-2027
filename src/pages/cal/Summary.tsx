@@ -11,6 +11,7 @@ import { useAuth } from '../../lib/auth'
 import { usePhone } from '../../lib/usePhone'
 import { usePeople } from '../../lib/useMfg'
 import { DoneChanges } from '../../components/Changes'
+import { tr } from '../../lib/i18n'
 
 // One day's updates from every group, by section, with the day's comments, on one screen. Leads who haven't sent theirs show
 // as "Not sent yet". Copy turns the whole day into text for the team chat.
@@ -121,7 +122,7 @@ export default function Summary() {
                         </Link>
                         <span className="soft small">
                           {firstName(nameOf(u?.author_id ?? g.lead_id))}
-                          {phase ? ` · ${phase.name}` : ''}
+                          {phase ? ` · ${tr(phase.name)}` : ''}
                         </span>
                       </div>
                       {u ? (

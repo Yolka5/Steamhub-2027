@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Icon } from './Icon'
 import { addDays, isoDay, toDate, todayIso } from '../lib/cal'
+import { arrow } from '../lib/i18n'
 
 // Start and end days in Steamhub's look, instead of the browser's own date picker. Two fields; the
 // one tapped opens a month under them. Tap the start day, then the end day: the days between fill
@@ -76,7 +77,7 @@ export function DateRange({
       <div className="dr-fields">
         {field('start', start, 'Start')}
         <span className="soft dr-arrow" aria-hidden="true">
-          →
+          {arrow()}
         </span>
         {field('end', end, endWord)}
       </div>

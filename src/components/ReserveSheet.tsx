@@ -1,4 +1,5 @@
 import { numIn } from '../lib/units'
+import { ltr } from '../lib/i18n'
 import { UnitInput } from './UnitInput'
 import { useMemo, useState } from 'react'
 import { editReservation, reservePiece } from '../lib/actions'
@@ -110,7 +111,7 @@ export function ReserveSheet({
                 autoFocus
                 options={[
                   { value: '', label: 'Something else' },
-                  ...active.flatMap((r) => subs.filter((s) => s.robot_id === r.id).map((s) => ({ value: s.id, label: `${s.number} ${s.name}`, group: r.name }))),
+                  ...active.flatMap((r) => subs.filter((s) => s.robot_id === r.id).map((s) => ({ value: s.id, label: ltr(`${s.number} ${s.name}`), group: r.name }))),
                 ]}
               />
             </label>

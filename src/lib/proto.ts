@@ -5,6 +5,7 @@ import { supabase } from './supabase'
 import { useRobots } from './useMfg'
 import { useReloadOnReturn } from './useReturn'
 import { isWs, putWorkshop, removeStored, signWorkshop, workshopReady, WORKSHOP_MAX_PUT } from './workshop'
+import { inEnglish, ltr } from './i18n'
 
 // Prototypes: see PROTOTYPES.md. A prototype hangs off a subsystem by season + number, so one
 // intake prototype shows on the 2027 V1 and V2 intake alike. A test is its videos (one or more)
@@ -254,11 +255,11 @@ export const subLabel = (k: string | { subsystem_number: number | null; project_
   if (key === 'none') return 'No subsystem yet'
   const s = list.find((x) => x.key === key)
   if (!s) return /^\d+$/.test(key) ? `Subsystem ${key}` : 'Off-season subsystem'
-  return `${s.number} ${s.name}${withProject && s.project_sub ? ` (${s.robotName})` : ''}`
+  return ltr(`${s.number} ${s.name}${withProject && s.project_sub ? ` (${s.robotName})` : ''}`)
 }
 
 /** Picker options: season subsystems, then each project's, named with the project. */
-export const subOptions = (list: ProtoSub[]) => list.map((s) => ({ value: s.key, label: s.project_sub ? `${s.number} ${s.name} · ${s.robotName}` : `${s.number} ${s.name}` }))
+export const subOptions = (list: ProtoSub[]) => list.map((s) => ({ value: s.key, label: s.project_sub ? `${s.number} ${s.name} · ${s.robotName}` : ltr(`${s.number} ${s.name}`) }))
 
 /** The PostgREST filter for a subsystem's shared rows (param_defs, layouts). */
 const scopeFilter = (x: { season: number; subsystem_number: number | null; project_sub?: string | null }) =>
@@ -635,7 +636,7 @@ export function fmtValue(d: ParamDef, v: Value | undefined): string {
   if (d.kind === 'number') {
     const n = Number(v)
     const s = Number.isFinite(n) ? String(Math.round(n * 1000) / 1000) : String(v)
-    return d.unit ? (d.unit === ':1' ? `${s}:1` : d.unit === '°' ? `${s}°` : `${s} ${d.unit}`) : s
+    return d.unit ? (d.unit === ':1' ? `${s}:1` : d.unit === '°' ? `${s}°` : ltr(`${s} ${d.unit}`)) : s
   }
   return String(v)
 }
@@ -706,7 +707,7 @@ export async function createPrototype(
     const { data: l } = await layoutQuery(supabase.from('subsystem_layouts').select('layout'), row).maybeSingle()
     if (Array.isArray(l?.layout) && l.layout.length) layout = l.layout as typeof DEFAULT_LAYOUT
   }
-  await supabase.from('prototype_blocks').insert(layout.map((b, i) => ({ prototype_id: data.id, kind: b.kind, title: b.title, position: i + 1, updated_by: who.userId })))
+  await supabase.from('prototype_blocks').insert(inEnglish(() => layout.map((b, i) => ({ prototype_id: data.id, kind: b.kind, title: b.title, position: i + 1, updated_by: who.userId }))))
   // Starter parameters from the library, by the subsystem's name (or the prototype's, with none
   // yet), unless the subsystem already has its set.
   const had =
@@ -943,7 +944,7 @@ export async function addBlock(protoId: string, kind: BlockKind, blocks: Block[]
   const position = Math.max(0, ...blocks.map((b) => b.position)) + 1
   const { data, error } = await supabase
     .from('prototype_blocks')
-    .insert({ prototype_id: protoId, kind, title: from?.title ?? BLOCK_WORD[kind].name, data: from?.data ?? {}, position, updated_by: who.userId })
+    .insert({ prototype_id: protoId, kind, title: from?.title ?? inEnglish(() => BLOCK_WORD[kind].name), data: from?.data ?? {}, position, updated_by: who.userId })
     .select()
     .single()
   return error ? { error: error.message } : { data: data as Block }

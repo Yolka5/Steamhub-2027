@@ -628,7 +628,7 @@ function TaskLink({ task, cal, save }: { task: Task; cal: Cal; save: (p: Partial
               <PartThumb part={part} />
               <Link to={`/manufacturing/p/${part.id}`} className="row__main tsheet__link">
                 <span>
-                  <span className="num">{part.part_no}</span> {partName(part)}
+                  <bdi dir="ltr"><span className="num">{part.part_no}</span> {partName(part)}</bdi>
                 </span>
                 <span className="soft small">Part</span>
               </Link>

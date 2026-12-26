@@ -1,4 +1,4 @@
-import { DRAWER, justNow, labOn, nav, OUT, press, SPRING, SPRING_MS } from './state'
+import { DRAWER, justNow, labOn, nav, OUT, press, seen, SPRING, SPRING_MS } from './state'
 import { mountSparks, sparks } from './sparks'
 
 const fine = matchMedia('(hover: hover) and (pointer: fine)')
@@ -7,7 +7,6 @@ const ENTER = '.card, .pt-card, .quick__item, .rows > li, .plate-card, .countdow
 const FINISHED = /\b(done|finished|arrived|is cut)\b/i
 
 /* ----- Things arrive: each batch rises one after another, only the first dozen wait ----- */
-const seen = new WeakSet<Element>()
 const io = new IntersectionObserver((es) => es.filter((e) => e.isIntersecting).forEach((e, i) => { io.unobserve(e.target); enter(e.target, i) }), { rootMargin: '0px 0px -2% 0px' })
 
 function enter(el: Element, i: number) {

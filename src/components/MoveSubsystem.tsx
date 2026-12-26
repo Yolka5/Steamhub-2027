@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { ltr } from '../lib/i18n'
 import { useNavigate } from 'react-router-dom'
 import type { Part, Robot, Subsystem } from '../lib/mfg'
 import { supabase } from '../lib/supabase'
@@ -80,7 +81,7 @@ export function MoveSubsystem({ sub, robot, parts, onDone }: { sub: Subsystem; r
       </div>
       {clash ? (
         <p className="small">
-          {target.name} already has <strong>{clash.number} {clash.name}</strong>. Pick another number.
+          {target.name} already has <strong>{ltr(`${clash.number} ${clash.name}`)}</strong>. Pick another number.
         </p>
       ) : n !== sub.number && n > 0 && numbered.length > 0 ? (
         <p className="soft small num">

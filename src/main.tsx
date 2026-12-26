@@ -18,6 +18,7 @@ import './styles/steamlab.css'
 import './styles/pit.css'
 import './styles/tv.css'
 import './styles/nest.css'
+import './styles/lang.css'
 import './lab/lab.css'
 import { LabRouter } from './lab/LabRouter'
 import { LabPanel } from './lab/LabPanel'
@@ -33,6 +34,8 @@ import { preloadKatex } from './lib/katex'
 import { registerServiceWorker } from './lib/pwa'
 import { AppStatus } from './components/AppStatus'
 import { watchTall } from './lib/usePhone'
+import { loadLang, savedLang } from './lib/i18n'
+import { LanguageRoot } from './components/LanguageRoot'
 
 watchTall()
 initPointerGlow()
@@ -51,21 +54,34 @@ window.addEventListener('afterprint', () => {
   else delete document.documentElement.dataset.theme
 })
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <LabRouter>
-      <AuthProvider>
-        <StoreProvider>
-          <NotificationsProvider>
-            <Crash at="Steamhub">
-              <App />
-            </Crash>
-            <AppStatus />
-            {/* Compare with today's animations: only on test copies, never on the team's site. */}
-            {!/steamhub1577\.com$|^steamhub2027\.vercel\.app$/.test(location.hostname) && <LabPanel />}
-          </NotificationsProvider>
-        </StoreProvider>
-      </AuthProvider>
-    </LabRouter>
-  </StrictMode>,
-)
+const start = () =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <LabRouter>
+        <AuthProvider>
+          <StoreProvider>
+            <NotificationsProvider>
+              <LanguageRoot>
+                <Crash at="Steamhub">
+                  <App />
+                </Crash>
+                <AppStatus />
+              </LanguageRoot>
+              {/* Compare with today's animations: only on test copies, never on the team's site. */}
+              {!/steamhub1577\.com$|^steamhub2027\.vercel\.app$/.test(location.hostname) && <LabPanel />}
+            </NotificationsProvider>
+          </StoreProvider>
+        </AuthProvider>
+      </LabRouter>
+    </StrictMode>,
+  )
+
+// The saved language is there before the first page, so nothing flips over. With no signal and no saved
+// copy of its texts, the app opens in English.
+const lang = savedLang()
+if (lang === 'en') start()
+else
+  loadLang(lang)
+    .then((use) => use())
+    .catch(() => {})
+    .then(start)

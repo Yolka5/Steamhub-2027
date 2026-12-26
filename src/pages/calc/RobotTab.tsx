@@ -1,3 +1,4 @@
+import { ltr } from '../../lib/i18n'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Indicator } from '../../components/Indicator'
@@ -95,7 +96,7 @@ export function RobotTab({ robot, update }: { robot: Robot; update: Update }) {
                 Swerve drive
                 <span className="soft small"> R{robot.swerve.selected + 1}</span>
               </span>
-              <span className="mech-row__ratio num">{f(robot.swerve.ratios[robot.swerve.selected], 2)}:1</span>
+              <span className="mech-row__ratio num">{ltr(`${f(robot.swerve.ratios[robot.swerve.selected], 2)}:1`)}</span>
               <span className="mech-row__amps num soft">{f(res.swerve.driveBattery + res.swerve.steerBattery)} A</span>
               <StatusTag status={robot.swerve.onRobot ? res.swerve.ratios[robot.swerve.selected].status : 'OFF'} />
             </button>
@@ -186,7 +187,7 @@ function Budget({ robot, res, update }: { robot: Robot; res: RobotResult; update
               />
               <div className="set__bar" aria-hidden="true">
                 <span className={`set__fill ${ok ? '' : 'is-bad'}`} style={{ width: `${Math.min(100, (draw / scaleMax) * 100)}%` }} />
-                <span className="set__budget" style={{ left: `${(robot.maxDraw / scaleMax) * 100}%` }} />
+                <span className="set__budget" style={{ insetInlineStart: `${(robot.maxDraw / scaleMax) * 100}%` }} />
               </div>
               <span className="set__value num">{f(draw)} A</span>
               <span className={`set__state small ${empty ? 'soft' : ok ? 'is-ok' : 'is-bad'}`}>
@@ -231,7 +232,7 @@ function MechEditor({
 
       <div className="mech__hero">
         <div>
-          <span className="mech__ratio num">{o ? <Copy value={+o.ratio.toFixed(2)}>{f(o.ratio)}:1</Copy> : 'No ratio'}</span>
+          <span className="mech__ratio num">{o ? <Copy value={+o.ratio.toFixed(2)}>{ltr(`${f(o.ratio)}:1`)}</Copy> : 'No ratio'}</span>
           <span className="soft small">{m.mode === 1 ? 'Best ratio that fits every limit' : 'Your ratio'}</span>
         </div>
         <StatusTag status={r.status} />
@@ -398,7 +399,7 @@ function SwerveSummary({ robot, res, update }: { robot: Robot; res: RobotResult;
       <div className="mech__hero">
         <div>
           <span className="mech__ratio num">
-            <Copy value={s.ratios[s.selected]}>{f(s.ratios[s.selected], 2)}:1</Copy>
+            <Copy value={s.ratios[s.selected]}>{ltr(`${f(s.ratios[s.selected], 2)}:1`)}</Copy>
           </span>
           <span className="soft small">Drive ratio R{s.selected + 1}, set on the Swerve tab</span>
         </div>

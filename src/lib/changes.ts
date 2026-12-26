@@ -1,6 +1,7 @@
 import type { CalGroup, Task } from './cal'
 import { notify, type Who } from './mfg'
 import { supabase } from './supabase'
+import { inEnglish } from './i18n'
 
 // Changes (CHANGES.md): small design changes a group has to make, kept as a checklist under the
 // review they came from. Same groups as the Calendar, never on the Board or the Gantt.
@@ -55,7 +56,7 @@ export interface Change {
 
 /** The database doesn't have the cad_list columns yet. */
 const noColumn = (e: { code?: string } | null) => e?.code === 'PGRST204' || e?.code === '42703'
-const NEEDS_UPDATE = "Steamhub's database needs its CAD list update first."
+const needsUpdate = () => "Steamhub's database needs its CAD list update first."
 
 type Res<T> = { data?: T; error?: string }
 
@@ -168,7 +169,7 @@ const today = () => new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Jer
 
 export function defaultReviewTitle(day = today()) {
   const d = new Date(`${day}T12:00:00`)
-  return `Review · ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`
+  return inEnglish(() => `Review · ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`)
 }
 
 export async function createReview(input: { group_id: string; title: string; held_on?: string; doc_key?: string | null; doc_name?: string | null; source?: ReviewSource }): Promise<Res<ChangeReview>> {
@@ -186,7 +187,7 @@ export async function createReview(input: { group_id: string; title: string; hel
 
 export async function updateReview(id: string, patch: Partial<Pick<ChangeReview, 'title' | 'held_on' | 'source'>>): Promise<Res<ChangeReview>> {
   const { data, error } = await supabase.from('change_reviews').update(patch).eq('id', id).select().maybeSingle()
-  if (noColumn(error)) return { error: NEEDS_UPDATE }
+  if (noColumn(error)) return { error: needsUpdate() }
   if (error) return { error: error.message.includes('check') ? 'Give the review a name.' : error.message }
   if (!data) return { error: 'This review was deleted.' }
   return { data: data as ChangeReview }
@@ -237,7 +238,7 @@ export async function tellLead(group: Pick<CalGroup, 'id' | 'name' | 'lead_id'>,
 
 export async function updateChange(id: string, patch: Partial<Pick<Change, 'text' | 'status' | 'part_id' | 'photos' | 'task_id' | 'review_id' | 'group_id' | 'sort' | 'assignee_id'>>): Promise<Res<Change>> {
   const { data, error } = await supabase.from('changes').update(patch).eq('id', id).select().maybeSingle()
-  if (noColumn(error)) return { error: NEEDS_UPDATE }
+  if (noColumn(error)) return { error: needsUpdate() }
   if (error) return { error: error.message.includes('changes_text_check') ? 'A change needs some text.' : error.message }
   if (!data) return { error: 'This change was deleted.' }
   return { data: data as Change }

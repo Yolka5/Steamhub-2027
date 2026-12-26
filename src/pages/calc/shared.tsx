@@ -1,6 +1,7 @@
 import { Help } from '../../components/Help'
 import type { Robot } from '../../lib/calc'
 import { Indicator } from '../../components/Indicator'
+import { tr } from '../../lib/i18n'
 
 // Bits shared by the calculator tabs.
 
@@ -10,11 +11,16 @@ export type Update = (fn: (r: Robot) => Robot) => void
 export const f = (n: number | null | undefined, d = 1) => (n == null || !Number.isFinite(n) ? '—' : n.toFixed(d))
 export const pct = (n: number | null | undefined) => (n == null || !Number.isFinite(n) ? '—' : `${(n * 100).toFixed(1)}%`)
 
+/** "HIGH LOAD" as "High load". */
+export const statusWord = (status: string) => {
+  const word = tr(status)
+  return status === 'OK' ? word : word.charAt(0) + word.slice(1).toLowerCase()
+}
+
 export function StatusTag({ status }: { status: string }) {
   if (status === 'OFF') return <span className="tag">Off robot</span>
   const cls = status === 'OK' ? 'tag--ok' : status === 'HIGH LOAD' || status === 'TIGHT' ? 'tag--reserved' : 'tag--bad'
-  const label = status === 'OK' ? 'OK' : status.charAt(0) + status.slice(1).toLowerCase()
-  return <span className={`tag ${cls}`}>{label}</span>
+  return <span className={`tag ${cls}`}>{statusWord(status)}</span>
 }
 
 export function Stat({ label, value, unit, help }: { label: string; value: string; unit?: string; help?: string }) {

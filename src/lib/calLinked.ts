@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { isClosed, type Phase } from './cal'
 import { countParts } from './counts'
+import { inEnglish } from './i18n'
 import { notify, type Part } from './mfg'
 import { usePrototypes } from './proto'
 import { selectAll, supabase } from './supabase'
@@ -22,6 +23,8 @@ export interface Progress {
   line: string
   /** Asked when the data says the phase is finished. */
   suggest: string | null
+  /** The same in English, for the lead's notification. */
+  saved: string | null
   /** What "Not yet" was pressed at; the question comes back once this changes. */
   key: string
   /** When the data got there (last part released, last task done): Finish files the phase on it. */
@@ -77,7 +80,7 @@ export function useLinked(season: number | null, cal: Pick<Cal, 'groups' | 'phas
         out.set(ph.id, {
           share: chosen ? 1 : null,
           line: mine.length ? `${mine.length} ${mine.length === 1 ? 'prototype' : 'prototypes'} · ${t} ${t === 1 ? 'test' : 'tests'}${chosen ? ` · ${chosen.name} chosen` : ''}` : 'No prototypes yet',
-          suggest: chosen ? `${chosen.name} was chosen. Finish ${ph.name}?` : null,
+          ...ask(() => (chosen ? `${chosen.name} was chosen. Finish ${ph.name}?` : null)),
           key: `p:${chosen?.id ?? ''}`,
           doneAt: chosen?.updated_at ?? null,
         })
@@ -93,7 +96,7 @@ export function useLinked(season: number | null, cal: Pick<Cal, 'groups' | 'phas
           out.set(ph.id, {
             share: c.made ? c.released / c.made : null,
             line: c.made ? `${c.released} of ${c.made} released` : 'No STEP uploaded yet',
-            suggest: c.made && c.released === c.made ? `${c.made === 1 ? 'The part is' : `All ${c.made} parts`} released. Finish ${ph.name}?` : null,
+            ...ask(() => (c.made && c.released === c.made ? `${c.made === 1 ? 'The part is' : `All ${c.made} parts`} released. Finish ${ph.name}?` : null)),
             key: `c:${c.released}/${c.made}`,
             doneAt: latest(mineParts.map((p) => p.released_at)),
           })
@@ -103,7 +106,7 @@ export function useLinked(season: number | null, cal: Pick<Cal, 'groups' | 'phas
             share: c.made ? c.done / c.made : null,
             doing: c.made ? c.doing / c.made : null,
             line: c.made ? `${c.done} of ${c.made} made${c.doing ? ` · ${c.doing} in progress` : ''}${c.bought ? ` · ${c.got} of ${c.bought} bought in` : ''}` : 'Nothing released yet',
-            suggest: ready ? `Every part is made${c.bought ? ' and in' : ''}. Finish ${ph.name}?` : null,
+            ...ask(() => (ready ? `Every part is made${c.bought ? ' and in' : ''}. Finish ${ph.name}?` : null)),
             key: `m:${c.done}/${c.made}/${c.got}/${c.bought}`,
             doneAt: latest(mineParts.map((p) => p.done_at)),
           })
@@ -117,7 +120,7 @@ export function useLinked(season: number | null, cal: Pick<Cal, 'groups' | 'phas
         share: list.length ? done / list.length : null,
         doing: list.length ? doing / list.length : null,
         line: list.length ? `${done} of ${list.length} done${doing ? ` · ${doing} in progress` : ''}` : 'No tasks yet',
-        suggest: list.length && done === list.length ? `Every task is done. Finish ${ph.name}?` : null,
+        ...ask(() => (list.length && done === list.length ? `Every task is done. Finish ${ph.name}?` : null)),
         key: `t:${done}/${list.length}`,
         doneAt: latest(list.map((t) => t.done_at)),
       })
@@ -125,6 +128,9 @@ export function useLinked(season: number | null, cal: Pick<Cal, 'groups' | 'phas
     return out
   }, [cal.groups, cal.phases, cal.tasks, prototypes, tests, parts, seasonSubs])
 }
+
+/** The question on screen, and in English for the notification. */
+const ask = (question: () => string | null) => ({ suggest: question(), saved: inEnglish(question) })
 
 /** A suggestion is shown until the phase is finished, or "Not yet" was pressed at the same progress. */
 export const showSuggest = (ph: Phase, p: Progress | undefined) => !!p?.suggest && !isClosed(ph.status) && ph.dismissed_for !== p.key
@@ -147,7 +153,7 @@ export function useSuggestNotify(cal: Pick<Cal, 'groups' | 'phases'>, linked: Ma
         .select('id')
         .then(({ data }) => {
           // The lead looking at it right now sees the question on screen instead.
-          if (data?.length) notify([g.lead_id], 'phase_suggest', `${g.name}: ${p!.suggest}`, `/calendar/g/${g.id}`, me ?? undefined)
+          if (data?.length) notify([g.lead_id], 'phase_suggest', `${g.name}: ${p!.saved}`, `/calendar/g/${g.id}`, me ?? undefined)
         })
     }
   }, [cal.phases, cal.groups, linked, me])

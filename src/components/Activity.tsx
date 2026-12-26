@@ -88,7 +88,7 @@ function describe(e: Event) {
 /** "started 3004 Plate 5 mm", "finished 3012", "marked 3001 urgent". */
 function describePart(e: PartEvent) {
   const part = (
-    <Link to={`/manufacturing/p/${e.part_id}`}>
+    <Link to={`/manufacturing/p/${e.part_id}`} dir="auto">
       <span className="num">{e.part?.part_no}</span>
       {e.part ? ` ${partName(e.part)}` : ''}
     </Link>

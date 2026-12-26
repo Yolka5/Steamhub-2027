@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { ltr } from '../lib/i18n'
 import { Link } from 'react-router-dom'
 import { SolidView } from './Solid'
 import { pieceIn3d } from './stock3d'
@@ -92,7 +93,7 @@ export function PlateRows({ list, setPlates }: { list: Plate[]; setPlates: Dispa
                 <button type="button" className="plate-row__size num" onClick={() => setViewing(p)}>
                   <strong>
                     {p.code && <span className="plate-row__code">{p.code}</span>}
-                    {Number(p.length)} × {Number(p.width)}
+                    {ltr(`${Number(p.length)} × ${Number(p.width)}`)}
                   </strong>
                   <span className="soft small">
                     {tText(p.thickness)} mm {p.material} · {leftText(p) ?? `${plateArea(p).toFixed(2)} m²`}
@@ -360,7 +361,7 @@ function PlateNumber({
       {taken && (
         <div className="plate-sheet__taken">
           <p className="small">
-            {taken.code} is another plate ({Number(taken.length)} × {Number(taken.width)} · {tText(taken.thickness)} mm). Swap the two numbers?
+            {taken.code} is another plate ({ltr(`${Number(taken.length)} × ${Number(taken.width)}`)} · {tText(taken.thickness)} mm). Swap the two numbers?
           </p>
           <div className="piece-edit__actions">
             <button type="button" className="q-btn" onClick={swap}>
@@ -576,7 +577,7 @@ export function AddPlate({
                   {tText(p.thickness)} mm {p.material}
                 </span>
                 <span className="num row__end">
-                  {Number(p.length)} × {Number(p.width)}
+                  {ltr(`${Number(p.length)} × ${Number(p.width)}`)}
                 </span>
               </li>
             ))}

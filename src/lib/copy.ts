@@ -1,5 +1,6 @@
 /** Copies text. False when the browser refused (some in-app browsers do), so nobody pastes something old. */
 export async function copyText(text: string): Promise<boolean> {
+  text = text.replace(/[\u2066\u2069]/g, '') // the marks ltr() puts around sizes in Hebrew
   try {
     await navigator.clipboard.writeText(text)
     return true

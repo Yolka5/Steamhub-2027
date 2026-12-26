@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 're
 import { useWho } from '../lib/auth'
 import { materialText, readMaterial, type MaterialPick } from '../lib/mfg'
 import { rememberMaterial, tidyMaterial, useMaterialKinds } from '../lib/partMaterials'
+import { tr } from '../lib/i18n'
 
 // The material field everywhere a part's material is set. Tapping it opens a small panel: a box to
 // type in ("wood18" becomes "Wood · 18 mm", "foam" adds Foam for everyone), then chips: material,
@@ -198,7 +199,7 @@ export function MaterialPicker({
               <div className="chips">
                 {kind.shapes.map((s) => (
                   <button key={s} type="button" className="chip" aria-pressed={pick.shape === s} onClick={() => choose({ ...pick, shape: s, t: null }, s !== 'Plate')}>
-                    {s}
+                    {tr(s)}
                   </button>
                 ))}
               </div>

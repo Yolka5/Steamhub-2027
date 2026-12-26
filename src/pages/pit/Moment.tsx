@@ -6,6 +6,7 @@ import { checkProgress, fmtCD, hm, isHot, shortLabel, type PMatch } from '../../
 import { EventSummary, PlayoffLine, QueueSteps, pitOf, useView, type PitView } from './parts'
 import { sparks } from '../../lab/sparks'
 import { DebriefSheet } from './sheets'
+import { tr } from '../../lib/i18n'
 
 // The top of the Pit and of the pit TV (PIT.md): the one thing that matters right now, in the same
 // big numerals as Kickoff on Home. It changes with the event, and only then does anything move.
@@ -223,7 +224,7 @@ export function Moment({ tv = false }: { tv?: boolean }) {
             <>
               <span className="pit-now__word">{onDeck ? 'On deck' : 'Go to queue'}</span>
               <span className="pit-now__sub">
-                {ck.done ? 'The robot is ready.' : ck.n ? `Still to tick: ${left.slice(0, show).join(', ')}${left.length > show ? `, ${left.length - show} more` : ''}` : 'Nothing is ticked on the checklist yet.'}
+                {ck.done ? 'The robot is ready.' : ck.n ? `Still to tick: ${left.slice(0, show).map((x) => tr(x)).join(', ')}${left.length > show ? `, ${left.length - show} more` : ''}` : 'Nothing is ticked on the checklist yet.'}
               </span>
             </>
           ) : kind === 'field' ? (

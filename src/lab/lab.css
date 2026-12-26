@@ -270,3 +270,200 @@ html[data-lab='on'] .lab-gears {
   z-index: 1;
   background: linear-gradient(90deg, var(--surface-1), transparent 32%, transparent 46%, color-mix(in srgb, var(--surface-1) 72%, transparent) 66%);
 }
+
+/* ----- Rows that change place ----- */
+.lab-lifted {
+  position: relative;
+  z-index: 5;
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.22));
+}
+
+/* ----- The month turns ----- */
+.lab-turn {
+  position: relative;
+}
+.lab-turn.is-turning {
+  overflow: hidden;
+}
+.wall-cal :is(.lab-turn, .lab-turn > div) {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.lab-turned {
+  position: absolute;
+  inset: 0 0 auto;
+  pointer-events: none;
+}
+
+/* ----- The saw cut. Drawn from left to right in Hebrew too, like a drawing ----- */
+/*rtl:begin:ignore*/
+.cutscene {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  margin: 2.5rem 0 0.75rem;
+  direction: ltr;
+}
+.cutscene > :is(.cutscene__got, .cutscene__left) {
+  position: relative;
+  display: grid;
+  flex-basis: 0;
+  place-items: center;
+  min-width: 3.25rem;
+  height: 3rem;
+  overflow: hidden;
+  font-weight: 600;
+  background: linear-gradient(color-mix(in srgb, var(--render-lit) 72%, var(--render-shade)), color-mix(in srgb, var(--render-lit) 88%, var(--render-shade)) 22%, color-mix(in srgb, var(--render-lit) 50%, var(--render-shade)) 60%, color-mix(in srgb, var(--render-lit) 25%, var(--render-shade)));
+}
+.cutscene > .cutscene__got {
+  border-radius: 8px 2px 2px 8px;
+}
+.cutscene > .cutscene__left {
+  border-radius: 2px 8px 8px 2px;
+}
+.cutscene__got i {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(color-mix(in srgb, var(--brand) 82%, #fff), var(--brand) 45%, color-mix(in srgb, var(--brand) 84%, #000));
+}
+.cutscene span {
+  position: relative;
+  z-index: 1;
+  padding: 0 0.45rem;
+  color: #141413;
+  background: color-mix(in srgb, #fff 62%, transparent);
+  border-radius: 5px;
+}
+/* Undo waits above the sheet, not on the number to write */
+@media (max-width: 599px) {
+  .sheet:has(.cutscene) .toast {
+    top: max(1rem, env(safe-area-inset-top));
+    bottom: auto;
+  }
+}
+.cutscene__saw {
+  position: absolute;
+  top: 0;
+  z-index: 2;
+  width: 3.75rem;
+  opacity: 0;
+  pointer-events: none;
+}
+.cutscene__saw svg {
+  display: block;
+  fill: #b9bcc0;
+  stroke: #5d6066;
+  stroke-width: 0.8;
+}
+.cutscene__saw circle {
+  fill: #8d9197;
+}
+.cutscene__saw circle + circle {
+  fill: #2b2d30;
+}
+/*rtl:end:ignore*/
+
+/* ----- Parts land on the plate, and move when a better layout is found ----- */
+.nest__cutter {
+  fill: #fff;
+  stroke: var(--brand);
+  stroke-width: 3;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-lab='on'] .nest__drop {
+  animation: nest-drop 560ms var(--ease-out) backwards;
+  animation-delay: calc(min(var(--i, 0), 14) * 45ms);
+}
+html[data-lab='on'] .nest__move {
+  transition: transform 720ms var(--ease-in-out);
+}
+html[data-lab='on'] .nest__label {
+  transition: transform 720ms var(--ease-in-out);
+  animation: fade-in 300ms ease backwards;
+  animation-delay: calc(min(var(--i, 0), 14) * 45ms + 260ms);
+}
+@keyframes nest-drop {
+  from {
+    opacity: 0;
+    transform: translateY(var(--from));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-lab='on'] :is(.nest__drop, .nest__move, .nest__label) {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ----- A subsystem is assembled ----- */
+/*rtl:begin:ignore*/
+.lab-assemble {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  background: radial-gradient(circle at 50% calc(50% - 40px), color-mix(in srgb, var(--surface-0) 97%, transparent) 30%, color-mix(in srgb, var(--surface-0) 78%, transparent));
+  pointer-events: none;
+}
+.lab-assemble__gear,
+.lab-assemble__hub {
+  position: absolute;
+  top: calc(50% - 40px);
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+.lab-assemble__gear svg {
+  display: block;
+  overflow: visible;
+}
+.lab-assemble__gear :is(path, circle) {
+  fill: var(--surface-2);
+  stroke: var(--surface-3);
+  stroke-width: 1.5;
+  transition:
+    fill 260ms ease,
+    stroke 260ms ease;
+}
+.lab-assemble__gear circle {
+  fill: var(--surface-1);
+}
+.lab-assemble[data-shut] .lab-assemble__gear path {
+  fill: var(--brand);
+  stroke: var(--brand);
+}
+.lab-assemble__hub {
+  font-family: var(--font-voice);
+  font-size: 3.5rem;
+  line-height: 1;
+  color: var(--brand-text);
+}
+.lab-assemble__part {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: var(--ink);
+}
+.lab-assemble__part svg {
+  width: 100%;
+  height: 100%;
+}
+.lab-assemble__label {
+  position: absolute;
+  top: calc(50% + min(190px, 50vw - 16px, 50vh - 80px) - 16px);
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  width: max-content;
+  max-width: calc(100vw - 2rem);
+  font-size: 1.125rem;
+}
+.lab-assemble__label strong {
+  font-family: var(--font-voice);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+/*rtl:end:ignore*/

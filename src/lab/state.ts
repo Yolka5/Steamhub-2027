@@ -6,6 +6,9 @@ export const labOn = () => document.documentElement.dataset.lab === 'on' && !red
 /** Where and when the last real press was: sheets open from it, and keyboard use gets no movement. */
 export const press = { x: 0, y: 0, at: -1e9, target: null as Element | null }
 
+/** What has arrived on the page already, so it doesn't arrive twice. */
+export const seen = new WeakSet<Element>()
+
 /** Coming back, the list is where you left it: it doesn't arrive again. `flew`: a picture is on its way in. */
 export const nav = { back: false, flew: false, at: -1e9 }
 export const justNow = () => performance.now() - nav.at < 700

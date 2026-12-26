@@ -5,6 +5,7 @@ import { doneWithNote, partName, restoreParts, setStatus, stockLength, type Part
 import type { Piece } from '../lib/stock'
 import { useStore } from '../lib/store'
 import { supabase } from '../lib/supabase'
+import { CutScene } from '../lab/CutScene'
 import { Sheet, useBusy, useToast } from './ui'
 
 // Done, wherever it's tapped: the workshop list, the board, the map, a person's list or the part's
@@ -15,6 +16,9 @@ interface Cut {
   part: Part
   id: string
   left: number
+  /** The piece's length before, and the part's, in mm. */
+  from: number
+  cut: number
   undo: () => Promise<void>
 }
 
@@ -70,7 +74,7 @@ export function useFinish() {
       toast(`${part.part_no} is back as it was`)
     }
     const name = `${part.part_no} ${partName(part)}`
-    if (now && left > 0) setCut({ part: after, id: now.id, left, undo })
+    if (now && left > 0) setCut({ part: after, id: now.id, left, from: was!.length, cut: stockLength(part), undo })
     else if (trouble) toast(`${name} done. ${trouble}`)
     else if (after.clearance_at) toast(`${name} is made. The CAD changed on the way, so it waits for the CAD lead.`, { undo })
     else toast(now ? `${name} done. ${now.id} is used up.` : note ? `${name} done, note sent` : `${name} done`, { undo })
@@ -81,6 +85,7 @@ export function useFinish() {
     <Sheet open={!!cut} onClose={() => setCut(null)} title={cut ? `${cut.part.part_no} done` : ''}>
       {cut && (
         <div className="form">
+          <CutScene from={cut.from} cut={cut.cut} left={cut.left} wait={350} />
           <div className="written">
             <span className="soft">{cut.id} goes back on the rack. Write on the piece:</span>
             <span className="written__id num">

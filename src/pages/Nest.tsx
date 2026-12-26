@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type DragEvent, type PointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type DragEvent, type PointerEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { PartThumb } from '../components/PartThumb'
 import { Icon } from '../components/Icon'
@@ -16,6 +16,7 @@ import { cleanLeft, fitsIn } from '../lib/plateShape'
 import { cutNest, plateMaterialOf, setPlatePhoto, setPlateUsed, STATE_WORD, tText, useEndMills, usePlates, type UsedArea } from '../lib/plates'
 import { useTasks } from '../lib/useTasks'
 import { Indicator } from '../components/Indicator'
+import { runCut } from '../lab/runCut'
 
 // Nest parts on a plate (/cnc/nest). Pick a plate, or type the size of an offcut, pick the parts,
 // and the layout updates on its own: the first one in a moment, then better ones for a few seconds.
@@ -319,6 +320,33 @@ export default function Nest() {
     order.forEach((i, n) => m.set(i, n + 1))
     return m
   }, [order])
+
+  // Each placed part keeps its own picture from one layout to the next, so a better layout moves the
+  // parts instead of drawing them again. Turned the short way round.
+  const turned = useRef(new Map<string, number>())
+  const pieces = useMemo(() => {
+    const n = new Map<string, number>()
+    return (result?.placed ?? [])
+      .map((p, i) => {
+        const k = n.get(p.key) ?? 0
+        n.set(p.key, k + 1)
+        const id = `${p.key}#${k}`
+        const was = turned.current.get(id) ?? p.angle
+        const turn = was + ((((p.angle - was) % 360) + 540) % 360) - 180
+        turned.current.set(id, turn)
+        return { id, i, turn }
+      })
+      .sort((a, b) => (a.id < b.id ? -1 : 1))
+  }, [result])
+
+  // Show cut order: the cutter runs the path once and each part lights up when it's reached
+  const cutter = useRef<SVGCircleElement>(null)
+  useEffect(() => {
+    if (!showOrder || !svg.current || !cutter.current) return
+    return runCut(svg.current, cutter.current, order.map((i) => centres[i]), order)
+    // Only when it's switched on: a layout that changes later isn't cut again by itself.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showOrder])
 
   const plateName = plate ? (plate.code ?? `Plate ${fmtMm(length)} × ${fmtMm(width)}`) : ''
 
@@ -637,22 +665,29 @@ export default function Nest() {
                     <path key={`m${i}`} d={usedPath(u)} className="nest__used nest__used--new" />
                   ))}
                   {draft && <path d={`M${rect(draft[0], draft[1]).map((q) => `${q[0]} ${q[1]}`).join('L')}Z`} className="nest__used nest__used--new" />}
-                  {result?.placed.map((p, i) => (
-                    <g key={i} transform={`translate(${p.x} ${p.y}) rotate(${p.angle})`}>
-                      <path d={fills.get(p.key)} className="nest__fill" />
-                      <path d={paths.get(p.key)} className="nest__part" />
-                    </g>
-                  ))}
+                  {pieces.map(({ id, i, turn }) => {
+                    const p = result!.placed[i]
+                    return (
+                      <g key={id} className="nest__drop" style={{ '--i': step.get(i), '--from': `${width * 0.22}px` } as CSSProperties}>
+                        <g className="nest__move" style={{ transform: `translate(${p.x}px, ${p.y}px) rotate(${turn}deg)` }}>
+                          <path d={fills.get(p.key)} className="nest__fill" data-piece={i} />
+                          <path d={paths.get(p.key)} className="nest__part" />
+                        </g>
+                      </g>
+                    )
+                  })}
                   {showOrder && order.length > 1 && <path d={`M0 0${order.map((i) => `L${centres[i][0]} ${centres[i][1]}`).join('')}`} className="nest__route" />}
+                  <circle ref={cutter} r={length / 110} className="nest__cutter" />
                 </g>
-                {result?.placed.map((p, i) => {
+                {pieces.map(({ id, i }) => {
+                  const p = result!.placed[i]
                   const r = byKey.get(p.key)
                   if (!r?.shape || (!r.no && !showOrder)) return null
                   const size = Math.sqrt(Math.abs(polyArea(r.shape.poly))) / 5
                   if (size < length / 120 && !showOrder) return null
                   const [x, y] = centres[i]
                   return (
-                    <text key={i} x={x} y={width - y} className="nest__label num" fontSize={Math.max(length / 90, Math.min(size, length / 40))}>
+                    <text key={id} style={{ transform: `translate(${x}px, ${width - y}px)`, '--i': step.get(i) } as CSSProperties} className="nest__label num" fontSize={Math.max(length / 90, Math.min(size, length / 40))}>
                       {showOrder ? `${step.get(i)}${r.no ? ` · ${r.no}` : ''}` : r.no}
                     </text>
                   )

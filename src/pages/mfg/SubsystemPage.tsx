@@ -5,6 +5,8 @@ import { isPickClick, pickClick } from '../../lib/pick'
 import { PartThumb } from '../../components/PartThumb'
 import { createPortal } from 'react-dom'
 import { Link, useParams } from 'react-router-dom'
+import { assemble } from '../../lab/assemble'
+import { Glide } from '../../lab/Glide'
 import { Icon } from '../../components/Icon'
 import { PartStatusTag, UrgentTag } from '../../components/mfg'
 import { PrintSheet } from '../../components/PrintSheet'
@@ -130,6 +132,7 @@ export default function SubsystemPage() {
     const { error } = await supabase.from('subsystems').update({ assembled }).eq('id', sub.id)
     if (error) return toast(error.message)
     setSub({ ...sub, assembled })
+    if (assembled) void assemble(sub.number, sub.name, all)
     toast(assembled ? 'Marked assembled' : 'No longer assembled')
   }
 
@@ -475,6 +478,7 @@ export default function SubsystemPage() {
             </button>
           </div>
           {!live.length && all.length > 0 && <p className="empty">No parts like that here.</p>}
+          <Glide order={[design, released, bought].map((l) => l.map((p) => p.id).join()).join(';')}>
           <PartList
             title="In design"
             hint="Not on the workshop list yet. Check machine and material, then release."
@@ -521,6 +525,7 @@ export default function SubsystemPage() {
               )
             }
           />
+          </Glide>
           <Sheet open={matchOpen} onClose={() => setMatchOpen(false)} title="Bought parts in the catalog">
             <BoughtMatch parts={all.filter((p) => p.machine === 'Bought')} checking={matching} onChanged={reloadParts} />
           </Sheet>
@@ -853,6 +858,7 @@ function SubPartRow({
   const route = /^Route: (.+?)(?: \(|$)/m.exec(part.notes ?? '')?.[1]
   return (
     <li
+      data-glide={part.id}
       className="sp-row"
       data-picked={picked || undefined}
       onClickCapture={onRowClick}

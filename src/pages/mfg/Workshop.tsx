@@ -18,6 +18,7 @@ import { YourPartsLink } from './Board'
 import { useFinish } from '../../components/FinishPart'
 import { usePlateAsk } from '../../components/PlateAsk'
 import { Indicator } from '../../components/Indicator'
+import { Glide } from '../../lab/Glide'
 import { isRtl, ltr, tr } from '../../lib/i18n'
 
 // What the workshop makes: every released part of every active robot, one list for everyone.
@@ -308,6 +309,7 @@ export default function Workshop() {
             {total} open {total === 1 ? 'part' : 'parts'}
             {machine ? ` on ${tr(machine)}` : ''}
           </p>
+          <Glide order={groups.map((g) => g.parts.map((p) => p.id).join()).join(';')}>
           {groups.map((g) => (
             <section key={g.sub.id} className="mfg-group">
               <div className="mfg-group__head">
@@ -329,7 +331,7 @@ export default function Workshop() {
                   // The button says the status (Start: to do, Done: in progress), so the tag isn't repeated.
                   const action = quick(p)
                   return (
-                    <li key={p.id} id={`part-${p.id}`} className="mfg-row-wrap">
+                    <li key={p.id} data-glide={p.id} id={`part-${p.id}`} className="mfg-row-wrap">
                       <PartRow part={p} action={action} showStatus={!action} assignee={p.assignee_id ? nameOf(p.assignee_id) : null} />
                     </li>
                   )
@@ -337,6 +339,7 @@ export default function Workshop() {
               </ul>
             </section>
           ))}
+          </Glide>
         </>
       )}
 

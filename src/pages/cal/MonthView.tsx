@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { Turn } from '../../lab/Turn'
 import { Icon } from '../../components/Icon'
 import { useOpenTask } from '../../components/cal'
 import { Sheet } from '../../components/ui'
@@ -258,6 +259,7 @@ function PhoneMonth({ cal, filter, picker }: { cal: Cal; filter: BoardFilter; pi
             <span key={i}>{d}</span>
           ))}
         </div>
+        <Turn month={monthStart}>
         {Array.from({ length: weeks }, (_, w) => {
           const ws = addDays(gridStart, w * 7)
           const we = addDays(ws, 6)
@@ -311,6 +313,7 @@ function PhoneMonth({ cal, filter, picker }: { cal: Cal; filter: BoardFilter; pi
             </div>
           )
         })}
+        </Turn>
       </div>
 
       <section className="cal-pm__list" aria-live="polite">
@@ -414,6 +417,7 @@ export function Month({ cal, filter, wall = false }: { cal: Cal; filter: BoardFi
           <span key={d}>{d}</span>
         ))}
       </div>
+      <Turn month={monthStart}>
       {Array.from({ length: weeks }, (_, w) => {
         const ws = addDays(gridStart, w * 7)
         const we = addDays(ws, 6)
@@ -501,6 +505,7 @@ export function Month({ cal, filter, wall = false }: { cal: Cal; filter: BoardFi
           </div>
         )
       })}
+      </Turn>
       <Sheet open={!!more} onClose={() => setMore(null)} title={more ? longDay(more) : ''}>
         {more && <DayList items={items.filter((i) => i.start <= more && i.end >= more)} onPick={() => setMore(null)} />}
       </Sheet>

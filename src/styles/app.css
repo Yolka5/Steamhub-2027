@@ -2177,16 +2177,19 @@ dialog {
   border-radius: var(--radius-panel);
 }
 
-.stock-render {
+:is(.stock-render, .cutscene) {
   --render-lit: var(--surface-0);
   --render-shade: var(--ink-soft);
+}
+
+.stock-render {
   display: block;
   width: 100%;
   height: 100%;
   min-height: 0;
 }
 
-:root[data-theme='dark'] .stock-render {
+:root[data-theme='dark'] :is(.stock-render, .cutscene) {
   --render-lit: var(--ink-soft);
   --render-shade: var(--surface-1);
 }

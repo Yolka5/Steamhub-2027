@@ -28,7 +28,8 @@ const GEARS = place([
 
 const P = (r: number, a: number) => `${(r * Math.cos(a)).toFixed(2)} ${(r * Math.sin(a)).toFixed(2)}`
 /** Teeth with sloping flanks: tooth 0 points along +x. */
-function teeth(z: number) {
+// eslint-disable-next-line react-refresh/only-export-components
+export function teeth(z: number) {
   const rp = (M * z) / 2, ro = rp + M * 0.92, rr = rp - M * 1.12, step = (2 * Math.PI) / z
   let d = ''
   for (let i = 0; i < z; i++) {

@@ -12,7 +12,7 @@ Asked for by Yoni, 26 Dec 2026: "I need the website in Russian, Norwegian, and H
 
 ## The language changer
 
-The globe with the language's letter: in the sidebar's foot, in the top bar on phones, on the sign-in page and on the public guide. It opens a list beside a dotted globe that turns to where each language is spoken. Picking one draws an arc to it and wipes the page over, from the right for Hebrew and from the left for the rest.
+The language's flag in a circle: in the sidebar's foot, in the top bar on phones, on the sign-in page and on the public guide. It opens a list of flags beside a dotted globe that turns to where each language is spoken. Picking one draws an arc to it and wipes the page over, from the right for Hebrew and from the left for the rest.
 
 - `src/components/LanguageSwitch.tsx`, `src/components/Globe.tsx`, `src/styles/lang.css`, and `wipePage` in `src/lib/motion.ts`.
 - With reduced motion it only fades. If a language doesn't load it says so and the page stays as it is.
@@ -47,7 +47,7 @@ Each language is its own file, downloaded when picked and kept for working with 
 
 ### Adding a language
 
-Add it to `LANGS` and `LOAD` in `src/lib/i18n.ts`, to `LANGS` in `scripts/i18n/check.mjs`, its place on the globe in `LanguageSwitch.tsx`, and a dictionary. New letters need a font next to ours in `src/styles/fonts.css`.
+Add it to `LANGS` and `LOAD` in `src/lib/i18n.ts`, to `LANGS` in `scripts/i18n/check.mjs`, its place on the globe in `LanguageSwitch.tsx`, its flag in `Flag.tsx`, and a dictionary. New letters need a font next to ours in `src/styles/fonts.css`.
 
 ## Hebrew, right to left
 
@@ -68,3 +68,5 @@ Our three fonts have no Russian or Hebrew, so each has a partner: Unbounded and 
 - The Handbook's own text stays in Hebrew in every language.
 - The pictures in the guide still show Steamhub in English.
 - This replaces "English in the app, Hebrew only in the Handbook". English is still the default.
+
+26 Dec 2026, Yoni: the icon should be "the flag of the nation in like a circle, like what you have right now, but less boring", and "I really like the animation you did with the globe. Make sure it works on mobile." It was a globe with a letter before. English has the Union Jack (Claude's pick, since the globe goes to London).

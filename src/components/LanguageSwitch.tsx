@@ -2,11 +2,12 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { flushSync } from 'react-dom'
 import { currentLang, isRtl, LANGS, languageOf, loadLang, tr, type Lang } from '../lib/i18n'
 import { reducedMotion, wipePage } from '../lib/motion'
+import { Flag } from './Flag'
 import { Globe, type Place } from './Globe'
 import { Icon } from './Icon'
 import { Indicator } from './Indicator'
 
-// The language changer: a small globe with the current language's letter on it. It opens a menu with a
+// The language changer: the current language's flag, round like a ball. It opens a menu with a
 // dotted globe that turns to where each language is spoken, and a choice wipes the page over to the
 // new language in the direction it reads: Hebrew comes in from the right, the others from the left.
 
@@ -19,10 +20,10 @@ const PLACES: Place[] = [
 ]
 const indexOf = (code: Lang) => LANGS.findIndex((l) => l.code === code)
 
-/** The letter shown before the last change. Pages are drawn again in the new language, and the globe turns on from here. */
+/** The flag shown before the last change. Pages are drawn again in the new language, and the ball rolls on from here. */
 let shown = indexOf(currentLang())
 
-/** The globe icon: its letter goes round the back and the next language's comes out the other side. */
+/** The round flag. After a change the old one rolls out of the ball and the new one rolls in. */
 export function LanguageMark() {
   const target = indexOf(currentLang())
   const [at, setAt] = useState(shown)
@@ -34,18 +35,12 @@ export function LanguageMark() {
     return () => cancelAnimationFrame(frame)
   }, [target])
   return (
-    <span className="lang-mark" aria-hidden="true">
-      <svg viewBox="0 0 24 24" width="24" height="24">
-        <circle cx="12" cy="12" r="10" />
-        <path d="M6.4 3.7c3.2 1.5 8 1.5 11.2 0M6.4 20.3c3.2-1.5 8-1.5 11.2 0" />
-      </svg>
-      <span className="lang-mark__band">
-        {LANGS.map((l, i) => (
-          <b key={l.code} data-side={i === at ? undefined : i < at ? 'before' : 'after'}>
-            {l.letter}
-          </b>
-        ))}
-      </span>
+    <span className="flag-ball lang-mark" aria-hidden="true">
+      {LANGS.map((l, i) => (
+        <span key={l.code} className="lang-mark__flag" data-side={i === at ? undefined : i < at ? 'before' : 'after'}>
+          <Flag lang={l.code} />
+        </span>
+      ))}
     </span>
   )
 }
@@ -198,6 +193,9 @@ function LanguageMenu({ id, anchor, look, onClose }: { id: string; anchor: { cur
               onFocus={() => !busy.current && setAim(i)}
               onClick={() => void pick(i)}
             >
+              <span className="flag-ball lang-menu__flag" aria-hidden="true">
+                <Flag lang={l.code} />
+              </span>
               <span className="lang-menu__words">
                 <span className="lang-menu__name" lang={l.code}>
                   <bdi>{l.name}</bdi>

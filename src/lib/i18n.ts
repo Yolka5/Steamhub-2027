@@ -12,17 +12,15 @@ export interface Language {
   name: string
   /** In English, translated like any other text. */
   english: string
-  /** The letter on the switch. */
-  letter: string
   dir: 'ltr' | 'rtl'
   locale: string
 }
 
 export const LANGS: Language[] = [
-  { code: 'en', name: 'English', english: 'English', letter: 'A', dir: 'ltr', locale: 'en-GB' },
-  { code: 'nb', name: 'Norsk', english: 'Norwegian', letter: 'Å', dir: 'ltr', locale: 'nb-NO' },
-  { code: 'ru', name: 'Русский', english: 'Russian', letter: 'Я', dir: 'ltr', locale: 'ru-RU' },
-  { code: 'he', name: 'עברית', english: 'Hebrew', letter: 'א', dir: 'rtl', locale: 'he-IL' },
+  { code: 'en', name: 'English', english: 'English', dir: 'ltr', locale: 'en-GB' },
+  { code: 'nb', name: 'Norsk', english: 'Norwegian', dir: 'ltr', locale: 'nb-NO' },
+  { code: 'ru', name: 'Русский', english: 'Russian', dir: 'ltr', locale: 'ru-RU' },
+  { code: 'he', name: 'עברית', english: 'Hebrew', dir: 'rtl', locale: 'he-IL' },
 ]
 
 const LOAD: Record<Exclude<Lang, 'en'>, () => Promise<{ default: Dict }>> = {

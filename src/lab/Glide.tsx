@@ -16,6 +16,20 @@ const near = (r: DOMRect) => r.bottom > -60 && r.top < innerHeight + 60
 /** Results that change under a search field aren't a move: typing shouldn't set the list flying. */
 const typing = () => !!document.activeElement?.matches('input:not([type=checkbox], [type=radio]), textarea')
 
+/** A card that no longer fits the filter shrinks away where it was. */
+function vanish(card: HTMLElement, list: Element, r: DOMRect) {
+  const el = card.cloneNode(true) as HTMLElement
+  el.removeAttribute('data-glide')
+  el.setAttribute('aria-hidden', 'true')
+  el.setAttribute('inert', '')
+  Object.assign(el.style, { position: 'fixed', left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, margin: '0', transform: 'none', pointerEvents: 'none' })
+  seen.add(el)
+  list.prepend(el)
+  el.animate({ opacity: [1, 0], transform: ['none', 'scale(0.9)'] }, { duration: 220, easing: OUT, fill: 'both' })
+    .finished.catch(() => {})
+    .finally(() => el.remove())
+}
+
 function leave(row: HTMLElement, list: Element, r: DOMRect) {
   const el = row.cloneNode(true) as HTMLElement
   el.removeAttribute('data-glide')
@@ -33,20 +47,24 @@ function leave(row: HTMLElement, list: Element, r: DOMRect) {
   return true
 }
 
-/** `order` says which rows are where. Positions are only read when it changes. */
-export class Glide extends Component<{ order: string; children: ReactNode }> {
+/**
+ * `order` says which rows are where. Positions are only read when it changes.
+ * `sift`: another filter was picked, so many cards go and come at once.
+ */
+export class Glide extends Component<{ order: string; sift?: boolean; children: ReactNode }> {
   getSnapshotBeforeUpdate(prev: { order: string }): Was | null {
     if (prev.order === this.props.order || !labOn() || typing()) return null
     const was: Was = new Map()
     for (const el of document.querySelectorAll<HTMLElement>('[data-glide]')) {
       const r = el.getBoundingClientRect()
-      if (near(r)) was.set(el.dataset.glide!, { el, list: el.parentElement, r })
+      if (this.props.sift || near(r)) was.set(el.dataset.glide!, { el, list: el.parentElement, r })
     }
     return was
   }
 
   componentDidUpdate(_: unknown, __: unknown, was: Was | null) {
     if (!was?.size) return
+    if (this.props.sift) return this.sift(was)
     const pulled = performance.now() - press.at < 8000 && Math.hypot(up.x - press.x, up.y - press.y) > 40
     // The row that was pressed and is off the list now: it shows its tick, then slides away
     const pressed = performance.now() - press.at < 6000 ? press.target?.closest<HTMLElement>('[data-glide]')?.dataset.glide : undefined
@@ -79,6 +97,25 @@ export class Glide extends Component<{ order: string; children: ReactNode }> {
       el.animate([{ transform: at }, { transform: `translate(${dx * 0.35}px, ${dy * 0.35 - 6}px) scale(1.03)`, offset: 0.45 }, { transform: 'none' }], { duration: 560, easing: DRAWER })
         .finished.catch(() => {})
         .finally(() => el.classList.remove('lab-lifted'))
+    }
+  }
+
+  sift(was: Was) {
+    const now = [...document.querySelectorAll<HTMLElement>('[data-glide]')].map((el) => ({ el, id: el.dataset.glide!, r: el.getBoundingClientRect() }))
+    const here = new Set(now.map((n) => n.id))
+    const list = now[0]?.el.parentElement
+    if (list) for (const [id, old] of was) if (!here.has(id) && near(old.r)) vanish(old.el, list, old.r)
+    let i = 0
+    for (const { el, id, r } of now) {
+      const old = was.get(id)
+      if (!old || !near(r)) continue
+      const dx = old.r.left - r.left
+      const dy = old.r.top - r.top
+      if (Math.abs(dx) + Math.abs(dy) < 2) continue
+      const timing = { duration: 520, delay: Math.min(i++, 10) * 22, easing: DRAWER, fill: 'backwards' as const }
+      // From far down the list it only comes the last bit
+      if (near(old.r)) el.animate({ transform: [`translate(${dx}px, ${dy}px)`, 'none'] }, timing)
+      else el.animate({ opacity: [0, 1], transform: [`translateY(${Math.sign(dy) * 160}px)`, 'none'] }, timing)
     }
   }
 

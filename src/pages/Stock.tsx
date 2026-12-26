@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { Glide } from '../lab/Glide'
 import { Indicator } from '../components/Indicator'
 import { BearingStock } from '../components/BearingStock'
 import { ShelfStock } from '../components/ShelfStock'
@@ -436,20 +437,22 @@ export default function Stock() {
       {view === 'table' ? (
         matches.length > 0 && <PieceTable matches={matches} showLeft={q.length != null} best={words.length > 0} onReserve={setReserving} picked={picking ?? undefined} onPick={picking ? pick : undefined} />
       ) : (
-        <div className="cards">
-          {matches.map((m, i) => (
-            <PieceCard
-              key={m.piece.id}
-              piece={m.piece}
-              leftover={m.leftover}
-              main={i === 0 && words.length > 0}
-              first={i < 12}
-              onReserve={setReserving}
-              picked={picking?.has(m.piece.id)}
-              onPick={picking ? () => pick(m.piece.id) : undefined}
-            />
-          ))}
-        </div>
+        <Glide sift order={matches.map((m) => m.piece.id).join()}>
+          <div className="cards">
+            {matches.map((m, i) => (
+              <PieceCard
+                key={m.piece.id}
+                piece={m.piece}
+                leftover={m.leftover}
+                main={i === 0 && words.length > 0}
+                first={i < 12}
+                onReserve={setReserving}
+                picked={picking?.has(m.piece.id)}
+                onPick={picking ? () => pick(m.piece.id) : undefined}
+              />
+            ))}
+          </div>
+        </Glide>
       )}
 
       {near.length > 0 && (

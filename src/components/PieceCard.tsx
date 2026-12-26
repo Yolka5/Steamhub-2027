@@ -80,7 +80,7 @@ export const PieceCard = memo(function PieceCard({
   onPick?: () => void
 }) {
   return (
-    <article className="card" data-picked={picked || undefined}>
+    <article className="card" data-glide={piece.id} data-picked={picked || undefined}>
       {onPick && (
         <label className="card__pick">
           <input type="checkbox" checked={!!picked} onChange={onPick} aria-label={`Pick ${piece.id}`} />

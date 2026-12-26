@@ -290,7 +290,7 @@
 
 /* ===== Everywhere ===== */
 /* Rows that stick under the top bar: the TV's bar is taller and its page edge wider. */
-:root.tall .hb-toc,
+
 :root.tall .guide-toc {
   top: 4.3rem;
   margin: 0 -1.5rem;

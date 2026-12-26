@@ -612,14 +612,9 @@ export const SHOTS = [
   {
     name: 'handbook',
     path: '/handbook',
-    height: 460,
-    marks: [{ sel: 'main a >> nth=0' }, { sel: 'main a >> nth=1' }],
-  },
-  {
-    name: 'handbook-design',
-    path: '/handbook/design',
-    height: 760,
-    marks: [{ sel: '.hb-search' }, { sel: '.hb-head .chips' }, { sel: '.hb-toc' }],
+    height: 900,
+    act: (page) => pause(page, 15000),
+    marks: [{ sel: '.hbx-card >> nth=0' }, { sel: '.hbx-card >> nth=1' }],
   },
 
   // ----- Good to know -----

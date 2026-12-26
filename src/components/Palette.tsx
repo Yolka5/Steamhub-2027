@@ -4,7 +4,7 @@ import { PartThumb } from './PartThumb'
 import { findMatches, parseQuery, queryIsEmpty, sizeLabel } from '../lib/stock'
 import { useStore } from '../lib/store'
 import { findThreads, looksLikeThread } from '../lib/threads'
-import { findChapters } from '../pages/Handbook'
+import { findInHandbook, loadHandbookSearch } from '../handbook/find'
 import { OUR_TOOLS, OUTSIDE_TOOLS } from '../pages/Tools'
 import { selectAll, supabase } from '../lib/supabase'
 import { partName, type Part } from '../lib/mfg'
@@ -113,6 +113,7 @@ export function Palette({ open, animated, initial = '', steamlab, onClose }: { o
   }, [text, open])
   useEffect(() => {
     if (!open) return
+    loadHandbookSearch().catch(() => {})
     supabase
       .from('prototypes')
       .select('id, name, concept, season, subsystem_number')
@@ -201,9 +202,9 @@ export function Palette({ open, animated, initial = '', steamlab, onClose }: { o
             to: `/tools/tap-drills?t=${encodeURIComponent(th.name)}`,
           }))
       : []
-    const chapters: Item[] = findChapters(text)
+    const chapters: Item[] = findInHandbook(text)
       .slice(0, 6)
-      .map((c) => ({ key: `h-${c.id}`, label: c.title, hint: c.part, to: `${c.path}#${c.id}` }))
+      .map((c) => ({ key: `h-${c.path}`, label: c.title, hint: c.article, to: c.path }))
     const q = parseQuery(text)
     const stock: Item[] = []
     if (!queryIsEmpty(q)) {

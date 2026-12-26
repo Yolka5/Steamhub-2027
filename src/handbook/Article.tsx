@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { justNow, nav } from '../lab/state'
 import { HEBREW, ENTRIES } from './catalog'
 import { loadTexts, minutes, type Text } from './data'
@@ -65,10 +65,11 @@ function Page({ slug }: { slug: string }) {
     }
   }, [text])
 
-  // Old links to the checklist still land on it
+  // Links to a part (from Ctrl K) and to the checklist (from a subsystem) land on it
+  const { hash } = useLocation()
   useEffect(() => {
-    if (text && location.hash === '#s9') document.getElementById('s9')?.scrollIntoView({ block: 'center' })
-  }, [text])
+    if (text && hash) document.getElementById(hash.slice(1))?.scrollIntoView({ block: hash === '#s9' ? 'center' : 'start', behavior: 'instant' })
+  }, [text, hash])
 
   const jump = (i: number) => {
     const to = root.current!.querySelector<HTMLElement>(`#part-${i}`)

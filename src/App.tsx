@@ -27,8 +27,6 @@ import AddStock from './pages/AddStock'
 import NeedsPhoto from './pages/NeedsPhoto'
 import CutList from './pages/CutList'
 import Mechanisms from './pages/Mechanisms'
-import Handbook from './pages/Handbook'
-import HandbookHub from './pages/HandbookHub'
 import Calculator from './pages/Calculator'
 import Tools from './pages/Tools'
 import ShopTool from './pages/ShopTool'
@@ -95,8 +93,12 @@ const CATALOG: NavItem = { to: '/catalog', label: 'Catalog', icon: 'cart' }
 const PROTO: NavItem = { to: '/prototypes', label: 'Prototypes', icon: 'flask' }
 const CAL: NavItem = { to: '/calendar', label: 'Calendar', icon: 'calendar' }
 const TOOLS: NavItem = { to: '/tools', label: 'Tools', icon: 'wrench', also: ['/calculators'] }
-/** The new Handbook, being tried out: only on localhost, never in the built site. */
-const NewHandbook = import.meta.env.DEV ? { Home: lazy(() => import('./handbook/Home')), Article: lazy(() => import('./handbook/Article')) } : null
+// Their styles stay out of the app's own, which are swapped for mirrored ones in Hebrew: the Handbook is in English.
+// Both are fetched right after the app starts, so opening the Handbook never waits.
+const handbook = { home: () => import('./handbook/Home'), article: () => import('./handbook/Article') }
+const HandbookHome = lazy(handbook.home)
+const HandbookArticle = lazy(handbook.article)
+setTimeout(() => Promise.all([handbook.home(), handbook.article()]).catch(() => {}), 1500)
 const HANDBOOK: NavItem = { to: '/handbook', label: 'Handbook', icon: 'book' }
 /** The team's dashboard at competitions (PIT.md). */
 const PIT: NavItem = { to: '/pit', label: 'Pit', icon: 'stopwatch' }
@@ -427,10 +429,8 @@ export default function App() {
             <Route path="/tools/tap-drills" element={<ShopTool key="sheet" which="sheet" />} />
             <Route path="/tools/center-distance" element={<ShopTool key="center" which="center" />} />
             <Route path="/calculators" element={<Calculator />} />
-            <Route path="/handbook" element={NewHandbook ? <Suspense fallback={null}><NewHandbook.Home /></Suspense> : <HandbookHub />} />
-            {NewHandbook && <Route path="/handbook/:slug" element={<Suspense fallback={null}><NewHandbook.Article /></Suspense>} />}
-            {!NewHandbook && <Route path="/handbook/design" element={<Handbook key="design" part="design" />} />}
-            {!NewHandbook && <Route path="/handbook/sources" element={<Handbook key="sources" part="sources" />} />}
+            <Route path="/handbook" element={<Suspense fallback={null}><HandbookHome /></Suspense>} />
+            <Route path="/handbook/:slug" element={<Suspense fallback={null}><HandbookArticle /></Suspense>} />
             <Route path="/manufacturing" element={<Workshop />} />
             <Route path="/manufacturing/start" element={<MfgStart />} />
             <Route path="/manufacturing/board" element={<Board />} />

@@ -2,19 +2,37 @@ import { createContext, use, useEffect, useRef, useState, type CSSProperties, ty
 import type { Lang } from './catalog'
 import { WORDS } from './catalog'
 import { reducedMotion } from '../lib/motion'
+import { supabase } from '../lib/supabase'
 import { plain, rich } from './rich'
 
 // The pictures of an article. They're other teams' as well as ours, so they aren't in this repo: they
-// sit in public/handbook-pics on the computer that shows the Handbook, with an index.json that gives
-// each one's size. A picture that isn't in it is left out, and the text reads on without it.
+// sit in the private bucket 'handbook', with an index.json that gives each one's size. A picture that
+// isn't in it is left out, and the text reads on without it.
 
-type Sizes = Record<string, { w: number; h: number }>
-const DIR = '/handbook-pics/'
+type Sizes = Record<string, { w: number; h: number; url: string }>
+const HOURS = 12
 let known: Promise<Sizes> | null = null
-const sizes = () =>
-  (known ??= fetch(DIR + 'index.json')
-    .then((r) => r.json())
-    .catch(() => ({})))
+let until = 0
+async function load(): Promise<Sizes> {
+  const bucket = supabase.storage.from('handbook')
+  const { data: index } = await bucket.download('index.json')
+  if (!index) throw new Error('no pictures')
+  const size = JSON.parse(await index.text()) as Record<string, { w: number; h: number }>
+  const { data: links } = await bucket.createSignedUrls(Object.keys(size), HOURS * 3600)
+  if (!links) throw new Error('no links')
+  return Object.fromEntries(links.flatMap((l) => (l.path && l.signedUrl ? [[l.path, { ...size[l.path], url: l.signedUrl }]] : [])))
+}
+/** One request for all their links, kept until they're about to run out. Without them the text still opens. */
+const sizes = () => {
+  if (!known || Date.now() > until) {
+    until = Date.now() + (HOURS - 1) * 3600_000
+    known = load().catch(() => {
+      known = null
+      return {}
+    })
+  }
+  return known
+}
 
 const Sizes = createContext<Sizes>({})
 export function Pictures({ children }: { children: ReactNode }) {
@@ -61,7 +79,7 @@ function Picture({ file, alt, lang, style }: { file: string; alt: string; lang: 
     big.current!.dataset.going = ''
     travel(true).finished.then(() => setOpen(false))
   }
-  const src = DIR + file
+  const src = size.url
   return (
     <>
       <button ref={box} type="button" className="hbx-pic" data-away={open || undefined} style={{ aspectRatio: `${size.w} / ${size.h}`, ...style }} onClick={() => setOpen(true)}>

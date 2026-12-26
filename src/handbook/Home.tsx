@@ -5,6 +5,7 @@ import { loadTexts, minutes, type Text } from './data'
 import { CardDrawing } from './Drawings'
 import { Toggle } from './Toggle'
 import { useLang } from './useLang'
+import { picturesReady } from './Pictures'
 import { useTop } from './useTop'
 import './handbook-new.css'
 
@@ -41,6 +42,7 @@ export default function Home() {
   useEffect(() => {
     // Ready before the first card is pressed, so its name can fly
     void import('./Article')
+    void picturesReady()
     loadTexts().then(setTexts, () => {})
   }, [])
   const min = (slug: string) => {

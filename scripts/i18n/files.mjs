@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
-const ENGLISH = [/^lab\//, /^i18n\//, /^lib\/i18n/, /^lib\/(step|solid|nest)\//, /^lib\/pit\/demo\.ts$/, /^lib\/(xlsx|stockExport|partsExport|testsExport|smartSearch|cotsMatch|handbookSearch|meeting|monday|stockDraw|plateShape|thumb|video|roomKit)\.ts$/, /\.d\.ts$/, /\.js$/]
+const ENGLISH = [/^lab\//, /^i18n\//, /^handbook\//, /^lib\/i18n/, /^lib\/(step|solid|nest)\//, /^lib\/pit\/demo\.ts$/, /^lib\/(xlsx|stockExport|partsExport|testsExport|smartSearch|cotsMatch|meeting|monday|stockDraw|plateShape|thumb|video|roomKit)\.ts$/, /\.d\.ts$/, /\.js$/]
 export const isEnglish = (file) => ENGLISH.some((r) => r.test(file))
 
 export const readJson = (p, or) => (existsSync(join(ROOT, p)) ? JSON.parse(readFileSync(join(ROOT, p), 'utf8')) : or)

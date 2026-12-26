@@ -1,0 +1,40 @@
+// Splits an article's text into blocks. Text.tsx says what the text may hold.
+
+export type Block =
+  | { kind: 'h' | 'p'; text: string }
+  | { kind: 'ul' | 'ol'; items: string[] }
+  | { kind: 'table'; rows: string[][] }
+  | { kind: 'fold'; title: string; inside: Block[] }
+  | { kind: 'bars'; tabs: string[]; rows: { name: string; values: number[] }[] }
+
+const cells = (l: string) => l.replace(/^\||\|$/g, '').split('|').map((c) => c.trim())
+
+export function parse(source: string): Block[] {
+  const lines = source.split('\n')
+  const out: Block[] = []
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i].trim()
+    if (!l) continue
+    const until = (stop: (x: string) => boolean) => {
+      const got: string[] = []
+      while (i < lines.length && !stop(lines[i].trim())) got.push(lines[i++].trim())
+      return got
+    }
+    if (l.startsWith('+++ ')) {
+      i++
+      out.push({ kind: 'fold', title: l.slice(4), inside: parse(until((x) => x === '+++').join('\n')) })
+    } else if (l.startsWith('%% bars ')) {
+      i++
+      out.push({ kind: 'bars', tabs: cells(l.slice(8)), rows: until((x) => x === '%%').map((r) => cells(r)).map(([name, ...v]) => ({ name, values: v.map(Number) })) })
+    } else if (l.startsWith('## ')) out.push({ kind: 'h', text: l.slice(3) })
+    else if (l.startsWith('|')) {
+      out.push({ kind: 'table', rows: until((x) => !x.startsWith('|')).filter((r) => !/^[|\s:-]+$/.test(r)).map(cells) })
+      i--
+    } else if (/^(- |\d+\. )/.test(l)) {
+      const mark = l.startsWith('- ') ? /^- / : /^\d+\. /
+      out.push({ kind: l.startsWith('- ') ? 'ul' : 'ol', items: until((x) => !mark.test(x)).map((x) => x.replace(mark, '')) })
+      i--
+    } else out.push({ kind: 'p', text: l })
+  }
+  return out
+}

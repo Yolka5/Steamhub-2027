@@ -14,12 +14,12 @@ const SECTIONS = ['', 'stock', 'manufacturing', 'cnc', 'catalog', 'prototypes', 
 const section = (path: string) => SECTIONS.indexOf(path.split('/')[1] ?? '')
 
 /** What flies, on a list and on the page it opens. */
-const SOURCE = '.card, .pt-card, .task, .sp-row, .mfg-row, .row'
-const PIC = '.card__visual, .pt-poster, .poster, .thumb, .pt-card > :first-child'
-const NAME = '.card__id, .pt-card__name, .task__no, .sp-row__no, .mfg-row__no, .num.strong'
+const SOURCE = '.hbx-card, .card, .pt-card, .task, .sp-row, .mfg-row, .row'
+const PIC = '.hbx-card__pic, .card__visual, .pt-poster, .poster, .thumb, .pt-card > :first-child'
+const NAME = '.hbx-card__name, .card__id, .pt-card__name, .task__no, .sp-row__no, .mfg-row__no, .num.strong'
 // A part's picture lands on its 3D view, which starts as the same line drawing and then turns solid.
-const PAGE_PIC = '.piece__visual, .part__solid, .part__drawing'
-const PAGE_NAME = '.piece__id, .page__title'
+const PAGE_PIC = '.hbx-hero, .piece__visual, .part__solid, .part__drawing'
+const PAGE_NAME = '.hbx-title, .piece__id, .page__title'
 
 const tag = (el: Element | null | undefined, name: string) => {
   if (!big(el)) return false

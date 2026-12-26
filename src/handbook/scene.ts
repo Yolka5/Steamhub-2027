@@ -29,6 +29,8 @@ export interface Belt {
 export interface Frame {
   /** 0 to 1: how much of the ink drawing is there. */
   drawn: number
+  /** How far from the middle the shadow on the floor has faded out, mm. */
+  reach?: number
   /** mm above the floor the metal has filled up to. */
   filled: number
   yaw: number
@@ -83,11 +85,11 @@ void main(){
 
 const FLOOR = `#version 300 es
 precision highp float;
-in vec3 vw; in vec4 vs; in vec3 vn; in vec4 vc; out vec4 o; uniform float filled; uniform float night;
+in vec3 vw; in vec4 vs; in vec3 vn; in vec4 vc; out vec4 o; uniform float filled; uniform float night; uniform float reach;
 ${SHADE}
 void main(){
   float d = length(vw.xz*vec2(1.0,1.05));
-  float a = (1.0-lit(vs,.0045))*mix(.36,.7,night)*(1.0-smoothstep(500.0,1050.0,d))*smoothstep(0.0,1200.0,filled);
+  float a = (1.0-lit(vs,.0045))*mix(.36,.7,night)*(1.0-smoothstep(reach*.48,reach,d))*smoothstep(0.0,1200.0,filled);
   o = vec4(0.0,0.0,0.0,a);
 }`
 
@@ -313,7 +315,7 @@ export class Scene {
     const dist = f.tall / 2 / Math.tan(fov / 2)
     const dir: V3 = [Math.sin(f.yaw) * Math.cos(f.pitch), Math.sin(f.pitch), Math.cos(f.yaw) * Math.cos(f.pitch)]
     const eye: V3 = [f.look[0] + dir[0] * dist, f.look[1] + dir[1] * dist, f.look[2] + dir[2] * dist]
-    const [near, far] = [dist - 1700, dist + 1700]
+    const [near, far] = [Math.max(dist * 0.2, dist - 1700), dist + 1700]
     const k = 1 / Math.tan(fov / 2)
     const proj = new Float32Array([(k * H) / W, 0, 0, 0, 0, k, 0, 0, 0, 0, (far + near) / (near - far), -1, 0, 0, (2 * far * near) / (near - far), 0])
     this.cam = mul4(proj, lookAt(eye, f.look))
@@ -371,6 +373,7 @@ export class Scene {
     gl.depthMask(false)
     common(progs.floor)
     place(progs.floor)
+    gl.uniform1f(this.u(progs.floor, 'reach'), f.reach ?? 1050)
     gl.bindVertexArray(this.floor.vao)
     gl.drawArrays(gl.TRIANGLES, 0, 6)
 

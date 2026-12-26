@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { currentLang, isRtl, LANGS, languageOf, loadLang, tr, type Lang } from '../lib/i18n'
-import { reducedMotion, wipePage } from '../lib/motion'
+import { wipePage } from '../lib/motion'
 import { Flag } from './Flag'
-import { Globe, type Place } from './Globe'
+import { Globe, type Place, type Travel } from './Globe'
 import { Icon } from './Icon'
 import { Indicator } from './Indicator'
 
@@ -90,6 +90,7 @@ function LanguageMenu({ id, anchor, look, onClose }: { id: string; anchor: { cur
   const [chosen, setChosen] = useState(current)
   const [failed, setFailed] = useState<string | null>(null)
   const busy = useRef(false)
+  const travel = useRef<Travel>(async () => {})
 
   useLayoutEffect(() => {
     const m = panel.current
@@ -143,10 +144,9 @@ function LanguageMenu({ id, anchor, look, onClose }: { id: string; anchor: { cur
     setFailed(null)
     setChosen(i)
     setAim(i)
-    // While the texts load the globe turns there. Under a finger it hasn't turned yet, so it gets a moment.
-    const turned = new Promise((done) => setTimeout(done, reducedMotion() ? 0 : aim === i ? 120 : 420))
+    // The globe gets there first, then the page changes. The texts load on the way.
     try {
-      const [use] = await Promise.all([loadLang(to.code), turned])
+      const [use] = await Promise.all([loadLang(to.code), travel.current(i)])
       const y = window.scrollY
       wipePage(() => {
         flushSync(use)
@@ -209,7 +209,7 @@ function LanguageMenu({ id, anchor, look, onClose }: { id: string; anchor: { cur
           )
         })}
       </div>
-      <Globe places={PLACES} at={aim} from={current} />
+      <Globe places={PLACES} at={aim} from={current} travel={travel} />
       {failed && (
         <p className="error small lang-menu__error" role="alert">
           {failed} didn't load. Check the connection and try again.

@@ -5,7 +5,6 @@ import { isPickClick, pickClick } from '../../lib/pick'
 import { PartThumb } from '../../components/PartThumb'
 import { createPortal } from 'react-dom'
 import { Link, useParams } from 'react-router-dom'
-import { assemble } from '../../lab/assemble'
 import { Glide } from '../../lab/Glide'
 import { Icon } from '../../components/Icon'
 import { PartStatusTag, UrgentTag } from '../../components/mfg'
@@ -132,7 +131,6 @@ export default function SubsystemPage() {
     const { error } = await supabase.from('subsystems').update({ assembled }).eq('id', sub.id)
     if (error) return toast(error.message)
     setSub({ ...sub, assembled })
-    if (assembled) void assemble(sub.number, sub.name, all)
     toast(assembled ? 'Marked assembled' : 'No longer assembled')
   }
 

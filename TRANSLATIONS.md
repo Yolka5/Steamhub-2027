@@ -12,7 +12,7 @@ Asked for by Yoni, 26 Dec 2026: "I need the website in Russian, Norwegian, and H
 
 ## The language changer
 
-The language's flag in a circle: in the sidebar's foot, in the top bar on phones, on the sign-in page and on the public guide. It opens a list of flags beside a dotted globe that turns to where each language is spoken. Picking one draws an arc to it and wipes the page over, from the right for Hebrew and from the left for the rest.
+The language's flag in a circle: in the sidebar's foot, in the top bar on phones, on the sign-in page and on the public guide. It opens a list of flags beside a dotted globe that turns to where each language is spoken. Picking one turns the globe there and draws an arc, and once it has arrived (under a second) the page wipes over, from the right for Hebrew and from the left for the rest.
 
 - `src/components/LanguageSwitch.tsx`, `src/components/Globe.tsx`, `src/styles/lang.css`, and `wipePage` in `src/lib/motion.ts`.
 - With reduced motion it only fades. If a language doesn't load it says so and the page stays as it is.

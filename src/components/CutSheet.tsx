@@ -5,7 +5,6 @@ import { cutPiece, putBack } from '../lib/actions'
 import { useAuth } from '../lib/auth'
 import { KERF, sizeLabel, type Piece } from '../lib/stock'
 import { useStore } from '../lib/store'
-import { CutScene } from '../lab/CutScene'
 import { Sheet, useBusy, useToast } from './ui'
 
 // The part is made. The final length comes from the drawing, never from the reservation,
@@ -18,7 +17,7 @@ export function CutSheet({ piece, onClose }: { piece: Piece | null; onClose: () 
   const [text, setText] = useState('')
   const [busy, run] = useBusy()
   const [error, setError] = useState<string | null>(null)
-  const [done, setDone] = useState<{ id: string; leftover: number; from: number; cut: number } | null>(null)
+  const [done, setDone] = useState<{ id: string; leftover: number } | null>(null)
 
   const final = numIn(text, 'mm') ?? NaN
   const valid = text.trim() !== '' && Number.isFinite(final) && final > 0 && piece != null && final <= piece.length
@@ -39,7 +38,7 @@ export function CutSheet({ piece, onClose }: { piece: Piece | null; onClose: () 
       if (res.error) return setError(res.error)
       const [before, after, who] = [piece, res.piece!, { userId, name }]
       upsertLocal(after)
-      setDone({ id: after.id, leftover: res.leftover!, from: before.length, cut: final })
+      setDone({ id: after.id, leftover: res.leftover! })
       // The wrong length typed: the piece goes back to how it was, reservation and all.
       toast(`${after.id} cut`, {
         undo: async () => {
@@ -59,7 +58,6 @@ export function CutSheet({ piece, onClose }: { piece: Piece | null; onClose: () 
         <div className="form">
           {done.leftover > 0 ? (
             <>
-              <CutScene from={done.from} cut={done.cut} left={done.leftover} />
               <p>Cross out the old length and write this on the piece:</p>
               <p className="cut__big num">
                 {done.id} · {done.leftover} mm

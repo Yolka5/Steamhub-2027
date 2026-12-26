@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
 import { landPoints } from '../lib/globeLand'
 import { reducedMotion } from '../lib/motion'
 
@@ -6,6 +6,9 @@ export interface Place {
   lat: number
   lon: number
 }
+
+/** Turns the globe to a place. Done when it stands still there and the ring round the place has spread. */
+export type Travel = (to: number) => Promise<void>
 
 const RAD = Math.PI / 180
 type V3 = [number, number, number]
@@ -16,8 +19,9 @@ let LAND: Float32Array | null = null
 /**
  * The dotted globe in the language menu. It turns to bring `at` to the front, on a spring, and draws
  * a line there from `from`. It only draws while something moves.
+ * `travel` gets a function that goes to a place and answers once the globe has stopped there.
  */
-export function Globe({ places, at, from, radius = 104 }: { places: Place[]; at: number; from: number; radius?: number }) {
+export function Globe({ places, at, from, travel, radius = 104 }: { places: Place[]; at: number; from: number; travel: RefObject<Travel>; radius?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const aim = useRef<(at: number, from: number) => void>(() => {})
 
@@ -60,6 +64,11 @@ export function Globe({ places, at, from, radius = 104 }: { places: Place[]; at:
     let ring = still ? 1 : 0
     let frame = 0
     let last = 0
+    let arrived: (() => void) | null = null
+    const arrive = () => {
+      arrived?.()
+      arrived = null
+    }
 
     const draw = () => {
       g.setTransform(dpr, 0, 0, dpr, 0, 0)
@@ -151,18 +160,27 @@ export function Globe({ places, at, from, radius = 104 }: { places: Place[]; at:
     }
 
     const tick = (time: number) => {
-      const dt = Math.min(0.032, last ? (time - last) / 1000 : 0.016)
+      const dt = Math.min(0.1, last ? (time - last) / 1000 : 0.016)
       last = time
-      // A spring that settles in about half a second, with a hair of overshoot
-      vLon += ((goal.lon - eye.lon) * 95 - vLon * 16.5) * dt
-      vLat += ((goal.lat - eye.lat) * 95 - vLat * 16.5) * dt
-      eye.lon += vLon * dt
-      eye.lat += vLat * dt
+      // A spring that settles in about half a second, with a hair of overshoot. In small steps, so a
+      // phone that draws fewer frames gets there in the same time.
+      const steps = Math.ceil(dt / 0.017)
+      const d = dt / steps
+      for (let i = 0; i < steps; i++) {
+        vLon += ((goal.lon - eye.lon) * 95 - vLon * 16.5) * d
+        vLat += ((goal.lat - eye.lat) * 95 - vLat * 16.5) * d
+        eye.lon += vLon * d
+        eye.lat += vLat * d
+      }
       line = Math.min(1, line + dt / 0.38)
       const near = Math.abs(goal.lon - eye.lon) < 6
       if (near || ring > 0) ring = Math.min(1, ring + dt / 0.7)
       draw()
-      const moving = Math.abs(vLon) + Math.abs(vLat) > 0.4 || Math.abs(goal.lon - eye.lon) > 0.05 || line < 1 || ring < 1
+      const off = Math.abs(goal.lon - eye.lon) + Math.abs(goal.lat - eye.lat)
+      const speed = Math.abs(vLon) + Math.abs(vLat)
+      const moving = speed > 0.4 || off > 0.05 || line < 1 || ring < 1
+      // By four fifths the ring has all but faded
+      if (off < 0.5 && speed < 5 && line === 1 && ring > 0.8) arrive()
       frame = moving ? requestAnimationFrame(tick) : 0
     }
     const go = () => {
@@ -186,9 +204,26 @@ export function Globe({ places, at, from, radius = 104 }: { places: Place[]; at:
       go()
     }
 
+    travel.current = (to) =>
+      new Promise((done) => {
+        if (still) {
+          aim.current(to, origin)
+          return done()
+        }
+        // There already, from pointing at it: the ring still answers the press
+        if (to === now) ring = 0
+        aim.current(to, origin)
+        arrived = done
+        go()
+      })
+
     measure()
     go()
-    return () => cancelAnimationFrame(frame)
+    return () => {
+      cancelAnimationFrame(frame)
+      // The menu was closed on the way
+      arrive()
+    }
     // Built once; later moves go through aim.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

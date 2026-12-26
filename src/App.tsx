@@ -384,7 +384,7 @@ export default function App() {
 
         <header className="topbar">
           <NavLink to="/" className="brand">
-            <span className="logo" style={{ width: 32, height: 32 }} aria-hidden="true" />
+            <span className="logo" aria-hidden="true" />
             <span className="brand__name">Steamhub</span>
           </NavLink>
           <div className="topbar__end">

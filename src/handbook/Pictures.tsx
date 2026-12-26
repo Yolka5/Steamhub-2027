@@ -84,7 +84,7 @@ function rows(pics: Pic[], ratio: (p: Pic) => number): Pic[][] {
   for (let cuts = 0; cuts < 1 << (pics.length - 1); cuts++) {
     const split: Pic[][] = [[pics[0]]]
     pics.slice(1).forEach((p, i) => ((cuts >> i) & 1 ? split.push([p]) : split[split.length - 1].push(p)))
-    const off = split.reduce((sum, row) => sum + Math.log(row.reduce((r, p) => r + ratio(p), 0) / 2.9) ** 2, 0) / split.length
+    const off = split.reduce((sum, row) => sum + Math.log(row.reduce((r, p) => r + ratio(p), 0) / 2.9) ** 2 + (pics.length > 1 && row.length === 1 ? 0.15 : 0), 0) / split.length
     if (off < least) [least, best] = [off, split]
   }
   return best

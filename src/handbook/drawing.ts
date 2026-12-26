@@ -78,6 +78,8 @@ export function useDrawing(canvas: RefObject<HTMLCanvasElement | null>, make: (s
 
     const frame = (now: number) => {
       raf = 0
+      // Folded away or not laid out yet: nothing to draw on, and it wakes when it's seen again
+      if (!c.clientWidth || !c.clientHeight) return
       const dt = Math.min(0.032, (now - last) / 1000)
       last = now
       t += dt

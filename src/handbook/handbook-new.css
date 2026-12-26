@@ -1308,3 +1308,8 @@
     scale: 1;
   }
 }
+
+/* The animation test's own buttons sit in the corner on localhost, over the text */
+body:has(.hbx) .lab-panel {
+  display: none;
+}

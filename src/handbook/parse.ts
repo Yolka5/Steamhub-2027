@@ -4,6 +4,8 @@ export type Block =
   | { kind: 'h' | 'p'; text: string }
   | { kind: 'ul' | 'ol'; items: string[] }
   | { kind: 'table'; rows: string[][] }
+  | { kind: 'pics'; pics: { file: string; text: string }[] }
+  | { kind: 'beside'; file: string; name: string; text: string }
   | { kind: 'fold'; title: string; inside: Block[] }
   | { kind: 'bars'; tabs: string[]; rows: { name: string; values: number[] }[] }
 
@@ -30,6 +32,16 @@ export function parse(source: string): Block[] {
     else if (l.startsWith('|')) {
       out.push({ kind: 'table', rows: until((x) => !x.startsWith('|')).filter((r) => !/^[|\s:-]+$/.test(r)).map(cells) })
       i--
+    } else if (l.startsWith('![')) {
+      const pics = until((x) => !x.startsWith('![')).flatMap((x) => {
+        const m = /^!\[(.*)\]\(([\w.-]+)\)$/.exec(x)
+        return m ? [{ text: m[1], file: m[2] }] : []
+      })
+      out.push({ kind: 'pics', pics })
+      i--
+    } else if (l.startsWith('@@ ')) {
+      const [file, name, text] = cells(l.slice(3))
+      out.push({ kind: 'beside', file, name, text })
     } else if (/^(- |\d+\. )/.test(l)) {
       const mark = l.startsWith('- ') ? /^- / : /^\d+\. /
       out.push({ kind: l.startsWith('- ') ? 'ul' : 'ol', items: until((x) => !mark.test(x)).map((x) => x.replace(mark, '')) })

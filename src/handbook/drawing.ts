@@ -97,7 +97,8 @@ export function useDrawing(canvas: RefObject<HTMLCanvasElement | null>, make: (s
         filled: t > 3.3 ? 4000 : m.high * 1.02 * clamp((t - 1.55) / 1.7, 0, 1) ** 1.25 - 20,
         yaw: m.yaw + st.yaw - turn,
         pitch: m.pitch,
-        look: [m.middle ?? 0, Math.max(m.high / 2, tall / 2 - Math.max(130, m.high * 0.11)), 0],
+        // A card has its name right under the drawing, so there it stands a little higher
+        look: [m.middle ?? 0, m.high / 2 + Math.max(0, tall / 2 - m.high * 0.6) * 0.3 - (turns ? 0 : tall * 0.06), 0],
         tall,
         reach: m.reach,
         belts,
@@ -141,6 +142,7 @@ export function useDrawing(canvas: RefObject<HTMLCanvasElement | null>, make: (s
       theme.disconnect()
       cancelAnimationFrame(raf)
       h.wake = () => {}
+      scene.close()
     }
   }, [canvas])
 

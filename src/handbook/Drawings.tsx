@@ -1,41 +1,33 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { reducedMotion } from '../lib/motion'
 import { MOST, TOOTH, beltdrive } from './beltdrive'
-import type { DrawingId, Words } from './catalog'
+import type { DrawingId, Lang, Words } from './catalog'
+import { Pick, Slide } from './controls'
 import { READY, clamp, spring, useDrawing, type Model } from './drawing'
 import { LIFT, elevator, partsAt, pullAt, type Rig } from './elevator'
 import { TRAVEL, gearbox, moveAt, pushAt } from './gearbox'
+import type { Spec } from './kit'
+import { apart } from './models/apart'
+import { arm } from './models/arm'
+import { claw } from './models/claw'
+import { conveyor } from './models/conveyor'
+import { plateSteps } from './models/plate'
+import { proto } from './models/proto'
+import { seasons } from './models/seasons'
+import { shooter } from './models/shooter'
+import { slapdown } from './models/slapdown'
+import { winch } from './models/winch'
 import type { Scene } from './scene'
+import { SpecHero, specCard, useNear } from './Spec'
 
-// The three drawings: big ones you work with at the top of an article, small ones on the cards.
+// Every drawing: big ones you work with at the top of an article, small ones on the cards. The first
+// three are written out here; the others only say what they are, in models/.
+
+const SPECS: Partial<Record<DrawingId, Spec>> = { apart, arm, claw, conveyor, plate: plateSteps, proto, seasons, shooter, slapdown, winch }
 
 interface HeroProps {
   t: Words
   ready: boolean
-}
-
-function Pick<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: [T, string][]; onPick: (v: T) => void }) {
-  return (
-    <div className="hbx-pick" role="radiogroup" aria-label={label} data-at={options.findIndex(([v]) => v === value)}>
-      {options.map(([v, name]) => (
-        <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => onPick(v)}>
-          {name}
-        </button>
-      ))}
-    </div>
-  )
-}
-
-function Slide({ label, value, min, max, step, shown, onChange }: { label: string; value: number; min: number; max: number; step: number; shown: ReactNode; onChange: (v: number) => void }) {
-  return (
-    <label className="hbx-slide" style={{ ['--at' as string]: (value - min) / (max - min) }}>
-      <span className="hbx-slide__name">{label}</span>
-      <output className="hbx-slide__value" dir="ltr">
-        {shown}
-      </output>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(+e.target.value)} />
-    </label>
-  )
 }
 
 // ---------- Elevator ----------
@@ -407,13 +399,15 @@ function BeltHero({ t, ready }: HeroProps) {
   )
 }
 
-export function Hero({ id, ...p }: HeroProps & { id: DrawingId }) {
+export function Hero({ id, lang, ...p }: HeroProps & { id: DrawingId; lang: Lang }) {
+  const spec = SPECS[id]
+  if (spec) return <SpecHero spec={spec} lang={lang} {...p} />
   return id === 'elevator' ? <ElevatorHero {...p} /> : id === 'gearbox' ? <GearHero {...p} /> : <BeltHero {...p} />
 }
 
 // ---------- Cards ----------
 
-const CARDS: Record<DrawingId, (scene: Scene) => Model> = {
+const CARDS: Partial<Record<DrawingId, (scene: Scene) => Model>> = {
   elevator: (scene) => {
     const m = elevator(scene)
     const s = { x: 0, v: 0 }
@@ -438,8 +432,8 @@ const CARDS: Record<DrawingId, (scene: Scene) => Model> = {
     const s = { x: 0, v: 0 }
     let on = false
     return {
-      high: 600,
-      wide: 900,
+      high: 660,
+      wide: 960,
       middle: 70,
       reach: 620,
       yaw: 0.46,
@@ -459,8 +453,8 @@ const CARDS: Record<DrawingId, (scene: Scene) => Model> = {
     let on = false
     const sim = skipping(() => (on ? 7 : 3), () => false, () => {})
     return {
-      high: 540,
-      wide: 830,
+      high: 600,
+      wide: 900,
       middle: 10,
       reach: 480,
       yaw: 0.42,
@@ -474,12 +468,25 @@ const CARDS: Record<DrawingId, (scene: Scene) => Model> = {
   },
 }
 
-export function CardDrawing({ id, playing }: { id: DrawingId; playing: boolean }) {
+const forCard = (id: DrawingId) => CARDS[id] ?? specCard(SPECS[id]!)
+
+function Drawn({ id, playing }: { id: DrawingId; playing: boolean }) {
   const canvas = useRef<HTMLCanvasElement>(null)
-  const { handle, failed } = useDrawing(canvas, CARDS[id], { ready: reducedMotion(), turns: false })
+  const { handle, failed } = useDrawing(canvas, (scene) => forCard(id)(scene), { ready: reducedMotion(), turns: false })
   useEffect(() => {
     handle.model?.play?.(playing)
     handle.wake()
   }, [playing, handle])
   return <canvas ref={canvas} hidden={failed} aria-hidden="true" />
+}
+
+/** Built only when you're about to reach it: thirteen at once would hold up the page. */
+export function CardDrawing({ id, playing }: { id: DrawingId; playing: boolean }) {
+  const box = useRef<HTMLSpanElement>(null)
+  const near = useNear(box)
+  return (
+    <span ref={box} className="hbx-card__pic">
+      {near && <Drawn id={id} playing={playing} />}
+    </span>
+  )
 }

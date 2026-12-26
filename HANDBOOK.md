@@ -2,26 +2,34 @@
 
 Status (26 Dec 2026): being tried out, only on localhost. The live Handbook is unchanged.
 
-`npm run dev`, then sign in and open `/handbook`: the home page and three articles (Elevators, Motors and gear ratios, What breaks). The other ten are listed as coming. On the built site `/handbook` is still the old page.
+`npm run dev`, then sign in and open `/handbook`: the home page and all 13 articles, in English and Hebrew. On the built site `/handbook` is still the old page.
 
 ## Decisions
 
 - Articles a person would read, in English and Hebrew, with their own language switch apart from Steamhub's.
 - Article texts live in the database behind sign-in, never in this repo.
 - Our own failures stay in, people's names stay out.
-- First three articles, then feedback, then the other ten.
+- No serif anywhere in Hebrew, ever. Titles are Rubik (`Steamhub Display`), the rest is Heebo.
+- Pictures are other teams' as well as ours, so they stay out of this repo and out of the public `photos` bucket.
 - Only loaded when `import.meta.env.DEV`, so nothing of it is in the built site.
 
 ## Where things are (`src/handbook`)
 
 - `catalog.ts`: which articles exist, and every word of the pages in both languages.
 - `data.ts`: the texts, from the `handbook_articles` table. Everyone signed in reads it, only the admin writes.
-- `parse.ts` and `Text.tsx`: turn a text into the page. A small part of Markdown, plus `+++ Title` ... `+++` (a part that opens) and `%% bars A | B` ... `%%` (a chart with tabs). Both languages of an article must have the same blocks in the same order, so switching keeps your place.
-- `useLang.ts` and `Roller.tsx`: the language switch. Kept per device under `handbook-lang`. Starts in Hebrew only when Steamhub is in Hebrew.
-- `Drawings.tsx`: the three drawings with their controls, and the small ones on the cards.
+- `parse.ts`, `Text.tsx` and `rich.tsx`: turn a text into the page. A small part of Markdown, plus:
+  - `+++ Title` ... `+++`: a part that opens.
+  - `%% bars A | B` ... `%%`: a chart with tabs.
+  - `![Caption](file.webp)`: a picture. A few on lines right after each other share rows of one height.
+  - `@@ file.webp | Name | Text`: a picture with its story beside it.
+  - Both languages of an article must have the same blocks in the same order, so switching keeps your place.
+- `Pictures.tsx`: the pictures, and the big view when you press one. They are read from `public/handbook-pics` (ignored by git), with an `index.json` of `{ "file.webp": { "w": 1600, "h": 900, "from": "address" } }`. A picture that isn't there is left out and the text reads on.
+- `useLang.ts` and `Toggle.tsx`: the language switch. Press, drag or use the arrow keys. Kept per device under `handbook-lang`. Starts in Hebrew only when Steamhub is in Hebrew.
+- `Drawings.tsx`: the first three drawings with their controls, and the small ones on the cards.
+- `Spec.tsx`, `controls.tsx`, `kit.ts` and `models/`: the other ten. Each file in `models/` is one drawing: its view, controls, words and motion.
 - `drawing.ts`: what every drawing shares: drawing itself, turning, sleeping when nothing moves.
-- `scene.ts`: draws moving pieces. Ink lines first, then metal from the floor up, real shadows.
-- `elevator.ts`, `gearbox.ts`, `beltdrive.ts`: the models, in mm.
+- `scene.ts`: draws moving pieces. Ink lines first, then metal from the floor up, real shadows. All drawings on a page share one WebGL context.
+- `elevator.ts`, `gearbox.ts`, `beltdrive.ts`: the first three models, in mm.
 
 ## What the drawings calculate
 
@@ -29,8 +37,12 @@ Status (26 Dec 2026): being tried out, only on localhost. The live Handbook is u
 - Gearbox: a real simulation of the 2026 intake extension (5.9 kg, 318 mm, 13 degrees, one X60 at 40 A, 80% efficiency), played in real time. Within 0.01 s of the table in the article at the four ratios checked.
 - Belt: shows the idea only. The bend is drawn bigger than real, and the page says so.
 
+- Arm, shooter, conveyor and climb work out their numbers from what the note under each drawing says. The claw, the intake and the prototype show the idea only.
+- Comparing games uses the levels in our `game-similarity` article. They are a draft by Claude that nobody has checked.
+
 ## Before it goes live
 
 - A mechanical person who reads Hebrew checks both versions of every text.
-- The other ten articles, then photos.
+- Decide which of the other teams' pictures we may show, and put them in a private bucket behind sign-in.
+- Three pictures were never found: our 2023 robot and two prototype photos.
 - Drop the `import.meta.env.DEV` check in `App.tsx`.

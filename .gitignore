@@ -35,3 +35,6 @@ demo-shots/
 
 # Written by the Supabase command line, about this machine only
 supabase/.temp/
+
+# Pictures for the Handbook: other teams own many of them, so they never go into this public repo
+public/handbook-pics/

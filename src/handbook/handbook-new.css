@@ -11,7 +11,8 @@
 
 .hbx[lang='he'] {
   --font-work: 'Heebo', 'Instrument Sans', system-ui, sans-serif;
-  --font-voice: 'Steamhub Serif', 'Newsreader', Georgia, serif;
+  /* Hebrew is never set in a serif: section titles are Rubik, like the big ones */
+  --font-voice: 'Steamhub Display', 'Heebo', sans-serif;
   --font-display: 'Steamhub Display', 'Heebo', sans-serif;
 }
 
@@ -35,103 +36,96 @@
   text-wrap: balance;
 }
 
+/* One heavy Rubik for the letters, so the figures from Heebo must be as heavy */
+.hbx[lang='he'] :is(h1, h2, h3, .hbx-card__name),
+.hbx-toggle [lang='he'] {
+  font-weight: 900;
+  font-synthesis: none;
+}
+
 :where(.hbx) p {
   margin: 0;
 }
 
-/* ===== Language roller ===== */
-.hbx-roller {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.7rem;
-  min-height: 52px;
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--ink);
-  cursor: pointer;
+/* ===== The language toggle =====
+   --a and --b are where the dark piece starts and ends. The end that leads moves faster than the one
+   that follows, so it stretches on the way. The white words are a second copy, cut along its edge. */
+@property --a {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
 }
 
-.hbx-roller__slot {
+@property --b {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+
+.hbx-toggle {
+  --a: 0;
+  --b: 0;
   position: relative;
-  width: 46px;
-  height: 46px;
-  overflow: hidden;
-  border-radius: 13px;
-  background: #1b1b1a;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
-  perspective: 150px;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  height: 56px;
+  border-radius: 28px;
+  background: var(--surface-2);
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: --a 340ms cubic-bezier(0.3, 0.9, 0.25, 1), --b 620ms cubic-bezier(0.3, 1.25, 0.35, 1);
 }
 
-/* Darker towards the top and bottom, as a round drum in a slot is */
-.hbx-roller__slot::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(rgb(0 0 0 / 0.72), transparent 34% 66%, rgb(0 0 0 / 0.72));
+.hbx-toggle[data-at='1'] {
+  --a: 1;
+  --b: 1;
+  transition: --a 620ms cubic-bezier(0.3, 1.25, 0.35, 1), --b 340ms cubic-bezier(0.3, 0.9, 0.25, 1);
 }
 
-.hbx-roller__drum {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  transform: translateZ(-23px) rotateX(0deg);
-  transition: transform 760ms cubic-bezier(0.3, 1.25, 0.4, 1);
+.hbx-toggle[data-held] {
+  cursor: grabbing;
+  transition: none;
 }
 
-.hbx-roller[data-lang='he'] .hbx-roller__drum {
-  transform: translateZ(-23px) rotateX(180deg);
-}
-
-.hbx-roller__drum i {
-  position: absolute;
-  inset: 0;
+.hbx-toggle button,
+.hbx-toggle__over > span {
   display: grid;
   place-items: center;
-  font: 600 1.6rem/1 'Heebo', 'Instrument Sans', sans-serif;
-  color: #fff;
-  background: #2b2b29;
-  backface-visibility: hidden;
-  transform: translateZ(23px);
+  min-width: 7.75rem;
+  padding: 0 1.4rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 400 1.25rem/1 'Night Machine', 'Instrument Sans', sans-serif;
+  letter-spacing: 0.01em;
+  cursor: inherit;
 }
 
-.hbx-roller__drum i:nth-child(2) {
-  transform: rotateX(-90deg) translateZ(23px);
+.hbx-toggle :is(button, span)[lang='he'] {
+  font: 700 1.3rem/1 'Steamhub Display', 'Heebo', sans-serif;
+  letter-spacing: 0;
 }
 
-.hbx-roller__drum i:nth-child(3) {
-  transform: rotateX(-180deg) translateZ(23px);
+.hbx-toggle button:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: 28px;
 }
 
-.hbx-roller__drum i:nth-child(4) {
-  transform: rotateX(-270deg) translateZ(23px);
-}
-
-.hbx-roller__drum i:empty {
-  background: repeating-linear-gradient(var(--brand) 0 3px, #2b2b29 3px 8px);
-}
-
-.hbx-roller__name {
+.hbx-toggle__over {
+  position: absolute;
+  inset: 0;
   display: grid;
-  overflow: hidden;
-  font-family: 'Instrument Sans', 'Heebo', sans-serif;
-  font-weight: 600;
-  line-height: 1.6;
+  grid-template-columns: 1fr 1fr;
+  background: var(--ink);
+  clip-path: inset(5px calc(5px + (1 - var(--b)) * (50% - 5px)) 5px calc(5px + var(--a) * (50% - 5px)) round 23px);
+  pointer-events: none;
 }
 
-.hbx-roller__name span {
-  grid-area: 1 / 1;
-  text-align: start;
-  transition: transform 520ms var(--ease-out);
-}
-
-.hbx-roller[data-lang='en'] .hbx-roller__name span:first-child {
-  transform: translateY(-110%);
-}
-
-.hbx-roller[data-lang='he'] .hbx-roller__name span:last-child {
-  transform: translateY(110%);
+.hbx-toggle__over > span {
+  color: var(--paper);
 }
 
 /* ===== Home ===== */
@@ -156,9 +150,15 @@
 
 .hbx-cards {
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  grid-template-rows: 1fr 1fr;
+  grid-auto-flow: dense;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1rem;
+}
+
+/* The first and last card of the four are wide, and the ones that need the room */
+.hbx-cards[data-group='start'] .hbx-card:is(:first-child, :last-child),
+.hbx-card:is([data-draw='shooter'], [data-draw='seasons']) {
+  grid-column: span 2;
 }
 
 .hbx-card {
@@ -184,10 +184,12 @@
 }
 
 .hbx-card[data-draw='elevator'] {
-  grid-row: 1 / 3;
+  grid-row: span 2;
 }
 
+
 .hbx-card__pic {
+  display: block;
   position: relative;
   flex: 1;
   min-height: 15rem;
@@ -244,57 +246,6 @@
   font-size: 1.75rem;
 }
 
-.hbx-coming {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 21rem), 1fr));
-  gap: 0 2.5rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.hbx-coming li {
-  display: flex;
-  align-items: center;
-  gap: 1.1rem;
-  padding: 0.85rem 0;
-  border-bottom: 1px solid var(--line);
-}
-
-.hbx-coming span {
-  line-height: 1.4;
-}
-
-.hbx-coming b {
-  display: block;
-  font-size: 1.0625rem;
-  font-weight: 600;
-}
-
-.hbx-glyph {
-  flex: none;
-  width: 52px;
-  fill: none;
-  stroke: var(--ink);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.hbx-glyph path {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-}
-
-[data-seen] > .hbx-glyph path {
-  stroke-dashoffset: 0;
-  transition: stroke-dashoffset 900ms cubic-bezier(0.5, 0, 0.2, 1) calc(var(--i) * 130ms);
-}
-
-[data-seen] > .hbx-glyph path:first-child {
-  stroke: var(--brand-text);
-}
-
 .hbx-older {
   display: flex;
   flex-wrap: wrap;
@@ -329,7 +280,7 @@
 }
 
 .hbx .hbx-title {
-  margin-top: 1.25rem;
+  margin-top: 1.75rem;
   font-size: clamp(2.3rem, 4.5cqi, 3.6rem);
   overflow-wrap: break-word;
 }
@@ -504,6 +455,37 @@
   }
 }
 
+/* Names that follow the parts */
+.hbx-tag {
+  position: absolute;
+  top: 0;
+  /*rtl:ignore*/
+  left: 0;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--paper);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.hbx-draw:has([data-tag='2016']) .hbx-tag {
+  padding: 0 0.3rem;
+  background: none;
+  color: var(--ink);
+}
+
+.hbx-draw .hbx-tag[data-on] {
+  border-radius: 6px;
+  background: var(--brand);
+  color: #171716;
+}
+
 /* ----- Its controls ----- */
 .hbx-ctl {
   grid-area: 3 / 1;
@@ -655,6 +637,10 @@
   align-items: center;
   gap: 0.35rem 1rem;
   width: min(100%, 24rem);
+}
+
+.hbx-meters > div {
+  display: contents;
 }
 
 .hbx-meters i {
@@ -923,7 +909,162 @@
   font-size: 1.0625rem;
 }
 
+/* ----- Pictures ----- */
+.hbx-gallery,
+.hbx-gallery__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 0.75rem;
+}
+
+.hbx-gallery__row {
+  width: 100%;
+}
+
+.hbx-text > .hbx-gallery {
+  margin-block: 2rem;
+}
+
+@container (min-width: 40rem) {
+  .hbx-gallery__row {
+    flex-wrap: nowrap;
+  }
+}
+
+/* Widths follow the shapes, so the ones in a row are the same height */
+.hbx-gallery figure {
+  flex: var(--ratio) 1 calc(var(--ratio) * 11rem);
+  min-width: 0;
+  max-width: var(--most);
+  margin: 0;
+}
+
+.hbx-gallery__row[data-one] figure {
+  flex: 0 1 min(var(--most), calc(var(--ratio) * 26rem));
+}
+
+.hbx-gallery figcaption {
+  margin-top: 0.6rem;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.hbx-pic {
+  display: block;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-panel);
+  background: var(--surface-2);
+  cursor: zoom-in;
+}
+
+.hbx-pic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  clip-path: inset(100% 0 0 0);
+  scale: 1.12;
+  transition: clip-path 900ms cubic-bezier(0.3, 0.9, 0.2, 1), scale 1200ms cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.hbx-pic[data-seen] img {
+  clip-path: inset(0);
+  scale: 1;
+}
+
+.hbx-pic[data-away] {
+  visibility: hidden;
+}
+
+.hbx-pic:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+@media (hover: hover) {
+  .hbx-pic[data-seen]:hover img {
+    scale: 1.035;
+    transition-duration: 900ms, 420ms;
+  }
+}
+
+.hbx-big {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+  overflow: hidden;
+}
+
+.hbx-big[open] {
+  display: grid;
+  place-items: center;
+}
+
+.hbx-big img {
+  display: block;
+  height: auto;
+  border-radius: var(--radius-panel);
+}
+
+.hbx-big::backdrop {
+  background: rgb(10 10 10 / 0.86);
+  animation: hbx-dim 320ms var(--ease-out);
+}
+
+.hbx-big[data-going]::backdrop {
+  background: transparent;
+  transition: background 260ms;
+}
+
+@keyframes hbx-dim {
+  from {
+    background: transparent;
+  }
+}
+
+.hbx-beside {
+  display: grid;
+  gap: 1rem 1.75rem;
+  align-items: center;
+  padding-block: 0.75rem;
+}
+
+.hbx-beside[data-pic] {
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.hbx-beside .hbx-pic {
+  max-height: 19rem;
+}
+
+.hbx .hbx-beside h3 {
+  font-family: var(--font-voice);
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.hbx-beside p {
+  margin-top: 0.4rem;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+}
+
 /* ----- The chart ----- */
+.hbx-ctl .hbx-tabs {
+  width: min(100%, 25rem);
+}
+
 .hbx-tabs {
   position: relative;
   display: grid;
@@ -1065,16 +1206,16 @@
 
 @media (max-width: 899px) {
   .hbx-cards {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-  }
-
-  .hbx-card[data-draw='elevator'] {
-    grid-row: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .hbx-card[data-draw='elevator'] .hbx-card__pic {
     min-height: 22rem;
+  }
+
+  /* Two in a row now, so these two fill the holes */
+  .hbx-card.hbx-card:is([data-draw='shooter'], [data-draw='seasons']) {
+    grid-column: auto;
   }
 
   .hbx-top {
@@ -1112,22 +1253,55 @@
   }
 }
 
+@media (max-width: 599px) {
+  .hbx-beside[data-pic] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hbx-beside .hbx-pic {
+    max-height: 24rem;
+  }
+
+  .hbx-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hbx-cards[data-group] .hbx-card.hbx-card.hbx-card {
+    grid-area: auto;
+  }
+
+  .hbx-home__head {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+  }
+}
+
 @media (max-width: 420px) {
   .hbx-pick button {
     padding-inline: 0.8rem;
   }
+
+  .hbx-ctl .hbx-tabs button {
+    font-size: 0.875rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hbx-pic img {
+    clip-path: none;
+    scale: 1;
+    transition: none;
+  }
+
+  .hbx-toggle {
+    transition: none !important;
+  }
+
   .hbx *,
   .hbx *::before,
   .hbx *::after {
     animation: none !important;
     transition: none !important;
-  }
-
-  .hbx-glyph path {
-    stroke-dashoffset: 0;
   }
 
   .hbx-bars li i {

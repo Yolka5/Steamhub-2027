@@ -14,6 +14,7 @@ export interface Piece {
   lineVao: WebGLVertexArrayObject
   count: number
   lines: number
+  data: WebGLBuffer[]
 }
 
 /** A belt in the plane facing you: the way it runs, and how much of it is there yet. */
@@ -23,7 +24,9 @@ export interface Belt {
   width: number
   /** 0 to 1, from the end of the path back to its start. */
   shown: number
-  closed?: boolean
+  /** How far it has run, mm: its teeth move along. */
+  run?: number
+  tint?: Paint
 }
 
 export interface Frame {
@@ -135,114 +138,144 @@ function lookAt(eye: V3, to: V3): M4 {
 }
 
 const SUN = 2048
+const ORANGE: Paint = { tint: [1, 0.44, 0.05], shine: 0.15 }
+
+/** What every drawing shares. A browser only allows a few 3D canvases at a time, and the home page has
+ *  thirteen drawings: they're all made on one hidden canvas and copied to their own. */
+interface Press {
+  gl: WebGL2RenderingContext
+  sheet: HTMLCanvasElement
+  progs: Record<'face' | 'floor' | 'line' | 'deep', WebGLProgram>
+  at: Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>
+  shadow: WebGLFramebuffer
+  depth: WebGLTexture
+  quad: WebGLBuffer
+  floor: Piece
+  belt: { vao: WebGLVertexArrayObject; buf: WebGLBuffer }
+}
+let press: Press | null = null
+
+function layout(gl: WebGL2RenderingContext) {
+  ;[[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(([i, n, off]) => {
+    gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, off)
+  })
+}
+
+function upload({ gl, quad }: Pick<Press, 'gl' | 'quad'>, pos: V3[], nrm: V3[], col: number[], lines: V3[], at: V3 = [0, 0, 0]): Piece {
+  const data = new Float32Array(pos.length * 10)
+  pos.forEach((p, i) => data.set([...p, ...nrm[i], ...col.slice(i * 4, i * 4 + 4)], i * 10))
+  const vao = gl.createVertexArray()!
+  const buffers = [gl.createBuffer()!, gl.createBuffer()!]
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffers[0])
+  gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
+  layout(gl)
+
+  const lineVao = gl.createVertexArray()!
+  gl.bindVertexArray(lineVao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad)
+  gl.enableVertexAttribArray(0)
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
+  const n = lines.length / 2
+  const L = new Float32Array(n * 7)
+  for (let i = 0; i < n; i++) {
+    const [a, b] = [lines[i * 2], lines[i * 2 + 1]]
+    // Drawn from the floor up, with a little of a hand's disorder
+    const [lo, hi] = a[1] <= b[1] ? [a, b] : [b, a]
+    const t = Math.min(1, Math.max(0, ((lo[1] + at[1]) / 1150) * 0.8 + 0.2 * Math.abs(Math.sin(i * 0.37))))
+    L.set([...lo, ...hi, t], i * 7)
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffers[1])
+  gl.bufferData(gl.ARRAY_BUFFER, L, gl.STATIC_DRAW)
+  ;[[1, 3, 0], [2, 3, 12], [3, 1, 24]].forEach(([i, k, off]) => {
+    gl.enableVertexAttribArray(i)
+    gl.vertexAttribPointer(i, k, gl.FLOAT, false, 28, off)
+    gl.vertexAttribDivisor(i, 1)
+  })
+  gl.bindVertexArray(null)
+  return { at: [...at], spin: 0, vao, lineVao, count: pos.length, lines: n, data: buffers }
+}
+
+function start(): Press | null {
+  if (press && !press.gl.isContextLost()) return press
+  const sheet = document.createElement('canvas')
+  const gl = sheet.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true })
+  if (!gl) return null
+  const make = (v: string, f: string) => {
+    const P = gl.createProgram()!
+    for (const [type, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) {
+      const s = gl.createShader(type)!
+      gl.shaderSource(s, src)
+      gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s))
+      gl.attachShader(P, s)
+    }
+    gl.linkProgram(P)
+    return P
+  }
+  const progs = { face: make(VERT, FACE), floor: make(VERT, FLOOR), line: make(LINEV, LINEF), deep: make(VERT, DEEP) }
+  const quad = gl.createBuffer()!
+  gl.bindBuffer(gl.ARRAY_BUFFER, quad)
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW)
+
+  const depth = gl.createTexture()!
+  gl.bindTexture(gl.TEXTURE_2D, depth)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SUN, SUN, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
+  const shadow = gl.createFramebuffer()!
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadow)
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, depth, 0)
+  gl.drawBuffers([gl.NONE])
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null)
+
+  const F = 1500
+  const f: V3[] = [[-F, 0, -F], [-F, 0, F], [F, 0, F], [-F, 0, -F], [F, 0, F], [F, 0, -F]]
+  const floor = upload({ gl, quad }, f, f.map((): V3 => [0, 1, 0]), f.flatMap(() => [0, 0, 0, 0]), [])
+  const vao = gl.createVertexArray()!
+  const buf = gl.createBuffer()!
+  gl.bindVertexArray(vao)
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+  layout(gl)
+  return (press = { gl, sheet, progs, at: new Map(), shadow, depth, quad, floor, belt: { vao, buf } })
+}
 
 export class Scene {
-  private gl: WebGL2RenderingContext
+  private ink: CanvasRenderingContext2D
   private canvas: HTMLCanvasElement
-  private progs: Record<'face' | 'floor' | 'line' | 'deep', WebGLProgram>
-  private at = new Map<WebGLProgram, Map<string, WebGLUniformLocation | null>>()
-  private shadow: WebGLFramebuffer
-  private depth: WebGLTexture
-  private quad: WebGLBuffer
-  private floor: Piece
-  private belt: { vao: WebGLVertexArrayObject; buf: WebGLBuffer }
+  private made: { by: Press; what: Piece }[] = []
   readonly pieces: Piece[] = []
   private cam: M4 = new Float32Array(16)
 
   static on(canvas: HTMLCanvasElement) {
-    const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true })
-    return gl ? new Scene(gl, canvas) : null
+    const ink = canvas.getContext('2d')
+    return ink && start() ? new Scene(ink, canvas) : null
   }
 
-  private constructor(gl: WebGL2RenderingContext, canvas: HTMLCanvasElement) {
-    this.gl = gl
+  private constructor(ink: CanvasRenderingContext2D, canvas: HTMLCanvasElement) {
+    this.ink = ink
     this.canvas = canvas
-    const make = (v: string, f: string) => {
-      const P = gl.createProgram()!
-      for (const [type, src] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]] as const) {
-        const s = gl.createShader(type)!
-        gl.shaderSource(s, src)
-        gl.compileShader(s)
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(s))
-        gl.attachShader(P, s)
-      }
-      gl.linkProgram(P)
-      return P
-    }
-    this.progs = { face: make(VERT, FACE), floor: make(VERT, FLOOR), line: make(LINEV, LINEF), deep: make(VERT, DEEP) }
-    this.quad = gl.createBuffer()!
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad)
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, -1, 1, -1, 0, 1, 1, 1]), gl.STATIC_DRAW)
-
-    this.depth = gl.createTexture()!
-    gl.bindTexture(gl.TEXTURE_2D, this.depth)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SUN, SUN, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null)
-    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE], [gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D, k, v)
-    this.shadow = gl.createFramebuffer()!
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadow)
-    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, this.depth, 0)
-    gl.drawBuffers([gl.NONE])
-    gl.bindFramebuffer(gl.FRAMEBUFFER, null)
-
-    const F = 1500
-    const f: V3[] = [[-F, 0, -F], [-F, 0, F], [F, 0, F], [-F, 0, -F], [F, 0, F], [F, 0, -F]]
-    this.floor = this.upload(f, f.map((): V3 => [0, 1, 0]), f.flatMap(() => [0, 0, 0, 0]), [])
-    const vao = gl.createVertexArray()!
-    const buf = gl.createBuffer()!
-    gl.bindVertexArray(vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
-    this.layout()
-    this.belt = { vao, buf }
   }
 
-  private layout() {
-    const gl = this.gl
-    ;[[0, 3, 0], [1, 3, 12], [2, 4, 24]].forEach(([i, n, off]) => {
-      gl.enableVertexAttribArray(i)
-      gl.vertexAttribPointer(i, n, gl.FLOAT, false, 40, off)
-    })
-  }
-
-  private upload(pos: V3[], nrm: V3[], col: number[], lines: V3[], at: V3 = [0, 0, 0]): Piece {
-    const gl = this.gl
-    const data = new Float32Array(pos.length * 10)
-    pos.forEach((p, i) => data.set([...p, ...nrm[i], ...col.slice(i * 4, i * 4 + 4)], i * 10))
-    const vao = gl.createVertexArray()!
-    gl.bindVertexArray(vao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW)
-    this.layout()
-
-    const lineVao = gl.createVertexArray()!
-    gl.bindVertexArray(lineVao)
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.quad)
-    gl.enableVertexAttribArray(0)
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0)
-    const n = lines.length / 2
-    const L = new Float32Array(n * 7)
-    for (let i = 0; i < n; i++) {
-      const [a, b] = [lines[i * 2], lines[i * 2 + 1]]
-      // Drawn from the floor up, with a little of a hand's disorder
-      const [lo, hi] = a[1] <= b[1] ? [a, b] : [b, a]
-      const t = Math.min(1, Math.max(0, ((lo[1] + at[1]) / 1150) * 0.8 + 0.2 * Math.abs(Math.sin(i * 0.37))))
-      L.set([...lo, ...hi, t], i * 7)
+  /** The page is gone: gives its parts' memory back. */
+  close() {
+    for (const { by, what } of this.made) {
+      if (by !== press) continue
+      by.gl.deleteVertexArray(what.vao)
+      by.gl.deleteVertexArray(what.lineVao)
+      for (const b of what.data) by.gl.deleteBuffer(b)
     }
-    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
-    gl.bufferData(gl.ARRAY_BUFFER, L, gl.STATIC_DRAW)
-    ;[[1, 3, 0], [2, 3, 12], [3, 1, 24]].forEach(([i, k, off]) => {
-      gl.enableVertexAttribArray(i)
-      gl.vertexAttribPointer(i, k, gl.FLOAT, false, 28, off)
-      gl.vertexAttribDivisor(i, 1)
-    })
-    gl.bindVertexArray(null)
-    return { at: [...at], spin: 0, vao, lineVao, count: pos.length, lines: n }
+    this.made = []
+    this.pieces.length = 0
   }
 
   add(s: Shape, at: V3 = [0, 0, 0]): Piece {
     const { pos, nrm, lines, paint } = s.raw()
     const col: number[] = []
     for (const p of paint) for (let i = 0; i < p.count; i++) col.push(...p.tint, p.shine)
-    const piece = this.upload(pos, nrm, col, lines, at)
+    const by = start()!
+    const piece = upload(by, pos, nrm, col, lines, at)
+    this.made.push({ by, what: piece })
     this.pieces.push(piece)
     return piece
   }
@@ -255,17 +288,20 @@ export class Scene {
   }
 
   private u(P: WebGLProgram, name: string) {
-    let m = this.at.get(P)
-    if (!m) this.at.set(P, (m = new Map()))
-    if (!m.has(name)) m.set(name, this.gl.getUniformLocation(P, name))
+    const { at, gl } = press!
+    let m = at.get(P)
+    if (!m) at.set(P, (m = new Map()))
+    if (!m.has(name)) m.set(name, gl.getUniformLocation(P, name))
     return m.get(name)!
   }
 
-  private belts(list: Belt[], tint: Paint) {
+  private belts(list: Belt[]) {
     const out: number[] = []
     for (const b of list) {
       const P = b.path
       if (P.length < 2 || b.shown <= 0) continue
+      const run = b.run ?? 0
+      const tint = b.tint ?? ORANGE
       const len = [0]
       for (let i = 1; i < P.length; i++) len.push(len[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]))
       const total = len[len.length - 1]
@@ -285,8 +321,8 @@ export class Scene {
         const PITCH = 16
         let s = Math.max(len[i - 1], from)
         while (s < len[i] - 1e-6) {
-          const cell = Math.floor(s / (PITCH / 2) + 1e-6)
-          const e = Math.min(len[i], (cell + 1) * (PITCH / 2))
+          const cell = Math.floor((s - run) / (PITCH / 2) + 1e-6)
+          const e = Math.min(len[i], (cell + 1) * (PITCH / 2) + run)
           const [u, w] = [s - len[i - 1], e - len[i - 1]]
           const tooth = cell % 2 === 0
           const q = (t: number, side: number, z: number): V3 => [a[0] + d[0] * t + n[0] * side * T, a[1] + d[1] * t + n[1] * side * T, z]
@@ -303,11 +339,17 @@ export class Scene {
   }
 
   draw(f: Frame) {
-    const { gl, canvas, progs } = this
+    const { canvas } = this
     const [W, H] = [canvas.width, canvas.height]
-    if (!W || !H) return
-    const belt = this.belts(f.belts, { tint: [1, 0.44, 0.05], shine: 0.15 })
-    gl.bindBuffer(gl.ARRAY_BUFFER, this.belt.buf)
+    if (!W || !H || !press || press.gl.isContextLost()) return
+    const { gl, progs, sheet } = press
+    // The hidden sheet only ever grows
+    if (sheet.width < W || sheet.height < H) {
+      sheet.width = Math.max(sheet.width, W)
+      sheet.height = Math.max(sheet.height, H)
+    }
+    const belt = this.belts(f.belts)
+    gl.bindBuffer(gl.ARRAY_BUFFER, press!.belt.buf)
     gl.bufferData(gl.ARRAY_BUFFER, belt, gl.DYNAMIC_DRAW)
 
     // A long lens: enough depth to feel solid, uprights stay upright
@@ -335,14 +377,14 @@ export class Scene {
         gl.drawArrays(gl.TRIANGLES, 0, p.count)
       }
       place(P)
-      gl.bindVertexArray(this.belt.vao)
+      gl.bindVertexArray(press!.belt.vao)
       if (belt.length) gl.drawArrays(gl.TRIANGLES, 0, belt.length / 10)
     }
 
     gl.enable(gl.DEPTH_TEST)
     gl.depthFunc(gl.LEQUAL)
     gl.disable(gl.BLEND)
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.shadow)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, press.shadow)
     gl.viewport(0, 0, SUN, SUN)
     gl.clear(gl.DEPTH_BUFFER_BIT)
     gl.useProgram(progs.deep)
@@ -351,10 +393,12 @@ export class Scene {
 
     gl.bindFramebuffer(gl.FRAMEBUFFER, null)
     gl.viewport(0, 0, W, H)
+    gl.enable(gl.SCISSOR_TEST)
+    gl.scissor(0, 0, W, H)
     gl.clearColor(0, 0, 0, 0)
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
     gl.activeTexture(gl.TEXTURE0)
-    gl.bindTexture(gl.TEXTURE_2D, this.depth)
+    gl.bindTexture(gl.TEXTURE_2D, press.depth)
     const common = (P: WebGLProgram) => {
       gl.useProgram(P)
       gl.uniformMatrix4fv(this.u(P, 'cam'), false, this.cam)
@@ -374,7 +418,7 @@ export class Scene {
     common(progs.floor)
     place(progs.floor)
     gl.uniform1f(this.u(progs.floor, 'reach'), f.reach ?? 1050)
-    gl.bindVertexArray(this.floor.vao)
+    gl.bindVertexArray(press.floor.vao)
     gl.drawArrays(gl.TRIANGLES, 0, 6)
 
     const P = progs.line
@@ -394,6 +438,8 @@ export class Scene {
     }
     gl.bindVertexArray(null)
     gl.depthMask(true)
+    gl.disable(gl.SCISSOR_TEST)
+    this.ink.clearRect(0, 0, W, H)
+    this.ink.drawImage(sheet, 0, sheet.height - H, W, H, 0, 0, W, H)
   }
-
 }

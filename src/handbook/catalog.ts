@@ -2,33 +2,32 @@
 // apart from Steamhub's, so these don't go through src/i18n. Article texts live in the database.
 
 export type Lang = 'en' | 'he'
-export type DrawingId = 'elevator' | 'gearbox' | 'belt'
+export type DrawingId = 'elevator' | 'gearbox' | 'belt' | 'apart' | 'arm' | 'claw' | 'conveyor' | 'plate' | 'proto' | 'seasons' | 'shooter' | 'slapdown' | 'winch'
+export type Group = 'start' | 'parts' | 'others'
 
 export interface Entry {
   slug: string
-  /** Written articles have a drawing; the others only a sign of what's coming. */
-  drawing?: DrawingId
+  drawing: DrawingId
+  group: Group
   name: Record<Lang, string>
   what: Record<Lang, string>
 }
 
-export const WRITTEN: Entry[] = [
-  { slug: 'elevators', drawing: 'elevator', name: { en: 'Elevators', he: 'מעליות' }, what: { en: 'Cascade or continuous, and how to keep it stiff', he: 'קסקדה או continuous, ואיך שומרים עליה קשיחה' } },
-  { slug: 'motors', drawing: 'gearbox', name: { en: 'Motors and gear ratios', he: 'מנועים ויחסי העברה' }, what: { en: 'Choosing a ratio that is fast enough and still strong', he: 'בוחרים יחס שמספיק מהיר ועדיין חזק' } },
-  { slug: 'failures', drawing: 'belt', name: { en: 'What breaks, and how to find out why', he: 'מה נשבר, ואיך מגלים למה' }, what: { en: 'The same failures every season, and where to look first', he: 'אותן תקלות בכל עונה, ואיפה להסתכל קודם' } },
-]
-
-export const COMING: Entry[] = [
-  { slug: 'how-we-design', name: { en: 'How we design at 1577', he: 'איך מתכננים ב-1577' }, what: { en: 'From the first idea to an approved part', he: 'מהרעיון הראשון ועד חלק מאושר' } },
-  { slug: 'arms', name: { en: 'Arms', he: 'זרועות' }, what: { en: 'Pivots, weight and stopping without a bang', he: 'צירים, משקל ועצירה בלי מכה' } },
-  { slug: 'intakes', name: { en: 'Intakes', he: 'איסופים' }, what: { en: 'Grabbing the piece on the first try', he: 'לתפוס את החפץ בפעם הראשונה' } },
-  { slug: 'end-effectors', name: { en: 'End effectors', he: 'יחידות קצה' }, what: { en: 'Holding on, and letting go on time', he: 'להחזיק חזק ולשחרר בזמן' } },
-  { slug: 'shooters', name: { en: 'Shooters', he: 'יורים' }, what: { en: 'The same shot, every time', he: 'אותה ירייה, כל פעם' } },
-  { slug: 'conveyors', name: { en: 'Conveyors', he: 'מסועים' }, what: { en: 'Moving pieces through without a jam', he: 'להעביר חפצים בלי שייתקעו' } },
-  { slug: 'climbers', name: { en: 'Climbers', he: 'מטפסים' }, what: { en: 'Up, and staying up with the power off', he: 'לעלות, ולהישאר למעלה בלי חשמל' } },
-  { slug: 'robots', name: { en: '30 robots worth learning from', he: '30 רובוטים ששווה ללמוד מהם' }, what: { en: 'What each one did best', he: 'מה כל אחד עשה הכי טוב' } },
-  { slug: 'comparing-games', name: { en: 'Comparing games', he: 'להשוות בין משחקים' }, what: { en: 'Finding old robots that fit a new game', he: 'למצוא רובוטים ישנים שמתאימים למשחק חדש' } },
-  { slug: 'prototype-to-part', name: { en: 'From prototype to finished part', he: 'מאב טיפוס לחלק מוכן' }, what: { en: 'What to test, and when to stop testing', he: 'מה לבדוק, ומתי להפסיק לבדוק' } },
+/** In the order you'd read them. */
+export const ENTRIES: Entry[] = [
+  { slug: 'how-we-design', drawing: 'plate', group: 'start', name: { en: 'How we design at 1577', he: 'איך מתכננים ב-1577' }, what: { en: 'From the first idea to an approved part', he: 'מהרעיון הראשון ועד חלק מאושר' } },
+  { slug: 'motors', drawing: 'gearbox', group: 'start', name: { en: 'Motors and gear ratios', he: 'מנועים ויחסי העברה' }, what: { en: 'Choosing a ratio that is fast enough and still strong', he: 'בוחרים יחס שמספיק מהיר ועדיין חזק' } },
+  { slug: 'failures', drawing: 'belt', group: 'start', name: { en: 'What breaks, and how to find out why', he: 'מה נשבר, ואיך מגלים למה' }, what: { en: 'The same failures every season, and where to look first', he: 'אותן תקלות בכל עונה, ואיפה להסתכל קודם' } },
+  { slug: 'prototype-to-part', drawing: 'proto', group: 'start', name: { en: 'From prototype to finished part', he: 'מאב טיפוס לחלק מוכן' }, what: { en: 'What to test, and when to stop testing', he: 'מה לבדוק, ומתי להפסיק לבדוק' } },
+  { slug: 'elevators', drawing: 'elevator', group: 'parts', name: { en: 'Elevators', he: 'מעליות' }, what: { en: 'Cascade or continuous, and how to keep it stiff', he: 'קסקדה או continuous, ואיך שומרים עליה קשיחה' } },
+  { slug: 'arms', drawing: 'arm', group: 'parts', name: { en: 'Arms', he: 'זרועות' }, what: { en: 'Pivots, weight and stopping without a bang', he: 'צירים, משקל ועצירה בלי מכה' } },
+  { slug: 'intakes', drawing: 'slapdown', group: 'parts', name: { en: 'Intakes', he: 'איסופים' }, what: { en: 'Grabbing the piece on the first try', he: 'לתפוס את החפץ בפעם הראשונה' } },
+  { slug: 'end-effectors', drawing: 'claw', group: 'parts', name: { en: 'End effectors', he: 'יחידות קצה' }, what: { en: 'Holding on, and letting go on time', he: 'להחזיק חזק ולשחרר בזמן' } },
+  { slug: 'shooters', drawing: 'shooter', group: 'parts', name: { en: 'Shooters', he: 'תותחים' }, what: { en: 'The same shot, every time', he: 'אותה ירייה, כל פעם' } },
+  { slug: 'conveyors', drawing: 'conveyor', group: 'parts', name: { en: 'Conveyors', he: 'מסועים' }, what: { en: 'Moving pieces through without a jam', he: 'להעביר חפצים בלי שייתקעו' } },
+  { slug: 'climbers', drawing: 'winch', group: 'parts', name: { en: 'Climbers', he: 'טיפוס' }, what: { en: 'Up, and staying up with the power off', he: 'לעלות, ולהישאר למעלה בלי חשמל' } },
+  { slug: 'robots', drawing: 'apart', group: 'others', name: { en: '30 robots worth learning from', he: '30 רובוטים ששווה ללמוד מהם' }, what: { en: 'What each one did best', he: 'מה כל אחד עשה הכי טוב' } },
+  { slug: 'comparing-games', drawing: 'seasons', group: 'others', name: { en: 'Comparing games', he: 'להשוות בין משחקים' }, what: { en: 'Finding old robots that fit a new game', he: 'למצוא רובוטים ישנים שמתאימים למשחק חדש' } },
 ]
 
 export const WORDS = {
@@ -37,8 +36,10 @@ export const WORDS = {
     title: 'Handbook',
     intro: 'What we know about building robots, written to be read. Hover a drawing to see it move.',
     introTouch: 'What we know about building robots, written to be read.',
-    next: 'Next to be written',
-    older: 'Already in the Handbook, in Hebrew',
+    start: 'Start here',
+    parts: 'Mechanisms',
+    others: 'Learning from others',
+    older: 'Older pages, in Hebrew',
     design: 'Design book',
     sources: 'Sources',
     minutes: (n: number) => `${n} min read`,
@@ -48,8 +49,9 @@ export const WORDS = {
     draft: 'Written by Claude from our notes, CAD and other teams’ videos and build logs. Nobody on the mechanical team has approved it yet, so ask before you trust a number.',
     loading: 'Opening the article',
     gone: 'This article could not be opened. Check that you are signed in and online, then reload.',
-    soon: 'This article is not written yet.',
-    lang: 'Read in Hebrew',
+    soon: 'There is no article here.',
+    lang: 'Language',
+    bigger: 'Bigger picture',
     no3d: 'This browser can’t show the 3D drawing.',
     rig: 'How the belt runs',
     cascade: 'Cascade',
@@ -84,8 +86,10 @@ export const WORDS = {
     title: 'המדריך',
     intro: 'מה שאנחנו יודעים על בניית רובוטים, כתוב כדי שיקראו אותו. עוברים עם העכבר על ציור כדי לראות אותו זז.',
     introTouch: 'מה שאנחנו יודעים על בניית רובוטים, כתוב כדי שיקראו אותו.',
-    next: 'הבאים בתור לכתיבה',
-    older: 'כבר במדריך',
+    start: 'מתחילים כאן',
+    parts: 'מכלולים',
+    others: 'ללמוד מאחרים',
+    older: 'העמודים הקודמים',
     design: 'ספר התכן',
     sources: 'מקורות',
     minutes: (n: number) => `${n} דקות קריאה`,
@@ -95,8 +99,9 @@ export const WORDS = {
     draft: 'נכתב על ידי Claude מתוך הסיכומים וה-CAD שלנו, ומסרטונים ויומני בנייה של קבוצות אחרות. אף אחד מהצוות המכני עוד לא אישר את זה, אז שואלים לפני שסומכים על מספר.',
     loading: 'פותחים את הכתבה',
     gone: 'אי אפשר לפתוח את הכתבה. בודקים שמחוברים לחשבון ולאינטרנט, וטוענים מחדש.',
-    soon: 'הכתבה הזאת עוד לא נכתבה.',
-    lang: 'לקרוא באנגלית',
+    soon: 'אין כאן כתבה.',
+    lang: 'שפה',
+    bigger: 'תמונה מוגדלת',
     no3d: 'הדפדפן הזה לא יכול להציג את הציור.',
     rig: 'איך הרצועה עוברת',
     cascade: 'קסקדה',

@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { justNow, nav } from '../lab/state'
-import { COMING, WRITTEN } from './catalog'
+import { ENTRIES } from './catalog'
 import { loadTexts, minutes, type Text } from './data'
 import { CardDrawing, Hero } from './Drawings'
-import { Roller } from './Roller'
+import { Toggle } from './Toggle'
 import { useLang } from './useLang'
 import { parse } from './parse'
+import { Pictures, picturesReady } from './Pictures'
 import { Blocks } from './Text'
 import './handbook-new.css'
 
@@ -20,15 +21,15 @@ function Page({ slug }: { slug: string }) {
   const rail = useRef<HTMLElement>(null)
   const { lang, t, flip } = useLang(root)
   const [texts, setTexts] = useState<Text[] | null | 'gone'>(null)
-  const at = WRITTEN.findIndex((e) => e.slug === slug)
-  const entry = WRITTEN[at] ?? COMING.find((e) => e.slug === slug)
-  const next = WRITTEN[(at + 1) % WRITTEN.length]
+  const at = ENTRIES.findIndex((e) => e.slug === slug)
+  const entry = at < 0 ? undefined : ENTRIES[at]
+  const next = ENTRIES[(at + 1) % ENTRIES.length]
   // Its drawing flew here from the card: it's already finished
   const [ready] = useState(() => nav.flew && justNow())
   const [playing, setPlaying] = useState(false)
 
   useEffect(() => {
-    loadTexts().then(setTexts, () => setTexts('gone'))
+    Promise.all([loadTexts(), picturesReady()]).then(([all]) => setTexts(all), () => setTexts('gone'))
   }, [])
   const text = Array.isArray(texts) ? texts.find((x) => x.slug === slug && x.lang === lang) : undefined
   const blocks = useMemo(() => (text ? parse(text.body) : []), [text])
@@ -78,23 +79,23 @@ function Page({ slug }: { slug: string }) {
     <div ref={root} className="hbx hbx-article" dir={t.dir} lang={lang}>
       <div className="hbx-top" data-draw={entry?.drawing}>
         <header className="hbx-top__words">
-          <Roller lang={lang} onFlip={flip} />
+          <Toggle lang={lang} onFlip={flip} />
           <h1 className="hbx-title" data-roll="">{entry?.name[lang] ?? slug}</h1>
           <p className="hbx-lead" data-roll="">{text?.lead ?? (at < 0 ? t.soon : texts === 'gone' ? t.gone : t.loading)}</p>
           {text && <p className="hbx-min" data-roll="">{t.minutes(minutes(text))}</p>}
         </header>
-        {entry?.drawing && <div className="hbx-top__draw"><Hero id={entry.drawing} t={t} ready={ready} /></div>}
+        {entry && <div className="hbx-top__draw"><Hero id={entry.drawing} t={t} lang={lang} ready={ready} /></div>}
       </div>
       {text && (
         <div className="hbx-read">
           <nav ref={rail} className="hbx-rail" aria-label={t.contents}><b data-roll="">{t.contents}</b><div data-roll="">{contents}</div></nav>
           <div className="hbx-text">
-            <Blocks blocks={blocks} top />
+            <Pictures><Blocks blocks={blocks} lang={lang} top /></Pictures>
           </div>
           <footer className="hbx-foot">
             <p data-roll="">{t.draft}</p>
             <Link to={`/handbook/${next.slug}`} className="hbx-card hbx-card--wide" onPointerEnter={(e) => e.pointerType === 'mouse' && setPlaying(true)} onPointerLeave={() => setPlaying(false)}>
-              <span className="hbx-card__pic"><CardDrawing id={next.drawing!} playing={playing} /></span>
+              <CardDrawing id={next.drawing} playing={playing} />
               <span className="hbx-card__words"><span className="hbx-card__min" data-roll="">{t.then}</span><span className="hbx-card__name" data-roll="">{next.name[lang]}</span><span className="hbx-card__what" data-roll="">{next.what[lang]}</span></span>
             </Link>
           </footer>

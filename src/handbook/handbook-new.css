@@ -155,8 +155,8 @@
   gap: 1rem;
 }
 
-/* The first and last card of the four are wide, and the ones that need the room */
-.hbx-cards[data-group='start'] .hbx-card:is(:first-child, :last-child),
+/* The first card is wide, and the ones that need the room */
+.hbx-cards[data-group='start'] .hbx-card:first-child,
 .hbx-card:is([data-draw='shooter'], [data-draw='seasons']) {
   grid-column: span 2;
 }
@@ -187,6 +187,10 @@
   grid-row: span 2;
 }
 
+/* The last one takes the whole row */
+.hbx-cards .hbx-card[data-draw='cabinet'] {
+  grid-column: 1 / -1;
+}
 
 .hbx-card__pic {
   display: block;
@@ -244,18 +248,6 @@
 .hbx-home h2 {
   margin: 3.25rem 0 1rem;
   font-size: 1.75rem;
-}
-
-.hbx-older {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 2rem;
-}
-
-.hbx-older a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
 }
 
 .hbx a:not(.hbx-card, .hbx-rail a) {
@@ -762,6 +754,18 @@
   margin-top: 0;
 }
 
+.hbx .hbx-text > h3 {
+  margin: 2.25rem 0 0;
+  font-family: var(--font-voice);
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.hbx .hbx-text > h2 + h3 {
+  margin-top: 1.25rem;
+}
+
 .hbx-text :is(ul, ol) {
   display: grid;
   gap: 0.6rem;
@@ -833,6 +837,10 @@
 
 .hbx-table tbody th {
   font-weight: 600;
+}
+
+.hbx-table[data-cols='2'] thead th:first-child {
+  width: 34%;
 }
 
 .hbx-table tbody tr {
@@ -907,6 +915,117 @@
 .hbx-fold__in {
   padding: 0.25rem 1.25rem 1.4rem;
   font-size: 1.0625rem;
+}
+
+/* ----- A list to tick ----- */
+.hbx-check {
+  padding: 1.25rem;
+  border-radius: var(--radius-panel);
+  background: var(--surface-1);
+  scroll-margin-top: 2rem;
+}
+
+.hbx-check__head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hbx-check__head b {
+  font-size: 1.75rem;
+  font-weight: 650;
+}
+
+.hbx-check__head i {
+  flex: 1;
+  height: 12px;
+  border-radius: 6px;
+  background: linear-gradient(var(--brand), var(--brand)) 0 0 / calc(var(--to) * 100%) no-repeat var(--surface-3);
+  transition: background-size 520ms var(--ease-out);
+}
+
+.hbx[dir='rtl'] .hbx-check__head i {
+  background-position: 100% 0;
+}
+
+.hbx-check__head button {
+  min-height: 44px;
+  padding: 0 0.5rem;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.hbx-text .hbx-check ul {
+  gap: 0;
+  margin-top: 0.5rem;
+}
+
+.hbx-check label {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 0.9rem;
+  padding: 0.65rem 0;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+.hbx-check :is(input, svg) {
+  grid-area: 1 / 1;
+  width: 28px;
+  height: 28px;
+  margin: 0;
+}
+
+.hbx-check input {
+  appearance: none;
+  border: 2px solid var(--ink-soft);
+  border-radius: 8px;
+  background: var(--paper);
+  cursor: pointer;
+  transition: background 200ms, border-color 200ms, scale 260ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+.hbx-check input:active {
+  scale: 0.88;
+}
+
+.hbx-check input:checked {
+  border-color: var(--ink);
+  background: var(--ink);
+}
+
+.hbx-check input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.hbx-check svg {
+  fill: none;
+  stroke: var(--paper);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 20;
+  stroke-dashoffset: 20;
+  pointer-events: none;
+  transition: stroke-dashoffset 260ms var(--ease-out);
+}
+
+.hbx-check input:checked + svg {
+  stroke-dashoffset: 0;
+}
+
+.hbx-check > p {
+  min-height: 1.65em;
+  margin-top: 0.4rem;
+  font-weight: 600;
 }
 
 /* ----- Pictures ----- */

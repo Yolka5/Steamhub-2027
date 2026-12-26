@@ -56,8 +56,6 @@ export default function Home() {
           <div className="hbx-cards" data-group={g}>{ENTRIES.filter((e) => e.group === g).map((e) => <Card key={e.slug} entry={e} lang={lang} min={min(e.slug)} />)}</div>
         </section>
       ))}
-      <h2 data-roll="">{t.older}</h2>
-      <p className="hbx-older" data-roll=""><Link to="/handbook/design">{t.design}</Link><Link to="/handbook/sources">{t.sources}</Link></p>
     </div>
   )
 }

@@ -10,6 +10,8 @@ export type V3 = [number, number, number]
 export interface Piece {
   at: V3
   spin: number
+  /** Nothing of it shows below this height, mm: it comes up through something. */
+  over?: number
   vao: WebGLVertexArrayObject
   lineVao: WebGLVertexArrayObject
   count: number
@@ -67,9 +69,10 @@ float lit(vec4 s, float soft){
 const FACE = `#version 300 es
 precision highp float;
 in vec3 vn; in vec3 vw; in vec4 vc; in vec4 vs; out vec4 o;
-uniform vec3 eye; uniform float filled; uniform vec3 paper; uniform float night;
+uniform vec3 eye; uniform float filled; uniform vec3 paper; uniform float night; uniform float over;
 ${SHADE}
 void main(){
+  if (vw.y < over) discard;
   if (vw.y > filled) { o = vec4(paper,1.0); return; }
   vec3 v = normalize(eye - vw); vec3 n = normalize(vn); if (dot(n,v)<0.0) n=-n;
   vec3 L = normalize(vec3(-.5,.85,.75));
@@ -111,11 +114,11 @@ void main(){
   c.z -= .0009*c.w; wy = mix(A.y,B.y,q.x); side = q.y; gl_Position = c;
 }`
 const LINEF = `#version 300 es
-precision highp float; in float wy; in float side; out vec4 o; uniform vec4 ink; uniform vec4 done; uniform float filled;
-void main(){ vec4 c = wy < filled ? done : ink; o = vec4(c.rgb*c.a, c.a)*(1.0-smoothstep(.55,1.0,abs(side))); }`
+precision highp float; in float wy; in float side; out vec4 o; uniform vec4 ink; uniform vec4 done; uniform float filled; uniform float over;
+void main(){ if (wy < over) discard; vec4 c = wy < filled ? done : ink; o = vec4(c.rgb*c.a, c.a)*(1.0-smoothstep(.55,1.0,abs(side))); }`
 
 const DEEP = `#version 300 es
-precision mediump float; out vec4 o; void main(){ o=vec4(1); }`
+precision highp float; in vec3 vw; uniform float over; out vec4 o; void main(){ if (vw.y < over) discard; o=vec4(1); }`
 
 // ---------- Matrices, column first ----------
 type M4 = Float32Array
@@ -369,6 +372,7 @@ export class Scene {
     const place = (P: WebGLProgram, p?: Piece) => {
       gl.uniform3fv(this.u(P, 'at'), p?.at ?? [0, 0, 0])
       gl.uniform2f(this.u(P, 'spin'), Math.cos(p?.spin ?? 0), Math.sin(p?.spin ?? 0))
+      gl.uniform1f(this.u(P, 'over'), p?.over ?? -1e5)
     }
     const solids = (P: WebGLProgram) => {
       for (const p of this.pieces) {

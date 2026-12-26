@@ -28,6 +28,7 @@ export interface View {
   high: number
   wide: number
   middle?: number
+  down?: number
   reach?: number
   yaw: number
   pitch: number

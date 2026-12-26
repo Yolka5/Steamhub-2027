@@ -9,7 +9,7 @@ export function rich(text: string): ReactNode[] {
     if (!link) return part
     const [, name, to] = link
     if (to.startsWith('/')) return <Link key={i} to={to}>{name}</Link>
-    if (!to.startsWith('https://')) return name
+    if (!/^https?:\/\//.test(to)) return name
     return <a key={i} href={to} target="_blank" rel="noreferrer">{name}</a>
   })
 }

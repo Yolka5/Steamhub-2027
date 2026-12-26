@@ -2,7 +2,7 @@
 // apart from Steamhub's, so these don't go through src/i18n. Article texts live in the database.
 
 export type Lang = 'en' | 'he'
-export type DrawingId = 'elevator' | 'gearbox' | 'belt' | 'apart' | 'arm' | 'claw' | 'conveyor' | 'plate' | 'proto' | 'seasons' | 'shooter' | 'slapdown' | 'winch'
+export type DrawingId = 'elevator' | 'gearbox' | 'belt' | 'apart' | 'arm' | 'book' | 'cabinet' | 'claw' | 'conveyor' | 'plate' | 'proto' | 'seasons' | 'shooter' | 'slapdown' | 'winch'
 export type Group = 'start' | 'parts' | 'others'
 
 export interface Entry {
@@ -11,6 +11,8 @@ export interface Entry {
   group: Group
   name: Record<Lang, string>
   what: Record<Lang, string>
+  /** Who wrote it, when that isn't Claude. */
+  by?: 'team'
 }
 
 /** In the order you'd read them. */
@@ -19,6 +21,7 @@ export const ENTRIES: Entry[] = [
   { slug: 'motors', drawing: 'gearbox', group: 'start', name: { en: 'Motors and gear ratios', he: 'מנועים ויחסי העברה' }, what: { en: 'Choosing a ratio that is fast enough and still strong', he: 'בוחרים יחס שמספיק מהיר ועדיין חזק' } },
   { slug: 'failures', drawing: 'belt', group: 'start', name: { en: 'What breaks, and how to find out why', he: 'מה נשבר, ואיך מגלים למה' }, what: { en: 'The same failures every season, and where to look first', he: 'אותן תקלות בכל עונה, ואיפה להסתכל קודם' } },
   { slug: 'prototype-to-part', drawing: 'proto', group: 'start', name: { en: 'From prototype to finished part', he: 'מאב טיפוס לחלק מוכן' }, what: { en: 'What to test, and when to stop testing', he: 'מה לבדוק, ומתי להפסיק לבדוק' } },
+  { slug: 'design', drawing: 'book', group: 'start', by: 'team', name: { en: 'Design book', he: 'ספר התכן' }, what: { en: 'What our designers wrote down for the next ones, and the list before approval', he: 'מה שהמתכננים שלנו כתבו לבאים אחריהם, והרשימה שלפני אישור' } },
   { slug: 'elevators', drawing: 'elevator', group: 'parts', name: { en: 'Elevators', he: 'מעליות' }, what: { en: 'Cascade or continuous, and how to keep it stiff', he: 'קסקדה או continuous, ואיך שומרים עליה קשיחה' } },
   { slug: 'arms', drawing: 'arm', group: 'parts', name: { en: 'Arms', he: 'זרועות' }, what: { en: 'Pivots, weight and stopping without a bang', he: 'צירים, משקל ועצירה בלי מכה' } },
   { slug: 'intakes', drawing: 'slapdown', group: 'parts', name: { en: 'Intakes', he: 'איסופים' }, what: { en: 'Grabbing the piece on the first try', he: 'לתפוס את החפץ בפעם הראשונה' } },
@@ -28,6 +31,7 @@ export const ENTRIES: Entry[] = [
   { slug: 'climbers', drawing: 'winch', group: 'parts', name: { en: 'Climbers', he: 'טיפוס' }, what: { en: 'Up, and staying up with the power off', he: 'לעלות, ולהישאר למעלה בלי חשמל' } },
   { slug: 'robots', drawing: 'apart', group: 'others', name: { en: '30 robots worth learning from', he: '30 רובוטים ששווה ללמוד מהם' }, what: { en: 'What each one did best', he: 'מה כל אחד עשה הכי טוב' } },
   { slug: 'comparing-games', drawing: 'seasons', group: 'others', name: { en: 'Comparing games', he: 'להשוות בין משחקים' }, what: { en: 'Finding old robots that fit a new game', he: 'למצוא רובוטים ישנים שמתאימים למשחק חדש' } },
+  { slug: 'sources', drawing: 'cabinet', group: 'others', by: 'team', name: { en: 'Sources', he: 'מקורות' }, what: { en: 'Every site, list and calculator we keep going back to', he: 'כל האתרים, הרשימות והמחשבונים שאנחנו חוזרים אליהם' } },
 ]
 
 export const WORDS = {
@@ -39,14 +43,14 @@ export const WORDS = {
     start: 'Start here',
     parts: 'Mechanisms',
     others: 'Learning from others',
-    older: 'Older pages, in Hebrew',
-    design: 'Design book',
-    sources: 'Sources',
     minutes: (n: number) => `${n} min read`,
     all: 'All articles',
     contents: 'In this article',
     then: 'Read next',
     draft: 'Written by Claude from our notes, CAD and other teams’ videos and build logs. Nobody on the mechanical team has approved it yet, so ask before you trust a number.',
+    team: 'Written by our team. Claude put it in order and translated it to English.',
+    ticked: 'Ready to show a mentor.',
+    clear: 'Clear',
     loading: 'Opening the article',
     gone: 'This article could not be opened. Check that you are signed in and online, then reload.',
     soon: 'There is no article here.',
@@ -89,14 +93,14 @@ export const WORDS = {
     start: 'מתחילים כאן',
     parts: 'מכלולים',
     others: 'ללמוד מאחרים',
-    older: 'העמודים הקודמים',
-    design: 'ספר התכן',
-    sources: 'מקורות',
     minutes: (n: number) => `${n} דקות קריאה`,
     all: 'כל הכתבות',
     contents: 'בכתבה הזאת',
     then: 'הכתבה הבאה',
     draft: 'נכתב על ידי Claude מתוך הסיכומים וה-CAD שלנו, ומסרטונים ויומני בנייה של קבוצות אחרות. אף אחד מהצוות המכני עוד לא אישר את זה, אז שואלים לפני שסומכים על מספר.',
+    team: 'נכתב על ידי הצוות שלנו. Claude סידר את הטקסט ותרגם אותו לאנגלית.',
+    ticked: 'אפשר להראות למנטור.',
+    clear: 'ניקוי',
     loading: 'פותחים את הכתבה',
     gone: 'אי אפשר לפתוח את הכתבה. בודקים שמחוברים לחשבון ולאינטרנט, וטוענים מחדש.',
     soon: 'אין כאן כתבה.',

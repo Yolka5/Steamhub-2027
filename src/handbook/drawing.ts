@@ -10,6 +10,8 @@ export interface Model {
   high: number
   wide: number
   middle?: number
+  /** For something deep: how far to look down, so its front isn't cut off, mm. */
+  down?: number
   /** Where its shadow has faded out, mm from the middle. */
   reach?: number
   yaw: number
@@ -100,7 +102,7 @@ export function useDrawing(canvas: RefObject<HTMLCanvasElement | null>, make: (s
         yaw: m.yaw + st.yaw - turn,
         pitch: m.pitch,
         // A card has its name right under the drawing, so there it stands a little higher
-        look: [m.middle ?? 0, m.high / 2 + Math.max(0, tall / 2 - m.high * 0.6) * 0.3 - (turns ? 0 : tall * 0.06), 0],
+        look: [m.middle ?? 0, m.high / 2 + Math.max(0, tall / 2 - m.high * 0.6) * 0.3 - (turns ? 0 : tall * 0.06) - (m.down ?? 0), 0],
         tall,
         reach: m.reach,
         belts,

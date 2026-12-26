@@ -63,6 +63,11 @@ function Page({ slug }: { slug: string }) {
     }
   }, [text])
 
+  // Old links to the checklist still land on it
+  useEffect(() => {
+    if (text && location.hash === '#s9') document.getElementById('s9')?.scrollIntoView({ block: 'center' })
+  }, [text])
+
   const jump = (i: number) => {
     const to = root.current!.querySelector<HTMLElement>(`#part-${i}`)
     to?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
@@ -93,7 +98,7 @@ function Page({ slug }: { slug: string }) {
             <Pictures><Blocks blocks={blocks} lang={lang} top /></Pictures>
           </div>
           <footer className="hbx-foot">
-            <p data-roll="">{t.draft}</p>
+            <p data-roll="">{entry?.by ? t.team : t.draft}</p>
             <Link to={`/handbook/${next.slug}`} className="hbx-card hbx-card--wide" onPointerEnter={(e) => e.pointerType === 'mouse' && setPlaying(true)} onPointerLeave={() => setPlaying(false)}>
               <CardDrawing id={next.drawing} playing={playing} />
               <span className="hbx-card__words"><span className="hbx-card__min" data-roll="">{t.then}</span><span className="hbx-card__name" data-roll="">{next.name[lang]}</span><span className="hbx-card__what" data-roll="">{next.what[lang]}</span></span>

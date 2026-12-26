@@ -1,8 +1,8 @@
 // Splits an article's text into blocks. Text.tsx says what the text may hold.
 
 export type Block =
-  | { kind: 'h' | 'p'; text: string }
-  | { kind: 'ul' | 'ol'; items: string[] }
+  | { kind: 'h' | 'h3' | 'p'; text: string }
+  | { kind: 'ul' | 'ol' | 'check'; items: string[] }
   | { kind: 'table'; rows: string[][] }
   | { kind: 'pics'; pics: { file: string; text: string }[] }
   | { kind: 'beside'; file: string; name: string; text: string }
@@ -28,7 +28,11 @@ export function parse(source: string): Block[] {
     } else if (l.startsWith('%% bars ')) {
       i++
       out.push({ kind: 'bars', tabs: cells(l.slice(8)), rows: until((x) => x === '%%').map((r) => cells(r)).map(([name, ...v]) => ({ name, values: v.map(Number) })) })
-    } else if (l.startsWith('## ')) out.push({ kind: 'h', text: l.slice(3) })
+    } else if (l.startsWith('[ ] ')) {
+      out.push({ kind: 'check', items: until((x) => !x.startsWith('[ ] ')).map((x) => x.slice(4)) })
+      i--
+    } else if (l.startsWith('### ')) out.push({ kind: 'h3', text: l.slice(4) })
+    else if (l.startsWith('## ')) out.push({ kind: 'h', text: l.slice(3) })
     else if (l.startsWith('|')) {
       out.push({ kind: 'table', rows: until((x) => !x.startsWith('|')).filter((r) => !/^[|\s:-]+$/.test(r)).map(cells) })
       i--

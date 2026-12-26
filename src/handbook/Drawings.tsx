@@ -9,6 +9,8 @@ import { TRAVEL, gearbox, moveAt, pushAt } from './gearbox'
 import type { Spec } from './kit'
 import { apart } from './models/apart'
 import { arm } from './models/arm'
+import { book } from './models/book'
+import { cabinet } from './models/cabinet'
 import { claw } from './models/claw'
 import { conveyor } from './models/conveyor'
 import { plateSteps } from './models/plate'
@@ -23,7 +25,7 @@ import { SpecHero, specCard, useNear } from './Spec'
 // Every drawing: big ones you work with at the top of an article, small ones on the cards. The first
 // three are written out here; the others only say what they are, in models/.
 
-const SPECS: Partial<Record<DrawingId, Spec>> = { apart, arm, claw, conveyor, plate: plateSteps, proto, seasons, shooter, slapdown, winch }
+const SPECS: Partial<Record<DrawingId, Spec>> = { apart, arm, book, cabinet, claw, conveyor, plate: plateSteps, proto, seasons, shooter, slapdown, winch }
 
 interface HeroProps {
   t: Words
@@ -480,7 +482,7 @@ function Drawn({ id, playing }: { id: DrawingId; playing: boolean }) {
   return <canvas ref={canvas} hidden={failed} aria-hidden="true" />
 }
 
-/** Built only when you're about to reach it: thirteen at once would hold up the page. */
+/** Built only when you're about to reach it: fifteen at once would hold up the page. */
 export function CardDrawing({ id, playing }: { id: DrawingId; playing: boolean }) {
   const box = useRef<HTMLSpanElement>(null)
   const near = useNear(box)

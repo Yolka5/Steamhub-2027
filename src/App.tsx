@@ -429,8 +429,8 @@ export default function App() {
             <Route path="/calculators" element={<Calculator />} />
             <Route path="/handbook" element={NewHandbook ? <Suspense fallback={null}><NewHandbook.Home /></Suspense> : <HandbookHub />} />
             {NewHandbook && <Route path="/handbook/:slug" element={<Suspense fallback={null}><NewHandbook.Article /></Suspense>} />}
-            <Route path="/handbook/design" element={<Handbook key="design" part="design" />} />
-            <Route path="/handbook/sources" element={<Handbook key="sources" part="sources" />} />
+            {!NewHandbook && <Route path="/handbook/design" element={<Handbook key="design" part="design" />} />}
+            {!NewHandbook && <Route path="/handbook/sources" element={<Handbook key="sources" part="sources" />} />}
             <Route path="/manufacturing" element={<Workshop />} />
             <Route path="/manufacturing/start" element={<MfgStart />} />
             <Route path="/manufacturing/board" element={<Board />} />

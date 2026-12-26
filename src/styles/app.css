@@ -42,6 +42,11 @@ code {
   border-bottom: 1px solid var(--line);
 }
 
+.topbar .logo {
+  width: 32px;
+  height: 32px;
+}
+
 .topbar__end {
   display: flex;
   align-items: center;
@@ -56,45 +61,47 @@ code {
   text-decoration: none;
 }
 
-/* On a phone the four buttons keep their size and the name gives way: smaller up to 411 px (most
-   Samsungs are 360 wide, most iPhones 390), and with no room at all it wraps out of sight and the gear stays. */
+/* On a phone the five buttons keep their size and the name takes what is left, so it always fits: the
+   word is 5.5 times as wide as its font size. In px, since larger text would push the name out. */
 @media (max-width: 599px) {
+  .topbar {
+    --bar-btn: 44px;
+    --bar-logo: 28px;
+    gap: 4px;
+    padding-inline: 12px 6px;
+  }
+
   .topbar .brand {
     flex: 1;
-    flex-wrap: wrap;
+    gap: 6px;
     min-width: 0;
-    height: 2rem;
-    overflow: hidden;
+  }
+
+  .topbar .logo {
+    width: var(--bar-logo);
+    height: var(--bar-logo);
+  }
+
+  .topbar .brand__name {
+    font-size: min(1.35rem, (100vw - 5 * var(--bar-btn) - var(--bar-logo) - 28px) / 5.6);
   }
 
   .topbar__end {
     flex: none;
-  }
-}
-
-@media (max-width: 411px) {
-  .topbar {
-    gap: 0.25rem;
-    padding-inline: 0.75rem 0.5rem;
-  }
-
-  .topbar__end {
     gap: 0;
   }
 
-  .topbar .brand {
-    column-gap: 0.45rem;
-  }
-
-  .topbar .brand__name {
-    font-size: 1.2rem;
+  .topbar .icon-btn {
+    width: var(--bar-btn);
+    height: 44px;
   }
 }
 
-/* Folded phones (344): the name still fits, a little smaller */
+/* Folded and very small phones: narrower buttons, just as tall */
 @media (max-width: 359px) {
-  .topbar .brand__name {
-    font-size: 1rem;
+  .topbar {
+    --bar-btn: 40px;
+    --bar-logo: 24px;
   }
 }
 

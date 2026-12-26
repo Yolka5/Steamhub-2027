@@ -1,3 +1,4 @@
+import { ltr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from './Icon'
@@ -114,7 +115,7 @@ export function SeasonCard({ since, season }: { since: number; season: number })
           <Unit value={doing} label="In progress" />
         </>
       }
-      title={robot.name}
+      title={ltr(robot.name)}
       go={offerNext ? { onClick: () => setSetup(true), label: `Start V${next}` } : { to: `/manufacturing/r/${robot.id}`, label: `${robot.name} parts by subsystem` }}
       line={
         offerNext
@@ -180,7 +181,7 @@ function PrototypeWeek({ robot, subs, season }: { robot: Robot; subs: Subsystem[
       }
       title="Prototype week"
       go={{ to: '/prototypes', label: 'Prototypes' }}
-      line={`${robot.name} · ${subs.length ? `${covered} of ${count(subs.length, 'subsystem')} ${covered === 1 ? 'has' : 'have'} a prototype` : 'no subsystems yet'}`}
+      line={`${ltr(robot.name)} · ${subs.length ? `${covered} of ${count(subs.length, 'subsystem')} ${covered === 1 ? 'has' : 'have'} a prototype` : 'no subsystems yet'}`}
       actions={
         <>
           <Link to="/prototypes/record" className="q-btn q-btn--main">
@@ -246,7 +247,7 @@ function SetupForm({ season, version, from, onDone }: { season: number; version:
         <ul className="season-setup">
           {rows.map((r, i) => (
             <li key={i} className="season-setup__row">
-              <input className="field num" inputMode="numeric" aria-label="Number" value={r.number} onChange={(e) => set(i, { number: e.target.value.replace(/\D/g, '') })} />
+              <input className="field num" inputMode="numeric" aria-label="Subsystem number" value={r.number} onChange={(e) => set(i, { number: e.target.value.replace(/\D/g, '') })} />
               <input className="field" aria-label="Name" data-autofocus={i === 0 && !from.length ? true : undefined} value={r.name} onChange={(e) => set(i, { name: e.target.value })} placeholder="Intake" />
               <Select value={r.lead} onChange={(v) => set(i, { lead: v })} options={[{ value: '', label: 'No lead yet' }, ...people.filter((p) => !p.banned).map((p) => ({ value: p.id, label: p.name }))]} />
               <button type="button" className="icon-btn" aria-label={`Remove subsystem ${r.number}`} onClick={() => setRows((rs) => rs.filter((_, j) => j !== i))}>

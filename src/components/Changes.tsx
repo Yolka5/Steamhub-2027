@@ -1052,8 +1052,10 @@ export function DoneChanges({ cal, groupId, day, label }: { cal: Cal; groupId: s
       <span className="soft small">{label ?? `Changes done (${list.length})`}</span>
       <ul className="chg-done__list">
         {list.map((c) => (
-          <li key={c.id} dir="auto">
-            <ChangeText change={c} />
+          <li key={c.id}>
+            <bdi dir="auto">
+              <ChangeText change={c} />
+            </bdi>
           </li>
         ))}
       </ul>

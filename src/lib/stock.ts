@@ -1,5 +1,7 @@
 // Stock model, labels, search parsing and matching. All sizes in mm.
 
+import { ltr } from './i18n'
+
 export type Kind = 'round_tube' | 'round_rod' | 'rect_tube' | 'angle' | 'flat' | 'hex' | 'spline' | 'other'
 export type Status = 'available' | 'reserved' | 'used'
 
@@ -86,11 +88,11 @@ export function sizeLabel(p: Pick<Piece, 'kind' | 'a' | 'b' | 'wall' | 'inner_d'
     case 'round_rod':
       return `Ø${fmt(p.a)} solid`
     case 'rect_tube':
-      return `${fmt(p.a)} × ${fmt(p.b)} × ${fmt(p.wall)}`
+      return ltr(`${fmt(p.a)} × ${fmt(p.b)} × ${fmt(p.wall)}`)
     case 'angle':
-      return `L ${fmt(p.a)} × ${fmt(p.b)} × ${fmt(p.wall)}`
+      return ltr(`L ${fmt(p.a)} × ${fmt(p.b)} × ${fmt(p.wall)}`)
     case 'flat':
-      return `${fmt(p.a)} × ${fmt(p.wall)}`
+      return ltr(`${fmt(p.a)} × ${fmt(p.wall)}`)
     case 'hex':
       return p.inner_d ? `Hex ${fmt(p.a)}, bore ${fmt(p.inner_d)}` : `Hex ${fmt(p.a)}`
     case 'spline':

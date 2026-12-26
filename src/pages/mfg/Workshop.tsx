@@ -18,7 +18,7 @@ import { YourPartsLink } from './Board'
 import { useFinish } from '../../components/FinishPart'
 import { usePlateAsk } from '../../components/PlateAsk'
 import { Indicator } from '../../components/Indicator'
-import { isRtl, tr } from '../../lib/i18n'
+import { isRtl, ltr, tr } from '../../lib/i18n'
 
 // What the workshop makes: every released part of every active robot, one list for everyone.
 // Grouped by subsystem, urgent first. Filters live in the URL so a link shows the same view.
@@ -317,7 +317,7 @@ export default function Workshop() {
                   </h2>
                 </Link>
                 <span className="soft small">
-                  {multiRobot ? `${g.robot.name} · ` : ''}
+                  {multiRobot ? `${ltr(g.robot.name)} · ` : ''}
                   {g.open} open
                 </span>
                 <button type="button" className="q-btn q-btn--small mfg-group__print" onClick={() => setPrinting(g)}>

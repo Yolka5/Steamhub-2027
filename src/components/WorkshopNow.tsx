@@ -7,7 +7,7 @@ import { partName, type Machine, type Part } from '../lib/mfg'
 import { useParts, useRobots } from '../lib/useMfg'
 import { machineView, MAP_MACHINES, span, startedAt, STATE_WORD } from '../lib/workshopMap'
 import { WorkshopMap } from './WorkshopMap'
-import { tr } from '../lib/i18n'
+import { ltr, tr } from '../lib/i18n'
 
 // Home's "Workshop now" card (WORKSHOP_MAP.md, phase 5): the back of the room where the machines
 // are, live, and one line per machine. Tapping it opens the full map on the Workshop page.
@@ -19,7 +19,7 @@ function MachineList({ machines, live, now }: { machines: Machine[]; live: Part[
       {machines.map((m) => {
         const v = machineView(m, live, now, null)
         const text = v.cur
-          ? `${v.cur.part_no} ${partName(v.cur)} · ${span(now - startedAt(v.cur))}`
+          ? `${ltr(`${v.cur.part_no} ${partName(v.cur)}`)} · ${span(now - startedAt(v.cur))}`
           : v.urgent.length
             ? `Idle, urgent ${v.urgent[0].part_no} waiting`
             : v.waiting.length

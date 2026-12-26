@@ -58,6 +58,8 @@ function message(parts) {
   return { key, one, n, args }
 }
 
+const under = (path, top) => !!path.find((p) => p.node === top.node)
+
 export default function i18n(_, opts) {
   const strings = opts.strings ?? {}
   const found = opts.found
@@ -116,10 +118,13 @@ export default function i18n(_, opts) {
             if (p.isBinaryExpression() && p.node.operator !== '+') return true
             if (p.isSwitchCase() || p.isTSEnumMember()) return true
             if ((p.isObjectProperty() || p.isObjectMethod()) && path.key === 'key') return true
+            // { value: 'mm', label: 'Printed length' }: only the label is read by people
+            if (p.isObjectProperty() && ['value', 'id', 'key', 'kind', 'type'].includes(p.node.key.name) && !/ /.test(path.node.value ?? '')) return true
             if (p.isMemberExpression()) return true
             const attr = path.findParent((q) => q.isJSXAttribute() || q.isJSXElement() || q.isFunction())
             if (attr?.isJSXAttribute() && NEVER.has(attr.node.name.name)) return true
-            const c = path.findParent((q) => q.isCallExpression() || q.isNewExpression() || q.isFunction() || q.isJSXElement())
+            // The call it's handed to. In ['All', …].join(' · ') the wording is what's joined, not data.
+            const c = path.findParent((q) => (q.isCallExpression() && !(q.node.callee.property?.name === 'join' && under(path, q.get('callee')))) || q.isNewExpression() || q.isFunction() || q.isJSXElement())
             if (c && (c.isCallExpression() || c.isNewExpression())) {
               const f = c.node.callee
               const name = t.isMemberExpression(f) ? f.property.name : f.name

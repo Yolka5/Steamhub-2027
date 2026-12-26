@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ltr } from '../lib/i18n'
 import { PartThumb } from '../components/PartThumb'
 import { Working } from '../components/Working'
 import { Select } from '../components/Select'
@@ -73,8 +74,8 @@ function cadRows(robotId: string, subs: Subsystem[], links: OsLink[], parts: Hea
   for (const s of subs) {
     const own = links.find((l) => l.subsystem_id === s.id && l.last_sync_at && l.mass_g != null)
     const group = robotLink?.summary.groups?.find((g) => g.subsystem_id === s.id)
-    if (own) rows.push({ key: s.id, sub: s, name: `${s.number} ${s.name}`, grams: Number(own.mass_g), target: own.target_g, from: 'sub', syncedAt: own.last_sync_at, heavy: heavyOf(s.id) })
-    else if (group) rows.push({ key: s.id, sub: s, name: `${s.number} ${s.name}`, grams: group.mass_g, target: null, from: 'robot', syncedAt: robotLink!.last_sync_at, heavy: heavyOf(s.id) })
+    if (own) rows.push({ key: s.id, sub: s, name: ltr(`${s.number} ${s.name}`), grams: Number(own.mass_g), target: own.target_g, from: 'sub', syncedAt: own.last_sync_at, heavy: heavyOf(s.id) })
+    else if (group) rows.push({ key: s.id, sub: s, name: ltr(`${s.number} ${s.name}`), grams: group.mass_g, target: null, from: 'robot', syncedAt: robotLink!.last_sync_at, heavy: heavyOf(s.id) })
   }
   // What the robot assembly has that no subsystem claims: bumpers, wiring, a frame nobody linked.
   for (const [i, g] of (robotLink?.summary.groups ?? []).entries()) {
@@ -162,7 +163,7 @@ function CadWeights() {
                           <Link to={`/manufacturing/p/${h.id}`} className="row row--thumb">
                             <PartThumb part={h} />
                             <span>
-                              <span className="num strong">{h.part_no}</span> {h.name}
+                              <bdi dir="ltr"><span className="num strong">{h.part_no}</span> {h.name}</bdi>
                               {h.qty > 1 && <span className="soft"> ×{h.qty}</span>}
                             </span>
                             <span className="row__end num soft">{massText(h.grams)}</span>
@@ -179,7 +180,7 @@ function CadWeights() {
       )}
       {rows.length > 0 && unsynced.length > 0 && (
         <p className="soft small">
-          Not synced yet: {unsynced.map((s) => `${s.number} ${s.name}`).join(', ')}.
+          Not synced yet: {unsynced.map((s) => ltr(`${s.number} ${s.name}`)).join(', ')}.
         </p>
       )}
     </>

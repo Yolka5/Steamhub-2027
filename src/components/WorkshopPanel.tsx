@@ -7,7 +7,7 @@ import { CNC_ROOM } from '../lib/cncRoom'
 import { ROOM } from '../lib/workshopRoom'
 import { WorkshopMap } from './WorkshopMap'
 import { Indicator } from './Indicator'
-import { isRtl, tr } from '../lib/i18n'
+import { isRtl, ltr, tr } from '../lib/i18n'
 
 // The map slides in over the Workshop list (WORKSHOP_MAP.md, phase 3). It always opens closed.
 // Ways out: Close, Escape, a click on the dimmed list, or dragging the grabber or header right.
@@ -174,7 +174,7 @@ function RoomCard({ machine, parts, now, lastUsed, onShow }: { machine: Machine;
       <span className="soft small num">
         {v.cur ? (
           <>
-            {v.cur.part_no} · {partName(v.cur)}
+            {ltr(`${v.cur.part_no} · ${partName(v.cur)}`)}
             <br />
             {firstName(v.cur.maker_name)} · {span(now - startedAt(v.cur))}
           </>

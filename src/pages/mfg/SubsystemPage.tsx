@@ -56,7 +56,7 @@ import { massText } from '../../lib/onshape'
 import { claudeChat, needsDrawing, isRunning, useDrawJobs, useMyClaude } from '../../lib/drawJobs'
 import { DrawProgress } from '../../components/ClaudeDrawings'
 import { useRejectReports } from '../../lib/claude'
-import { tr } from '../../lib/i18n'
+import { ltr, tr } from '../../lib/i18n'
 
 // Where CAD works: drop the STEP, check machine and material, release parts to the workshop.
 
@@ -301,11 +301,13 @@ export default function SubsystemPage() {
       <div className="page__head">
         <div>
           <h1 className="page__title">
-            <span className="num">{sub.number}</span> {sub.name}
+            <bdi dir="ltr">
+              <span className="num">{sub.number}</span> {sub.name}
+            </bdi>
           </h1>
           {renaming && <Rename name={sub.name} label="Subsystem name" busy={busy} onSave={rename} onCancel={() => setRenaming(false)} />}
           <p className="soft sub-meta">
-            <Link to={`/manufacturing/r/${robot.id}`}>{robot.name}</Link> · {status}
+            <Link to={`/manufacturing/r/${robot.id}`}>{ltr(robot.name)}</Link> · {status}
             {c.made ? ` · ${c.done} of ${c.made} made` : ''}
             {c.bought ? ` · ${c.got} of ${c.bought} bought parts collected` : ''}
             {stock.length ? ` · ${(grams / 1000).toFixed(2)} kg of stock reserved` : ''}
@@ -634,7 +636,7 @@ const STATUS_RANK: Record<PartStatus, number> = { done: 0, doing: 1, todo: 2, mi
 const byStatus = (a: Part, b: Part) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || byNumber(a, b)
 const thick = (p: Part) => bentThickness(p) ?? plateThickness(p.size.map(Number))
 const SORTS: Record<PartSort, { label: string; by: (a: Part, b: Part) => number }> = {
-  number: { label: 'Number', by: byNumber },
+  number: { label: 'Part number', by: byNumber },
   status: { label: 'Done, in progress, to do', by: byStatus },
   machine: { label: 'Machine', by: (a, b) => MACHINES.indexOf(a.machine) - MACHINES.indexOf(b.machine) || a.material.localeCompare(b.material, undefined, { numeric: true }) || byNumber(a, b) },
   // "Aluminum 6061 · 5 mm" sorts by its thickness inside each material; empty ones go last.

@@ -216,7 +216,8 @@
   "done {0}",
   "{0} added",
   "{0} deleted",
-  "{0} done"
+  "{0} done",
+  "someone"
  ],
  "components/ClaudeDrawings.tsx": [
   "Your Claude is connected",
@@ -289,7 +290,8 @@
   "Wait for the photo to finish uploading",
   "{0} will get a notification.",
   "Sending",
-  "{0} and {1}"
+  "{0} and {1}",
+  "someone"
  ],
  "components/CotsItem.tsx": [
   "Hidden from the catalog",
@@ -570,7 +572,8 @@
   "Link the full robot assembly to see the whole robot's CAD weight and centre of mass, with what belongs to no subsystem.",
   "Sync robot",
   "the robot assembly",
-  ". Check the material or mass set in Onshape."
+  ". Check the material or mass set in Onshape.",
+  "someone"
  ],
  "components/Palette.tsx": [
   "Home",
@@ -1731,7 +1734,8 @@
   "{0}, back to the pit now",
   "{0}called by {1} at {2}",
   "{0} bumpers, station {1}",
-  "{0}. Run the checklist."
+  "{0}. Run the checklist.",
+  "someone"
  ],
  "lib/pit/data.ts": [
   "Couldn't reach the server for event data."
@@ -2209,7 +2213,8 @@
   "Team robot saved by {0}, {1}",
   "Team robot: starting numbers from the spreadsheet",
   "Saving",
-  "Save to team robot"
+  "Save to team robot",
+  "someone"
  ],
  "pages/CncHome.tsx": [
   "Plate",
@@ -2537,7 +2542,8 @@
   "Nothing yet today. Finished parts, filmed tests and daily updates show here as they happen.",
   "Nothing happened by this time.",
   "{0} h",
-  "{0} min"
+  "{0} min",
+  "today"
  ],
  "pages/Stock.tsx": [
   "Any",
@@ -2647,7 +2653,8 @@
  "pages/cal/Calendar.tsx": [
   "Everyone",
   "All sections",
-  "with done"
+  "with done",
+  "everyone"
  ],
  "pages/cal/Gantt.tsx": [
   "Kickoff",
@@ -2888,7 +2895,9 @@
   " Done {0}: {1}.",
   "Sending",
   "Save the change",
-  "Send update"
+  "Send update",
+  "today",
+  "yesterday"
  ],
  "pages/calc/GuideTab.tsx": [
   "1. Set your limits",
@@ -3190,7 +3199,10 @@
   "Nothing open.",
   "All subsystems",
   "Give to…",
-  "Tick parts first"
+  "Tick parts first",
+  "All machines",
+  "One subsystem",
+  "only urgent"
  ],
  "pages/mfg/Drawings.tsx": [
   "Upload",
@@ -3415,67 +3427,68 @@
   "Plain"
  ],
  "pages/mfg/SubsystemPage.tsx": [
-  "Claude is matching bought parts {0}/{1}",
-  "Marked assembled",
-  "No longer assembled",
-  ", {0} taken from the COTS shelf",
-  "Those are already released",
-  "{0} released to the workshop",
-  "{0} back in design",
-  "Back as it was",
-  "Already {0}",
-  "{0} set to {1}",
-  "Bought parts have no material",
-  "Marked urgent",
-  "No longer urgent",
-  "Who makes {0}?",
-  "Who makes these {0} parts?",
-  "Already {0}'s",
-  "Drawing 0 of {0}",
-  "Writing the DXFs",
-  "Drawing {0} of {1}",
-  "Couldn't make the file: {0}",
-  "Saved. New drawings use the new name.",
-  "Lead saved",
-  "Starting Claude for {0} drawings",
-  " · {0} of {1} made",
-  " · {0} of {1} bought parts collected",
-  " · {0} kg of stock reserved",
-  "Not assembled yet",
-  "Mark assembled",
-  "No lead",
-  "Move {0} {1}",
-  "Sign in first",
-  "STEP read",
-  "Last upload: {0}, {1}, {2}",
-  "Excel, these {0}",
-  "Not on the workshop list yet. Check machine and material, then release.",
-  "On the workshop list.",
-  "Collected from the shelves, never on the workshop list.",
-  "Matching to the catalog",
-  "Check {0} in the catalog",
-  "Drawings",
-  "Number",
-  "Done, in progress, to do",
-  "Machine",
-  "Material",
-  "Thickness",
-  "Starting",
-  "{0} gone (cancelled)",
-  "{0} screws moved to Screws",
-  "{0} matched with reserved stock",
   " {0} couldn't be read; they're marked.",
   " {0} files weren't STEP and got skipped.",
+  " · {0} kg of stock reserved",
+  " · {0} of {1} bought parts collected",
+  " · {0} of {1} made",
+  ", {0} taken from the COTS shelf",
   "Added to the wishlist",
-  "Pick {0}",
+  "Already {0}",
+  "Already {0}'s",
+  "Back as it was",
+  "Bought parts have no material",
+  "Check {0} in the catalog",
+  "Claude is matching bought parts {0}/{1}",
+  "Collected from the shelves, never on the workshop list.",
+  "Couldn't make the file: {0}",
+  "Done, in progress, to do",
+  "Drawing 0 of {0}",
+  "Drawing {0} of {1}",
+  "Drawings",
+  "Excel, these {0}",
+  "Last upload: {0}, {1}, {2}",
+  "Lead saved",
+  "Machine",
+  "Mark assembled",
+  "Marked assembled",
+  "Marked urgent",
+  "Matching to the catalog",
+  "Material",
+  "Move {0} {1}",
+  "No lead",
+  "No longer assembled",
+  "No longer urgent",
+  "Not assembled yet",
+  "Not on the workshop list yet. Check machine and material, then release.",
+  "On the workshop list.",
   "Onshape's standard parts",
+  "Part number",
+  "Pick {0}",
+  "STEP read",
+  "Saved. New drawings use the new name.",
+  "Sign in first",
+  "Starting",
+  "Starting Claude for {0} drawings",
+  "Thickness",
+  "Those are already released",
+  "Who makes these {0} parts?",
+  "Who makes {0}?",
+  "Writing the DXFs",
   "a parts library",
-  "{0} to {1}",
-  "{0} new",
+  "{0} back in design",
   "{0} changed",
   "{0} gone",
+  "{0} gone (cancelled)",
+  "{0} is {1}",
+  "{0} matched with reserved stock",
+  "{0} new",
+  "{0} released to the workshop",
+  "{0} screws moved to Screws",
+  "{0} set to {1}",
+  "{0} to {1}",
   "{0} unchanged",
-  "{0} is {1}"
+  "someone"
  ],
  "pages/mfg/Wishlist.tsx": [
   "Open",
@@ -3722,7 +3735,6 @@
   "Pit",
   "Nexus says {0}",
   "Not on the Nexus pit map",
-  "Meeting",
   "Pit people",
   "CAD people",
   "Everyone",
@@ -3730,7 +3742,9 @@
   " and {0} more",
   "An admin or mentor picks them on People",
   " of {0}",
-  "{0} people"
+  "{0} people",
+  "someone",
+  "everyone"
  ],
  "pages/pit/views.tsx": [
   "Show",
@@ -3781,7 +3795,8 @@
   "{0}{1}{2} at {3}",
   "{0} status",
   "next {0} {1}",
-  "{0} found"
+  "{0} found",
+  "someone"
  ],
  "pages/proto/Blocks.tsx": [
   "Expand",

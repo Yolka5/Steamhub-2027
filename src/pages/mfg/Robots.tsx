@@ -1,3 +1,4 @@
+import { ltr } from '../../lib/i18n'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { MfgBar, MfgTabs } from '../../components/mfg'
@@ -30,7 +31,7 @@ export default function Robots() {
         <Link to={`/manufacturing/r/${r.id}`} className="row">
           <span className="row__main">
             <span className="strong">
-              {r.name}
+              {ltr(r.name)}
               {r.offseason && r.archived && <span className="soft small"> · off-season</span>}
             </span>
             <span className="soft small num">

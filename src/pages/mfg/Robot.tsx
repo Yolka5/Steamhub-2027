@@ -1,3 +1,4 @@
+import { ltr } from '../../lib/i18n'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Gone } from '../../components/Gone'
@@ -69,7 +70,7 @@ export default function RobotPage() {
   return (
     <div className="page">
       <div className="page__head">
-        <h1 className="page__title">{robot.name}</h1>
+        <h1 className="page__title">{ltr(robot.name)}</h1>
         <MfgTabs />
       </div>
       {renaming ? (

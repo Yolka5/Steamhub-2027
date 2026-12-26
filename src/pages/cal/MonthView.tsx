@@ -4,7 +4,7 @@ import { Icon } from '../../components/Icon'
 import { useOpenTask } from '../../components/cal'
 import { Sheet } from '../../components/ui'
 import { useWho } from '../../lib/auth'
-import { addDays, daysBetween, dayLabel, eventStatus, groupColor, isoDay, longDay, occurrences, secStyle, STATUS_WORD, statusTone, timeLabel, toDate, todayIso, type CalGroup, type StatusTone, type Task, isClosed } from '../../lib/cal'
+import { addDays, daysBetween, dayLabel, eventStatus, groupColor, isoDay, longDay, occurrences, secStyle, STATUS_WORD, statusTone, timeLabel, toDate, todayIso, type CalGroup, type StatusTone, type Task, isClosed, weekdayLetters } from '../../lib/cal'
 import type { Cal } from '../../lib/useCal'
 import type { Profile } from '../../lib/mfg'
 import { usePhone } from '../../lib/usePhone'
@@ -254,7 +254,7 @@ function PhoneMonth({ cal, filter, picker }: { cal: Cal; filter: BoardFilter; pi
         }}
       >
         <div className="cal-pm__days" aria-hidden="true">
-          {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d, i) => (
+          {weekdayLetters().map((d, i) => (
             <span key={i}>{d}</span>
           ))}
         </div>

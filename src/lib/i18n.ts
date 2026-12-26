@@ -135,7 +135,7 @@ export function __t(key: string, args?: unknown[], n?: number, one?: string): st
     .map((part, i) => {
       if (i % 2 === 0) return part
       const v = args[Number(part)]
-      return String(v)
+      return typeof v === 'string' ? ltr(v) : String(v)
     })
     .join('')
 }
@@ -144,7 +144,11 @@ export function __t(key: string, args?: unknown[], n?: number, one?: string): st
 export function __x(key: string, args?: unknown[], n?: number, one?: string): ReactNode {
   const text = find(key, n, one)
   if (!args || !args.length) return text
-  const parts = text.split(HOLE).map((part, i) => (i % 2 === 0 ? part : (args[Number(part)] as ReactNode)))
+  const parts = text.split(HOLE).map((part, i) => {
+    if (i % 2 === 0) return part
+    const v = args[Number(part)] as ReactNode
+    return typeof v === 'string' ? ltr(v) : v
+  })
   return createElement(Fragment, null, ...parts)
 }
 
@@ -170,6 +174,15 @@ export function __list<T>(items: T[]): T[] {
 
 /** From one thing to the next, the way the language reads. */
 export const arrow = (back = false) => ((languageOf(lang).dir === 'rtl') !== back ? '←' : '→')
+
+/**
+ * Keeps "3 Intake" and "20 × 40 × 1" in their own order inside Hebrew, where a number at the start
+ * would move to the other end. Invisible marks, so only for showing.
+ */
+export function ltr(text: string): string {
+  if (lang !== 'he' || !/[0-9]/.test(text) || !/[^0-9.,:]/.test(text) || /[\u0590-\u05ff\u2066-\u2069]/.test(text)) return text
+  return `\u2066${text}\u2069`
+}
 
 /** Translates a value that has to stay English in the code or the database: a machine, a status. */
 export function tr(text: string): string

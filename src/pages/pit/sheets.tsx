@@ -779,6 +779,7 @@ function PitForm({ team, onDone }: { team: number; onDone: () => void }) {
 
 // ---------- Call to pit ----------
 
+// Saved in English; tr() shows them.
 const REASONS = ['Repair needed', 'Queue now', 'Drive team', 'Judges are here', 'Meeting']
 
 export function CallSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -891,7 +892,7 @@ function CallForm({ onDone }: { onDone: () => void }) {
             </button>
           ))}
         </div>
-        <input className="field" value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Judges want to see the climber" aria-label="Reason" />
+        <input className="field" value={REASONS.includes(reason) ? tr(reason) : reason} onChange={(e) => setReason(e.target.value)} placeholder="Judges want to see the climber" aria-label="Reason" />
       </div>
       <button type="button" className="q-btn q-btn--main q-btn--wide" aria-busy={busy} disabled={!called.length} onClick={send}>
         Call {groups.includes('all') ? 'everyone' : called.length === 1 ? first(called[0].name) : `${called.length} people`} now

@@ -355,7 +355,8 @@ export const maxDay = (a: string, b: string) => (a > b ? a : b)
 export const minDay = (a: string, b: string) => (a < b ? a : b)
 
 export const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
-export const WEEKDAY_LETTER = ['S', 'M', 'T', 'W', 'T', 'F', 'S']
+/** The one-letter names over a month, in the language that's on. 1 Jan 2023 was a Sunday. */
+export const weekdayLetters = () => Array.from({ length: 7 }, (_, i) => new Date(2023, 0, 1 + i).toLocaleDateString('en-GB', { weekday: 'narrow' }))
 
 /** "Today", "Tomorrow", "Thu 14", or "Thu 14 Dec" outside this month. */
 export function dayLabel(day: string, today = todayIso()) {

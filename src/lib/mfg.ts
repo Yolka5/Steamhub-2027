@@ -1,4 +1,5 @@
 import { os } from './onshape'
+import { ltr } from './i18n'
 import { KERF } from './stock'
 import { supabase } from './supabase'
 import { removeStored } from './workshop'
@@ -312,7 +313,8 @@ export const fmtMm = (v: number) => {
   return Number.isInteger(r) ? String(r) : r.toFixed(1)
 }
 
-export const sizeText = (s: number[]) => s.map(fmtMm).join(' × ')
+const sides = (s: number[]) => s.map(fmtMm).join(' × ')
+export const sizeText = (s: number[]) => ltr(sides(s))
 
 /**
  * A bar part's length and cross-section. Round parts have two equal sides (the diameter), and the
@@ -365,7 +367,7 @@ export function partName(p: Pick<Part, 'name' | 'cls' | 'size'> & { part_no?: nu
   // Steamhub: the CNC cuts everything from plate or block, so a long CNC part reads as a plate, as
   // its drawing does (drawing.ts).
   const bent = bentThickness(p)
-  if (bent) return `Bent plate ${fmtMm(bent)} mm, ${sizeText(s)}`
+  if (bent) return `Bent plate ${fmtMm(bent)} mm, ${sides(s)}`
   const cls = p.machine === 'CNC' && p.cls !== 'print' ? 'plate' : p.cls
   // Hex first: a short hex spacer is classed as a block by its proportions.
   const hex = cls !== 'plate' && cls !== 'print' ? hexDims(s) : null
@@ -373,7 +375,7 @@ export function partName(p: Pick<Part, 'name' | 'cls' | 'size'> & { part_no?: nu
   switch (cls) {
     case 'plate': {
       // Over 12 mm it's cut from a block, as the material guess says.
-      if (s[2] > 12) return `Block ${sizeText(s)}`
+      if (s[2] > 12) return `Block ${sides(s)}`
       return `Plate ${fmtMm(plateThickness(s))} mm, ${fmtMm(s[0])} × ${fmtMm(s[1])}`
     }
     case 'tube':
@@ -383,11 +385,11 @@ export function partName(p: Pick<Part, 'name' | 'cls' | 'size'> & { part_no?: nu
     case 'long':
       return `Bar ${fmtMm(w)} × ${fmtMm(h)}, ${fmtMm(length)} long`
     case 'print':
-      return `Printed part ${sizeText(s)}`
+      return `Printed part ${sides(s)}`
     case 'block':
-      return `Block ${sizeText(s)}`
+      return `Block ${sides(s)}`
     default:
-      return `Part ${sizeText(s)}`
+      return `Part ${sides(s)}`
   }
 }
 

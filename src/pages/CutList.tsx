@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { ltr } from '../lib/i18n'
 import { Link, useSearchParams } from 'react-router-dom'
 import { Photo } from '../components/PieceCard'
 import { useBusy, useToast } from '../components/ui'
@@ -257,7 +258,7 @@ function ReserveAll({ count, busy, onReserve }: { count: number; busy: boolean; 
           onChange={setSubId}
           options={[
             { value: '', label: 'Something else' },
-            ...active.flatMap((r) => subs.filter((s) => s.robot_id === r.id).map((s) => ({ value: s.id, label: `${s.number} ${s.name}`, group: r.name }))),
+            ...active.flatMap((r) => subs.filter((s) => s.robot_id === r.id).map((s) => ({ value: s.id, label: ltr(`${s.number} ${s.name}`), group: r.name }))),
           ]}
         />
       )}

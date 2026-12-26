@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
+import { ltr } from './i18n'
 import { useAuth, useWho } from './auth'
 import {
   assignParts,
@@ -76,7 +77,7 @@ export function listOf(tasks: Part[], personId: string | null) {
   }
 }
 
-export const subLabel = (sub: Subsystem | undefined, robot?: Robot, multi = false) => (sub ? `${sub.number} ${sub.name}${multi && robot ? ` (${robot.name})` : ''}` : '')
+export const subLabel = (sub: Subsystem | undefined, robot?: Robot, multi = false) => (sub ? ltr(`${sub.number} ${sub.name}${multi && robot ? ` (${robot.name})` : ''}`) : '')
 
 /**
  * Who may do what with a part:

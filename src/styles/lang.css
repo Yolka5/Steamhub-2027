@@ -226,6 +226,16 @@
   direction: ltr;
 }
 
+/* Drawings place their own words. */
+:root[dir='rtl'] svg {
+  direction: ltr;
+}
+
+/* Titles people typed in English read left to right, but stay beside their row's button. */
+:where(:root[dir='rtl'] [dir='auto']:not(input, textarea, span, a)) {
+  text-align: right;
+}
+
 :root[dir='rtl'] .letters {
   width: fit-content;
 }

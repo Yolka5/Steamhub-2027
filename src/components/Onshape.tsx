@@ -1,6 +1,7 @@
 // The Onshape pieces (ONSHAPE.md): the panel on a subsystem page, the robot's weight, and the
 // sheet where a person connects their own Onshape key.
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+import { ltr } from '../lib/i18n'
 import { Link } from 'react-router-dom'
 import { Icon } from './Icon'
 import { Sheet, useBusy, useToast } from './ui'
@@ -633,7 +634,7 @@ export function RobotWeight({ robot, subs }: { robot: Robot; subs: Subsystem[] }
             const inner = (
               <>
                 <span>
-                  <span className="strong">{s ? `${s.number} ${s.name}` : g.name}</span>
+                  <span className="strong">{s ? ltr(`${s.number} ${s.name}`) : g.name}</span>
                   {s && <span className="soft small"> {g.name}</span>}
                 </span>
                 <span className="os-bar" aria-hidden="true">

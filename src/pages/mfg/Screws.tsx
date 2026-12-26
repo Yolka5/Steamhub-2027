@@ -8,7 +8,7 @@ import { hardwareRows, JOINT_WORD, saveHardwareStock, useHardwareStock, type Sto
 import { ago, fileSafe, fmtMm, saveFile, type CadScrew } from '../../lib/mfg'
 import { useAnalysis, useHardwareState } from '../../lib/useAnalysis'
 import { Indicator } from '../../components/Indicator'
-import { inEnglish } from '../../lib/i18n'
+import { inEnglish, ltr } from '../../lib/i18n'
 
 // What screws to take for the assembly, in two parts:
 //  - In the CAD: every screw, nut, washer and rivet the assembly STEP has drawn. The import puts
@@ -87,9 +87,9 @@ export default function Screws() {
           <h1 className="page__title">Screws</h1>
           <p className="soft sub-meta">
             <Link to={`/manufacturing/s/${sub.id}`}>
-              {sub.number} {sub.name}
+              {ltr(`${sub.number} ${sub.name}`)}
             </Link>{' '}
-            · {robot.name}
+            · {ltr(robot.name)}
             {file ? ` · from ${file.name}, ${ago(file.at)}` : ''}
           </p>
         </div>
@@ -114,7 +114,7 @@ export default function Screws() {
           </p>
           <p className="soft small">One assembly file also finds holes that line up with no screw in them, and says what goes there. A folder of separate part files has no positions for that.</p>
           <Link to={`/manufacturing/s/${sub.id}`} className="q-btn">
-            {sub.number} {sub.name}
+            {ltr(`${sub.number} ${sub.name}`)}
           </Link>
         </div>
       )}

@@ -9,7 +9,7 @@ import type { Part, Subsystem } from '../../lib/mfg'
 import { isoView, projectView } from '../../lib/step/engine'
 import { guessRoute } from '../../lib/step/classify.js'
 import { supabase } from '../../lib/supabase'
-import { arrow, tr } from '../../lib/i18n'
+import { arrow, ltr, tr } from '../../lib/i18n'
 
 // The right answer for every uploaded part, labelled by hand: a test set for the part classifier
 // (PLAN in memory "part-classifier-strategy"). One part at a time, two pictures, tap the machines
@@ -68,7 +68,7 @@ export default function LabelPage() {
     ])
     if (p.error || s.error || l.error) setError(true)
     setParts((p.data ?? []) as Row[])
-    setSubs(new Map(((s.data ?? []) as Pick<Subsystem, 'id' | 'number' | 'name'>[]).map((x) => [x.id, `${x.number} ${x.name}`])))
+    setSubs(new Map(((s.data ?? []) as Pick<Subsystem, 'id' | 'number' | 'name'>[]).map((x) => [x.id, ltr(`${x.number} ${x.name}`)])))
     setLabels(new Map(((l.data ?? []) as Label[]).filter((x) => x.part_id).map((x) => [x.part_id, x])))
     setLoading(false)
   }, [])

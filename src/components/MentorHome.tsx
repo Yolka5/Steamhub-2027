@@ -1,3 +1,4 @@
+import { ltr } from '../lib/i18n'
 import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { Icon } from './Icon'
@@ -313,7 +314,7 @@ export function RobotBlock() {
           return (
             <div key={r.id} className="mblock__robot">
               <Link to={`/manufacturing/r/${r.id}`} className="strong">
-                {r.name}
+                {ltr(r.name)}
               </Link>
               {!mine.length ? (
                 <p className="soft small">No subsystems yet.</p>

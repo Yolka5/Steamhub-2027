@@ -6,7 +6,7 @@ import { UrgentTag } from './mfg'
 import { PartThumb } from './PartThumb'
 import { partName, partNo, type Part } from '../lib/mfg'
 import type { useTaskActions, useTaskRules } from '../lib/useTasks'
-import { tr } from '../lib/i18n'
+import { ltr, tr } from '../lib/i18n'
 
 type Actions = ReturnType<typeof useTaskActions>
 type Rules = ReturnType<typeof useTaskRules>
@@ -135,7 +135,7 @@ export function TaskMenu({
     fn()
   }
   return (
-    <Sheet open={!!part} onClose={onClose} title={part ? `${part.part_no} ${partName(part)}` : ''}>
+    <Sheet open={!!part} onClose={onClose} title={part ? ltr(`${part.part_no} ${partName(part)}`) : ''}>
       {part && (
         <div className="task-menu">
           {rules.canAssign && part.assignee_id && part.status === 'todo' && (

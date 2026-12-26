@@ -55,7 +55,7 @@ import { Select } from '../../components/Select'
 import { MaterialPicker } from '../../components/MaterialPicker'
 import { PartChanges } from '../../components/Changes'
 import { useReleaseGuard } from '../../components/ReleaseGuard'
-import { tr } from '../../lib/i18n'
+import { ltr, tr } from '../../lib/i18n'
 
 // One part: its drawing, one main action for where it stands, the files, and its history.
 
@@ -640,9 +640,9 @@ export default function PartPage() {
             <dt>Subsystem</dt>
             <dd>
               <Link to={`/manufacturing/s/${ctx.sub.id}`}>
-                {ctx.sub.number} {ctx.sub.name}
+                {ltr(`${ctx.sub.number} ${ctx.sub.name}`)}
               </Link>
-              <span className="soft"> · {ctx.robot.name}</span>
+              <span className="soft"> · {ltr(ctx.robot.name)}</span>
             </dd>
             {!bought && part.released_at && part.revision != null && (
               <>

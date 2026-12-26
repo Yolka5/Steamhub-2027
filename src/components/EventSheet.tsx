@@ -28,7 +28,7 @@ import {
   timeLabel,
   rangeLabel,
   WEEKDAYS,
-  WEEKDAY_LETTER,
+  weekdayLetters,
   type CalEvent,
   type EventKind,
 } from '../lib/cal'
@@ -400,7 +400,7 @@ function EventForm({ ev, like, on, cal, onDone, onDuplicate }: { ev?: CalEvent; 
       <div className="ctl">
         <span className="ctl__name">Repeats every week on</span>
         <div className="cal-days" role="group" aria-label="Repeat days">
-          {WEEKDAY_LETTER.map((l, i) => (
+          {weekdayLetters().map((l, i) => (
             <button key={i} type="button" className="cal-day-btn" aria-pressed={repeat.includes(i)} aria-label={WEEKDAYS[i]} onClick={() => setRepeat((r) => toggle(r, i))}>
               {l}
             </button>

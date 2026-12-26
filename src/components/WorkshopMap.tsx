@@ -4,7 +4,7 @@ import { partName, type Machine, type Part } from '../lib/mfg'
 import type { Room, Spot } from '../lib/roomKit'
 import { ROOM } from '../lib/workshopRoom'
 import { firstName, machineView, span, startedAt, STATE_WORD, type MachineView } from '../lib/workshopMap'
-import { tr } from '../lib/i18n'
+import { ltr, tr } from '../lib/i18n'
 
 // A clay room with live machine states (WORKSHOP_MAP.md): the workshop, the CNC room, and any
 // room drawn with roomKit. Tags are HTML laid over the SVG so their text stays sharp and they can
@@ -263,7 +263,7 @@ function MachineTag(props: {
     const c = v.cur
     lines.push(
       <p key="part" className="wmap-tag__strong num">
-        {c.part_no} · {partName(c)}
+        {ltr(`${c.part_no} · ${partName(c)}`)}
       </p>,
       <p key="who" className="num">
         {firstName(c.maker_name)} · started {span(now - startedAt(c))} ago
@@ -292,7 +292,7 @@ function MachineTag(props: {
     if (v.urgent.length)
       lines.push(
         <p key="urg" className="wmap-tag__strong num">
-          {v.urgent[0].part_no} · {partName(v.urgent[0])} · urgent
+          {ltr(`${v.urgent[0].part_no} · ${partName(v.urgent[0])}`)} · urgent
         </p>,
       )
     const n = v.waiting.length

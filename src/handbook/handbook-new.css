@@ -129,6 +129,11 @@
 }
 
 /* ===== Home ===== */
+.hbx-home__head,
+.hbx-top__words {
+  position: relative;
+}
+
 .hbx-home__head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

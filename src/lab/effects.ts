@@ -30,10 +30,17 @@ function drawOn(svg: Element, delay: number) {
 
 /* ----- A page title is cut out by a laser, then cools to orange ----- */
 let cutFor = ''
+const TITLE = '.page__title, .hbx-home__head h1, .hbx-title'
 function cutTitle(h: HTMLElement) {
   if (cutFor === location.pathname) return
   cutFor = location.pathname
   if (nav.back && justNow()) return
+  // A Handbook title flies in from its card: the laser waits until it has landed.
+  if (h.matches('.hbx-title') && nav.named && justNow()) nav.done.then(() => h.isConnected && laser(h, true))
+  else laser(h, false)
+}
+/** `solid`: the title is already standing there, so the laser goes over it and leaves it hot, instead of cutting it out. */
+function laser(h: HTMLElement, solid: boolean) {
   const size = parseFloat(getComputedStyle(h).fontSize)
   const range = document.createRange()
   range.selectNodeContents(h)
@@ -43,8 +50,11 @@ function cutTitle(h: HTMLElement) {
   const ms = Math.min(620, 300 + r.width * 0.7)
   const pad = size * 0.4
   const cool = getComputedStyle(h).color
-  h.animate([{ clipPath: `inset(-${pad}px ${own.right - r.left}px -${pad}px -${pad}px)` }, { clipPath: `inset(-${pad}px ${own.right - r.right - pad}px -${pad}px -${pad}px)` }], { duration: ms, easing: 'cubic-bezier(0.45, 0, 0.4, 1)', fill: 'backwards' })
-  h.animate([{ color: '#ffb36b' }, { color: cool }], { duration: ms + 300, easing: 'steps(12)' })
+  if (solid) heat(h, r, own, ms, pad)
+  else {
+    h.animate([{ clipPath: `inset(-${pad}px ${own.right - r.left}px -${pad}px -${pad}px)` }, { clipPath: `inset(-${pad}px ${own.right - r.right - pad}px -${pad}px -${pad}px)` }], { duration: ms, easing: 'cubic-bezier(0.45, 0, 0.4, 1)', fill: 'backwards' })
+    h.animate([{ color: '#ffb36b' }, { color: cool }], { duration: ms + 300, easing: 'steps(12)' })
+  }
   // The beam follows the edge of the cut, and throws sparks where it touches.
   const beam = document.createElement('span')
   beam.className = 'lab-beam'
@@ -56,11 +66,26 @@ function cutTitle(h: HTMLElement) {
   const spit = () => {
     if (run.playState !== 'running') return
     const p = run.effect?.getComputedTiming().progress ?? 0
-    sparks(r.left + r.width * p, r.bottom - size * 0.05, 2, { angle: Math.PI * 0.75, spread: 1.6, speed: 260, right: r.right })
+    // The words above or below can still arrive and move the title while it's being cut.
+    const moved = h.getBoundingClientRect().top - own.top
+    sparks(r.left + r.width * p, r.bottom + moved - size * 0.05, 2, { angle: Math.PI * 0.75, spread: 1.6, speed: 260, right: r.right })
     requestAnimationFrame(spit)
   }
   requestAnimationFrame(spit)
+  nav.cut = run.finished.catch(() => {})
   run.finished.then(() => beam.animate({ opacity: 0 }, { duration: 160 }).finished).catch(() => {}).finally(() => beam.remove())
+}
+
+/** The hot letters behind the beam: a second copy of the title, seen only where the laser has just been. */
+function heat(h: HTMLElement, r: DOMRect, own: DOMRect, ms: number, pad: number) {
+  const hot = h.cloneNode(true) as HTMLElement
+  hot.removeAttribute('data-roll')
+  hot.setAttribute('aria-hidden', 'true')
+  Object.assign(hot.style, { position: 'absolute', left: `${h.offsetLeft}px`, top: `${h.offsetTop}px`, width: `${own.width}px`, margin: '0', color: '#ffb36b', viewTransitionName: 'none', pointerEvents: 'none' })
+  h.after(hot)
+  const shown = (from: number, to: number) => `inset(-${pad}px ${own.right - to}px -${pad}px ${from - own.left}px)`
+  hot.animate([{ clipPath: shown(r.left - pad, r.left) }, { clipPath: shown(r.left - pad, r.right + pad) }], { duration: ms, easing: 'cubic-bezier(0.45, 0, 0.4, 1)', fill: 'both' })
+  hot.animate([{ opacity: 1 }, { opacity: 1, offset: 0.45 }, { opacity: 0 }], { duration: ms + 450, easing: 'linear', fill: 'both' }).finished.catch(() => {}).finally(() => hot.remove())
 }
 
 /* ----- A sheet grows out of the button that opened it ----- */
@@ -86,7 +111,7 @@ function scan(...roots: (Element | Document)[]) {
     else io.observe(el)
   }
   now.forEach(enter)
-  for (const h of all('.page__title')) cutTitle(h as HTMLElement)
+  for (const h of all(TITLE)) cutTitle(h as HTMLElement)
   for (const s of all('.piece__visual .stock-render')) if (!seen.has(s)) { seen.add(s); if (!(nav.flew && justNow())) drawOn(s, 200) }
   for (const b of all('.mfg-bar > span')) if (!seen.has(b)) { seen.add(b); b.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: 900, delay: 150, easing: DRAWER, fill: 'backwards' }) }
 }

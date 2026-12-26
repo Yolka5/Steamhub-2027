@@ -65,7 +65,7 @@ export function LabRouter({ children }: { children: ReactNode }) {
       const pic = row ? tag(row.querySelector(PIC), 'lab-pic') : back ? tag(main?.querySelector(PAGE_PIC), 'lab-pic') : false
       const name = row ? tag(row.querySelector(NAME), 'lab-name') : back ? tag(main?.querySelector(PAGE_NAME), 'lab-name') : false
       root.dataset.nav = dir
-      Object.assign(nav, { back, flew: pic, at: performance.now() })
+      Object.assign(nav, { back, flew: pic, named: name, at: performance.now() })
 
       let landed: HTMLElement | null = null
       const t = document.startViewTransition(async () => {
@@ -84,9 +84,10 @@ export function LabRouter({ children }: { children: ReactNode }) {
           landed = spot
         }
         if (pic) tag(back ? spot?.querySelector(PIC) : document.querySelector(`.main :is(${PAGE_PIC})`), 'lab-pic')
-        if (name) tag(back ? spot?.querySelector(NAME) : document.querySelector(`.main :is(${PAGE_NAME})`), 'lab-name')
+        if (name) nav.named = tag(back ? spot?.querySelector(NAME) : document.querySelector(`.main :is(${PAGE_NAME})`), 'lab-name')
       })
       running = t
+      nav.done = t.finished.catch(() => {})
       t.ready.catch(() => {})
       t.finished
         .catch(() => {})

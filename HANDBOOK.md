@@ -27,6 +27,7 @@ Status (26 Dec 2026): being tried out, only on localhost. The live Handbook is u
   - `[ ] Something`: a line to tick. The ticks are kept on the device, under the same name as on the old page.
   - Both languages of an article must have the same blocks in the same order, so switching keeps your place.
 - `Pictures.tsx`: the pictures, and the big view when you press one. They are read from `public/handbook-pics` (ignored by git), with an `index.json` of `{ "file.webp": { "w": 1600, "h": 900, "from": "address" } }`. A picture that isn't there is left out and the text reads on.
+- The titles get the same laser cut as Steamhub's other pages (`src/lab/effects.ts`). An article opened from its card has its title fly in first, then the laser goes over it. The cards' drawings start only when the laser is through, because starting them is heavy.
 - `useLang.ts` and `Toggle.tsx`: the language switch. Press, drag or use the arrow keys. Kept per device under `handbook-lang`. Starts in Hebrew only when Steamhub is in Hebrew.
 - `Drawings.tsx`: the first three drawings with their controls, and the small ones on the cards.
 - `Spec.tsx`, `controls.tsx`, `kit.ts` and `models/`: the other twelve. Each file in `models/` is one drawing: its view, controls, words and motion.

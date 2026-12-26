@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { nav } from '../lab/state'
 import type { Lang, Words } from './catalog'
 import { Pick, Slide, Tabs } from './controls'
 import { READY, useDrawing, type Model } from './drawing'
@@ -127,11 +128,12 @@ export function specCard(spec: Spec) {
   }
 }
 
+/** Starting the drawings is heavy, so they wait until the laser is through the page's title. */
 export function useNear(ref: React.RefObject<HTMLElement | null>) {
   const [near, setNear] = useState(false)
   useEffect(() => {
     if (near) return
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && setNear(true), { rootMargin: '500px' })
+    const io = new IntersectionObserver(([e]) => e.isIntersecting && nav.cut.then(() => setNear(true)), { rootMargin: '500px' })
     io.observe(ref.current!)
     return () => io.disconnect()
   }, [near, ref])

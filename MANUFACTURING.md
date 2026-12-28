@@ -21,6 +21,11 @@ So the rules are:
 - **Subsystems** (Tom called them sections). Each has a number, name, lead and members. The number varies by season but stays the same across V1 and V2. Creating one asks for the number, the name and the lead, picked from accounts. This is the one shared mechanism list: stock reservations, mechanism weight and the calculator link to it.
 - **Part numbers.** Subsystem number × 1000 + n, so intake 3 gives 3001, 3002… They're given on the first upload, sorted by machine then size as Tom does. After that they never change. On re-upload, new parts take the next free number and numbers of cancelled parts aren't reused. V1 and V2 can both have a 3001; the robot name on the drawing tells them apart. The old sheet used a long format (`2230-26-FB-0216`) with sub-assembly codes. We're not using it now, but changing the format later should be a one-place change (`partNo()` in one file).
 - **Machine** is its own field: CNC, Lathe, Mill, 3D print or Bought. Tom's engine guesses it from shape and name, and anyone can change it.
+- **Bending** (2026-12-28). Yoni: "there is no bending tool, only for polycarbonate plates we can bend". The upload no longer sends metal to Bend:
+  - Sharp L and U sections up to 100 mm are read as angle or channel stock: Mill, "Aluminum profile". That is what every "CNC → Bend" part on the live site with a fold really was.
+  - A real bent plate goes to CNC → Bend only when its name says polycarbonate (the STEP carries no material). Otherwise its notes say "CNC → ?" and that only polycarbonate can be bent.
+  - A part that is as thin as its own sheet is flat and never counts as bent.
+  - A re-upload with a new shape also refreshes the route in the notes, and the plate guessed from it. Before, the old shape's note stayed.
 - **Status:** To-do → In progress → Done, plus Cancelled. Bought parts use Needed → Got it, or Missing.
 - **In design vs released.** Uploaded parts start **in design** and only show on the subsystem page. Anyone selects parts and taps **Release**, and those parts go to the workshop list. Parts can be released while others are still in work; there's no whole-mechanism gate.
 - **Urgent.** Anyone can mark a part urgent. Urgent parts sit at the top of the workshop list in the warning colour.

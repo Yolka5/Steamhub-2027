@@ -422,6 +422,23 @@ export function bentThickness(p: { notes?: string | null }): number | null {
   return m ? Number(m[1]) : null
 }
 
+/**
+ * The route a part's notes start with, when it needs more than one machine: "Route: Lathe → Mill
+ * (round, cross hole)". A bent plate that isn't known to be polycarbonate gets a "?" where Bend
+ * would be, because nothing else can be bent here.
+ */
+export function routeNote(it: { route?: string[]; why?: string }): string {
+  const why = it.why ?? ''
+  if (it.route?.length === 1 && bentThickness({ notes: why })) return `Route: ${it.route[0]} → ? (${why}. Only polycarbonate can be bent)`
+  return it.route && it.route.length > 1 ? `Route: ${it.route.join(' → ')}${why ? ` (${why})` : ''}` : ''
+}
+
+/** Notes with the route line of an older shape swapped for the new one. What people wrote stays. */
+export function withRoute(notes: string | null | undefined, route: string): string {
+  const old = notes ?? ''
+  return /^Route: .*$/m.test(old) ? old.replace(/^Route: .*$/m, () => route).trim() : old || route
+}
+
 /** Plate thicknesses in the team's stock sheet (mm). */
 export const PLATE_THICKNESS = [0.5, 1, 1.2, 1.5, 1.524, 2, 3, 4, 5, 6, 6.35, 8, 10]
 
@@ -429,10 +446,12 @@ export const PLATE_THICKNESS = [0.5, 1, 1.2, 1.5, 1.524, 2, 3, 4, 5, 6, 6.35, 8,
  * A first guess. The STEP doesn't carry Onshape's material, so the uploader fixes it when it's
  * wrong; the Onshape API replaces this later (phase 6).
  */
-export function guessMaterial(machine: Machine, cls: string | null, size: number[], name: string, sheetT?: number | null): string {
+export function guessMaterial(machine: Machine, cls: string | null, size: number[], name: string, why?: string): string {
   if (machine === 'Bought') return ''
   if (machine === '3D print') return /tpu/i.test(name) ? 'TPU' : 'PLA'
+  if (/^angle or channel/.test(why ?? '')) return 'Aluminum profile'
   // A bent part is cut from plate of its sheet thickness.
+  const sheetT = bentThickness({ notes: why })
   if (sheetT) cls = 'plate'
   const thin = cls === 'plate' && sheetT ? sheetT : Math.min(...size.filter((v) => v > 0))
   const poly = /poly|lexan|pc\b|polycarb/i.test(name)

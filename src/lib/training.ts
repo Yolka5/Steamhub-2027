@@ -3,7 +3,7 @@
 // upload, but stored in drawing_* tables and under training/ in the 'parts' bucket, so nothing
 // reaches the workshop.
 import { ENGINE_VERSION, loadGeometry, trainingDrawing } from './drawing'
-import { bentThickness, download, fileSafe, fromMethod, guessMaterial, gunzip, gzip, type Who } from './mfg'
+import { download, fileSafe, fromMethod, guessMaterial, gunzip, gzip, type Who } from './mfg'
 import { isoView, projectView } from './step/engine'
 import type { WorkerMsg, WorkerPart } from './step/worker'
 import { supabase } from './supabase'
@@ -125,9 +125,6 @@ function parse(files: File[], onProgress: (t: string) => void): Promise<{ items:
   }).finally(() => worker.terminate())
 }
 
-/** As upload.ts: a part with more than one machine carries its route in its notes. */
-const routeNote = (it: WorkerPart) => (it.route && it.route.length > 1 ? `Route: ${it.route.join(' → ')}${it.why ? ` (${it.why})` : ''}` : '')
-
 async function pool<T>(items: T[], n: number, fn: (x: T, i: number) => Promise<void>) {
   let next = 0
   await Promise.all(
@@ -207,7 +204,7 @@ export async function trainingUpload(fileList: File[], who: Who, test: boolean, 
       machine,
       route: it.custom ? (it.route?.length ? it.route : [machine]) : ['Bought'],
       why: it.why ?? '',
-      material: guessMaterial(machine, it.cls, it.size, it.name, bentThickness({ notes: routeNote(it) })),
+      material: guessMaterial(machine, it.cls, it.size, it.name, it.why),
       cls: it.cls,
     }
   })

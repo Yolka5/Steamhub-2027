@@ -1,4 +1,4 @@
-import { bentThickness, fileSafe, fromMethod, guessMaterial, gzip, isScrew, logPart, MACHINES, notify, partName, type CadScrew, type Part, type Subsystem, type UploadSummary, type Who } from './mfg'
+import { bentThickness, fileSafe, fromMethod, guessMaterial, gzip, isScrew, logPart, MACHINES, notify, partName, routeNote, withRoute, type CadScrew, type Part, type Subsystem, type UploadSummary, type Who } from './mfg'
 import type { Analysis, Res, WorkerMsg, WorkerPart } from './step/worker'
 import { matchReserved } from './stockLinks'
 import { supabase } from './supabase'
@@ -103,10 +103,6 @@ async function pool<T>(items: T[], n: number, fn: (x: T, i: number) => Promise<v
 }
 
 const ORDER = (m: string) => MACHINES.indexOf(fromMethod(m))
-/** A part that needs more than one machine says so in its notes until parts keep a route of their own. */
-const routeNote = (it: { route?: string[]; why?: string }) =>
-  it.route && it.route.length > 1 ? `Route: ${it.route.join(' → ')}${it.why ? ` (${it.why})` : ''}` : ''
-
 export async function uploadStep(fileList: File[], sub: Subsystem, existing: Part[], who: Who, onProgress: (t: string) => void): Promise<UploadResult> {
   const steps = fileList.filter((f) => /\.(step|stp)$/i.test(f.name))
   if (!steps.length) return { error: 'No STEP files there. Export the assembly from Onshape as STEP.' }
@@ -250,7 +246,7 @@ async function afterParse(parsed: Parsed, steps: File[], sub: Subsystem, allExis
       name: p.item.name,
       qty: p.item.qty,
       machine,
-      material: guessMaterial(machine, p.item.cls, p.item.size, p.item.name, bentThickness({ notes: routeNote(p.item) })),
+      material: guessMaterial(machine, p.item.cls, p.item.size, p.item.name, p.item.why),
       size: p.item.size.map((v) => Math.round(v * 100) / 100),
       cls: p.item.cls,
       bad: p.item.bad,
@@ -286,6 +282,12 @@ async function afterParse(parsed: Parsed, steps: File[], sub: Subsystem, allExis
       if (part.status === 'cancelled') patch.status = 'todo'
       if (p.kind === 'changed') {
         Object.assign(patch, { sig: p.item.sig, size: p.item.size.map((v) => Math.round(v * 100) / 100), cls: p.item.cls, bad: p.item.bad })
+        // The old shape's route (and the plate guessed from it) would mislead whoever makes the new one.
+        if (part.sig !== p.item.sig && !p.item.bad) {
+          const notes = withRoute(part.notes, p.item.custom ? routeNote(p.item) : '')
+          if (notes !== (part.notes ?? '')) patch.notes = notes
+          if (bentThickness(part) && part.material_by === 'guess' && part.machine !== 'Bought') patch.material = guessMaterial(part.machine, p.item.cls, p.item.size, p.item.name, p.item.why)
+        }
         // A count changed by hand stays until the CAD's own count changes.
         if (cadCount(part) !== p.item.qty) Object.assign(patch, { qty: p.item.qty, ...(part.cad_qty != null ? { cad_qty: null } : {}) })
         if (part.released_at) {

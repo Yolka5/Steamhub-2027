@@ -4,7 +4,10 @@
 // Output: { route: ['Lathe', 'Mill'], cls, why } with machines CNC, Lathe, Mill, 3D print, Bend, Bought.
 //
 // What the workshop told us (labels and notes, 2026-11-13):
-// - Plates are always CNC, however long. Bent plates are CNC then Bend.
+// - Plates are always CNC, however long.
+// - There is no bending tool: only polycarbonate gets bent (Yoni, 2026-12-28). A STEP has no material,
+//   so a bent plate goes to Bend only when its name says polycarbonate. Metal with one sharp corner is
+//   angle or channel stock, cut and drilled on the mill.
 // - Hex stock is turned on the lathe; a hole through a flat needs the mill after.
 // - Round parts are lathe; a cross hole needs the mill after. Thin stock tube with slots is mill only.
 // - Blocks with a shaped outline (rounded corners, steps) are cut on the CNC; side holes then go
@@ -24,6 +27,8 @@ const lineGap = (o1, o2, d) => { const w = sub(o2, o1); return len(cross(w, d));
 
 // ---------- names ----------
 const BOUGHT_NAME = /bearing|belt|pulley|gear|wheel|sprocket|chain|screw|bolt|\bnut\b|washer|rivet|kraken|falcon|\bneo\b|vortex|motor|encoder|cancoder|pigeon|spark ?max|talon|maxplanetary|versaplanetary|planetary|collar|insert|bushing|swerve|mk4|mk5|battery|limelight|camera|\bWCP-\d|\bREV-\d|\bam-\d|\bTTB-|\bSDS|thunderhex|spring|clamp|hinge|sensor|switch|canivore|roborio|\bpdh\b|\bradio\b|\bled\b|standoff|\b[SBF]HCS\b|\bSHSS\b|cap screw|socket head|countersunk|coupler|\bslice\b/i;
+/** The name says it's polycarbonate, the only thing we can bend. */
+const POLY_NAME = /poly|lexan|\bpc\b/i;
 /** Team parts are numbered "3015 - Linear Rail"; Onshape calls unnamed ones "Part 7". */
 const TEAM_NAME = /^\s*\d{3,5}\s*-\s|^part\s*\d+$/i;
 
@@ -120,9 +125,9 @@ function bends(F, sh) {
 }
 
 /** Sharp folds (bends modelled with no radius): the sheet thickness shows up between faces facing
- *  two or more different ways. Returns the number of folds. */
-function folds(F, sh) {
-  if (!sh || sh.t > 6.5) return 0;
+ *  two or more different ways. Returns those ways: one more than there are folds. */
+function skins(F, sh) {
+  if (!sh || sh.t > 6.5) return [];
   const maxA = Math.max(...F.planes.map(p => p.area));
   const total = F.planes.reduce((s, p) => s + p.area, 0);
   const dirs = [];
@@ -134,7 +139,15 @@ function folds(F, sh) {
     if (p.area >= 0.05 * maxA && !dirs.some(d => Math.abs(dot(d, p.n)) > 1 - TOL)) dirs.push(p.n);
   }
   // Sheet: nearly all of the flat area is the two skins of one thickness.
-  return paired > 0.8 * total ? dirs.length - 1 : 0;
+  return paired > 0.8 * total ? dirs : [];
+}
+
+/** One sharp right angle in a section small enough to buy: angle or channel, not a folded plate. */
+const STOCK_LEG = 100;
+function isProfile(F, dirs) {
+  if (dirs.length !== 2) return false;
+  const [a, b] = dirs.map(axisOf);
+  return a >= 0 && b >= 0 && a !== b && F.size[a] <= STOCK_LEG && F.size[b] <= STOCK_LEG;
 }
 
 /** For a block cut along axis k: is the outline shaped (rounded corners, steps) and are there holes along k? */
@@ -174,14 +187,19 @@ function guessRoute(G, name) {
 
   // Sheet metal next: its bounding box says nothing about the blank.
   const sh = sheet(F);
-  const bs = bends(F, sh);
-  const nb = bs.length || folds(F, sh);
+  // As thin as its own sheet: flat, whatever two edges happen to sit a thickness apart.
+  const flat = sh && Z < sh.t + 0.3;
+  const bs = flat ? [] : bends(F, sh);
+  const dirs = flat || bs.length ? [] : skins(F, sh);
+  const nb = bs.length || Math.max(0, dirs.length - 1);
   if (nb > 0) {
     const turn = bs.reduce((s, b) => s + b.span, 0);
     const holes = F.cyls.some(c => !c.out && c.full);
     // A loop with no flange ends (two half turns) is a belt or chain drawn by hand.
     if (turn > 2 * Math.PI - 0.4 && !holes) return { route: ['Bought'], cls: null, why: 'closed loop: belt or chain' };
-    return { route: ['CNC', 'Bend'], cls: 'sheet', why: `bent plate, ${sh.t.toFixed(1)} mm, ${nb} bend${nb > 1 ? 's' : ''}` };
+    const poly = POLY_NAME.test(name || '');
+    if (!poly && isProfile(F, dirs)) return { route: ['Mill'], cls: 'long', why: `angle or channel, ${sh.t.toFixed(1)} mm wall` };
+    return { route: poly ? ['CNC', 'Bend'] : ['CNC'], cls: 'sheet', why: `bent plate, ${sh.t.toFixed(1)} mm, ${nb} bend${nb > 1 ? 's' : ''}` };
   }
 
   const hex = hexAbout(F);

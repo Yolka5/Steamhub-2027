@@ -212,7 +212,9 @@ A solid red person works at every running machine. Yoni picked the look (Fern-st
 - [x] Done: they turn and walk out with the part. Forgot Done?: the machine stops and the person stands there faded.
 - [x] The Gerong has the machine colours now. It was drawn as scenery, so it never turned green.
 - [x] Home's card shows them standing still; so does reduced motion. No WebGL: the map without people.
-- [ ] Models of real people, from photos Yoni sends.
+- [x] Real people: eight models with their own build, height, hair and glasses (`people/models/`), tied to accounts by id in `people/who.ts`. No names in the repo: it's public. Everyone else gets the plain figure. One model still waits for its account.
+- [x] The workshop lead hangs around between parts, 17:30 to midnight every day (Israel time): in for 2 to 4 minutes, out for 5 to 10. Small jobs around the room, and goes up to whoever is working. Starting a part: walks to the PC first. Done: puts the part down and stays. Only for show, Steamhub doesn't know who is really there (`people/roam.js`).
+- [x] The tag opens beside the machine, never over it or the person if there's room. "Running" slides into the card, and its green light draws the part's outline and keeps going round it.
 - Dropped: replaying the whole day ("no need").
 
 How it works: `src/lib/people/stage.ts` moves the room's polygons (each room can `build()` itself again with its machines moved) and paints the people on a canvas over the SVG. `moves.js` has the walk (joint angles from published gait-lab averages) and the working poses, `rig.js` the skeleton, `draw.js` the WebGL. The model, `worker.json`, is made from MakeHuman's bundled assets, which their makers released as CC0.

@@ -5,20 +5,28 @@ import { makePainter, type Painter } from './draw.js'
 import { cncJob } from './job'
 import { MOVE, REST, type Job, type Motions, type Worked } from './motion.js'
 import { leaving, person, ready, waiting, working, type Figure } from './moves.js'
-import modelUrl from './worker.json?url'
+import { evening, Roamer, visiting, type WorkshopSpot } from './roam.js'
+import { LEAD, modelOf } from './who'
 
 // The people on the workshop map, and the machines moving under their hands. React draws the room;
 // this moves its polygons and paints the people on a canvas over it, a frame at a time.
 
-let painter: Promise<Painter | null> | null = null
-const getPainter = () =>
-  (painter ??= fetch(modelUrl)
-    .then((r) => r.json())
-    .then(makePainter)
-    .catch(() => {
-      painter = null
-      return null
-    }))
+// One painter per body, loaded when that person is first on a map.
+const painters = new Map<string, Promise<Painter | null>>()
+const getPainter = (url: string) => {
+  let p = painters.get(url)
+  if (!p) {
+    p = fetch(url)
+      .then((r) => r.json())
+      .then(makePainter)
+      .catch(() => {
+        painters.delete(url)
+        return null
+      })
+    painters.set(url, p)
+  }
+  return p
+}
 
 /** A part started this recently still gets its walk to the machine, once per device session. */
 const FRESH = 2 * 60_000
@@ -36,6 +44,10 @@ interface Actor {
   /** They walk in; counts as shown once it's really on screen. */
   walks: boolean
   job: Job | null
+  /** The workshop lead: fetched from around the room, and stays around after Done. */
+  lead: boolean
+  /** Their body, once it's loaded. */
+  pt: Painter | null
 }
 
 interface Shape {
@@ -61,7 +73,9 @@ export class Stage {
   private last: string[][]
   private shapes: Shape[][]
   private actors: Actor[] = []
-  private pt: Painter | null = null
+  private roam: Roamer | null = null
+  private leadPt: Painter | null = null
+  private inside = false
   private raf = 0
   private prev = 0
   private moved = ''
@@ -86,6 +100,7 @@ export class Stage {
     this.groups = [...svg.querySelectorAll('g[data-layer]')].map((g) => [...g.children] as SVGElement[])
     this.last = room.layers.map((l) => l.polys.map((p) => p.points))
     this.shapes = room.layers.map((l) => l.polys.map(shape))
+    if (!still && room.machines.some((m) => m.spot === 'mill')) this.roam = new Roamer()
     this.io = new IntersectionObserver((e) => {
       this.seen = e[e.length - 1].isIntersecting
       this.wake()
@@ -95,13 +110,6 @@ export class Stage {
     this.ro.observe(cv)
     this.mo = new MutationObserver(() => this.wake())
     this.mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    getPainter().then((p) => {
-      this.pt = p
-      // A walk waits for the model, or its first seconds would go by unseen.
-      const t = performance.now() / 1000
-      for (const a of this.actors) if (!walked.has(a.key) && a.walks) a.start = Math.max(a.start, t)
-      this.wake()
-    })
   }
 
   stop() {
@@ -114,8 +122,14 @@ export class Stage {
   }
 
   /** Who works where now. `delay`: seconds until the map has finished opening. */
-  update(views: Partial<Record<Spot, MachineView>>, now: number, delay = 0) {
+  update(views: Partial<Record<Spot, MachineView>>, now: number, delay = 0, leadBusy = false) {
     const t = performance.now() / 1000
+    // Only on the live map: a replay of an old day (SteamLab) has nobody just passing by.
+    this.inside = !!this.roam && !leadBusy && Math.abs(now - Date.now()) < 120_000 && visiting(now)
+    if (this.inside && !this.leadPt) getPainter(modelOf(LEAD)).then((p) => {
+      this.leadPt = p
+      this.wake()
+    })
     for (const { spot } of this.room.machines) {
       if (!(spot in REST)) continue
       const m = spot as Worked
@@ -124,7 +138,12 @@ export class Stage {
       const at = this.actors.find((a) => a.spot === m && a.done === null)
       if (at && at.key !== key) {
         if (this.still || at.stale) this.actors = this.actors.filter((a) => a !== at)
-        else at.done = t
+        else if (at.lead && this.roam && at.pt && t > at.start + ready(m) && Math.abs(now - Date.now()) < 120_000 && evening(now)) {
+          // Puts the part down and stays around, instead of walking out.
+          this.leadPt = at.pt
+          this.roam.release(m as WorkshopSpot, t, this.worked(at, t))
+          this.actors = this.actors.filter((a) => a !== at)
+        } else at.done = t
       }
       if (!cur) continue
       const stale = views[spot]!.state === 'stale'
@@ -134,14 +153,26 @@ export class Stage {
       }
       const walk = !this.still && !stale && now - startedAt(cur) < FRESH && !walked.has(key)
       // Already at it: somewhere in the middle, so the machines don't all move in step.
-      const a: Actor = { key, spot: m, start: walk ? t + delay : t - ready(m) - 3 - ((cur.part_no * 7) % 13), done: null, stale, walks: walk, job: null }
+      const a: Actor = { key, spot: m, start: walk ? t + delay : t - ready(m) - 3 - ((cur.part_no * 7) % 13), done: null, stale, walks: walk, job: null, lead: !!this.roam && cur.maker_id === LEAD, pt: null }
       this.actors.push(a)
+      if (a.lead) {
+        if (walk && this.leadPt) a.start = this.roam!.callToPc(t + delay)
+        else this.roam!.hide()
+      }
+      getPainter(modelOf(cur.maker_id)).then((p) => {
+        a.pt = p
+        // A walk waits for the model, or its first seconds would go by unseen.
+        if (walk && !walked.has(key)) a.start = Math.max(a.start, performance.now() / 1000)
+        this.wake()
+      })
       if (m === 'cnc')
         cncJob(cur).then((j) => {
           a.job = j.job
           this.wake()
         })
     }
+    // Making a part in the CNC room, say: not here as well.
+    if (leadBusy && this.roam && !this.actors.some((a) => a.lead && a.done === null)) this.roam.hide()
     this.wake()
   }
 
@@ -153,7 +184,7 @@ export class Stage {
 
   private tick = (ms: number) => {
     if (this.gone || !this.seen) return
-    const busy = this.actors.length > 0 && !this.still
+    const busy = !this.still && (this.actors.length > 0 || this.inside || !!this.roam?.here)
     if (busy) this.raf = requestAnimationFrame(this.tick)
     if (busy && ms - this.prev < FRAME) return
     this.prev = ms
@@ -190,14 +221,22 @@ export class Stage {
   }
 
   private frame(t: number) {
-    if (!this.pt) return
     const an: Motions = {}
-    const people: Figure[] = []
+    const people: [Figure, Painter][] = []
     const where = new Map<Spot, { x: number; y: number }>()
     this.actors = this.actors.filter((a) => {
+      if (!a.pt) return a.done === null
+      // The lead is still on the way to the PC; from there they walk like everyone else.
+      if (a.lead && a.walks && this.roam!.here) {
+        if (t < a.start) return true
+        this.roam!.hide()
+      }
       const f = this.figure(a, t)
       if (!f) return false
-      people.push(f)
+      const at = working(a.spot, 0, a.job).pos
+      f.near = 1 - ease(Math.hypot(f.pos[0] - at[0], f.pos[1] - at[1]) / 0.35)
+      if (a.lead) f.a = 1
+      people.push([f, a.pt])
       if (a.walks && t > a.start + 1) walked.add(a.key)
       if (a.done === null) where.set(a.spot, this.spotOf(f))
       const m = this.motion(a, t)
@@ -205,6 +244,10 @@ export class Stage {
       if (m && (a.done === null || !an[a.spot])) Object.assign(an, { [a.spot]: m })
       return true
     })
+    if (this.roam && this.leadPt && (this.inside || this.roam.here)) {
+      const f = this.roam.frame(t, this.inside, this.actors.filter((a) => a.done === null && !a.stale && !a.lead).map((a) => a.spot as WorkshopSpot))
+      if (f) people.push([f, this.leadPt])
+    }
     this.animate(an)
     this.paint(people)
     if (this.onPlace) for (const { spot } of this.room.machines) this.onPlace(spot, where.get(spot) ?? null)
@@ -249,8 +292,7 @@ export class Stage {
     })
   }
 
-  private paint(people: Figure[]) {
-    const pt = this.pt!
+  private paint(people: [Figure, Painter][]) {
     const { cv, vb } = this
     const { cam } = this.room
     const { s, ox, oy, ys } = cam
@@ -283,7 +325,7 @@ export class Stage {
       c.fill()
       c.restore()
     }
-    for (const p of people.sort((a, b) => a.pos[1] - b.pos[1])) {
+    for (const [p, pt] of people.sort((a, b) => a[0].pos[1] - b[0].pos[1])) {
       const b = pt.render(p, cam, s * k * (k * s < 230 ? 2 : 1.25), dark)
       const X = ox + b.x * s
       const Y = oy + b.y * s

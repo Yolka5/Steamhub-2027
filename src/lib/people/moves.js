@@ -38,7 +38,7 @@ const look = (from, to, k = 0.8) => {
   return [Math.atan2(-d[1], Math.hypot(d[0], d[2])) * k, Math.atan2(d[0], d[2]) * k, 0]
 }
 // ---- standing and working. st = {pos,h,feet:[[x,z,yaw]..]}; targets in room metres
-function stand(st, t, o) {
+export function stand(st, t, o) {
   const { pos, h } = st,
     L = (v) => toLoc(pos, h, v),
     sway = Math.sin(t * 0.9) * 0.012 + Math.sin(t * 0.37 + 1) * 0.012
@@ -69,7 +69,7 @@ function stand(st, t, o) {
   return q
 }
 // a hand on something: the wrist sits back from the grip point
-const grip = (g, fing, palm, curl = 0.85, back = 0.085) => {
+export const grip = (g, fing, palm, curl = 0.85, back = 0.085) => {
   const f = norm(fing)
   return { at: [g[0] - f[0] * back, g[1] - f[1] * back, g[2] - f[2] * back], fing: f, palm, curl }
 }
@@ -282,7 +282,7 @@ const flatAt = (x, y, z, yaw, pitch) => {
   return { at: [x - oz * Math.sin(yaw), y - oy, z - oz * Math.cos(yaw)], yaw, pitch }
 }
 /** ph: step cycle, m: how full the stride is (0 standing .. 1), carry: which load is in the right hand. */
-function walk(path, s, ph, m, carry) {
+export function walk(path, s, ph, m, carry) {
   const pos = path.at(s),
     h = path.head(s),
     c = Math.cos(2 * PI * ph),
@@ -316,7 +316,7 @@ function walk(path, s, ph, m, carry) {
   return { pos, h, q }
 }
 /** Time -> distance, step cycle and stride along a route. */
-function plan(path) {
+export function plan(path) {
   const V = 1.32,
     A = 0.55,
     T = path.total / V + A,
@@ -343,7 +343,7 @@ function plan(path) {
     },
   }
 }
-function blend(a, b, t) {
+export function blend(a, b, t) {
   const num = (x, y) =>
     typeof x === 'number' ? mix(x, y, t) : Array.isArray(x) ? x.map((v, i) => mix(v, y[i], t)) : Object.fromEntries(Object.keys(x).map((k) => [k, num(x[k] ?? y[k], y[k] ?? x[k])]))
   const o = num(a, b)
@@ -426,15 +426,15 @@ const OUT = {
 const OUTS = Object.fromEntries(Object.entries(OUT).map(([k, v]) => [k, makePath(v)])),
   PL = new Map([...Object.values(ROUTES), ...Object.values(OUTS)].map((r) => [r, plan(r)]))
 export const LOAD = { lathe: 'bar', mill: 'block', saw: 'tube', cnc: 'plate' }
+export const TURN = 1.05,
+  SETTLE = 0.9
 const PCT = 1.7,
-  TURN = 1.05,
-  SETTLE = 0.9,
   T0 = (m) => (m === 'cnc' ? 0 : PCT + TURN)
 /** Seconds from Start to standing at the machine, and from there to working. */
 export const arrival = (m) => T0(m) + PL.get(ROUTES[m]).T
 export const ready = (m) => arrival(m) + SETTLE
 // four small steps on the spot, a quarter turn each, so the legs never cross
-function pivot(pos, h0, h1, from, to, k) {
+export function pivot(pos, h0, h1, from, to, k) {
   const d = Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)),
     D = Math.abs(Math.abs(d) - PI) < 0.25 ? -Math.abs(d) : d,
     h = h0 + D * ss(k),

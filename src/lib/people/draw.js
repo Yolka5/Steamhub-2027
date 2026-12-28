@@ -10,7 +10,7 @@ vec3 N=normalize(mix(s,f,.6));float ao=clamp(vc.y,0.,1.1);
 float key=max(0.,dot(N,normalize(vec3(-.62,.42,.72)))),sky=.5+.5*N.z,bounce=max(0.,-N.z)*.12;
 float o=smoothstep(.18,.92,ao);
 float L=(key*.86+sky*sky*.26+bounce)*mix(.3,1.,o);
-float m=vc.x;L*=m<.5?1.28:m<1.5?(vp.z<.93?.74:1.):m<2.5?.62:.55;
+float m=vc.x;L*=m<.5?1.28:m<1.5?(vp.z<.93?.74:1.):m<2.5?.62:m<3.5?.46:.24;
 vec3 lo=vec3(.20,.0,.012),md=vec3(.56,.01,.02),mi=vec3(.88,.055,.04),hi=vec3(1.,.21,.15),top=vec3(1.,.5,.4);
 vec3 col=mix(lo,md,smoothstep(0.,.3,L));col=mix(col,mi,smoothstep(.25,.58,L));col=mix(col,hi,smoothstep(.55,.92,L));col=mix(col,top,smoothstep(.92,1.2,L)*.8);
 float rim=pow(1.-max(0.,dot(s,V)),3.);col+=vec3(1.,.22,.12)*rim*mix(.12,.2,dark)*(.4+.6*sky);
@@ -80,7 +80,7 @@ export function makePainter(M) {
   function prop(per, s) {
     const z = per.load && per.lk > 0.01 ? SIZE[per.load] : null,
       k = per.lk || 0,
-      h = s.p[HR]
+      h = s.p[HR].map((v) => v * K)
     let o = n0 * 3
     for (const [[a, b, c], sg] of FACE)
       for (const [u, v] of [
@@ -101,14 +101,35 @@ export function makePainter(M) {
         o += 3
       }
   }
+  // One set of moves for every body: a taller or wider person still puts their hands on the same
+  // lever. `near` is 1 at the machine (hands exact), 0 on the way (the swing grows with them).
+  const K = M.k || 1,
+    wide = M.wide || 0
+  const fit = (q, near) => {
+    if (K === 1 && !wide) return q
+    const back = wide * near,
+      o = { ...q, pelvis: [q.pelvis[0] / K, q.pelvis[1], (q.pelvis[2] - back) / K] }
+    for (const [s, sg] of [
+      ['l', 1],
+      ['r', -1],
+    ]) {
+      const a = q['arm_' + s],
+        g = q['leg_' + s],
+        far = [a.at[0] + sg * wide, a.at[1], a.at[2]]
+      o['arm_' + s] = { ...a, at: a.at.map((v, i) => far[i] + (v / K - far[i]) * near) }
+      o['leg_' + s] = { ...g, at: [(g.at[0] + sg * wide * 0.35) / K, g.at[1], (g.at[2] - back) / K] }
+    }
+    return o
+  }
   return {
     BW,
     BH,
     cv,
     render(per, cam0, pxPerM, dark) {
       const cam = { ...cam0, kx: cam0.kx * (per.sh ?? 1) }
-      const s = solve(per.q)
+      const s = solve(fit(per.q, per.near ?? 1))
       skin(M, s, loc)
+      if (K !== 1) for (let i = 0; i < n0 * 3; i++) loc[i] *= K
       prop(per, s)
       const f = [Math.cos(per.h), Math.sin(per.h)],
         l = [f[1], -f[0]]

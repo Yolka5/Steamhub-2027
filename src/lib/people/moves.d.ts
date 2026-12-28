@@ -9,6 +9,8 @@ export interface Figure {
   sh?: number
   load?: string
   lk?: number
+  /** 1 at the machine, 0 on the way. */
+  near?: number
 }
 /** Seconds from Start until they're at the machine and working. */
 export function ready(m: Worked): number

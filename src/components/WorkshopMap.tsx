@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { partName, type Machine, type Part } from '../lib/mfg'
 import { cncJob } from '../lib/people/job'
 import { Stage } from '../lib/people/stage'
+import { LEAD } from '../lib/people/who'
 import type { Room, Spot } from '../lib/roomKit'
 import { ROOM } from '../lib/workshopRoom'
 import { firstName, machineView, span, startedAt, STATE_WORD, type MachineView } from '../lib/workshopMap'
@@ -39,6 +40,49 @@ function useShading() {
 
 /** The lead line's height. The lathe's is longer, so its tag clears the person beside it. */
 const lead = (spot: string) => (spot === 'lathe' ? 84 : 52)
+
+interface Shut {
+  l: number
+  t: number
+  w: number
+  h: number
+}
+
+/** The closed tag slides out and opens into the card; its green light flies in and draws the part. */
+function grow(el: HTMLElement, from: Shut, l: number, t: number) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const W = el.offsetWidth
+  const H = el.offsetHeight
+  const rtl = getComputedStyle(el).direction === 'rtl'
+  const dx = from.l - l - (rtl ? W - from.w : 0)
+  const cut = Math.max(0, W - from.w)
+  el.animate(
+    [
+      { transform: `translate(${dx}px, ${from.t - t}px)`, clipPath: `inset(0 ${rtl ? 0 : cut}px ${Math.max(0, H - from.h)}px ${rtl ? cut : 0}px round 8px)` },
+      { transform: 'none', clipPath: 'inset(-1px -1px -1px -1px round 8px)' },
+    ],
+    { duration: 300, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+  )
+  const spark = el.querySelector<HTMLElement>('.wmap-tag__spark')
+  const chip = el.querySelector('.wmap-chip.run')
+  const pic = el.querySelector('.wmap-tag__part .thumb')
+  if (!spark || !chip || !pic) return
+  const o = el.getBoundingClientRect()
+  const mid = (e: Element) => {
+    const b = e.getBoundingClientRect()
+    return [b.left + b.width / 2 - o.left - 4, b.top + b.height / 2 - o.top - 4]
+  }
+  const [ax, ay] = mid(chip)
+  const [bx, by] = mid(pic)
+  spark.animate(
+    [
+      { opacity: 1, transform: `translate(${ax}px, ${ay}px)`, easing: 'ease-in' },
+      { opacity: 1, transform: `translate(${(ax + bx) / 2 + (rtl ? -14 : 14)}px, ${(ay + by) / 2}px) scale(1.5)`, offset: 0.55, easing: 'ease-out' },
+      { opacity: 0, transform: `translate(${bx}px, ${by}px) scale(0.4)` },
+    ],
+    { duration: 360, delay: 60 },
+  )
+}
 
 interface Props {
   room?: Room
@@ -82,7 +126,7 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
     }
   }, [room, compact])
   // After every render: cheap, and it's how a Start or a Done reaches the people.
-  useEffect(() => stage.current?.update(views, now, wrap.current?.closest('.is-entering') ? 0.9 : 0))
+  useEffect(() => stage.current?.update(views, now, wrap.current?.closest('.is-entering') ? 0.9 : 0, parts.some((p) => p.status === 'doing' && p.maker_id === LEAD)))
   const fid = `wmap-soft-${useId().replace(/:/g, '')}`
   const hot = pinned ?? hover
 
@@ -94,7 +138,8 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
   const leave = () => {
     if (!fine()) return
     window.clearTimeout(hideT.current)
-    hideT.current = window.setTimeout(() => setHover(null), 140)
+    // Long enough to cross the gap to a card that opened beside the machine.
+    hideT.current = window.setTimeout(() => setHover(null), 260)
   }
   useEffect(() => () => window.clearTimeout(hideT.current), [])
 
@@ -108,6 +153,11 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
     document.addEventListener('pointerdown', off)
     return () => document.removeEventListener('pointerdown', off)
   }, [pinned])
+
+  /** Where each closed tag was, so its card can grow out of it. */
+  const shut = useRef(new Map<Spot, Shut>())
+  /** The machine and its person, as one box the open card stays off. */
+  const hides = useRef(new Map<Spot, { l: number; t: number; r: number; b: number }>())
 
   // Tags sit on the anchors, which move with the SVG's size.
   const place = () => {
@@ -138,6 +188,36 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
       const q = p.matrixTransform(m)
       return [q.x - r.left, q.y - r.top] as const
     }
+    // An open card goes where it hides the least: never over its own machine or the person at it
+    // if there's any room beside them. It stays put while it's open.
+    const box = (el: Element | null) => {
+      const b = el?.getBoundingClientRect()
+      return b && b.width ? { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top } : null
+    }
+    type Box = NonNullable<ReturnType<typeof box>>
+    const hit = (a: Box, b: Box) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t))
+    const beside = (el: HTMLElement, spot: Spot, W: number, H: number) => {
+      const [ax, ay] = at(spot)
+      const groups = [...s.querySelectorAll(`.wmap__${spot}`)].map(box)
+      const mine = [...groups, box(w.querySelector(`[data-who="${spot}"]`))].filter((b): b is Box => !!b)
+      const others = [...w.querySelectorAll<HTMLElement>('.wmap-tag, .wmap-who')].filter((e) => e !== el && e.dataset.who !== spot).map(box).filter((b): b is Box => !!b)
+      const u = mine.reduce((a, b) => ({ l: Math.min(a.l, b.l), t: Math.min(a.t, b.t), r: Math.max(a.r, b.r), b: Math.max(a.b, b.b) }), { l: ax, t: ay, r: ax, b: ay })
+      const gap = 14
+      const down = Math.max(w.clientHeight, top + H + 8)
+      const xs = [u.r + gap, u.l - gap - W, ax - 28, ax - W / 2, u.r - W, lo + 4, hi - W - 4]
+      const ys = [ay - lead(spot) - H, u.t - gap - H, u.b + gap, u.t, (u.t + u.b - H) / 2, u.b - H, top + 4]
+      let best = { x: ax - 28, y: ay - lead(spot) - H, u, cost: Infinity }
+      for (const x0 of xs)
+        for (const y0 of ys) {
+          const x = fit(x0, W)
+          const y = Math.min(Math.max(top + 4, y0), down - H - 4)
+          const b = { l: x, t: y, r: x + W, b: y + H }
+          const cost = mine.reduce((n, m) => n + hit(b, m) * 6, 0) + others.reduce((n, m) => n + hit(b, m), 0) + Math.hypot(Math.max(b.l - ax, 0, ax - b.r), Math.max(b.t - ay, 0, ay - b.b)) * 12
+          if (cost < best.cost) best = { x, y, u, cost }
+        }
+      return best
+    }
+    const cards = new Map<string, Box>()
     // Tags first, so each lead line knows whether its tag flipped below the machine.
     const below = new Set<string>()
     const els = [...w.querySelectorAll<HTMLElement>('[data-anchor]')]
@@ -146,6 +226,22 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
       const spot = el.dataset.anchor as Spot
       const [x, y] = at(spot)
       if (el.classList.contains('wmap-lead')) {
+        const card = cards.get(spot)
+        el.style.transform = ''
+        if (card) {
+          // Bridges the gap from the machine and its person to the card, without crossing them.
+          const u = hides.current.get(spot) ?? { l: x, t: y, r: x, b: y }
+          const mid = (a: number, b: number, c: number, d: number) => (Math.max(a, c) + Math.min(b, d)) / 2
+          const sx = card.l > u.r ? u.r : card.r < u.l ? u.l : mid(card.l, card.r, u.l, u.r)
+          const sy = card.t > u.b ? u.b : card.b < u.t ? u.t : mid(card.t, card.b, u.t, u.b)
+          const dx = Math.min(Math.max(sx, card.l), card.r) - sx
+          const dy = Math.min(Math.max(sy, card.t), card.b) - sy
+          el.style.left = `${sx - 0.75}px`
+          el.style.top = `${sy}px`
+          el.style.height = `${Math.hypot(dx, dy)}px`
+          el.style.transform = `rotate(${Math.atan2(-dx, dy)}rad)`
+          return
+        }
         el.style.left = `${x - 0.75}px`
         el.style.top = `${below.has(spot) ? y : y - lead(spot)}px`
         el.style.height = `${lead(spot)}px`
@@ -156,17 +252,38 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
         el.style.top = `${y - 10}px`
         return
       }
+      const open = el.classList.contains('is-open')
+      if (open) {
+        const seen = `${Math.round(lo)} ${Math.round(hi)} ${Math.round(top)} ${el.offsetWidth} ${el.offsetHeight}`
+        const was = shut.current.get(spot)
+        if (el.dataset.at !== seen) {
+          const p = beside(el, spot, el.offsetWidth, el.offsetHeight)
+          el.classList.remove('is-below')
+          el.style.left = `${p.x}px`
+          el.style.top = `${p.y}px`
+          el.dataset.at = seen
+          hides.current.set(spot, p.u)
+        }
+        const l = parseFloat(el.style.left)
+        const t = parseFloat(el.style.top)
+        cards.set(spot, { l, t, r: l + el.offsetWidth, b: t + el.offsetHeight })
+        if (was) {
+          shut.current.delete(spot)
+          grow(el, was, l, t)
+        }
+        return
+      }
+      delete el.dataset.at
       const left = fit(x - 28, el.offsetWidth)
       el.style.left = `${left}px`
-      // Its full height once open, not mid-animation: the details unfold over 160 ms.
       const body = el.querySelector<HTMLElement>('.wmap-tag__body')
-      const inner = body?.firstElementChild as HTMLElement | null
-      const height = el.offsetHeight - (body?.offsetHeight ?? 0) + (el.classList.contains('is-open') ? (inner?.scrollHeight ?? 0) : 0)
+      const height = el.offsetHeight - (body?.offsetHeight ?? 0)
       // No room above the machine (it's near the top of what's on screen): open below it instead.
       const flip = y - lead(spot) - height < top + 4
       el.classList.toggle('is-below', flip)
       if (flip) below.add(spot)
       el.style.top = `${flip ? y + lead(spot) : y - lead(spot)}px`
+      shut.current.set(spot, { l: left, t: flip ? y + lead(spot) : y - lead(spot) - height, w: el.offsetWidth, h: height })
       const ptr = el.querySelector<HTMLElement>('.wmap-tag__ptr')
       // The pointer still points at the machine, but never past the tag's rounded corners.
       if (ptr) ptr.style.left = `${Math.min(Math.max(6, x - left - 7), el.offsetWidth - 20)}px`
@@ -316,7 +433,8 @@ function PartPic({ part }: { part: Part }) {
   return (
     <span className={`thumb${part.geometry_path ? ' thumb--open' : ''}`} onClick={part.geometry_path ? () => openSolid(part) : undefined}>
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        <path d={d} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+        <path className="wmap-pic__line" d={d} pathLength={1} />
+        <path className="wmap-pic__cut" d={d} pathLength={1} />
       </svg>
     </span>
   )
@@ -401,7 +519,7 @@ function MachineTag(props: {
         <b>{tr(machine)}</b>
         <span className="wmap-tag__st">
           <i className={`wmap-chip ${v.state}`} />
-          {STATE_WORD[v.state]}
+          <span className={`wmap-tag__word ${v.state}`}>{STATE_WORD[v.state]}</span>
           {v.cur && v.urgent.length > 0 && <i className="wmap-chip urg" title="Urgent part waiting" />}
         </span>
       </button>
@@ -409,7 +527,7 @@ function MachineTag(props: {
         <div>
           <div className="wmap-tag__in">
             {v.cur ? (
-              <div className="wmap-tag__part">
+              <div className={`wmap-tag__part ${v.state}`}>
                 <PartPic part={v.cur} />
                 <div>{lines}</div>
               </div>
@@ -421,6 +539,7 @@ function MachineTag(props: {
         </div>
       </div>
       <i className="wmap-tag__ptr" />
+      <i className="wmap-tag__spark" />
     </div>
   )
 }

@@ -4,10 +4,10 @@ import { partName, type Machine, type Part } from '../lib/mfg'
 import { cncJob } from '../lib/people/job'
 import { pickedFor, stockLabel } from '../lib/people/stock'
 import { Stage } from '../lib/people/stage'
-import { LEAD } from '../lib/people/who'
+import { LEAD, mapName } from '../lib/people/who'
 import type { Room, Spot } from '../lib/roomKit'
 import { ROOM } from '../lib/workshopRoom'
-import { firstName, machineView, span, startedAt, STATE_WORD, type MachineView } from '../lib/workshopMap'
+import { machineView, span, startedAt, STATE_WORD, type MachineView } from '../lib/workshopMap'
 import { usePeople } from '../lib/useMfg'
 import { ltr, tr } from '../lib/i18n'
 import { PartThumb } from './PartThumb'
@@ -137,7 +137,7 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
     }
   }, [room, compact])
   // After every render: cheap, and it's how a Start or a Done reaches the people.
-  useEffect(() => stage.current?.update(views, now, wrap.current?.closest('.is-entering') ? 0.9 : 0, parts.some((p) => p.status === 'doing' && p.maker_id === LEAD)))
+  useEffect(() => stage.current?.update(views, now, wrap.current?.closest('.is-entering') ? 0.9 : 0, parts))
   const fid = `wmap-soft-${useId().replace(/:/g, '')}`
   const hot = pinned ?? hover
 
@@ -401,18 +401,18 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
             className="wmap-who"
             data-who={spot}
             tabIndex={c ? 0 : -1}
-            aria-label={c ? `${firstName(c.maker_name)}, ${tr(machine)}` : undefined}
+            aria-label={c ? `${mapName(c.maker_id, c.maker_name)}, ${tr(machine)}` : undefined}
             onClick={() => setPinned((p) => (p === spot ? null : spot))}
             onPointerEnter={() => enter(spot)}
             onPointerLeave={leave}
           />
         )
       })}
-      {[...room.machines.map(({ spot }) => [spot, views[spot]?.cur?.maker_name] as const), ['lead', nameOf(LEAD)] as const].map(
+      {[...room.machines.map(({ spot }) => [spot, mapName(views[spot]?.cur?.maker_id ?? null, views[spot]?.cur?.maker_name)] as const), ['lead', mapName(LEAD, nameOf(LEAD))] as const].map(
         ([spot, name]) =>
           name && (
             <span key={spot} hidden className="wmap-name" data-name={spot} dir="auto" aria-hidden="true">
-              {firstName(name)}
+              {name}
             </span>
           ),
       )}
@@ -501,7 +501,7 @@ function MachineTag(props: {
         {ltr(`${c.part_no} · ${partName(c)}`)}
       </p>,
       <p key="who" className="num">
-        {firstName(c.maker_name)} · started {span(now - startedAt(c))} ago
+        {mapName(c.maker_id, c.maker_name)} · started {span(now - startedAt(c))} ago
       </p>,
       <StockLine key="stock" part={c} />,
     )

@@ -20,3 +20,15 @@ export const LEAD = 'bdc332e5-20e8-40d5-a268-e36c23cdb448'
 
 /** The model file for a maker. */
 export const modelOf = (makerId: string | null) => files[`./models/${MODEL[makerId ?? '']}.json`] ?? worker
+
+/** These trip and drop things (asked for by the team, on their own map). */
+export const CLUMSY = new Set([files['./models/p4.json']])
+
+/** What the map calls someone: the first name, but two of the team go by their last name here,
+ *  one of them shortened the way everybody says it. */
+export function mapName(makerId: string | null, name: string | null | undefined) {
+  const [first, ...rest] = (name ?? '').split(' ')
+  const last = rest[rest.length - 1] ?? ''
+  if (makerId === LEAD && last.length > 4) return last.slice(0, 3) + last[4]
+  return MODEL[makerId ?? ''] === 'p1' && last ? last : first
+}

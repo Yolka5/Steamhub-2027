@@ -85,6 +85,14 @@ export function makePainter(M) {
     block: [0.08, 0.08, 0.2, 0, 0, 0.02],
     part: [0.03, 0.2, 0.26, 0, -0.06, 0.02],
   }
+  // The phone in front of them, tilted to read, and at the ear; a mug
+  const slab = (h, tilt) =>
+    [
+      [-h / 2, -0.007],
+      [h / 2, -0.007],
+      [h / 2, 0.007],
+      [-h / 2, 0.007],
+    ].map(([u, v]) => [u * Math.cos(tilt) - v * Math.sin(tilt), u * Math.sin(tilt) + v * Math.cos(tilt)])
   const HR = M.bones.indexOf('fing_r')
   const plain = Object.fromEntries(
     Object.entries(SIZE).map(([k, [w, h, d, x, y, z]]) => {
@@ -106,6 +114,29 @@ export function makePainter(M) {
       ]
     }),
   )
+  plain.phone = { axis: 0, len: 0.09, off: [0.02, 0.05, 0.01], ring: slab(0.18, 0.8) }
+  plain.call = {
+    axis: 0,
+    len: 0.03,
+    off: [0.03, -0.05, 0.01],
+    ring: [
+      [-0.09, -0.035],
+      [0.09, -0.035],
+      [0.09, 0.035],
+      [-0.09, 0.035],
+    ],
+  }
+  plain.mug = {
+    axis: 0,
+    len: 0.09,
+    off: [0.03, 0.01, 0.03],
+    ring: [
+      [-0.055, -0.045],
+      [0.055, -0.045],
+      [0.055, 0.045],
+      [-0.055, 0.045],
+    ],
+  }
   function prop(per, s) {
     const z = per.lk > 0.01 ? per.prop || plain[per.load] : null
     if (!z) return void loc.fill(0, n0 * 3)

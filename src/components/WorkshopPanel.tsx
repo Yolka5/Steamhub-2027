@@ -5,6 +5,7 @@ import { partName, type Machine, type Part } from '../lib/mfg'
 import { countedMs, firstName, lastUsedBy, loadRuns, machineView, MAP_MACHINES, span, startedAt, STATE_WORD, weekStart, type Run } from '../lib/workshopMap'
 import { CNC_ROOM } from '../lib/cncRoom'
 import { ROOM } from '../lib/workshopRoom'
+import { mapName } from '../lib/people/who'
 import { WorkshopMap } from './WorkshopMap'
 import { Indicator } from './Indicator'
 import { isRtl, ltr, tr } from '../lib/i18n'
@@ -176,7 +177,7 @@ function RoomCard({ machine, parts, now, lastUsed, onShow }: { machine: Machine;
           <>
             {ltr(`${v.cur.part_no} · ${partName(v.cur)}`)}
             <br />
-            {firstName(v.cur.maker_name)} · {span(now - startedAt(v.cur))}
+            {mapName(v.cur.maker_id, v.cur.maker_name)} · {span(now - startedAt(v.cur))}
           </>
         ) : v.urgent.length ? (
           `Urgent ${v.urgent[0].part_no} waiting`

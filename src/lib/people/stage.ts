@@ -86,6 +86,7 @@ export class Stage {
   private inside = false
   private raf = 0
   private prev = 0
+  private ran: string[] = []
   private moved = ''
   private seen = true
   private gone = false
@@ -277,8 +278,12 @@ export class Stage {
     if (!this.room.build || (key === this.moved && !an.cnc)) return
     if (key === '{}' && !this.moved) return
     this.moved = key
-    const next = key === '{}' ? this.room : this.room.build(an)
+    // One that just stopped is drawn once more, back at rest
+    const now = Object.keys(an)
+    const next = this.room.build(an, [...new Set([...now, ...this.ran])])
+    this.ran = now
     next.layers.forEach((l, i) => {
+      if (l.same) return
       const els = this.groups[i]
       if (!els) return
       l.polys.forEach((p, j) => {

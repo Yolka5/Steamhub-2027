@@ -34,13 +34,14 @@ export interface Cam {
 export interface Room {
   cam: Cam
   /** The room again, with its running machines moved. */
-  build?: (an?: Motions) => Room
+  build?: (an?: Motions, only?: string[]) => Room
   name: string
   viewBox: string
   /** Home's mini map: the part of the room where the machines are. */
   miniViewBox: string
   floor: string
-  layers: { spot: Spot | null; polys: Poly[] }[]
+  /** `same`: left out of a rebuild, because nothing in it moved. */
+  layers: { spot: Spot | null; polys: Poly[]; same?: boolean }[]
   shadows: Shadow[]
   anchors: Partial<Record<Spot, [number, number]>>
   entry: [number, number]
@@ -81,9 +82,11 @@ function hull(points: Pt[]): Pt[] {
 }
 
 /** The camera and drawing tools for one room. Draw back to front; begin()/end() wrap a spot. */
-export function roomKit(cam: Cam) {
+export function roomKit(cam: Cam, only?: string[]) {
   const { s: S, kx: KX, ky: KY, ys: YS, ox: OX, oy: OY } = cam
-  const layers: Room['layers'] = [{ spot: null, polys: [] }]
+  const layers: Room['layers'] = [{ spot: null, polys: [], same: !!only }]
+  // A rebuild with `only` draws just those spots, which keeps the moving map light.
+  let skip = !!only
   const shadows: Shadow[] = []
   const anchors: Room['anchors'] = {}
   let cur: Spot | null = null
@@ -92,6 +95,7 @@ export function roomKit(cam: Cam) {
   const at =
     <F extends (...a: never[]) => unknown>(f: F, y: (...a: Parameters<F>) => number) =>
     (...a: Parameters<F>) => {
+      if (skip) return
       front = y(...a)
       f(...a)
       front = -9
@@ -99,20 +103,23 @@ export function roomKit(cam: Cam) {
 
   const P = (x: number, y: number, z = 0): Pt => [OX + x * S + z * S * KX, OY + y * S * YS - z * S * KY]
   const pts = (ps: Pt[]) => ps.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ')
-  const poly = (ps: Pt[], face: Face, tone: Tone) =>
-    layers[layers.length - 1].polys.push({
-      points: pts(ps),
-      face,
-      tone,
-      y: front,
-    })
+  const poly = (ps: Pt[], face: Face, tone: Tone) => {
+    if (!skip) layers[layers.length - 1].polys.push({ points: pts(ps), face, tone, y: front })
+  }
   const begin = (spot: Spot, a?: [number, number, number]) => {
     cur = spot
     if (a) anchors[spot] = P(...a)
-    layers.push({ spot, polys: [] })
+    skip = !!only && !only.includes(spot)
+    layers.push({ spot, polys: [], same: skip })
   }
   const end = () => {
     cur = null
+    skip = !!only
+    layers.push({ spot: null, polys: [], same: skip })
+  }
+  /** Scenery that moves with a machine, like the CNC's dust hose. Close it with end(). */
+  const beginMoving = () => {
+    skip = false
     layers.push({ spot: null, polys: [] })
   }
 
@@ -229,6 +236,7 @@ export function roomKit(cam: Cam) {
   }
   /** A flexible hose: short discs along a path of [x, y, z] points. */
   const hose = (path: [number, number, number][], r: number, t: Tone = 'n', step = 0.04) => {
+    if (skip) return
     for (let i = 0; i < path.length - 1; i++) {
       const [x0, y0, z0] = path[i]
       const [x1, y1, z1] = path[i + 1]
@@ -241,6 +249,7 @@ export function roomKit(cam: Cam) {
   }
   /** A smooth tube along a curve through [x, y, z] points. `ribs` rings it like a dust hose. */
   const tube = (path: [number, number, number][], r: number, t: Tone = 'n', ribs = 0, step = 0.05) => {
+    if (skip) return
     const at3 = (i: number) => path[Math.min(path.length - 1, Math.max(0, i))]
     const line: number[][] = []
     for (let i = 0; i < path.length - 1; i++) {
@@ -281,6 +290,7 @@ export function roomKit(cam: Cam) {
   const tstrip = (x0: number, x1: number, y0: number, y1: number, z: number, t: Tone = 'n') => poly([P(x0, y0, z), P(x1, y0, z), P(x1, y1, z), P(x0, y1, z)], 'w', t)
   /** A row of n small round heads (bolts, lights) on a front face. */
   const dots = (x0: number, x1: number, n: number, y: number, z: number, r = 0.012, t: Tone = 'n') => {
+    if (skip) return
     for (let i = 0; i < n; i++) cylY(x0 + ((x1 - x0) * i) / Math.max(1, n - 1), z, r, y, y + 0.006, t)
   }
   const shadow = (x: number, y: number, w: number, d: number, pad = 0.08) =>
@@ -309,7 +319,7 @@ export function roomKit(cam: Cam) {
   const done = (rest: Omit<Room, 'layers' | 'shadows' | 'anchors' | 'cam'>): Room => ({
     ...rest,
     cam,
-    layers: layers.filter((l) => l.polys.length),
+    layers,
     shadows,
     anchors,
   })
@@ -319,6 +329,7 @@ export function roomKit(cam: Cam) {
     pts,
     poly,
     begin,
+    beginMoving,
     end,
     prism: prismAt,
     box: boxAt,

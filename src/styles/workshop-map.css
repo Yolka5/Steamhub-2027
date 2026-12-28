@@ -366,15 +366,15 @@
   display: none;
 }
 /* The stock they're cutting: black on the white room, light on the dark one. */
-.wmap .d { fill: #5d5d59; stroke: #5d5d59; }
-.wmap .d.t { fill: #74746f; stroke: #74746f; }
-.wmap .d.w { fill: #494946; stroke: #494946; }
+.wmap .d { fill: #bdb8ad; stroke: #bdb8ad; }
+.wmap .d.t { fill: #dad7ce; stroke: #dad7ce; }
+.wmap .d.w { fill: #aaa599; stroke: #aaa599; }
 [data-theme='dark'] .wmap .d { fill: #161615; stroke: #161615; }
 [data-theme='dark'] .wmap .d.t { fill: #232322; stroke: #232322; }
 [data-theme='dark'] .wmap .d.w { fill: #0e0e0d; stroke: #0e0e0d; }
-.wmap .stock { fill: #343432; stroke: #343432; }
-.wmap .stock.t { fill: #454542; stroke: #454542; }
-.wmap .stock.w { fill: #1f1f1e; stroke: #1f1f1e; }
+.wmap .stock { fill: #8d8980; stroke: #8d8980; }
+.wmap .stock.t { fill: #a09c93; stroke: #a09c93; }
+.wmap .stock.w { fill: #777369; stroke: #777369; }
 .wmap .cut { fill: #fbfbf9; stroke: none; }
 [data-theme='dark'] .wmap .stock { fill: #c9c9c4; stroke: #c9c9c4; }
 [data-theme='dark'] .wmap .stock.t { fill: #e6e6e1; stroke: #e6e6e1; }

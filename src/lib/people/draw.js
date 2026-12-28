@@ -10,19 +10,21 @@ vec3 N=normalize(mix(s,f,.6));float ao=clamp(vc.y,0.,1.1);
 float key=max(0.,dot(N,normalize(vec3(-.62,.42,.72)))),sky=.5+.5*N.z,bounce=max(0.,-N.z)*.12;
 float o=smoothstep(.18,.92,ao);
 float L=(key*.86+sky*sky*.26+bounce)*mix(.3,1.,o);
-L=clamp(L*1.12,0.,1.25);
-vec3 sh=vk*vec3(.42,.24,.32)+vec3(.05,.0,.012);
-vec3 col=mix(sh,vk,smoothstep(.05,.62,L));col=mix(col,min(vk*1.12+vec3(.07,.05,.045),vec3(1.)),smoothstep(.62,1.1,L));
-float rim=pow(1.-max(0.,dot(s,V)),3.);col+=vec3(1.,.3,.2)*rim*mix(.08,.18,dark)*(.4+.6*sky);
-if(vc.x>4.5&&vc.x<5.5){float q=.42+.58*max(0.,dot(f,normalize(vec3(-.45,.5,.95))));col=mix(mix(vec3(.05),vec3(.3,.3,.29),q),mix(vec3(.5),vec3(.95),q),dark);}gl_FragColor=vec4(col,1.);}`
-// Everyone is red, but a wide red: peach skin, wine hair, and clothes from pink to maroon to rust.
-const PAL = { skin: [1, 0.64, 0.52], shirt: [0.86, 0.07, 0.07], legs: [0.36, 0.04, 0.08], hair: [0.18, 0.03, 0.05], shoes: [0.26, 0.04, 0.06] }
-const colours = (M) => {
-  const c = { ...PAL, ...M.pal },
+L*=vk.x;
+vec3 lo=vec3(.20,.0,.012),md=vec3(.56,.01,.02),mi=vec3(.88,.055,.04),hi=vec3(1.,.21,.15),top=vec3(1.,.5,.4);
+vec3 col=mix(lo,md,smoothstep(0.,.3,L));col=mix(col,mi,smoothstep(.25,.58,L));col=mix(col,hi,smoothstep(.55,.92,L));col=mix(col,top,smoothstep(.92,1.2,L)*.8);
+col+=vec3(-.05*max(0.,-vk.y),.085*max(0.,vk.y),.13*max(0.,-vk.y))*smoothstep(0.,.7,L);
+float rim=pow(1.-max(0.,dot(s,V)),3.);col+=vec3(1.,.3,.2)*rim*mix(.14,.24,dark)*(.4+.6*sky);
+if(vc.x>4.5&&vc.x<5.5){float q=.42+.58*max(0.,dot(f,normalize(vec3(-.45,.5,.95))));col=mix(mix(vec3(.38,.37,.35),vec3(.68,.66,.63),q),mix(vec3(.5),vec3(.95),q),dark);}gl_FragColor=vec4(col,1.);}`
+// Everyone glows red. Parts differ in how light a red ([0]), people also by a slight lean to
+// crimson (-1) or to orange (1) ([1]).
+const TONE = { skin: [1.28, 0], shirt: [1, 0], legs: [0.6, 0], hair: [0.42, 0], shoes: [0.6, 0] }
+const tones = (M) => {
+  const c = { ...TONE, ...M.tone },
     split = !M.m.includes(8),
-    stubble = c.skin.map((v, i) => v * 0.38 + c.hair[i] * 0.62),
-    of = [c.skin, c.shirt, c.shoes, c.hair, [0.1, 0.05, 0.06], c.skin, [0.13, 0.12, 0.125], [0.97, 0.95, 0.94], c.legs, stubble, [0.12, 0.03, 0.04]]
-  return M.m.flatMap((m, i) => (split && m === 1 && M.p[i * 3 + 1] < 0.93 ? c.legs : of[m]))
+    seam = ([l, h]) => [l < 0.6 ? l * 1.8 : l * 0.55, h],
+    of = [c.skin, c.shirt, c.shoes, c.hair, [0.2, 0], c.skin, [0.13, 0], [1.6, 0], c.legs, [c.hair[0] * 0.45 + 0.42, 0], [0.12, 0], seam(c.shirt), seam(c.legs), [1.3, 0], [0.5, 0]]
+  return M.m.flatMap((m, i) => [...(split && m === 1 && M.p[i * 3 + 1] < 0.93 ? c.legs : of[m]), 0])
 }
 export function makePainter(M) {
   const cv = document.createElement('canvas'),
@@ -61,7 +63,7 @@ export function makePainter(M) {
   const bp = buf(pos, 'p', 3, gl.DYNAMIC_DRAW),
     bn = buf(nor, 'n', 3, gl.DYNAMIC_DRAW)
   buf(new Float32Array([...M.m.flatMap((m, i) => [m, M.ao[i]]), ...Array(24).fill([5, 1]).flat()]), 'c', 2, gl.STATIC_DRAW)
-  buf(new Float32Array([...colours(M), ...Array(72).fill(0)]), 'k', 3, gl.STATIC_DRAW)
+  buf(new Float32Array([...tones(M), ...Array(72).fill(0)]), 'k', 3, gl.STATIC_DRAW)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW)
   const U = (k) => gl.getUniformLocation(pr, k),

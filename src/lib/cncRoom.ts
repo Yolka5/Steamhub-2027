@@ -5,13 +5,13 @@ import { type Motions, REST, cutSoFar } from './people/motion.js'
 // right. Seen from the door, leaning left, so the left wall stands and the right one is cut low.
 // x: left wall 0 to right wall 3. y: back wall 0 to front wall 4.5. z: up. Metres.
 
-function build(an: Motions = {}): Room {
+function build(an: Motions = {}, only?: string[]): Room {
   const aC = an.cnc ?? REST.cnc,
     X = aC.x + 0.02,
     Y = Math.max(-0.75, aC.y + 0.06),
     Z = 0.06 * aC.z
-  const k = roomKit({ s: 80, kx: -0.12, ky: 0.84, ys: 0.86, ox: 60, oy: 330 })
-  const { P, pts, poly, begin, end, prism, box, cbox, rot, prismX, cylZ, cylY, cylX, tube, strip, tstrip, dots, shadow, rshadow } = k
+  const k = roomKit({ s: 80, kx: -0.12, ky: 0.84, ys: 0.86, ox: 60, oy: 330 }, only)
+  const { P, pts, poly, begin, beginMoving, end, prism, box, cbox, rot, prismX, cylZ, cylY, cylX, tube, strip, tstrip, dots, shadow, rshadow } = k
   const RW = 3
   const RD = 4.5
   const WH = 2.4
@@ -303,6 +303,7 @@ function build(an: Motions = {}): Room {
   end()
 
   // Dust hoses to the collector
+  beginMoving()
   tube(
     [
       [1.6 + X, 1.33 + Y, 1.05 + Z],
@@ -328,6 +329,8 @@ function build(an: Motions = {}): Room {
     1,
     0.045,
   )
+
+  end()
 
   // ---------- Left wall: corkboard, then the parts organizer (End mills) by the door wall ----------
   box(0, 2, 0.035, 1.35, 1, 0.6)

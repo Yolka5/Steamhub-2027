@@ -7,6 +7,7 @@ import { LEAD } from '../lib/people/who'
 import type { Room, Spot } from '../lib/roomKit'
 import { ROOM } from '../lib/workshopRoom'
 import { firstName, machineView, span, startedAt, STATE_WORD, type MachineView } from '../lib/workshopMap'
+import { usePeople } from '../lib/useMfg'
 import { ltr, tr } from '../lib/i18n'
 import { PartThumb } from './PartThumb'
 import { openSolid } from './Solid'
@@ -97,6 +98,7 @@ interface Props {
 
 export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow, compact }: Props) {
   useShading()
+  const { nameOf } = usePeople()
   const navigate = useNavigate()
   const links = room.links.map((l) => ({ ...l, go: () => navigate(l.to) }))
   const views = Object.fromEntries(room.machines.map(({ spot, machine }) => [spot, machineView(machine, parts, now, lastUsed[machine] ?? null)])) as Partial<Record<Spot, MachineView>>
@@ -112,6 +114,14 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
     if (!svg.current || !canvas.current) return
     const still = compact || window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const st = new Stage(room, svg.current, canvas.current, still, (spot, at) => {
+      const tag = wrap.current?.querySelector<HTMLElement>(`[data-name="${spot}"]`)
+      if (tag) {
+        tag.hidden = !at
+        if (at) {
+          tag.style.left = `${at.fx.toFixed(2)}%`
+          tag.style.top = `${at.floor.toFixed(2)}%`
+        }
+      }
       const el = wrap.current?.querySelector<HTMLElement>(`[data-who="${spot}"]`)
       if (!el) return
       el.hidden = !at
@@ -199,7 +209,7 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
     const beside = (el: HTMLElement, spot: Spot, W: number, H: number) => {
       const [ax, ay] = at(spot)
       const groups = [...s.querySelectorAll(`.wmap__${spot}`)].map(box)
-      const mine = [...groups, box(w.querySelector(`[data-who="${spot}"]`))].filter((b): b is Box => !!b)
+      const mine = [...groups, box(w.querySelector(`[data-who="${spot}"]`)), box(w.querySelector(`[data-name="${spot}"]`))].filter((b): b is Box => !!b)
       const others = [...w.querySelectorAll<HTMLElement>('.wmap-tag, .wmap-who')].filter((e) => e !== el && e.dataset.who !== spot).map(box).filter((b): b is Box => !!b)
       const u = mine.reduce((a, b) => ({ l: Math.min(a.l, b.l), t: Math.min(a.t, b.t), r: Math.max(a.r, b.r), b: Math.max(a.b, b.b) }), { l: ax, t: ay, r: ax, b: ay })
       const gap = 14
@@ -397,6 +407,14 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
           />
         )
       })}
+      {[...room.machines.map(({ spot }) => [spot, views[spot]?.cur?.maker_name] as const), ['lead', nameOf(LEAD)] as const].map(
+        ([spot, name]) =>
+          name && (
+            <span key={spot} hidden className="wmap-name" data-name={spot} dir="auto" aria-hidden="true">
+              {firstName(name)}
+            </span>
+          ),
+      )}
       {room.machines.map(({ spot, machine }) => {
         const v = views[spot]!
         const open = hot === spot

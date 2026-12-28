@@ -217,6 +217,9 @@ A solid red person works at every running machine. Yoni picked the look (Fern-st
 - [x] The tag opens beside the machine, never over it or the person if there's room. "Running" slides into the card, and its green light draws the part's outline and keeps going round it.
 - Dropped: replaying the whole day ("no need").
 
+- [x] Telling people apart: each model has its own hair, clothes and things worn (bag, backpack, cap, print), eyebrows, and a `pal` of reds (skin, shirt, trousers, hair, shoes). First names sit on the floor at their feet.
+- [x] The CNC redrawn in more detail: black motors, chains and cables, a steel spindle, the spoil board with clamps, ribbed dust hoses, the coiled air hose, live-looking screens. The kit has a dark tone `d` and `tube()` for smooth hoses.
+
 How it works: `src/lib/people/stage.ts` moves the room's polygons (each room can `build()` itself again with its machines moved) and paints the people on a canvas over the SVG. `moves.js` has the walk (joint angles from published gait-lab averages) and the working poses, `rig.js` the skeleton, `draw.js` the WebGL. The model, `worker.json`, is made from MakeHuman's bundled assets, which their makers released as CC0.
 
 ## Not in this plan

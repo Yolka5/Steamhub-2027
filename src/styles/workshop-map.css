@@ -347,7 +347,31 @@
 .wmap-who[hidden] {
   display: none;
 }
+/* Who it is, on the floor at their feet. */
+.wmap-name {
+  position: absolute;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  text-transform: capitalize;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--surface-0);
+  border-radius: 6px;
+  transform: translate(-50%, 0);
+}
+.wmap-name[hidden] {
+  display: none;
+}
 /* The stock they're cutting: black on the white room, light on the dark one. */
+.wmap .d { fill: #5d5d59; stroke: #5d5d59; }
+.wmap .d.t { fill: #74746f; stroke: #74746f; }
+.wmap .d.w { fill: #494946; stroke: #494946; }
+[data-theme='dark'] .wmap .d { fill: #161615; stroke: #161615; }
+[data-theme='dark'] .wmap .d.t { fill: #232322; stroke: #232322; }
+[data-theme='dark'] .wmap .d.w { fill: #0e0e0d; stroke: #0e0e0d; }
 .wmap .stock { fill: #343432; stroke: #343432; }
 .wmap .stock.t { fill: #454542; stroke: #454542; }
 .wmap .stock.w { fill: #1f1f1e; stroke: #1f1f1e; }

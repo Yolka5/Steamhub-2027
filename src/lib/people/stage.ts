@@ -50,6 +50,14 @@ interface Actor {
   pt: Painter | null
 }
 
+/** In % of the map: the middle of the person, and `floor` under their feet. */
+export interface Place {
+  x: number
+  y: number
+  fx: number
+  floor: number
+}
+
 interface Shape {
   y: number
   pts: [number, number][]
@@ -89,7 +97,7 @@ export class Stage {
   private cv: HTMLCanvasElement
   private still: boolean
   /** Told where each person stands, in % of the map, so a tap can land on them. */
-  private onPlace?: (spot: Spot, at: { x: number; y: number } | null) => void
+  private onPlace?: (spot: Spot | 'lead', at: Place | null) => void
 
   constructor(room: Room, svg: SVGSVGElement, cv: HTMLCanvasElement, still: boolean, onPlace?: Stage['onPlace']) {
     this.room = room
@@ -223,7 +231,7 @@ export class Stage {
   private frame(t: number) {
     const an: Motions = {}
     const people: [Figure, Painter][] = []
-    const where = new Map<Spot, { x: number; y: number }>()
+    const where = new Map<Spot | 'lead', Place>()
     this.actors = this.actors.filter((a) => {
       if (!a.pt) return a.done === null
       // The lead is still on the way to the PC; from there they walk like everyone else.
@@ -246,17 +254,21 @@ export class Stage {
     })
     if (this.roam && this.leadPt && (this.inside || this.roam.here)) {
       const f = this.roam.frame(t, this.inside, this.actors.filter((a) => a.done === null && !a.stale && !a.lead).map((a) => a.spot as WorkshopSpot))
-      if (f) people.push([f, this.leadPt])
+      if (f) {
+        people.push([f, this.leadPt])
+        if (f.a > 0.5) where.set('lead', this.spotOf(f))
+      }
     }
     this.animate(an)
     this.paint(people)
     if (this.onPlace) for (const { spot } of this.room.machines) this.onPlace(spot, where.get(spot) ?? null)
+    this.onPlace?.('lead', where.get('lead') ?? null)
   }
 
-  private spotOf(f: Figure) {
+  private spotOf(f: Figure): Place {
     const { s, kx, ky, ys, ox, oy } = this.room.cam
     const [vx, vy, vw, vh] = this.vb
-    return { x: ((ox + f.pos[0] * s + 0.9 * s * kx - vx) / vw) * 100, y: ((oy + f.pos[1] * s * ys - 0.9 * s * ky - vy) / vh) * 100 }
+    return { x: ((ox + f.pos[0] * s + 0.9 * s * kx - vx) / vw) * 100, y: ((oy + f.pos[1] * s * ys - 0.9 * s * ky - vy) / vh) * 100, fx: ((ox + f.pos[0] * s - vx) / vw) * 100, floor: ((oy + (f.pos[1] + 0.3) * s * ys - vy) / vh) * 100 }
   }
 
   /** Moves only the polygons that changed. */

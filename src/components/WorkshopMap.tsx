@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } f
 import { useNavigate } from 'react-router-dom'
 import { partName, type Machine, type Part } from '../lib/mfg'
 import { cncJob } from '../lib/people/job'
+import { pickedFor, stockLabel } from '../lib/people/stock'
 import { Stage } from '../lib/people/stage'
 import { LEAD } from '../lib/people/who'
 import type { Room, Spot } from '../lib/roomKit'
@@ -434,6 +435,25 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
   )
 }
 
+/** The stock they're using, or what the part needs when nobody picked any. */
+function StockLine({ part }: { part: Part }) {
+  const [s, setS] = useState<ReturnType<typeof stockLabel> | null>(null)
+  useEffect(() => {
+    let live = true
+    pickedFor(part).then((q) => live && setS(stockLabel(part, q)))
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only other stock changes the line
+  }, [part.id, part.piece_id, part.plate_id])
+  if (!s?.text) return null
+  return (
+    <p className="num">
+      {tr(s.picked ? 'Stock' : 'No stock picked, needs')}: {ltr(s.text)}
+    </p>
+  )
+}
+
 /** What's being made: the DXF for a CNC part that has one, else the 3D picture. A tap opens it in 3D. */
 function PartPic({ part }: { part: Part }) {
   const [d, setD] = useState<string | null>(null)
@@ -483,6 +503,7 @@ function MachineTag(props: {
       <p key="who" className="num">
         {firstName(c.maker_name)} · started {span(now - startedAt(c))} ago
       </p>,
+      <StockLine key="stock" part={c} />,
     )
     if (v.state === 'stale') {
       lines.push(<p key="stale">Still running, or did someone forget Done?</p>)

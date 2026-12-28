@@ -1,4 +1,4 @@
-import type { Job, Worked } from './motion.js'
+import type { Job, Prop, Worked } from './motion.js'
 
 /** One person at one moment: where they stand, which way they face, the pose, how solid they are. */
 export interface Figure {
@@ -8,6 +8,8 @@ export interface Figure {
   a: number
   sh?: number
   load?: string
+  /** The real thing in their hand, in place of `load`'s plain one. */
+  prop?: Prop
   lk?: number
   /** 1 at the machine, 0 on the way. */
   near?: number

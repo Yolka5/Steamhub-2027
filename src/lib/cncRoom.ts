@@ -166,7 +166,9 @@ function build(an: Motions = {}, only?: string[]): Room {
   for (const tx of [1.02, 1.48, 1.95]) for (const ty of [0.32, 0.85, 1.38, 1.8]) cylZ(tx, ty, 0.012, 0.953, 0.002, 'd')
   if (an.cnc?.load && an.cnc.job) {
     const [pw, pd] = an.cnc.job.plate
-    box(1.46 - pw / 2, 1.38 - pd / 2, pw, pd, 0.951, 0.02, 'stock') // the plate
+    const [mx, my] = an.cnc.job.mid ?? [0, 0]
+    const [cx, cy] = [1.46 + mx, 1.38 + my]
+    box(cx - pw / 2, cy - pd / 2, pw, pd, 0.951, 0.02, 'stock') // the plate
     for (const q of cutSoFar(an.cnc.job, aC.cut)) {
       const p = (d: number[]) => [1.46 + d[0], 1.38 + d[1]],
         [ax, ay] = p(q.a),
@@ -180,7 +182,7 @@ function build(an: Motions = {}, only?: string[]): Room {
     }
     for (const sx of [-1, 1])
       for (const sy of [-1, 1]) {
-        const [qx, qy] = [1.46 + sx * (pw / 2 + 0.005), 1.38 + sy * (pd / 2 - 0.07)]
+        const [qx, qy] = [cx + sx * (pw / 2 + 0.005), cy + sy * (pd / 2 - Math.min(0.07, pd / 4))]
         box(qx - 0.045, qy - 0.016, 0.09, 0.032, 0.971, 0.014, M) // clamps holding the plate
         cylZ(qx + sx * 0.012, qy, 0.013, 0.985, 0.016, 'd')
       }

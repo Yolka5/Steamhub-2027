@@ -220,6 +220,8 @@ A solid red person works at every running machine. Yoni picked the look (Fern-st
 - [x] Telling people apart: each model has its own hair and clothes, with seams, pockets, laces and faces. Everyone glows red: `tone` in the model says how light a red each part is and leans it slightly to crimson or orange. No prints or hats, and only the workshop lead has a bag. First names sit on the floor at their feet.
 - [x] Both rooms redrawn in more detail, all in clay white: `d` is the kit's shaded clay for motors, cables and knobs, and `tube()` draws smooth hoses. A moving map rebuilds only the machines that move (`build(an, only)`).
 
+- [x] Real stock on the machines (`src/lib/people/stock.ts`): the piece or plate picked for the part, else a bar guessed from the part's own shape and size, a bit longer. Thin bars are drawn thicker (12 mm about 3 times) and CNC parts never smaller than 180 mm, or they'd be a pixel. The Gerong's cut end drops off, the lathe's bar gets thinner, the mill's vise opens to the stock and the table steps between holes, the CNC gets the real plate up to the bed's size. The tag says which stock it is. On Done they carry out the real part.
+
 How it works: `src/lib/people/stage.ts` moves the room's polygons (each room can `build()` itself again with its machines moved) and paints the people on a canvas over the SVG. `moves.js` has the walk (joint angles from published gait-lab averages) and the working poses, `rig.js` the skeleton, `draw.js` the WebGL. The model, `worker.json`, is made from MakeHuman's bundled assets, which their makers released as CC0.
 
 ## Not in this plan

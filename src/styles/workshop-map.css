@@ -390,6 +390,8 @@
 .wmap .stock { fill: #8d8980; stroke: #8d8980; }
 .wmap .stock.t { fill: #a09c93; stroke: #a09c93; }
 .wmap .stock.w { fill: #777369; stroke: #777369; }
+.wmap .hole { fill: #45423c; stroke: none; }
+[data-theme='dark'] .wmap .hole { fill: #2a2a28; }
 .wmap .cut { fill: #fbfbf9; stroke: none; }
 [data-theme='dark'] .wmap .stock { fill: #c9c9c4; stroke: #c9c9c4; }
 [data-theme='dark'] .wmap .stock.t { fill: #e6e6e1; stroke: #e6e6e1; }

@@ -16,7 +16,7 @@ function build(an: Motions = {}, only?: string[]): Room {
     aM = an.mill ?? REST.mill,
     aS = an.saw ?? REST.saw
   const k = roomKit({ s: 80, kx: 0.12, ky: 0.84, ys: 0.86, ox: 50, oy: 300 }, only)
-  const { P, pts, poly, begin, end, prism, box, cbox, rot, prismX, cylZ, cylY, cylX, hose, tube, strip, tstrip, dots, shadow, rshadow } = k
+  const { P, pts, poly, begin, end, bar, prism, box, cbox, rot, prismX, cylZ, cylY, cylX, hose, tube, strip, tstrip, dots, shadow, rshadow } = k
   void prism
   void rot
   const legs = (x: number, y: number, w: number, d: number, h: number, leg = 0.06) => {
@@ -201,32 +201,61 @@ function build(an: Motions = {}, only?: string[]): Room {
   box(2.95, 0.82, 0.5, 0.42, 0.96, 0.12, M) // saddle
   cylY(3.2, 1.0, 0.07, 1.24, 1.29, M)
   cylY(3.2 + 0.05 * Math.cos(aM.wheel), 1.0 + 0.05 * Math.sin(aM.wheel), 0.013, 1.29, 1.34, M)
-  box(2.4, 0.96, 1.6, 0.26, 1.08, 0.07, M) // table
-  for (const ty of [1.0, 1.07, 1.14]) tstrip(2.44, 3.96, ty, ty + 0.015, 1.151, M2)
-  cylX(1.09, 1.11, 0.08, 2.32, 2.4, M) // table wheels
-  cylX(1.09, 1.11, 0.08, 4.0, 4.08, M)
-  box(2.28, 1.07, 0.06, 0.04, 1.11, 0.03, M) // handles
-  box(4.08, 1.07, 0.06, 0.04, 1.11, 0.03, M)
-  strip(2.42, 3.98, 1.221, 1.1, 0.012, M2) // the table's front slot, stops, dial and knobs
-  for (const x of [2.7, 3.2, 3.7]) box(x, 1.222, 0.05, 0.02, 1.09, 0.035, 'd')
+  // The table carries the vise under the cutter
+  const bM = an.mill?.load ? an.mill.bar : null
+  const lM = bM ? Math.min(1.4, Math.max(0.1, bM.made)) : 0
+  const sM = Math.min(0.12, lM * 0.36)
+  const T = bM ? -aM.x * sM : 0
+  box(2.4 + T, 0.96, 1.6, 0.26, 1.08, 0.07, M) // table
+  for (const ty of [1.0, 1.07, 1.14]) tstrip(2.44 + T, 3.96 + T, ty, ty + 0.015, 1.151, M2)
+  cylX(1.09, 1.11, 0.08, 2.32 + T, 2.4 + T, M) // table wheels
+  cylX(1.09, 1.11, 0.08, 4.0 + T, 4.08 + T, M)
+  box(2.28 + T, 1.07, 0.06, 0.04, 1.11, 0.03, M) // handles
+  box(4.08 + T, 1.07, 0.06, 0.04, 1.11, 0.03, M)
+  strip(2.42 + T, 3.98 + T, 1.221, 1.1, 0.012, M2) // the table's front slot, stops, dial and knobs
+  for (const x of [2.7, 3.2, 3.7]) box(x + T, 1.222, 0.05, 0.02, 1.09, 0.035, 'd')
   for (const x of [2.31, 4.09]) {
-    cylX(1.09, 1.11, 0.045, x, x + 0.015, 'd')
-    cylZ(x < 3 ? 2.285 : 4.135, 1.09, 0.02, 1.13, 0.07, 'd')
+    cylX(1.09, 1.11, 0.045, x + T, x + 0.015 + T, 'd')
+    cylZ((x < 3 ? 2.285 : 4.135) + T, 1.09, 0.02, 1.13, 0.07, 'd')
   }
   for (const x of [2.72, 3.62]) {
-    box(x, 1.0, 0.09, 0.05, 1.151, 0.03, 'd') // step clamps
-    cylZ(x + 0.045, 1.077, 0.012, 1.151, 0.075, 'd')
+    box(x + T, 1.0, 0.09, 0.05, 1.151, 0.03, 'd') // step clamps
+    cylZ(x + T + 0.045, 1.077, 0.012, 1.151, 0.075, 'd')
   }
-  box(3.05, 0.99, 0.3, 0.2, 1.15, 0.06, M) // vise
-  box(3.05, 0.99, 0.3, 0.05, 1.21, 0.07, M)
-  box(3.05, 1.12, 0.3, 0.05, 1.21, 0.07, M)
-  cylY(3.2, 1.24, 0.015, 1.19, 1.32, M)
-  strip(3.06, 3.34, 1.04, 1.285, 0.006, 'd') // jaw edges
-  box(3.15, 1.31, 0.1, 0.018, 1.232, 0.018, 'd') // vise handle
+  if (bM) {
+    // The vise opens to the stock's width; the holes drilled so far move along with it.
+    const { ring, hole } = bM
+    const us = ring.map((q) => q[0])
+    const zs = ring.map((q) => q[1])
+    const [d, h] = [Math.max(...us) - Math.min(...us), Math.max(...zs) - Math.min(...zs)]
+    const c = 1.15
+    box(3.05 + T, c - d / 2 - 0.04, 0.3, d + 0.08, 1.15, 0.03, M)
+    box(3.05 + T, c - d / 2 - 0.04, 0.3, 0.04, 1.18, Math.max(0.02, h * 0.7), M)
+    bar([3.2 + T - lM / 2, c, 1.18 - Math.min(...zs)], 0, lM, ring, 'stock', hole)
+    for (let i = 0; i < aM.holes; i++) {
+      const hx = 3.2 + T + ((i - 2) / 2) * sM
+      poly(
+        Array.from({ length: 10 }, (_, q) => P(hx + 0.014 * Math.cos(q * 0.628), c + 0.014 * Math.sin(q * 0.628), 1.18 + h)),
+        't',
+        'hole',
+      )
+    }
+    box(3.05 + T, c + d / 2, 0.3, 0.04, 1.18, Math.max(0.02, h * 0.7), M)
+    cylY(3.2 + T, 1.19, 0.015, c + d / 2 + 0.04, 1.33, M)
+    box(3.15 + T, 1.33, 0.1, 0.018, 1.182, 0.018, 'd')
+  } else {
+    box(3.05, 0.99, 0.3, 0.2, 1.15, 0.06, M) // vise
+    box(3.05, 0.99, 0.3, 0.05, 1.21, 0.07, M)
+    box(3.05, 1.12, 0.3, 0.05, 1.21, 0.07, M)
+    cylY(3.2, 1.24, 0.015, 1.19, 1.32, M)
+    strip(3.06, 3.34, 1.04, 1.285, 0.006, 'd') // jaw edges
+    box(3.15, 1.31, 0.1, 0.018, 1.232, 0.018, 'd') // vise handle
+  }
   box(3.07, 0.92, 0.26, 0.12, 1.36, 0.36, M) // head knuckle
-  cbox(3.06, 0.99, 0.28, 0.28, 1.3, 0.42, 0.03, M) // head
-  cylZ(3.2, 1.13, 0.05, 1.22 - 0.05 * aM.down, 0.12, M) // quill
-  cylZ(3.2, 1.13, 0.015, 1.16 - 0.05 * aM.down, 0.06, M) // cutter
+  cbox(3.06, 0.99, 0.28, 0.28, 1.42, 0.3, 0.03, M) // head
+  const zM = bM ? 1.2 + Math.max(...bM.ring.map((q) => q[1])) - Math.min(...bM.ring.map((q) => q[1])) : 1.16
+  cylZ(3.2, 1.15, 0.045, zM + 0.06 - 0.05 * aM.down, 1.42 - zM - 0.06, M) // quill
+  cylZ(3.2, 1.15, 0.015, zM - 0.05 * aM.down, 0.06, M) // cutter
   cylX(1.13, 1.55, 0.035, 3.34, 3.42, M)
   {
     const [tx, ty, tz] = leverTip(aM.down)
@@ -328,6 +357,19 @@ function build(an: Motions = {}, only?: string[]): Room {
   box(5.52, 0.3, 0.66, 0.04, 0.86, 0.08, 'm') // fence
   box(5.8, 0.18, 0.1, 0.1, 0.86, 0.32, 'm') // pivot and arm
   const Q = 0.12 * aS.down
+  if (an.saw?.load && an.saw.bar) {
+    // The bar against the fence. Its end drops off when it's cut, and turns so you see into it.
+    const { ring, hole, len, made } = an.saw.bar
+    const [lo, back] = [Math.min(...ring.map((q) => q[1])), Math.min(...ring.map((q) => q[0]))]
+    const right = Math.min(0.4, Math.max(0.05, made))
+    const left = Math.min(1.1, Math.max(0.36, len - made))
+    const [y, z, f] = [0.345 - back, 0.882 - lo, aS.fall]
+    const slide = -aS.feed * Math.min(right, 0.3)
+    if (f > 0) {
+      bar([5.835 - left, y, z], 0, left, ring, 'stock', hole)
+      bar([5.865 + 0.05 * f, y + 0.02 * f, z], 0.75 * f, right, ring, 'stock', hole)
+    } else bar([5.85 - left + slide, y, z], 0, left + right, ring, 'stock', hole)
+  }
   cylX(0.42, 1.22 - Q, 0.19, 5.81, 5.89, 'm') // the head drops through the tube
   box(5.78, 0.2, 0.14, 0.3, 1.26 - Q, 0.07, 'm')
   cylX(0.34, 1.28 - Q, 0.08, 5.89, 6.06, 'm')
@@ -345,7 +387,6 @@ function build(an: Motions = {}, only?: string[]): Room {
     'd',
     1,
   )
-  if (an.saw?.load) box(5.2, 0.345, 0.6, 0.05, 0.885, 0.05, 'stock') // the tube being cut
   box(6.24, 0.12, 0.015, 0.015, 0.8, 1.1) // flag pole and flag
   box(6.25, 0.12, 0.012, 0.18, 1.5, 0.38, 'w2')
   end()
@@ -437,11 +478,28 @@ function build(an: Motions = {}, only?: string[]): Room {
   const G = aL.go
   box(0.12, 0.87 + G, 0.6, 0.3, 0.96, 0.08, L) // saddle
   box(0.22, 0.93 + G, 0.36, 0.18, 1.04, 0.06, L) // cross slide
-  box(0.3, 0.95 + G, 0.14, 0.14, 1.1, 0.1, L) // tool post
-  box(0.36, 1.03 + G, 0.03, 0.12, 1.14, 0.015, L) // tool
-  cylZ(0.37, 1.02 + G, 0.022, 1.2, 0.03, 'd') // tool post lock and its lever
-  box(0.37, 1.012 + G, 0.1, 0.014, 1.225, 0.014, 'd')
-  dots(0.32, 0.42, 3, 1.092 + G, 1.17, 0.008, 'd')
+  if (an.lathe?.load && an.lathe.bar) {
+    // The bar in the chuck, thinner behind the tool with every pass
+    const { ring, hole, made } = an.lathe.bar
+    const spun = (k: number) => {
+      const [c, s] = [Math.cos(aL.spin) * k, Math.sin(aL.spin) * k]
+      return (q: number[]): [number, number] => [q[0] * c - q[1] * s, q[0] * s + q[1] * c]
+    }
+    const end = 1.41 - Math.min(0.5, 0.2 + made)
+    const from = Math.max(end, 1.14)
+    const tip = Math.min(1.36, Math.max(from, 1.15 + 0.15 * aL.cut))
+    const size = (n: number) => 1 - 0.1 * n
+    const run = (y0: number, y1: number, k: number) => y1 - y0 > 0.002 && bar([0.38, y0, 1.08], Math.PI / 2, y1 - y0, ring.map(spun(k)), 'stock', hole && hole.map(spun(1)))
+    run(end, from, 1)
+    run(from, tip, size(aL.pass + 1))
+    run(tip, 1.3, size(aL.pass))
+    run(Math.max(tip, 1.3), 1.41, 1)
+  } else cylY(0.38, 1.08, 0.03, 1.25, 1.41, L)
+  box(0.45, 0.97 + G, 0.13, 0.14, 1.1, 0.1, L) // tool post, on your side of the bar
+  box(0.4, 1.11 + G, 0.1, 0.03, 1.12, 0.02, L) // tool
+  cylZ(0.515, 1.04 + G, 0.022, 1.2, 0.03, 'd') // tool post lock and its lever
+  box(0.515, 1.032 + G, 0.1, 0.014, 1.225, 0.014, 'd')
+  dots(0.475, 0.555, 3, 1.112 + G, 1.17, 0.008, 'd')
   cylX(1.02 + G, 1.07, 0.03, 0.58, 0.62, 'd') // cross slide dial
   cbox(0.62, 0.84 + G, 0.14, 0.36, 0.7, 0.34, 0.02, L) // apron
   cylX(1.02 + G, 0.88, 0.08, 0.76, 0.8, L) // apron wheel
@@ -453,7 +511,6 @@ function build(an: Motions = {}, only?: string[]): Room {
     const k = wheelKnob(aL)
     cylX(k[1], k[2], 0.014, 0.8, 0.87, L)
   }
-  cylY(0.38, 1.08, 0.03, 1.25, 1.41, L) // the part
   cylY(0.38, 1.08, 0.15, 1.41, 1.53, L) // chuck
   for (const a0 of [0, 2.1, 4.2]) {
     const a = a0 + aL.spin

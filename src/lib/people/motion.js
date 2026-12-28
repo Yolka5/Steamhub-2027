@@ -5,11 +5,12 @@ const PI = Math.PI,
     x = cl(x)
     return x * x * (3 - 2 * x)
   }
+const mix = (a, b, t) => a + (b - a) * t
 const cycle = (t, on, off) => {
   const k = t % (on + off)
   return cl(k / on)
 }
-export const REST = { lathe: { spin: 0, go: 0, wheel: 0 }, mill: { down: 0, wheel: 0 }, saw: { down: 0 }, cnc: { x: -0.4, y: -1.08, cut: 0, z: 1 } }
+export const REST = { lathe: { spin: 0, go: 0, wheel: 0, cut: 0, pass: 0 }, mill: { down: 0, wheel: 0, x: 0, holes: 0 }, saw: { down: 0, fall: 0, feed: 0 }, cnc: { x: -0.4, y: -1.08, cut: 0, z: 1 } }
 // Where the spindle parks, from the plate's middle.
 const HOME = [-0.4, -1.08]
 /** A cutting job: strokes on the plate (metres from its middle, y towards the viewer) with their timing. */
@@ -44,16 +45,21 @@ export const MOVE = {
   lathe(t) {
     const c = cycle(t, 5.2, 1.6),
       b = c < 0.8 ? ss(c / 0.8) : 1 - ss((c - 0.8) / 0.2)
-    return { spin: t * 7, go: b * 0.15, wheel: b * 2 * PI * 2.5 }
+    return { spin: t * 7, go: b * 0.15, wheel: b * 2 * PI * 2.5, cut: c < 0.8 ? b : 1, pass: Math.floor(t / 6.8) % 4 }
   },
+  // Five holes in a row: the table moves on while the cutter is up. Four passes a bar on the lathe.
   mill(t) {
     const c = cycle(t, 3.2, 0.8),
       d = c < 0.6 ? ss(c / 0.6) : 1 - ss((c - 0.6) / 0.4)
-    return { down: d, wheel: Math.sin(t * 0.5) * 1.2 }
+    const n = Math.floor(t / 4) % 5,
+      at = (i) => ((i % 5) - 2) / 2,
+      x = mix(at(n), at(n + 1), ss(((t % 4) - 3.2) / 0.8))
+    return { down: d, wheel: x * 5, x, holes: n + (c > 0.55 ? 1 : 0) }
   },
   saw(t) {
     const c = cycle(t, 3.2, 1.1)
-    return { down: c < 0.65 ? ss(c / 0.65) : 1 - ss((c - 0.65) / 0.35) }
+    // The cut end drops off; then the next length is pushed in.
+    return { down: c < 0.65 ? ss(c / 0.65) : 1 - ss((c - 0.65) / 0.35), fall: ss((c - 0.62) / 0.2), feed: t < 4.3 ? 0 : 1 - ss(c / 0.14) }
   },
   cnc(t, job) {
     if (!job) return REST.cnc

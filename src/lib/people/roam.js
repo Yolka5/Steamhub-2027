@@ -171,8 +171,8 @@ const JOBS = {
 /** Next to a machine: with someone at it, watches, points and nods; alone, bends to check it. */
 const BESIDE = {
   lathe: { by: 'left', pos: [1.95, 1.86], see: [0.5, 1.15, 1.05], who: [1.2, 1.12, 1.62] },
-  mill: { by: 'open', pos: [4.12, 1.86], see: [3.2, 1.13, 1.15], who: [3.24, 1.78, 1.62] },
-  saw: { by: 'saw', pos: [4.98, 1.4], see: [5.75, 0.45, 1.0], who: [5.8, 1.13, 1.62] },
+  mill: { by: 'open', pos: [4.12, 1.86], see: [3.2, 1.13, 1.15], who: [3.4, 1.78, 1.62] },
+  saw: { by: 'saw', pos: [4.98, 1.4], see: [5.75, 0.45, 1.0], who: [5.64, 1.13, 1.62] },
 }
 function beside(m, company) {
   const b = BESIDE[m],

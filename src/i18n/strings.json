@@ -1030,7 +1030,9 @@
   "{0} {1} parts waiting",
   "Nothing waiting",
   "last used {0} ago",
-  "not used this week"
+  "not used this week",
+  "Stock",
+  "No stock picked, needs"
  ],
  "components/WorkshopNow.tsx": [
   "Idle, urgent {0} waiting",

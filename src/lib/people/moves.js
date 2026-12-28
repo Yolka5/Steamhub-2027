@@ -100,7 +100,7 @@ export const WORK = {
     },
   },
   mill: {
-    pos: [3.24, 1.78],
+    pos: [3.4, 1.78],
     h: -PI / 2,
     f(t) {
       // right hand on the quill lever, left on the cross feed wheel
@@ -120,7 +120,7 @@ export const WORK = {
     },
   },
   saw: {
-    pos: [5.8, 1.13],
+    pos: [5.64, 1.13],
     h: -PI / 2,
     f(t) {
       // left hand holds the tube against the fence, right hand brings the saw down
@@ -369,7 +369,7 @@ export const ROUTES = {
     [2.6, 4.15],
     [3.2, 3.35],
     [3.27, 2.5],
-    [3.24, 1.78],
+    [3.4, 1.78],
   ]),
   saw: makePath([
     [0.78, 4.46],
@@ -378,7 +378,7 @@ export const ROUTES = {
     [3.9, 3.0],
     [5.0, 2.15],
     [5.7, 1.72],
-    [5.8, 1.13],
+    [5.64, 1.13],
   ]),
   cnc: makePath([
     [2.02, 5.75],
@@ -400,7 +400,7 @@ const OUT = {
     [1.06, 6.1],
   ],
   mill: [
-    [3.24, 1.78],
+    [3.4, 1.78],
     [3.1, 2.7],
     [2.7, 3.7],
     [1.8, 4.7],
@@ -408,7 +408,7 @@ const OUT = {
     [1.06, 6.1],
   ],
   saw: [
-    [5.8, 1.13],
+    [5.64, 1.13],
     [5.5, 1.8],
     [4.6, 2.7],
     [3.2, 4.0],

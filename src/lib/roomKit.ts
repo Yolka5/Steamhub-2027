@@ -8,7 +8,7 @@ import type { Motions } from './people/motion.js'
 
 export type Face = 't' | 's' | 'w' // top, front (toward the door), the side you see
 /** n clay, wall, w2 darker inset, win window, m machine (takes its state colour), m2 machine inset, d dark parts */
-export type Tone = 'n' | 'wall' | 'w2' | 'win' | 'm' | 'm2' | 'stock' | 'cut' | 'd'
+export type Tone = 'n' | 'wall' | 'w2' | 'win' | 'm' | 'm2' | 'stock' | 'cut' | 'd' | 'hole'
 export type Spot = 'lathe' | 'mill' | 'stock' | 'saw' | 'cnc' | 'endmills'
 
 export interface Poly {
@@ -215,6 +215,48 @@ export function roomKit(cam: Cam, only?: string[]) {
       t,
     )
   }
+  /**
+   * A bar with any cross-section `ring` ([across, up] points, counterclockwise), run `len` from
+   * `at` along heading `a` on the floor plan (0 = to the right, PI/2 = toward you).
+   */
+  const bar = (at: [number, number, number], a: number, len: number, ring: Pt[], t: Tone = 'n', hole: Pt[] | null = null) => {
+    const [c, s] = [Math.cos(a), Math.sin(a)]
+    const p3 = ([u, z]: Pt, l: number) => P(at[0] + c * l - s * u, at[1] + s * l + c * u, at[2] + z)
+    const faces: { k: number; q: Pt[]; f: Face; cap?: number }[] = []
+    const add = (nx: number, ny: number, nz: number, mu: number, mz: number, ml: number, q: Pt[], cap?: number) => {
+      if (-KX * nx + (KY / YS) * ny + nz < 1e-6) return
+      const [mx, my] = [c * ml - s * mu, s * ml + c * mu]
+      faces.push({ k: -KX * mx + (KY / YS) * my + mz, q, f: nz > 0.55 ? 't' : ny > 0.35 ? 's' : 'w', cap })
+    }
+    ring.forEach((p, i) => {
+      const q = ring[(i + 1) % ring.length]
+      const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
+      const [nu, nz] = [(q[1] - p[1]) / l, -(q[0] - p[0]) / l]
+      add(-s * nu, c * nu, nz, (p[0] + q[0]) / 2, (p[1] + q[1]) / 2, len / 2, [p3(p, 0), p3(q, 0), p3(q, len), p3(p, len)])
+    })
+    for (const e of [0, 1])
+      add(
+        e ? c : -c,
+        e ? s : -s,
+        0,
+        0,
+        0,
+        e * len,
+        ring.map((p) => p3(p, e * len)),
+        e * len,
+      )
+    faces
+      .sort((p, q) => p.k - q.k)
+      .forEach((f) => {
+        poly(f.q, f.f, t)
+        if (hole && f.cap !== undefined)
+          poly(
+            hole.map((p) => p3(p, f.cap!)),
+            f.f,
+            'hole',
+          )
+      })
+  }
   const cylZ = (cx: number, cy: number, r: number, z: number, h: number, t: Tone = 'n') => {
     const b = ANG.map((a) => P(cx + r * Math.cos(a), cy + r * Math.sin(a), z))
     const tp = ANG.map((a) => P(cx + r * Math.cos(a), cy + r * Math.sin(a), z + h))
@@ -313,6 +355,7 @@ export function roomKit(cam: Cam, only?: string[]) {
   const cylZAt = at(cylZ, (_x, y, r) => y - r)
   const cylYAt = at(cylY, (_x, _z, _r, y0) => y0)
   const cylXAt = at(cylX, (y, _z, r) => y - r)
+  const barAt = at(bar, ([, y]) => y)
   const stripAt = at(strip, (_x0, _x1, y) => y)
   const tstripAt = at(tstrip, (_x0, _x1, y0) => y0)
 
@@ -331,6 +374,7 @@ export function roomKit(cam: Cam, only?: string[]) {
     begin,
     beginMoving,
     end,
+    bar: barAt,
     prism: prismAt,
     box: boxAt,
     cbox: cboxAt,

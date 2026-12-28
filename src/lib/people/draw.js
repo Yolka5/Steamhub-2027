@@ -26,6 +26,11 @@ const tones = (M) => {
     of = [c.skin, c.shirt, c.shoes, c.hair, [0.2, 0], c.skin, [0.13, 0], [1.6, 0], c.legs, [c.hair[0] * 0.45 + 0.42, 0], [0.12, 0], seam(c.shirt), seam(c.legs), [1.3, 0], [0.5, 0]]
   return M.m.flatMap((m, i) => [...(split && m === 1 && M.p[i * 3 + 1] < 0.93 ? c.legs : of[m]), 0])
 }
+// What they carry: an outline of up to RN points run along an axis: two ends, then the sides.
+const RN = 24,
+  PV = RN * 6,
+  PROP = [0, RN].flatMap((o) => Array.from({ length: RN - 2 }, (_, i) => [o, o + i + 1, o + i + 2]).flat())
+for (let i = 0; i < RN; i++) PROP.push(...[0, 1, 2, 0, 2, 3].map((k) => RN * 2 + i * 4 + k))
 export function makePainter(M) {
   const cv = document.createElement('canvas'),
     gl = cv.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true, preserveDrawingBuffer: true })
@@ -45,11 +50,11 @@ export function makePainter(M) {
   gl.useProgram(pr)
   gl.enable(gl.DEPTH_TEST)
   const n0 = M.p.length / 3,
-    n = n0 + 24,
+    n = n0 + PV,
     loc = new Float32Array(n * 3),
     pos = new Float32Array(n * 3),
     nor = new Float32Array(n * 3),
-    idx = new Uint16Array([...M.t, ...[0, 1, 2, 3, 4, 5].flatMap((f) => [0, 1, 2, 0, 2, 3].map((k) => n0 + f * 4 + k))]),
+    idx = new Uint16Array([...M.t, ...PROP.map((k) => n0 + k)]),
     solve = makeRig(M)
   const buf = (d, name, size, use) => {
     const b = gl.createBuffer(),
@@ -62,8 +67,8 @@ export function makePainter(M) {
   }
   const bp = buf(pos, 'p', 3, gl.DYNAMIC_DRAW),
     bn = buf(nor, 'n', 3, gl.DYNAMIC_DRAW)
-  buf(new Float32Array([...M.m.flatMap((m, i) => [m, M.ao[i]]), ...Array(24).fill([5, 1]).flat()]), 'c', 2, gl.STATIC_DRAW)
-  buf(new Float32Array([...tones(M), ...Array(72).fill(0)]), 'k', 3, gl.STATIC_DRAW)
+  buf(new Float32Array([...M.m.flatMap((m, i) => [m, M.ao[i]]), ...Array(PV).fill([5, 1]).flat()]), 'c', 2, gl.STATIC_DRAW)
+  buf(new Float32Array([...tones(M), ...Array(PV * 3).fill(0)]), 'k', 3, gl.STATIC_DRAW)
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW)
   const U = (k) => gl.getUniformLocation(pr, k),
@@ -80,38 +85,51 @@ export function makePainter(M) {
     block: [0.08, 0.08, 0.2, 0, 0, 0.02],
     part: [0.03, 0.2, 0.26, 0, -0.06, 0.02],
   }
-  const HR = M.bones.indexOf('fing_r'),
-    FACE = [
-      [0, 1, 2],
-      [1, 2, 0],
-      [2, 0, 1],
-    ].flatMap((a) => [
-      [a, 1],
-      [a, -1],
-    ])
+  const HR = M.bones.indexOf('fing_r')
+  const plain = Object.fromEntries(
+    Object.entries(SIZE).map(([k, [w, h, d, x, y, z]]) => {
+      const flat = k === 'plate' || k === 'part',
+        [a, b] = flat ? [h / 2, d / 2] : [w / 2, h / 2]
+      return [
+        k,
+        {
+          axis: flat ? 0 : 2,
+          len: flat ? w : d,
+          off: [x, y, z],
+          ring: [
+            [-a, -b],
+            [a, -b],
+            [a, b],
+            [-a, b],
+          ],
+        },
+      ]
+    }),
+  )
   function prop(per, s) {
-    const z = per.load && per.lk > 0.01 ? SIZE[per.load] : null,
-      k = per.lk || 0,
-      h = s.p[HR].map((v) => v * K)
+    const z = per.lk > 0.01 ? per.prop || plain[per.load] : null
+    if (!z) return void loc.fill(0, n0 * 3)
+    const k = per.lk,
+      h = s.p[HR].map((v) => v * K),
+      f = z.axis === 2,
+      off = z.off || (f ? [0, 0, 0.05] : [0, 0.25 * Math.max(...z.ring.map((p) => p[0])), 0.02]),
+      R = Array.from({ length: RN }, (_, i) => z.ring[Math.min(i, z.ring.length - 1)])
     let o = n0 * 3
-    for (const [[a, b, c], sg] of FACE)
-      for (const [u, v] of [
-        [-1, -1],
-        [1, -1],
-        [1, 1],
-        [-1, 1],
-      ]) {
-        const p = [0, 0, 0]
-        if (z) {
-          p[a] = (sg * z[a]) / 2
-          p[b] = ((u * z[b]) / 2) * sg
-          p[c] = (v * z[c]) / 2
-          loc[o] = h[0] - 0.01 + (p[0] + z[3]) * k
-          loc[o + 1] = h[1] - 0.02 + (p[1] + z[4]) * k
-          loc[o + 2] = h[2] + (p[2] + z[5]) * k
-        } else loc[o] = loc[o + 1] = loc[o + 2] = 0
-        o += 3
-      }
+    const put = ([u, v], e) => {
+      const l = (e - 0.5) * z.len,
+        p = f ? [u, v, l] : [l, u, v]
+      loc[o++] = h[0] - 0.01 + (p[0] + off[0]) * k
+      loc[o++] = h[1] - 0.02 + (p[1] + off[1]) * k
+      loc[o++] = h[2] + (p[2] + off[2]) * k
+    }
+    for (const e of [0, 1]) for (const p of R) put(p, e)
+    R.forEach((p, i) => {
+      const q = i === RN - 1 ? R[0] : R[i + 1]
+      put(p, 0)
+      put(q, 0)
+      put(q, 1)
+      put(p, 1)
+    })
   }
   // One set of moves for every body: a taller or wider person still puts their hands on the same
   // lever. `near` is 1 at the machine (hands exact), 0 on the way (the swing grows with them).

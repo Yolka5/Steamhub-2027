@@ -421,6 +421,26 @@ function usePartIn(text: string, group: CalGroup) {
 
 const NEW = 'new'
 
+interface Shot {
+  file: File
+  url: string
+}
+/** A review that's made when its first line saves. */
+interface Fresh {
+  title: string
+  source: ReviewSource
+  review?: ChangeReview
+}
+/** Lines on their way, with what was picked when they were typed. */
+interface Job {
+  key: string
+  lines: string[]
+  pics: Shot[]
+  to: ChangeReview | null
+  fresh: Fresh | null
+  forId: string
+}
+
 function Composer({ group, reviews, target, setTarget, field }: { group: CalGroup; reviews: ChangeReview[]; target: string; setTarget: (id: string) => void; field: RefObject<HTMLInputElement | null> }) {
   const who = useWho()
   const toast = useToast()
@@ -429,10 +449,8 @@ function Composer({ group, reviews, target, setTarget, field }: { group: CalGrou
   const [title, setTitle] = useState('')
   const [source, setSource] = useState<ReviewSource>('review')
   const [forId, setForId] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [next, setNext] = useState(false)
   // Pictures pasted or picked go with the change being typed.
-  const [shots, setShots] = useState<{ file: File; url: string }[]>([])
+  const [shots, setShots] = useState<Shot[]>([])
   const part = usePartIn(text, group)
   const review = reviews.find((r) => r.id === target) ?? null
 
@@ -448,79 +466,104 @@ function Composer({ group, reviews, target, setTarget, field }: { group: CalGrou
   }, [])
   useEffect(() => tell, [tell])
 
-  const add = async (lines: string[]) => {
-    if (!who || busy) return
-    setBusy(true)
-    try {
-      let to = review
-      if (target === NEW) {
-        const made = await createReview({ group_id: group.id, title: title.trim() || defaultReviewTitle(), source })
-        if (made.error) return void toast(made.error)
-        to = made.data!
-        putRows('change_reviews', [to])
-        setTarget(to.id)
-        setTitle('')
-      }
-      const res = await addChanges(group, to?.id ?? null, lines, who, { quiet: true })
-      if (res.error) return void toast(res.error)
-      let rows = res.data!
-      if (forId) {
-        const given = await Promise.all(rows.map((c) => updateChange(c.id, { assignee_id: forId })))
-        const wrong = given.find((g) => g.error)
-        if (wrong) toast(wrong.error!)
-        rows = rows.map((c, i) => given[i].data ?? c)
-        if (rows[0].assignee_id) void tellAssignee(rows.length > 1 ? { ...rows[0], text: `${rows[0].text}, and ${rows.length - 1} more` } : rows[0], group, who)
-      }
-      putRows('changes', rows)
-      added.current = { n: added.current.n + rows.length, group, from: to?.title }
-      clearTimeout(timer.current)
-      timer.current = setTimeout(tell, 60_000)
-      return rows
-    } finally {
-      setBusy(false)
+  // Lines save one after another, in the order they were typed: on slow internet the next ones are
+  // already typed, or pasted, while the first is still on its way.
+  const line = useRef<Promise<unknown>>(Promise.resolve())
+  const [waiting, setWaiting] = useState(0)
+  // Lines that didn't save stay here to try again, apart from what's being typed now.
+  const [failed, setFailed] = useState<Job[]>([])
+  // A new review is made once, by the first of the lines typed for it.
+  const fresh = useRef<Fresh | null>(null)
+  useEffect(() => {
+    if (target !== NEW) fresh.current = null
+  }, [target])
+
+  const jobFor = (lines: string[], pics: Shot[] = []): Job => {
+    if (target === NEW) {
+      fresh.current ??= { title: '', source }
+      // One that didn't save takes the name as it's typed now.
+      Object.assign(fresh.current, { title: title.trim() || defaultReviewTitle(), source })
     }
+    return { key: crypto.randomUUID?.() ?? `${Date.now()}-${Math.random()}`, lines, pics, to: review, fresh: target === NEW ? fresh.current : null, forId }
   }
 
-  const submit = async () => {
-    const line = text.trim()
-    if (!line) {
-      toast(shots.length ? 'Type what to change next to the picture' : 'Type the change first, like Plate 3001 from 5 mm to 3')
-      return field.current?.focus()
+  const add = (job: Job): Promise<Change[] | undefined> => {
+    setWaiting((n) => n + 1)
+    const run = line.current
+      .then(() => save(job))
+      .catch(() => void toast('Not saved.'))
+      .then((rows) => {
+        if (!rows) setFailed((f) => [...f, job])
+        return rows ?? undefined
+      })
+      .finally(() => setWaiting((n) => n - 1))
+    line.current = run
+    return run
+  }
+
+  const save = async (job: Job): Promise<Change[] | undefined> => {
+    if (!who) return
+    let to = job.to
+    if (job.fresh) {
+      if (!job.fresh.review) {
+        const made = await createReview({ group_id: group.id, title: job.fresh.title, source: job.fresh.source })
+        if (made.error) return void toast(made.error)
+        job.fresh.review = made.data!
+        putRows('change_reviews', [made.data!])
+        // Unless another review was picked meanwhile.
+        if (fresh.current === job.fresh) {
+          setTarget(made.data!.id)
+          setTitle('')
+        }
+      }
+      to = job.fresh.review
     }
-    // Enter while the last line is still saving: this one goes right after it.
-    if (busy) return setNext(true)
-    const pics = shots
+    const res = await addChanges(group, to?.id ?? null, job.lines, who, { quiet: true })
+    if (res.error) return void toast(res.error)
+    let rows = res.data!
+    if (job.forId) {
+      const given = await Promise.all(rows.map((c) => updateChange(c.id, { assignee_id: job.forId })))
+      const wrong = given.find((g) => g.error)
+      if (wrong) toast(wrong.error!)
+      rows = rows.map((c, i) => given[i].data ?? c)
+      if (rows[0].assignee_id) void tellAssignee(rows.length > 1 ? { ...rows[0], text: `${rows[0].text}, and ${rows.length - 1} more` } : rows[0], group, who)
+    }
+    putRows('changes', rows)
+    added.current = { n: added.current.n + rows.length, group, from: to?.title }
+    clearTimeout(timer.current)
+    timer.current = setTimeout(tell, 60_000)
+    // Pictures go up on their own, so they don't hold the next line.
+    if (job.pics.length) void addPictures(rows[0], job.pics)
+    return rows
+  }
+
+  const addPictures = async (c: Change, pics: Shot[]) => {
+    const paths: string[] = []
+    for (const s of pics) {
+      const up = await shrink(s.file, 1600).then((b) => uploadChangePhoto(group.id, b)).catch(() => ({ error: "That picture couldn't be read", path: undefined }))
+      if (up.path) paths.push(up.path)
+      else toast(up.error ?? "The picture didn't upload")
+      URL.revokeObjectURL(s.url)
+    }
+    const saved = paths.length ? await updateChange(c.id, { photos: paths }) : null
+    if (saved?.data) putRows('changes', [saved.data])
+    else if (saved?.error) toast(saved.error)
+  }
+
+  const submit = () => {
+    const typed = text.trim()
+    field.current?.focus()
+    if (!typed) return toast(shots.length ? 'Type what to change next to the picture' : 'Type the change first, like Plate 3001 from 5 mm to 3')
     // The line clears at once, so the next one can be typed while this one saves.
     setText('')
     setShots([])
-    field.current?.focus()
-    const ok = await add([line])
-    if (!ok) {
-      setText((now) => (now ? `${line} ${now}` : line))
-      setShots((now) => [...pics, ...now].slice(0, CHANGE_PHOTOS_MAX))
-    } else {
-      if (pics.length) {
-        const paths: string[] = []
-        for (const s of pics) {
-          const up = await shrink(s.file, 1600).then((b) => uploadChangePhoto(group.id, b)).catch(() => ({ error: "That picture couldn't be read", path: undefined }))
-          if (up.path) paths.push(up.path)
-          else toast(up.error ?? "The picture didn't upload")
-          URL.revokeObjectURL(s.url)
-        }
-        const saved = paths.length ? await updateChange(ok[0].id, { photos: paths }) : null
-        if (saved?.data) putRows('changes', [saved.data])
-        else if (saved?.error) toast(saved.error)
-      }
-    }
+    void add(jobFor([typed], shots))
   }
 
-  const send = useRef(submit)
-  send.current = submit
-  useEffect(() => {
-    if (busy || !next) return
-    setNext(false)
-    void send.current()
-  }, [busy, next])
+  const letGo = (job: Job) => {
+    job.pics.forEach((p) => URL.revokeObjectURL(p.url))
+    setFailed((f) => f.filter((j) => j !== job))
+  }
 
   const addShots = (files: File[]) => {
     const pics = files.filter((f) => f.type.startsWith('image/'))
@@ -541,9 +584,9 @@ function Composer({ group, reviews, target, setTarget, field }: { group: CalGrou
     e.preventDefault()
     const lines = splitLines(raw)
     if (!lines.length) return
-    const made = await add(lines)
+    // What was typed before the paste stays in the box.
+    const made = await add(jobFor(lines))
     if (!made) return
-    setText('')
     toast(`${count(made.length, 'change')} added`, {
       undo: async () => {
         for (const c of made) {
@@ -560,7 +603,7 @@ function Composer({ group, reviews, target, setTarget, field }: { group: CalGrou
       className="chg-new"
       onSubmit={(e) => {
         e.preventDefault()
-        void submit()
+        submit()
       }}
     >
       {target === NEW && (
@@ -646,10 +689,35 @@ function Composer({ group, reviews, target, setTarget, field }: { group: CalGrou
             />
           </label>
           <button type="submit" className="q-btn q-btn--main">
-            {busy ? 'Adding…' : 'Add'}
+            {waiting > 0 ? 'Adding…' : 'Add'}
           </button>
         </div>
       </div>
+      {failed.length > 0 && (
+        <ul className="chg-list">
+          {failed.map((job) => (
+            <li key={job.key} className="chg chg-new__failed">
+              <span className="chg__text" dir="auto">
+                {job.lines.join(', ')}
+              </span>
+              <span className="tag tag--warn">Not saved yet</span>
+              <button
+                type="button"
+                className="q-btn q-btn--small"
+                onClick={() => {
+                  setFailed((f) => f.filter((j) => j !== job))
+                  void add(job)
+                }}
+              >
+                Try again
+              </button>
+              <button type="button" className="icon-btn" aria-label="Delete" onClick={() => letGo(job)}>
+                <Icon name="close" size={16} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </form>
   )
 }

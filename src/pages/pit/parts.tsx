@@ -17,6 +17,7 @@ import type { PitStore } from '../../lib/pit/store'
 import type { EventData } from '../../lib/pit/types'
 import { Icon } from '../../components/Icon'
 import { reducedMotion } from '../../lib/motion'
+import { useStops } from '../../lab/Flaps'
 import { tr } from '../../lib/i18n'
 
 // The Pit's building blocks, shared by the pages and the pit TV.
@@ -48,11 +49,12 @@ const STOP = ['Get ready', 'Queue', 'On deck', 'On field']
 
 /** Nexus: the four queue steps as stops on a line, with their estimated times. `at` is only for the demo's ?moment=. */
 export function QueueSteps({ m, at }: { m: PMatch; at?: number }) {
+  const cur = at ?? QSTEPS.findIndex(([l]) => l === m.nx?.status)
+  const line = useStops(m.key, cur)
   if (!m.nx || m.played) return null
   const t = m.nx.t ?? {}
-  const cur = at ?? QSTEPS.findIndex(([l]) => l === m.nx!.status)
   return (
-    <ol className="qsteps">
+    <ol ref={line} className="qsteps">
       {QSTEPS.map(([l, k, off], i) => {
         const ts = t[k] ? t[k]! + off * 60000 : null
         return (

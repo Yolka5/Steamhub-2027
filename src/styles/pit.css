@@ -1539,7 +1539,7 @@ button.bmx {
   transform: translateY(-50%);
 }
 .qs--past::before {
-  background: var(--ink);
+  background: linear-gradient(var(--ink), var(--ink)) left / 100% 100% no-repeat var(--surface-3);
 }
 .qs--past::after {
   background: var(--ink);

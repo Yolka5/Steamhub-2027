@@ -296,3 +296,76 @@ html[data-lab='on'] .lab-gears {
   inset: 0 0 auto;
   pointer-events: none;
 }
+
+/* ----- A group folds ----- */
+.is-folding {
+  box-sizing: border-box;
+  overflow: hidden;
+}
+.lab-folding {
+  pointer-events: none;
+}
+
+/* ----- The Pit's departures board ----- */
+.lab-flaps-host {
+  position: relative;
+  display: block;
+}
+.lab-flaps-host.is-flapping > :first-child {
+  visibility: hidden;
+}
+.lab-flaps > span {
+  position: absolute;
+  perspective: 6em;
+}
+.lab-flap {
+  position: absolute;
+  inset: 0;
+  display: block;
+  font-style: normal;
+  text-align: center;
+  white-space: pre;
+  background: var(--flap, transparent);
+}
+.lab-flap--top {
+  clip-path: inset(0.03em 0.012em 50% round 0.07em 0.07em 0 0);
+}
+.lab-flap--low {
+  clip-path: inset(50% 0.012em 0.03em round 0 0 0.07em 0.07em);
+}
+/* The letter that stays may lean out of its place, as it does in the word */
+.lab-flap--last {
+  background: none;
+}
+.lab-flap--last.lab-flap--top {
+  clip-path: inset(-0.2em -0.2em 50%);
+}
+.lab-flap--last.lab-flap--low {
+  clip-path: inset(50% -0.2em -0.2em);
+}
+.pit-now--go {
+  --flap: color-mix(in srgb, var(--main) 90%, #000);
+}
+.pit-now--field {
+  --flap: color-mix(in srgb, var(--ink) 88%, var(--surface-0));
+}
+.pit-now--won {
+  --flap: color-mix(in srgb, var(--meaning-b) 90%, #000);
+}
+.pit-now--lost,
+.pit-now--wait {
+  --flap: var(--surface-2);
+}
+
+/* ----- A chart's lines before they're drawn ----- */
+.chart__svg.is-blank :is([data-line], [data-ends]) {
+  opacity: 0;
+}
+.lab-pen {
+  pointer-events: none;
+}
+@media print {
+  .chart__svg.is-blank :is([data-line], [data-ends]) {
+    opacity: 1;
+  }
+}

@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import { Fold } from '../../lab/Fold'
 import { Icon } from '../../components/Icon'
 import { useOpenTask } from '../../components/cal'
 import { LineHead, PhaseRow, SectionedTasks, useOpenPhases } from '../../components/CalPhase'
@@ -209,7 +210,7 @@ export function Board({ cal, linked, filter, people, big }: { cal: Cal; linked: 
     const lead = g.lead_id ? nameOf(g.lead_id) : null
     return (
       <div className="cal-group__head">
-        <button type="button" className="icon-btn cal-group__fold" aria-expanded={!isFolded} aria-label={`${isFolded ? 'Show' : 'Hide'} ${g.name}`} onClick={() => fold(g.id)}>
+        <button type="button" className="icon-btn cal-group__fold" data-folds aria-expanded={!isFolded} aria-label={`${isFolded ? 'Show' : 'Hide'} ${g.name}`} onClick={() => fold(g.id)}>
           <Icon name={isFolded ? 'down' : 'up'} size={18} />
         </button>
         <Link to={`/calendar/g/${g.id}`} className="cal-group__name">
@@ -239,7 +240,7 @@ export function Board({ cal, linked, filter, people, big }: { cal: Cal; linked: 
     const machines = g.kind === 'cnc' ? CNC_MACHINES : g.kind === 'workshop' ? WORKSHOP_MACHINES : null
     const phased = g.kind === 'subsystem' || g.kind === 'project'
     return (
-      <section key={g.id} id={anchor(g.id)} className="cal-group sec" style={secStyle(groupColor(g))} data-kind={g.kind} data-late={lateOf(g.id) ? true : undefined}>
+      <section key={g.id} id={anchor(g.id)} data-fold={g.id} className="cal-group sec" style={secStyle(groupColor(g))} data-kind={g.kind} data-late={lateOf(g.id) ? true : undefined}>
         {head(g, false, big ? undefined : <span className="cal-group__end">{countLine([g.id])}</span>)}
         {!isFolded && (
           <div className="cal-group__body">
@@ -265,6 +266,7 @@ export function Board({ cal, linked, filter, people, big }: { cal: Cal; linked: 
   }
 
   return (
+    <Fold folded={folded}>
     <div className={`cal-board${big ? ' cal-board--big' : ''}`}>
       {/* Straight to a group, or everything folded to its title line. */}
       {!big && (
@@ -275,7 +277,7 @@ export function Board({ cal, linked, filter, people, big }: { cal: Cal; linked: 
             <bdi dir="auto">{g.kind === 'subsystem' ? `${g.subsystem_number} ${g.name}` : g.name}</bdi>
           </button>
         ))}
-        <button type="button" className="text-btn cal-jump__fold" onClick={() => foldAll(!allFolded, groups.map((x) => x.g.id))}>
+        <button type="button" className="text-btn cal-jump__fold" data-folds onClick={() => foldAll(!allFolded, groups.map((x) => x.g.id))}>
           {allFolded ? 'Open all' : 'Fold all'}
         </button>
       </nav>
@@ -297,7 +299,7 @@ export function Board({ cal, linked, filter, people, big }: { cal: Cal; linked: 
           )
         const isFolded = folded.has(host.g.id)
         return (
-          <section key={team} id={anchor(host.g.id)} className="cal-group cal-group--host sec" style={secStyle(sectionColor(team))} data-kind="team">
+          <section key={team} id={anchor(host.g.id)} data-fold={host.g.id} className="cal-group cal-group--host sec" style={secStyle(sectionColor(team))} data-kind="team">
             {head(
               host.g,
               true,
@@ -326,6 +328,7 @@ export function Board({ cal, linked, filter, people, big }: { cal: Cal; linked: 
         )
       })}
     </div>
+    </Fold>
   )
 }
 

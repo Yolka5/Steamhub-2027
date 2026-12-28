@@ -205,7 +205,7 @@ To check:
 
 ### Phase 7: the people (built 2026-12-28)
 A solid red person works at every running machine. Yoni picked the look (Fern-style, "our thing is white/black, the person will be red") and kept running machines green ("still green").
-- [x] Just started: a workshop part's person walks from the workshop PC to the machine with the stock; a CNC part's person comes in through the door. It plays on a map that opens within 2 minutes of Start, once per device.
+- [x] Just started: a workshop part's person comes in through the door, goes to the workshop PC, then to the machine with the stock; a CNC part's person comes in through the door. It plays on a map that opens within 2 minutes of Start, once per device.
 - [x] The machine moves while it runs, and the hands follow the same numbers (`people/motion.js`).
 - [x] The CNC cuts the real part's lines from its DXF (attached, else made from the STEP), pockets and holes first, outline last. One round takes about 45 s and starts over: it isn't the real progress. Small parts are drawn bigger. No DXF: a plain rectangle.
 - [x] Tap a person (or the machine): the tag shows the DXF, or the 3D picture when there's none, the part, who and how long. A tap on the picture opens it in 3D.
@@ -213,7 +213,7 @@ A solid red person works at every running machine. Yoni picked the look (Fern-st
 - [x] The Gerong has the machine colours now. It was drawn as scenery, so it never turned green.
 - [x] Home's card shows them moving too, without tags. Reduced motion: they stand still. No WebGL: the map without people.
 - [x] Real people: eight models with their own build, height, hair and glasses (`people/models/`), tied to accounts by id in `people/who.ts`. No names in the repo: it's public. Everyone else gets the plain figure. One model still waits for its account.
-- [x] The workshop lead hangs around between parts, 17:30 to midnight every day (Israel time): in for 2 to 4 minutes, out for 5 to 10. Small jobs around the room, and goes up to whoever is working. Starting a part: walks to the PC first. Done: puts the part down and stays. Only for show, Steamhub doesn't know who is really there (`people/roam.js`).
+- [x] The workshop lead hangs around between parts, 17:30 to midnight every day (Israel time): in for 2 to 4 minutes, out for 5 to 10. Small jobs around the room, and goes up to whoever is working. Starting a part: walks to the PC first. Done: puts the part down and stays. About half the time it's just being a person: texting, a call, coffee, a stretch, the whiteboard. Every screen shows the same: it's played from the clock and the parts' own start and finish times, so nothing depends on when the map was opened. Only for show, Steamhub doesn't know who is really there (`people/roam.js`).
 - [x] The tag opens beside the machine, never over it or the person if there's room. "Running" slides into the card, and its green light draws the part's outline and keeps going round it.
 - Dropped: replaying the whole day ("no need").
 

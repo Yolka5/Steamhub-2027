@@ -428,8 +428,17 @@ const OUTS = Object.fromEntries(Object.entries(OUT).map(([k, v]) => [k, makePath
 export const LOAD = { lathe: 'bar', mill: 'block', saw: 'tube', cnc: 'plate' }
 export const TURN = 1.05,
   SETTLE = 0.9
+// In through the door and up to the PC
+const COME = makePath([
+    [1.06, 6.1],
+    [1.1, 5.35],
+    [0.78, 4.46],
+  ]),
+  COME_PL = plan(COME)
+/** Seconds from the door to standing at the PC. */
+export const ENTER = COME_PL.T + SETTLE
 const PCT = 1.7,
-  T0 = (m) => (m === 'cnc' ? 0 : PCT + TURN)
+  T0 = (m) => (m === 'cnc' ? 0 : ENTER + PCT + TURN)
 /** Seconds from Start to standing at the machine, and from there to working. */
 export const arrival = (m) => T0(m) + PL.get(ROUTES[m]).T
 export const ready = (m) => arrival(m) + SETTLE
@@ -463,16 +472,26 @@ export function pivot(pos, h0, h1, from, to, k) {
   q.head[1] += 0.3 * Math.sin(PI * ss(k)) * Math.sign(-D) * -1
   return { pos, h, q }
 }
-/** Where the person on machine m is, t seconds after Start. w: seconds of real work so far. */
+/** Where the person on machine m is, t seconds after Start: door, PC, machine. w: seconds of real work so far. */
 export function person(m, t, job) {
   const w = WORK[m],
     path = ROUTES[m],
     a0 = T0(m),
     pl = PL.get(path),
     load = LOAD[m]
-  if (t < a0 - TURN && m !== 'cnc') return { pos: WORK.pc.pos, h: WORK.pc.h, q: WORK.pc.f(t), a: ss(t / 0.35), sh: 1, load, lk: 0 }
+  if (t < ENTER && m !== 'cnc') {
+    const { pos, h, q } = walk(COME, ...COME_PL.at(t)),
+      u = ss((t - COME_PL.T + 0.25) / (SETTLE + 0.25))
+    const o = u > 0 ? blend(q, WORK.pc.f(0), u) : q
+    if (u > 0) {
+      o.leg_l.at[1] += 0.035 * Math.sin(PI * cl(u * 2))
+      o.leg_r.at[1] += 0.035 * Math.sin(PI * cl(u * 2 - 1))
+    }
+    return { pos, h: h + Math.atan2(Math.sin(WORK.pc.h - h), Math.cos(WORK.pc.h - h)) * u, q: o, a: ss(t / 0.4), sh: mix(0.35, 1, u), load, lk: 0 }
+  }
+  if (t < a0 - TURN && m !== 'cnc') return { pos: WORK.pc.pos, h: WORK.pc.h, q: WORK.pc.f(t - ENTER), a: 1, sh: 1, load, lk: 0 }
   if (t < a0) {
-    const k = (t - PCT) / TURN,
+    const k = (t - ENTER - PCT) / TURN,
       g = pivot(WORK.pc.pos, WORK.pc.h, path.head(0), WORK.pc.f(PCT), walk(path, ...pl.at(0), load).q, k)
     return { ...g, a: 1, sh: mix(1, 0.35, ss(k)), load, lk: ss(k * 2) }
   }
@@ -508,4 +527,33 @@ export function waiting(m, t) {
   const w = WORK[m],
     k = Math.sin(t * 0.6)
   return { pos: w.pos, h: w.h, a: 0.34, sh: 1, q: { ...stand(w, t, { lean: 0.02 }), head: [0.05, 0.75 * Math.sign(k) * Math.min(1, Math.abs(k) * 1.6), 0] } }
+}
+/** The same person, clumsy: trips on the way, and knocks a hand while working. */
+export function clumsy(f, t) {
+  const work = f.sh === 1 && !f.lk,
+    [every, at, len] = work ? [8, 4.5, 2.4] : [2.9, 0.7, 1.15],
+    u = ((t % every) - at) / len
+  if (u <= 0 || u >= 1) return f
+  const q = f.q,
+    up = Math.sin(PI * u),
+    k = ss(u / 0.18) * (1 - ss((u - 0.55) / 0.45)),
+    out = (s, a) => ({ ...a, fing: norm(a.fing), palm: norm(a.palm), at: lerp(q['arm_' + s].at, a.at, k), pole: lerp(q['arm_' + s].pole, a.pole, k) })
+  if (work) {
+    // ow: pulls the hand back, shakes it, looks at it
+    const x = 0.05 * Math.sin(t * 24) * k
+    const l = out('l', { at: [0.1 + x, 1.25, 0.24], pole: [0.8, -0.8, -0.2], fing: [-0.2, 0.5 + x * 6, 0.8], palm: [0, 0.6, -0.8], curl: 0.1 })
+    return { ...f, q: { ...blend(q, { ...q, arm_l: l }, k), head: [mix(q.head[0], 0.4, k), mix(q.head[1], 0.15, k), 0] } }
+  }
+  // a trip: folds forward, arms fly out, catches it
+  const w = Math.sin(t * 13) * 0.12
+  const o = {
+    ...q,
+    pelvis: [q.pelvis[0], q.pelvis[1] - 0.09 * k, q.pelvis[2] + 0.05 * k],
+    hip: [q.hip[0] + 0.12 * k, q.hip[1], q.hip[2] + 0.1 * Math.sin(u * 9) * k],
+    spine: [q.spine[0] + 0.5 * k, q.spine[1], q.spine[2] + 0.18 * Math.sin(u * 9) * k],
+    head: [q.head[0] - 0.1 * up, q.head[1], 0],
+  }
+  o.arm_l = out('l', { at: [0.58, 1.38 + w, 0.36], pole: [0.5, -0.6, -1], fing: [0.8, 0.3, 0.5], palm: [0, -1, 0.2], curl: 0.05 })
+  if (!f.lk) o.arm_r = out('r', { at: [-0.58, 1.42 - w, 0.3], pole: [-0.5, -0.6, -1], fing: [-0.8, 0.3, 0.5], palm: [0, -1, 0.2], curl: 0.05 })
+  return { ...f, q: o }
 }

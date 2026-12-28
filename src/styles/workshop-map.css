@@ -372,6 +372,21 @@
 [data-theme='dark'] .wmap .d { fill: #161615; stroke: #161615; }
 [data-theme='dark'] .wmap .d.t { fill: #232322; stroke: #232322; }
 [data-theme='dark'] .wmap .d.w { fill: #0e0e0d; stroke: #0e0e0d; }
+/* Light mode: a machine in green is green all over, cables and knobs too. Only the stock on it stays grey. */
+:root:not([data-theme='dark']) .wmap__spot.run .t:is(.n, .wall) { fill: url(#wm-run-t); stroke: url(#wm-run-t); }
+:root:not([data-theme='dark']) .wmap__spot.run .s:is(.n, .wall) { fill: url(#wm-run-s); stroke: url(#wm-run-s); }
+:root:not([data-theme='dark']) .wmap__spot.run .w:is(.n, .wall) { fill: url(#wm-run-w); stroke: url(#wm-run-w); }
+:root:not([data-theme='dark']) .wmap__spot.run :is(.w2, .win) { fill: var(--run-w2); stroke: var(--run-w2); }
+:root:not([data-theme='dark']) .wmap__spot.run .t.d { fill: #6cc278; stroke: #6cc278; }
+:root:not([data-theme='dark']) .wmap__spot.run .s.d { fill: #58b065; stroke: #58b065; }
+:root:not([data-theme='dark']) .wmap__spot.run .w.d { fill: #46964f; stroke: #46964f; }
+:root:not([data-theme='dark']) .wmap__spot.stale .t:is(.n, .wall) { fill: url(#wm-stale-t); stroke: url(#wm-stale-t); }
+:root:not([data-theme='dark']) .wmap__spot.stale .s:is(.n, .wall) { fill: url(#wm-stale-s); stroke: url(#wm-stale-s); }
+:root:not([data-theme='dark']) .wmap__spot.stale .w:is(.n, .wall) { fill: url(#wm-stale-w); stroke: url(#wm-stale-w); }
+:root:not([data-theme='dark']) .wmap__spot.stale :is(.w2, .win) { fill: var(--stale-w2); stroke: var(--stale-w2); }
+:root:not([data-theme='dark']) .wmap__spot.stale .t.d { fill: #c3e4c7; stroke: #c3e4c7; }
+:root:not([data-theme='dark']) .wmap__spot.stale .s.d { fill: #b3d8b8; stroke: #b3d8b8; }
+:root:not([data-theme='dark']) .wmap__spot.stale .w.d { fill: #9dc7a3; stroke: #9dc7a3; }
 .wmap .stock { fill: #8d8980; stroke: #8d8980; }
 .wmap .stock.t { fill: #a09c93; stroke: #a09c93; }
 .wmap .stock.w { fill: #777369; stroke: #777369; }

@@ -263,6 +263,11 @@ export function roomKit(cam: Cam, only?: string[]) {
     poly(hull([...b, ...tp]), 's', t)
     poly(tp, 't', t)
   }
+  /** A ring around an upright cylinder: only its front, so it doesn't cover what's above it. */
+  const band = (cx: number, cy: number, r: number, z: number, h: number, t: Tone = 'n') => {
+    const arc = (up: number) => Array.from({ length: 13 }, (_, i) => P(cx + r * Math.cos((i * Math.PI) / 12), cy + r * Math.sin((i * Math.PI) / 12), up))
+    poly([...arc(z + h), ...arc(z).reverse()], 'w', t)
+  }
   const cylY = (cx: number, cz: number, r: number, y0: number, y1: number, t: Tone = 'n') => {
     const a = ANG.map((g) => P(cx + r * Math.cos(g), y0, cz + r * Math.sin(g)))
     const b = ANG.map((g) => P(cx + r * Math.cos(g), y1, cz + r * Math.sin(g)))
@@ -353,6 +358,7 @@ export function roomKit(cam: Cam, only?: string[]) {
   const cboxAt = at(cbox, (_x, y) => y)
   const prismXAt = at(prismX, (_x0, _x1, prof) => Math.min(...prof.map((q) => q[0])))
   const cylZAt = at(cylZ, (_x, y, r) => y - r)
+  const bandAt = at(band, (_x, y, r) => y - r)
   const cylYAt = at(cylY, (_x, _z, _r, y0) => y0)
   const cylXAt = at(cylX, (y, _z, r) => y - r)
   const barAt = at(bar, ([, y]) => y)
@@ -381,6 +387,7 @@ export function roomKit(cam: Cam, only?: string[]) {
     rot,
     prismX: prismXAt,
     cylZ: cylZAt,
+    band: bandAt,
     cylY: cylYAt,
     cylX: cylXAt,
     hose,

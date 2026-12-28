@@ -16,7 +16,7 @@ function build(an: Motions = {}, only?: string[]): Room {
     aM = an.mill ?? REST.mill,
     aS = an.saw ?? REST.saw
   const k = roomKit({ s: 80, kx: 0.12, ky: 0.84, ys: 0.86, ox: 50, oy: 300 }, only)
-  const { P, pts, poly, begin, end, bar, prism, box, cbox, rot, prismX, cylZ, cylY, cylX, hose, tube, strip, tstrip, dots, shadow, rshadow } = k
+  const { P, pts, poly, begin, end, bar, prism, box, cbox, rot, prismX, cylZ, band, cylY, cylX, hose, tube, strip, tstrip, dots, shadow, rshadow } = k
   void prism
   void rot
   const legs = (x: number, y: number, w: number, d: number, h: number, leg = 0.06) => {
@@ -302,7 +302,7 @@ function build(an: Motions = {}, only?: string[]): Room {
     0.01,
     'd',
   ) // coolant line
-  for (const zr of [1.78, 1.86, 1.94]) cylZ(3.2, 1.13, 0.135, zr, 0.01, M2)
+  for (const zr of [1.78, 1.86, 1.94]) band(3.2, 1.13, 0.135, zr, 0.01, M2)
   box(3.48, 0.5, 0.16, 0.03, 1.55, 0.02, M) // DRO arm and screen
   box(3.62, 0.48, 0.28, 0.05, 1.42, 0.22, M)
   box(3.65, 0.535, 0.22, 0.004, 1.47, 0.12, M2)
@@ -333,7 +333,7 @@ function build(an: Motions = {}, only?: string[]): Room {
   rshadow(4.85, 0.6, 0.3)
   cylZ(4.85, 0.6, 0.28, 0, 0.82)
   cylZ(4.85, 0.6, 0.3, 0.82, 0.06)
-  for (const z of [0.2, 0.62]) cylZ(4.85, 0.6, 0.287, z, 0.025)
+  for (const z of [0.2, 0.62]) band(4.85, 0.6, 0.283, z, 0.025)
   for (const x of [4.56, 5.1]) box(x, 0.58, 0.04, 0.1, 0.68, 0.05, 'd') // handles
   tstrip(4.72, 4.98, 0.57, 0.63, 0.881, 'w2') // slot in the lid
 

@@ -11,7 +11,7 @@ function build(an: Motions = {}, only?: string[]): Room {
     Y = Math.max(-0.75, aC.y + 0.06),
     Z = 0.06 * aC.z
   const k = roomKit({ s: 80, kx: -0.12, ky: 0.84, ys: 0.86, ox: 60, oy: 330 }, only)
-  const { P, pts, poly, begin, beginMoving, end, prism, box, cbox, rot, prismX, cylZ, cylY, cylX, tube, strip, tstrip, dots, shadow, rshadow } = k
+  const { P, pts, poly, begin, beginMoving, end, prism, box, cbox, rot, prismX, cylZ, band, cylY, cylX, tube, strip, tstrip, dots, shadow, rshadow } = k
   const RW = 3
   const RD = 4.5
   const WH = 2.4
@@ -287,8 +287,8 @@ function build(an: Motions = {}, only?: string[]): Room {
   cylZ(1.44 + X, 1.32 + Y, 0.035, 1.04 + Z, 0.05, 'd')
   box(1.35 + X, 1.2 + Y, 0.18, 0.12, 1.2 + Z, 0.07, M) // spindle clamp
   cylZ(1.44 + X, 1.32 + Y, 0.075, 1.09 + Z, 0.4) // spindle: steel, two dark bands, a cap with its plug
-  for (const zr of [1.115, 1.42]) cylZ(1.44 + X, 1.32 + Y, 0.077, zr + Z, 0.018, 'd')
-  for (const zr of [1.2, 1.255]) cylZ(1.44 + X, 1.32 + Y, 0.083, zr + Z, 0.014)
+  for (const zr of [1.115, 1.42]) band(1.44 + X, 1.32 + Y, 0.077, zr + Z, 0.018, 'd')
+  for (const zr of [1.2, 1.255]) band(1.44 + X, 1.32 + Y, 0.083, zr + Z, 0.014)
   cylZ(1.44 + X, 1.32 + Y, 0.062, 1.49 + Z, 0.03, 'd')
   cylZ(1.44 + X, 1.32 + Y, 0.024, 1.52 + Z, 0.045, M)
   tube(

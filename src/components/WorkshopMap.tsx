@@ -93,7 +93,7 @@ interface Props {
   now: number
   onDone?: (p: Part) => void
   onShow?: (p: Part) => void
-  /** Home's mini map: where the machines are, live colours, no tags, not interactive. */
+  /** Home's mini map: where the machines are, live colours, the people moving, no tags, not interactive. */
   compact?: boolean
 }
 
@@ -113,7 +113,7 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
   const stage = useRef<Stage | null>(null)
   useEffect(() => {
     if (!svg.current || !canvas.current) return
-    const still = compact || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const st = new Stage(room, svg.current, canvas.current, still, (spot, at) => {
       const tag = wrap.current?.querySelector<HTMLElement>(`[data-name="${spot}"]`)
       if (tag) {

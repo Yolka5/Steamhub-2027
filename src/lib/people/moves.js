@@ -531,7 +531,7 @@ export function waiting(m, t) {
 /** The same person, clumsy: trips on the way, and knocks a hand while working. */
 export function clumsy(f, t) {
   const work = f.sh === 1 && !f.lk,
-    [every, at, len] = work ? [23, 9, 2.6] : [6.5, 4.2, 1.15],
+    [every, at, len] = work ? [8, 4.5, 2.4] : [2.9, 0.7, 1.15],
     u = ((t % every) - at) / len
   if (u <= 0 || u >= 1) return f
   const q = f.q,

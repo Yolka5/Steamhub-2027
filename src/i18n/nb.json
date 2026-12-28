@@ -5187,5 +5187,6 @@
  "✓ Fixed {0}": "✓ Fikset {0}",
  "✓ Still right {0}": "✓ Fortsatt riktig {0}",
  "✗ Broke": "✗ Ødelagt",
- "✗ Not fixed": "✗ Ikke fikset"
+ "✗ Not fixed": "✗ Ikke fikset",
+ "No stock picked, needs": "Ikke valgt fra lager, trenger"
 }

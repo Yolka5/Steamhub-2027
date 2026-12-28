@@ -203,6 +203,27 @@ To check:
 - [x] Kept clean, by Yoni's call: no robots, carts, boxes or bags.
 - [x] The panel's width ratio is now 820:430, so both rooms stay at the same scale.
 
+### Phase 7: the people (built 2026-12-28)
+A solid red person works at every running machine. Yoni picked the look (Fern-style, "our thing is white/black, the person will be red") and kept running machines green ("still green").
+- [x] Just started: a workshop part's person walks from the workshop PC to the machine with the stock; a CNC part's person comes in through the door. It plays on a map that opens within 2 minutes of Start, once per device.
+- [x] The machine moves while it runs, and the hands follow the same numbers (`people/motion.js`).
+- [x] The CNC cuts the real part's lines from its DXF (attached, else made from the STEP), pockets and holes first, outline last. One round takes about 45 s and starts over: it isn't the real progress. Small parts are drawn bigger. No DXF: a plain rectangle.
+- [x] Tap a person (or the machine): the tag shows the DXF, or the 3D picture when there's none, the part, who and how long. A tap on the picture opens it in 3D.
+- [x] Done: they turn and walk out with the part. Forgot Done?: the machine stops and the person stands there faded.
+- [x] The Gerong has the machine colours now. It was drawn as scenery, so it never turned green.
+- [x] Home's card shows them standing still; so does reduced motion. No WebGL: the map without people.
+- [x] Real people: eight models with their own build, height, hair and glasses (`people/models/`), tied to accounts by id in `people/who.ts`. No names in the repo: it's public. Everyone else gets the plain figure. One model still waits for its account.
+- [x] The workshop lead hangs around between parts, 17:30 to midnight every day (Israel time): in for 2 to 4 minutes, out for 5 to 10. Small jobs around the room, and goes up to whoever is working. Starting a part: walks to the PC first. Done: puts the part down and stays. Only for show, Steamhub doesn't know who is really there (`people/roam.js`).
+- [x] The tag opens beside the machine, never over it or the person if there's room. "Running" slides into the card, and its green light draws the part's outline and keeps going round it.
+- Dropped: replaying the whole day ("no need").
+
+- [x] Telling people apart: each model has its own hair and clothes, with seams, pockets, laces and faces. Everyone glows red: `tone` in the model says how light a red each part is and leans it slightly to crimson or orange. No prints or hats, and only the workshop lead has a bag. First names sit on the floor at their feet.
+- [x] Both rooms redrawn in more detail, all in clay white: `d` is the kit's shaded clay for motors, cables and knobs, and `tube()` draws smooth hoses. A moving map rebuilds only the machines that move (`build(an, only)`).
+
+- [x] Real stock on the machines (`src/lib/people/stock.ts`): the piece or plate picked for the part, else a bar guessed from the part's own shape and size, a bit longer. Thin bars are drawn thicker (12 mm about 3 times) and CNC parts never smaller than 180 mm, or they'd be a pixel. The Gerong's cut end drops off, the lathe's bar gets thinner, the mill's vise opens to the stock and the table steps between holes, the CNC gets the real plate up to the bed's size. The tag says which stock it is. On Done they carry out the real part.
+
+How it works: `src/lib/people/stage.ts` moves the room's polygons (each room can `build()` itself again with its machines moved) and paints the people on a canvas over the SVG. `moves.js` has the walk (joint angles from published gait-lab averages) and the working poses, `rig.js` the skeleton, `draw.js` the WebGL. The model, `worker.json`, is made from MakeHuman's bundled assets, which their makers released as CC0.
+
 ## Not in this plan
 - Sensors, cameras or anything that detects a machine running on its own.
 - States for the sander or grinder (scenery only, by decision). The saw has them now, as the Gerong.

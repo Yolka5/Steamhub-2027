@@ -155,7 +155,12 @@
 }
 .wmap-tag.is-open {
   z-index: 2;
-  width: 17rem;
+  width: 18rem;
+  max-width: calc(100vw - 1.5rem);
+  transform: none;
+}
+.wmap-tag.is-open .wmap-tag__ptr {
+  display: none;
 }
 /* Closed, the hidden details don't widen the tag. */
 .wmap-tag:not(.is-open) .wmap-tag__body {
@@ -210,7 +215,6 @@
 .wmap-tag__body {
   display: grid;
   grid-template-rows: 0fr;
-  transition: grid-template-rows 160ms var(--ease-out);
 }
 .wmap-tag.is-open .wmap-tag__body {
   grid-template-rows: 1fr;
@@ -231,6 +235,81 @@
   font-weight: 600;
   color: var(--map-tag-ink);
 }
+.wmap-tag__part {
+  display: flex;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+.wmap-tag__part .thumb {
+  flex: none;
+  width: 6rem;
+  height: 6rem;
+}
+/* No picture: a small mark, not a big one. */
+.wmap-tag__part .thumb--empty svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+/* Running: a light sweeps over the word, and a cutter keeps going round the part's outline. */
+.wmap-tag__word.run {
+  color: transparent;
+  background: linear-gradient(100deg, var(--map-tag-soft) 42%, var(--run-t) 50%, var(--map-tag-soft) 58%) 0 0 / 260% 100%;
+  background-clip: text;
+  animation: wmap-sweep 2.8s linear infinite;
+}
+@keyframes wmap-sweep {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+.wmap-pic__line,
+.wmap-pic__cut {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wmap-pic__cut {
+  display: none;
+}
+.wmap-tag.is-open .wmap-pic__line {
+  stroke-dasharray: 1;
+  animation: wmap-draw 760ms cubic-bezier(0.5, 0, 0.2, 1) 220ms backwards;
+}
+.wmap-tag.is-open .run .wmap-pic__cut {
+  display: inline;
+  stroke: var(--run-t);
+  stroke-width: 3;
+  stroke-dasharray: 0.07 0.93;
+  animation: wmap-cut 7s linear 900ms infinite backwards;
+}
+.wmap-tag.is-open .wmap-tag__part .thumb:not(:has(.wmap-pic__line)) {
+  animation: wmap-wipe 460ms cubic-bezier(0.5, 0, 0.2, 1) 200ms backwards;
+}
+@keyframes wmap-draw {
+  from { stroke: var(--run-t); stroke-dashoffset: 1; }
+  80% { stroke: var(--run-t); }
+  to { stroke-dashoffset: 0; }
+}
+@keyframes wmap-cut {
+  from { stroke-dashoffset: 0.07; }
+  to { stroke-dashoffset: -0.93; }
+}
+@keyframes wmap-wipe {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0); }
+}
+.wmap-tag__spark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  pointer-events: none;
+  background: var(--run-t);
+  border-radius: 50%;
+  opacity: 0;
+}
 .wmap-tag__acts {
   display: flex;
   gap: 0.4rem;
@@ -245,11 +324,84 @@
   background: var(--main);
 }
 
+/* The people at the machines (lib/people): painted over the room, under the tags. */
+.wmap__people {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.wmap-who {
+  position: absolute;
+  width: 6%;
+  min-width: 2.25rem;
+  height: 22%;
+  padding: 0;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  transform: translate(-50%, -50%);
+}
+.wmap-who[hidden] {
+  display: none;
+}
+/* Who it is, on the floor at their feet. */
+.wmap-name {
+  position: absolute;
+  padding: 0.05rem 0.4rem;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+  text-transform: capitalize;
+  white-space: nowrap;
+  pointer-events: none;
+  background: var(--surface-0);
+  border-radius: 6px;
+  transform: translate(-50%, 0);
+}
+.wmap-name[hidden] {
+  display: none;
+}
+/* The stock they're cutting: black on the white room, light on the dark one. */
+.wmap .d { fill: #bdb8ad; stroke: #bdb8ad; }
+.wmap .d.t { fill: #dad7ce; stroke: #dad7ce; }
+.wmap .d.w { fill: #aaa599; stroke: #aaa599; }
+[data-theme='dark'] .wmap .d { fill: #161615; stroke: #161615; }
+[data-theme='dark'] .wmap .d.t { fill: #232322; stroke: #232322; }
+[data-theme='dark'] .wmap .d.w { fill: #0e0e0d; stroke: #0e0e0d; }
+/* Light mode: a machine in green is green all over, cables and knobs too. Only the stock on it stays grey. */
+:root:not([data-theme='dark']) .wmap__spot.run .t:is(.n, .wall) { fill: url(#wm-run-t); stroke: url(#wm-run-t); }
+:root:not([data-theme='dark']) .wmap__spot.run .s:is(.n, .wall) { fill: url(#wm-run-s); stroke: url(#wm-run-s); }
+:root:not([data-theme='dark']) .wmap__spot.run .w:is(.n, .wall) { fill: url(#wm-run-w); stroke: url(#wm-run-w); }
+:root:not([data-theme='dark']) .wmap__spot.run :is(.w2, .win) { fill: var(--run-w2); stroke: var(--run-w2); }
+:root:not([data-theme='dark']) .wmap__spot.run .t.d { fill: #6cc278; stroke: #6cc278; }
+:root:not([data-theme='dark']) .wmap__spot.run .s.d { fill: #58b065; stroke: #58b065; }
+:root:not([data-theme='dark']) .wmap__spot.run .w.d { fill: #46964f; stroke: #46964f; }
+:root:not([data-theme='dark']) .wmap__spot.stale .t:is(.n, .wall) { fill: url(#wm-stale-t); stroke: url(#wm-stale-t); }
+:root:not([data-theme='dark']) .wmap__spot.stale .s:is(.n, .wall) { fill: url(#wm-stale-s); stroke: url(#wm-stale-s); }
+:root:not([data-theme='dark']) .wmap__spot.stale .w:is(.n, .wall) { fill: url(#wm-stale-w); stroke: url(#wm-stale-w); }
+:root:not([data-theme='dark']) .wmap__spot.stale :is(.w2, .win) { fill: var(--stale-w2); stroke: var(--stale-w2); }
+:root:not([data-theme='dark']) .wmap__spot.stale .t.d { fill: #c3e4c7; stroke: #c3e4c7; }
+:root:not([data-theme='dark']) .wmap__spot.stale .s.d { fill: #b3d8b8; stroke: #b3d8b8; }
+:root:not([data-theme='dark']) .wmap__spot.stale .w.d { fill: #9dc7a3; stroke: #9dc7a3; }
+.wmap .stock { fill: #8d8980; stroke: #8d8980; }
+.wmap .stock.t { fill: #a09c93; stroke: #a09c93; }
+.wmap .stock.w { fill: #777369; stroke: #777369; }
+.wmap .hole { fill: #45423c; stroke: none; }
+[data-theme='dark'] .wmap .hole { fill: #2a2a28; }
+.wmap .cut { fill: #fbfbf9; stroke: none; }
+[data-theme='dark'] .wmap .stock { fill: #c9c9c4; stroke: #c9c9c4; }
+[data-theme='dark'] .wmap .stock.t { fill: #e6e6e1; stroke: #e6e6e1; }
+[data-theme='dark'] .wmap .cut { fill: #141413; }
 .wmap-lead {
   position: absolute;
   width: 1.5px;
   height: 52px;
   pointer-events: none;
+  transform-origin: top;
   background: var(--map-tag);
 }
 
@@ -523,6 +675,7 @@
 .wpanel.is-entering .wmap__cnc { animation-delay: 430ms; }
 .wpanel.is-entering .wmap__endmills { animation-delay: 600ms; }
 .wpanel.is-entering .wmap-tag,
+.wpanel.is-entering .wmap__people,
 .wpanel.is-entering .wmap-lead,
 .wpanel.is-entering .wmap-stock {
   animation: wmap-up 260ms var(--ease-out) 760ms both;
@@ -885,9 +1038,14 @@
 @media (prefers-reduced-motion: reduce) {
   .wpanel,
   .wpanel-scrim,
-  .wmap-tag__body,
   .wmap:not(.wmap--mini) .wmap__spot {
     transition: none;
+  }
+  .wmap-tag .wmap-tag__word,
+  .wmap-tag.is-open .wmap-pic__line,
+  .wmap-tag.is-open .run .wmap-pic__cut,
+  .wmap-tag.is-open .wmap-tag__part .thumb:not(:has(.wmap-pic__line)) {
+    animation: none;
   }
   .wpanel.is-entering * {
     animation: none !important;

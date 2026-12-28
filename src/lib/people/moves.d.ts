@@ -1,0 +1,21 @@
+import type { Job, Worked } from './motion.js'
+
+/** One person at one moment: where they stand, which way they face, the pose, how solid they are. */
+export interface Figure {
+  pos: [number, number]
+  h: number
+  q: unknown
+  a: number
+  sh?: number
+  load?: string
+  lk?: number
+}
+/** Seconds from Start until they're at the machine and working. */
+export function ready(m: Worked): number
+/** t seconds after Start: from the workshop PC (or the CNC room's door) to the machine, then work. */
+export function person(m: Worked, t: number, job?: Job | null): Figure
+/** t seconds after Done: turn around and walk out with the part. Null once gone. */
+export function leaving(m: Worked, t: number, worked: number, job?: Job | null): Figure | null
+export function working(m: Worked, t: number, job?: Job | null): Figure
+/** Forgot Done?: a faded person standing by. */
+export function waiting(m: Worked, t: number): Figure

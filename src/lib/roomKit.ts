@@ -1,4 +1,5 @@
 import type { Machine } from './mfg'
+import type { Motions } from './people/motion.js'
 
 // Shared pieces for the clay room maps (WORKSHOP_MAP.md): the shape a room comes out as, and a
 // small kit to build one from boxes, cylinders and profiles in metres. Each room picks its own
@@ -7,20 +8,33 @@ import type { Machine } from './mfg'
 
 export type Face = 't' | 's' | 'w' // top, front (toward the door), the side you see
 /** n clay, wall, w2 darker inset, win window, m machine (takes its state colour), m2 machine inset */
-export type Tone = 'n' | 'wall' | 'w2' | 'win' | 'm' | 'm2'
+export type Tone = 'n' | 'wall' | 'w2' | 'win' | 'm' | 'm2' | 'stock' | 'cut'
 export type Spot = 'lathe' | 'mill' | 'stock' | 'saw' | 'cnc' | 'endmills'
 
 export interface Poly {
   points: string
   face: Face
   tone: Tone
+  /** Where its front stands in the room (metres), so it can cover a person behind it. */
+  y: number
 }
 export interface Shadow {
   points?: string
   ellipse?: [number, number, number, number]
   spot: Spot | null
 }
+export interface Cam {
+  s: number
+  kx: number
+  ky: number
+  ys: number
+  ox: number
+  oy: number
+}
 export interface Room {
+  cam: Cam
+  /** The room again, with its running machines moved. */
+  build?: (an?: Motions) => Room
   name: string
   viewBox: string
   /** Home's mini map: the part of the room where the machines are. */
@@ -67,16 +81,25 @@ function hull(points: Pt[]): Pt[] {
 }
 
 /** The camera and drawing tools for one room. Draw back to front; begin()/end() wrap a spot. */
-export function roomKit(cam: { s: number; kx: number; ky: number; ys: number; ox: number; oy: number }) {
+export function roomKit(cam: Cam) {
   const { s: S, kx: KX, ky: KY, ys: YS, ox: OX, oy: OY } = cam
   const layers: Room['layers'] = [{ spot: null, polys: [] }]
   const shadows: Shadow[] = []
   const anchors: Room['anchors'] = {}
   let cur: Spot | null = null
+  // Every shape notes how far forward it stands, for the people drawn over the room.
+  let front = -9
+  const at =
+    <F extends (...a: never[]) => unknown>(f: F, y: (...a: Parameters<F>) => number) =>
+    (...a: Parameters<F>) => {
+      front = y(...a)
+      f(...a)
+      front = -9
+    }
 
   const P = (x: number, y: number, z = 0): Pt => [OX + x * S + z * S * KX, OY + y * S * YS - z * S * KY]
   const pts = (ps: Pt[]) => ps.map(([a, b]) => `${a.toFixed(1)},${b.toFixed(1)}`).join(' ')
-  const poly = (ps: Pt[], face: Face, tone: Tone) => layers[layers.length - 1].polys.push({ points: pts(ps), face, tone })
+  const poly = (ps: Pt[], face: Face, tone: Tone) => layers[layers.length - 1].polys.push({ points: pts(ps), face, tone, y: front })
   const begin = (spot: Spot, a?: [number, number, number]) => {
     cur = spot
     if (a) anchors[spot] = P(...a)
@@ -214,7 +237,39 @@ export function roomKit(cam: { s: number; kx: number; ky: number; ys: number; ox
     shadows.push({ ellipse: [ex, ey, (r + 0.08) * S, (r + 0.08) * S * YS], spot: cur })
   }
 
-  const done = (rest: Omit<Room, 'layers' | 'shadows' | 'anchors'>): Room => ({ ...rest, layers: layers.filter((l) => l.polys.length), shadows, anchors })
+  const prismAt = at(prism, (foot) => Math.min(...foot.map((q) => q[1])))
+  const boxAt = at(box, (_x, y) => y)
+  const cboxAt = at(cbox, (_x, y) => y)
+  const prismXAt = at(prismX, (_x0, _x1, prof) => Math.min(...prof.map((q) => q[0])))
+  const cylZAt = at(cylZ, (_x, y, r) => y - r)
+  const cylYAt = at(cylY, (_x, _z, _r, y0) => y0)
+  const cylXAt = at(cylX, (y, _z, r) => y - r)
+  const stripAt = at(strip, (_x0, _x1, y) => y)
+  const tstripAt = at(tstrip, (_x0, _x1, y0) => y0)
 
-  return { P, pts, poly, begin, end, prism, box, cbox, rot, prismX, cylZ, cylY, cylX, hose, strip, tstrip, dots, shadow, rshadow, done, KX }
+  const done = (rest: Omit<Room, 'layers' | 'shadows' | 'anchors' | 'cam'>): Room => ({ ...rest, cam, layers: layers.filter((l) => l.polys.length), shadows, anchors })
+
+  return {
+    P,
+    pts,
+    poly,
+    begin,
+    end,
+    prism: prismAt,
+    box: boxAt,
+    cbox: cboxAt,
+    rot,
+    prismX: prismXAt,
+    cylZ: cylZAt,
+    cylY: cylYAt,
+    cylX: cylXAt,
+    hose,
+    strip: stripAt,
+    tstrip: tstripAt,
+    dots,
+    shadow,
+    rshadow,
+    done,
+    KX,
+  }
 }

@@ -1,14 +1,19 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { partName, type Machine, type Part } from '../lib/mfg'
+import { cncJob } from '../lib/people/job'
+import { Stage } from '../lib/people/stage'
 import type { Room, Spot } from '../lib/roomKit'
 import { ROOM } from '../lib/workshopRoom'
 import { firstName, machineView, span, startedAt, STATE_WORD, type MachineView } from '../lib/workshopMap'
 import { ltr, tr } from '../lib/i18n'
+import { PartThumb } from './PartThumb'
+import { openSolid } from './Solid'
 
 // A clay room with live machine states (WORKSHOP_MAP.md): the workshop, the CNC room, and any
 // room drawn with roomKit. Tags are HTML laid over the SVG so their text stays sharp and they can
-// hold buttons. Hover opens a tag on a mouse, a tap pins it open anywhere.
+// hold buttons. Hover opens a tag on a mouse, a tap pins it open anywhere. The red people working
+// at the machines are painted on a canvas over it (lib/people).
 
 const fine = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches
 
@@ -32,6 +37,9 @@ function useShading() {
   }, [])
 }
 
+/** The lead line's height. The lathe's is longer, so its tag clears the person beside it. */
+const lead = (spot: string) => (spot === 'lathe' ? 84 : 52)
+
 interface Props {
   room?: Room
   parts: Part[]
@@ -54,6 +62,27 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
   const hideT = useRef(0)
   const wrap = useRef<HTMLDivElement>(null)
   const svg = useRef<SVGSVGElement>(null)
+  const canvas = useRef<HTMLCanvasElement>(null)
+  const stage = useRef<Stage | null>(null)
+  useEffect(() => {
+    if (!svg.current || !canvas.current) return
+    const still = compact || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    const st = new Stage(room, svg.current, canvas.current, still, (spot, at) => {
+      const el = wrap.current?.querySelector<HTMLElement>(`[data-who="${spot}"]`)
+      if (!el) return
+      el.hidden = !at
+      if (!at) return
+      el.style.left = `${at.x.toFixed(2)}%`
+      el.style.top = `${at.y.toFixed(2)}%`
+    })
+    stage.current = st
+    return () => {
+      st.stop()
+      stage.current = null
+    }
+  }, [room, compact])
+  // After every render: cheap, and it's how a Start or a Done reaches the people.
+  useEffect(() => stage.current?.update(views, now, wrap.current?.closest('.is-entering') ? 0.9 : 0))
   const fid = `wmap-soft-${useId().replace(/:/g, '')}`
   const hot = pinned ?? hover
 
@@ -74,7 +103,7 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
     if (!pinned) return
     const off = (e: PointerEvent) => {
       const t = e.target as Element
-      if (!t.closest?.('.wmap-tag') && !t.closest?.('.wmap__spot')) setPinned(null)
+      if (!t.closest?.('.wmap-tag') && !t.closest?.('.wmap__spot') && !t.closest?.('.wmap-who')) setPinned(null)
     }
     document.addEventListener('pointerdown', off)
     return () => document.removeEventListener('pointerdown', off)
@@ -118,7 +147,8 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
       const [x, y] = at(spot)
       if (el.classList.contains('wmap-lead')) {
         el.style.left = `${x - 0.75}px`
-        el.style.top = `${below.has(spot) ? y : y - 52}px`
+        el.style.top = `${below.has(spot) ? y : y - lead(spot)}px`
+        el.style.height = `${lead(spot)}px`
         return
       }
       if (el.classList.contains('wmap-stock')) {
@@ -133,10 +163,10 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
       const inner = body?.firstElementChild as HTMLElement | null
       const height = el.offsetHeight - (body?.offsetHeight ?? 0) + (el.classList.contains('is-open') ? (inner?.scrollHeight ?? 0) : 0)
       // No room above the machine (it's near the top of what's on screen): open below it instead.
-      const flip = y - 52 - height < top + 4
+      const flip = y - lead(spot) - height < top + 4
       el.classList.toggle('is-below', flip)
       if (flip) below.add(spot)
-      el.style.top = `${flip ? y + 52 : y - 52}px`
+      el.style.top = `${flip ? y + lead(spot) : y - lead(spot)}px`
       const ptr = el.querySelector<HTMLElement>('.wmap-tag__ptr')
       // The pointer still points at the machine, but never past the tag's rounded corners.
       if (ptr) ptr.style.left = `${Math.min(Math.max(6, x - left - 7), el.offsetWidth - 20)}px`
@@ -197,11 +227,12 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
       </g>
       {room.layers.map((layer, i) => {
         const polys = layer.polys.map((p, j) => <polygon key={j} className={`${p.face} ${p.tone}`} points={p.points} />)
-        if (!layer.spot || compact) return layer.spot ? <g key={i} className={spotClass(layer.spot)}>{polys}</g> : <g key={i}>{polys}</g>
+        if (!layer.spot || compact) return layer.spot ? <g key={i} data-layer className={spotClass(layer.spot)}>{polys}</g> : <g key={i} data-layer>{polys}</g>
         const spot = layer.spot
         return (
           <g
             key={i}
+            data-layer
             className={spotClass(spot)}
             onPointerEnter={() => enter(spot)}
             onPointerLeave={leave}
@@ -219,11 +250,36 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
     </svg>
   )
 
-  if (compact) return <div className="wmap wmap--mini">{map}</div>
+  const people = <canvas ref={canvas} className="wmap__people" aria-hidden="true" />
+  if (compact)
+    return (
+      <div className="wmap wmap--mini" ref={wrap}>
+        {map}
+        {people}
+      </div>
+    )
 
   return (
     <div className="wmap" ref={wrap}>
       {map}
+      {people}
+      {room.machines.map(({ spot, machine }) => {
+        const c = views[spot]?.cur
+        return (
+          <button
+            key={spot}
+            type="button"
+            hidden
+            className="wmap-who"
+            data-who={spot}
+            tabIndex={c ? 0 : -1}
+            aria-label={c ? `${firstName(c.maker_name)}, ${tr(machine)}` : undefined}
+            onClick={() => setPinned((p) => (p === spot ? null : spot))}
+            onPointerEnter={() => enter(spot)}
+            onPointerLeave={leave}
+          />
+        )
+      })}
       {room.machines.map(({ spot, machine }) => {
         const v = views[spot]!
         const open = hot === spot
@@ -240,6 +296,29 @@ export function WorkshopMap({ room = ROOM, parts, lastUsed, now, onDone, onShow,
         </button>
       ))}
     </div>
+  )
+}
+
+/** What's being made: the DXF for a CNC part that has one, else the 3D picture. A tap opens it in 3D. */
+function PartPic({ part }: { part: Part }) {
+  const [d, setD] = useState<string | null>(null)
+  useEffect(() => {
+    setD(null)
+    if (part.machine !== 'CNC') return
+    let live = true
+    cncJob(part).then((j) => live && setD(j.d))
+    return () => {
+      live = false
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only another part or another file changes the picture
+  }, [part.id, part.machine, part.own_dxf_path, part.geometry_path])
+  if (!d) return <PartThumb part={part} />
+  return (
+    <span className={`thumb${part.geometry_path ? ' thumb--open' : ''}`} onClick={part.geometry_path ? () => openSolid(part) : undefined}>
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <path d={d} fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      </svg>
+    </span>
   )
 }
 
@@ -329,7 +408,14 @@ function MachineTag(props: {
       <div className="wmap-tag__body">
         <div>
           <div className="wmap-tag__in">
-            {lines}
+            {v.cur ? (
+              <div className="wmap-tag__part">
+                <PartPic part={v.cur} />
+                <div>{lines}</div>
+              </div>
+            ) : (
+              lines
+            )}
             {acts.length > 0 && <div className="wmap-tag__acts">{acts}</div>}
           </div>
         </div>

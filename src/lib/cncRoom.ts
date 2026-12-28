@@ -1,10 +1,15 @@
 import { roomKit, type Room } from './roomKit'
+import { type Motions, REST, cutSoFar } from './people/motion.js'
 
 // The CNC room (WORKSHOP_MAP.md, phase 6): 3 m wide, 4.5 m deep, door in the front wall on the
 // right. Seen from the door, leaning left, so the left wall stands and the right one is cut low.
 // x: left wall 0 to right wall 3. y: back wall 0 to front wall 4.5. z: up. Metres.
 
-function build(): Room {
+function build(an: Motions = {}): Room {
+  const aC = an.cnc ?? REST.cnc,
+    X = aC.x + 0.02,
+    Y = Math.max(-0.75, aC.y + 0.06),
+    Z = 0.06 * aC.z
   const k = roomKit({ s: 80, kx: -0.12, ky: 0.84, ys: 0.86, ox: 60, oy: 330 })
   const { P, pts, poly, begin, end, prism, box, cbox, rot, prismX, cylZ, cylY, cylX, hose, strip, tstrip, dots, shadow, rshadow } = k
   const RW = 3
@@ -134,6 +139,21 @@ function build(): Room {
   dots(0.92, 2.06, 9, 2.01, 0.87, 0.012, M2) // bolt heads
   box(0.92, 0.2, 1.14, 1.72, 0.92, 0.03, M) // T-slot plate
   for (const tx of [1.06, 1.22, 1.38, 1.54, 1.7, 1.86]) tstrip(tx, tx + 0.016, 0.24, 1.88, 0.951, M)
+  if (an.cnc?.load && an.cnc.job) {
+    const [pw, pd] = an.cnc.job.plate
+    box(1.46 - pw / 2, 1.38 - pd / 2, pw, pd, 0.951, 0.02, 'stock') // the plate
+    for (const q of cutSoFar(an.cnc.job, aC.cut)) {
+      const p = (d: number[]) => [1.46 + d[0], 1.38 + d[1]],
+        [ax, ay] = p(q.a),
+        [bx, by] = p(q.b),
+        l = Math.hypot(bx - ax, by - ay) || 1,
+        nx = ((ay - by) / l) * 0.009,
+        ny = ((bx - ax) / l) * 0.009,
+        ex = ((bx - ax) / l) * 0.004,
+        ey = ((by - ay) / l) * 0.004
+      poly([P(ax + nx - ex, ay + ny - ey, 0.972), P(bx + nx + ex, by + ny + ey, 0.972), P(bx - nx + ex, by - ny + ey, 0.972), P(ax - nx - ex, ay - ny - ey, 0.972)], 't', 'cut')
+    }
+  }
   box(1, 1.98, 0.92, 0.17, 0.7, 0.05, M) // tool tray and tools
   for (const [tx, tw] of [
     [1.04, 0.2],
@@ -161,42 +181,42 @@ function build(): Room {
   // ---------- The CNC router: gantry, Z and spindle ----------
   begin('cnc')
   const plate: [number, number][] = [
-    [0.72, 0.92],
-    [1.36, 0.92],
-    [1.22, 1.66],
-    [0.86, 1.66],
+    [0.72 + Y, 0.92],
+    [1.36 + Y, 0.92],
+    [1.22 + Y, 1.66],
+    [0.86 + Y, 1.66],
   ]
   prismX(0.82, 0.88, plate, M) // sloped side plates
   prismX(2.07, 2.13, plate, M)
-  box(0.76, 0.92, 0.06, 0.16, 1.18, 0.16, M) // X motors
-  box(2.13, 0.92, 0.06, 0.16, 1.18, 0.16, M)
-  cbox(0.82, 0.88, 1.31, 0.22, 1.4, 0.2, 0.02, M) // beam, rails, ball screw
-  cylX(1.11, 1.54, 0.02, 0.84, 2.11, M)
-  cylX(1.11, 1.44, 0.02, 0.84, 2.11, M)
-  cylX(1.12, 1.49, 0.012, 0.84, 2.11, M2)
-  for (let i = 0; i < 8; i++) box(0.9 + i * 0.15, 0.92, 0.1, 0.14, 1.6, 0.04, M) // cable chain
-  box(1.94, 0.95, 0.16, 0.14, 1.6, 0.14, M)
-  cbox(1.28, 1.1, 0.32, 0.12, 1.12, 0.56, 0.015, M) // Z carriage and rails
-  cylZ(1.34, 1.18, 0.015, 1.12, 0.56, M)
-  cylZ(1.54, 1.18, 0.015, 1.12, 0.56, M)
-  box(1.36, 1.04, 0.16, 0.14, 1.68, 0.16, M) // Z motor and fins
-  for (let i = 0; i < 4; i++) box(1.36, 1.045 + i * 0.035, 0.16, 0.01, 1.84, 0.012, M2)
-  cylZ(1.44, 1.32, 0.13, 0.99, 0.05, M) // dust shoe, brush, bit, collet
-  cylZ(1.44, 1.32, 0.12, 0.965, 0.025, M2)
-  cylZ(1.44, 1.32, 0.012, 0.94, 0.06, M)
-  cylZ(1.44, 1.32, 0.03, 1.04, 0.05, M)
-  cylZ(1.44, 1.32, 0.075, 1.09, 0.4, M) // spindle and its rings
-  for (const zr of [1.16, 1.3, 1.44]) cylZ(1.44, 1.32, 0.082, zr, 0.012, M)
-  cylZ(1.44, 1.32, 0.05, 1.49, 0.05, M)
-  box(1.53, 1.3, 0.1, 0.06, 1.02, 0.05, M) // dust port
+  box(0.76, 0.92 + Y, 0.06, 0.16, 1.18, 0.16, M) // X motors
+  box(2.13, 0.92 + Y, 0.06, 0.16, 1.18, 0.16, M)
+  cbox(0.82, 0.88 + Y, 1.31, 0.22, 1.4, 0.2, 0.02, M) // beam, rails, ball screw
+  cylX(1.11 + Y, 1.54, 0.02, 0.84, 2.11, M)
+  cylX(1.11 + Y, 1.44, 0.02, 0.84, 2.11, M)
+  cylX(1.12 + Y, 1.49, 0.012, 0.84, 2.11, M2)
+  for (let i = 0; i < 8; i++) box(0.9 + i * 0.15, 0.92 + Y, 0.1, 0.14, 1.6, 0.04, M) // cable chain
+  box(1.94, 0.95 + Y, 0.16, 0.14, 1.6, 0.14, M)
+  cbox(1.28 + X, 1.1 + Y, 0.32, 0.12, 1.12, 0.56, 0.015, M) // Z carriage and rails
+  cylZ(1.34 + X, 1.18 + Y, 0.015, 1.12, 0.56, M)
+  cylZ(1.54 + X, 1.18 + Y, 0.015, 1.12, 0.56, M)
+  box(1.36 + X, 1.04 + Y, 0.16, 0.14, 1.68, 0.16, M) // Z motor and fins
+  for (let i = 0; i < 4; i++) box(1.36 + X, 1.045 + i * 0.035 + Y, 0.16, 0.01, 1.84, 0.012, M2)
+  cylZ(1.44 + X, 1.32 + Y, 0.13, 0.99 + Z, 0.05, M) // dust shoe, brush, bit, collet
+  cylZ(1.44 + X, 1.32 + Y, 0.12, 0.965 + Z, 0.025, M2)
+  cylZ(1.44 + X, 1.32 + Y, 0.012, 0.94 + Z, 0.06, M)
+  cylZ(1.44 + X, 1.32 + Y, 0.03, 1.04 + Z, 0.05, M)
+  cylZ(1.44 + X, 1.32 + Y, 0.075, 1.09 + Z, 0.4, M) // spindle and its rings
+  for (const zr of [1.16, 1.3, 1.44]) cylZ(1.44 + X, 1.32 + Y, 0.082, zr + Z, 0.012, M)
+  cylZ(1.44 + X, 1.32 + Y, 0.05, 1.49 + Z, 0.05, M)
+  box(1.53 + X, 1.3 + Y, 0.1, 0.06, 1.02, 0.05, M) // dust port
   end()
 
   // Dust hoses to the collector
   hose(
     [
-      [1.62, 1.33, 1.04],
-      [1.86, 1.28, 1.5],
-      [2.1, 1, 1.74],
+      [1.62 + X, 1.33 + Y, 1.04 + Z],
+      [1.86 + X * 0.7, 1.28 + Y * 0.7, 1.5],
+      [2.1 + X * 0.25, 1 + Y * 0.3, 1.74],
       [2.36, 0.62, 1.58],
       [2.48, 0.5, 1.3],
     ],
@@ -279,4 +299,4 @@ function build(): Room {
   })
 }
 
-export const CNC_ROOM: Room = build()
+export const CNC_ROOM: Room = { ...build(), build }

@@ -1,4 +1,5 @@
 import { roomKit, type Room } from './roomKit'
+import { type Motions, REST, leverTip, wheelKnob } from './people/motion.js'
 
 // The workshop drawn as clay (WORKSHOP_MAP.md): about 9 × 5.4 m, seen from the entry at the
 // front left, leaning right. x: left wall 0 to right wall 9. y: back wall 0 to the front wall 5.4
@@ -10,7 +11,10 @@ const RW = 9
 const RD = 5.4
 const WH = 2.4
 
-function build(): Room {
+function build(an: Motions = {}): Room {
+  const aL = an.lathe ?? REST.lathe,
+    aM = an.mill ?? REST.mill,
+    aS = an.saw ?? REST.saw
   const k = roomKit({ s: 80, kx: 0.12, ky: 0.84, ys: 0.86, ox: 50, oy: 300 })
   const { P, pts, poly, begin, end, prism, box, cbox, rot, prismX, cylZ, cylY, cylX, hose, strip, tstrip, dots, shadow, rshadow } = k
   void prism
@@ -95,13 +99,25 @@ function build(): Room {
   for (const zr of [0.5, 0.9]) strip(2.98, 3.42, 0.79, zr, 0.012, M2)
   cylZ(3.2, 0.5, 0.26, 1.52, 0.06, M) // turret
   dots(3.0, 3.4, 5, 0.76, 1.55, 0.01, M2)
-  prismX(3.03, 3.37, [[0.24, 1.58], [1.2, 1.58], [1.2, 1.7], [0.6, 1.78], [0.24, 1.78]], M) // ram
+  prismX(
+    3.03,
+    3.37,
+    [
+      [0.24, 1.58],
+      [1.2, 1.58],
+      [1.2, 1.7],
+      [0.6, 1.78],
+      [0.24, 1.78],
+    ],
+    M,
+  ) // ram
   cbox(2.97, 0.79, 0.46, 0.38, 0.14, 0.82, 0.03, M) // knee
   strip(3.0, 3.4, 1.17, 0.5, 0.012, M2)
   cylY(3.2, 0.42, 0.05, 1.17, 1.25, M) // knee crank
   box(3.18, 1.24, 0.04, 0.04, 0.38, 0.08, M)
   box(2.95, 0.82, 0.5, 0.42, 0.96, 0.12, M) // saddle
-  cylY(3.2, 1.0, 0.07, 1.24, 1.29, M) // cross feed wheel
+  cylY(3.2, 1.0, 0.07, 1.24, 1.29, M)
+  cylY(3.2 + 0.05 * Math.cos(aM.wheel), 1.0 + 0.05 * Math.sin(aM.wheel), 0.013, 1.29, 1.34, M)
   box(2.4, 0.96, 1.6, 0.26, 1.08, 0.07, M) // table
   for (const ty of [1.0, 1.07, 1.14]) tstrip(2.44, 3.96, ty, ty + 0.015, 1.151, M2)
   cylX(1.09, 1.11, 0.08, 2.32, 2.4, M) // table wheels
@@ -114,9 +130,27 @@ function build(): Room {
   cylY(3.2, 1.24, 0.015, 1.19, 1.32, M)
   box(3.07, 0.92, 0.26, 0.12, 1.36, 0.36, M) // head knuckle
   cbox(3.06, 0.99, 0.28, 0.28, 1.3, 0.42, 0.03, M) // head
-  cylZ(3.2, 1.13, 0.05, 1.18, 0.12, M) // quill
-  cylZ(3.2, 1.13, 0.015, 1.12, 0.06, M) // cutter
-  for (let i = 0; i < 3; i++) box(3.34, 1.1 + i * 0.03, 0.15, 0.015, 1.5 + i * 0.03, 0.015, M) // quill feed handles
+  cylZ(3.2, 1.13, 0.05, 1.22 - 0.05 * aM.down, 0.12, M) // quill
+  cylZ(3.2, 1.13, 0.015, 1.16 - 0.05 * aM.down, 0.06, M) // cutter
+  cylX(1.13, 1.55, 0.035, 3.34, 3.42, M)
+  {
+    const [tx, ty, tz] = leverTip(aM.down)
+    const a0 = Math.atan2(tz - 1.55, ty - 1.13)
+    for (const da of [2.09, 4.19, 0]) {
+      const y = 1.13 + 0.17 * Math.cos(a0 + da),
+        z = 1.55 + 0.17 * Math.sin(a0 + da)
+      hose(
+        [
+          [3.41, 1.13, 1.55],
+          [tx, y, z],
+        ],
+        0.011,
+        M,
+        0.012,
+      )
+      cylZ(tx, y, 0.022, z - 0.022, 0.044, M)
+    }
+  }
   cylY(3.1, 1.48, 0.04, 1.27, 1.3, M) // fine feed wheel
   cylZ(3.2, 1.13, 0.13, 1.72, 0.26, M) // motor and its cap
   cylZ(3.2, 1.13, 0.09, 1.98, 0.04, M)
@@ -157,10 +191,12 @@ function build(): Room {
   tstrip(5.84, 5.86, 0.27, 0.65, 0.881, 'm2')
   box(5.52, 0.3, 0.66, 0.04, 0.86, 0.08, 'm') // fence
   box(5.8, 0.18, 0.1, 0.1, 0.86, 0.32, 'm') // pivot and arm
-  box(5.78, 0.2, 0.14, 0.3, 1.12, 0.07, 'm')
-  cylX(0.42, 1.08, 0.2, 5.81, 5.89, 'm') // blade guard
-  cylX(0.34, 1.14, 0.08, 5.89, 6.06, 'm') // motor
-  box(5.78, 0.5, 0.14, 0.05, 1.18, 0.14, 'm') // handle
+  const Q = 0.12 * aS.down
+  cylX(0.42, 1.22 - Q, 0.19, 5.81, 5.89, 'm') // the head drops through the tube
+  box(5.78, 0.2, 0.14, 0.3, 1.26 - Q, 0.07, 'm')
+  cylX(0.34, 1.28 - Q, 0.08, 5.89, 6.06, 'm')
+  box(5.78, 0.5, 0.14, 0.05, 1.3 - Q, 0.12, 'm')
+  if (an.saw?.load) box(5.2, 0.345, 0.6, 0.05, 0.885, 0.05, 'stock') // the tube being cut
   box(6.24, 0.12, 0.015, 0.015, 0.8, 1.1) // flag pole and flag
   box(6.25, 0.12, 0.012, 0.18, 1.5, 0.38, 'w2')
   end()
@@ -223,17 +259,25 @@ function build(): Room {
   box(0.22, 0.37, 0.3, 0.28, 0.96, 0.1, L) // tailstock
   cbox(0.26, 0.39, 0.22, 0.24, 1.06, 0.14, 0.02, L)
   cylY(0.37, 1.14, 0.035, 0.63, 0.8, L) // quill
-  box(0.12, 0.87, 0.6, 0.3, 0.96, 0.08, L) // saddle
-  box(0.22, 0.93, 0.36, 0.18, 1.04, 0.06, L) // cross slide
-  box(0.3, 0.95, 0.14, 0.14, 1.1, 0.1, L) // tool post
-  box(0.36, 1.03, 0.03, 0.12, 1.14, 0.015, L) // tool
-  cbox(0.62, 0.84, 0.14, 0.36, 0.7, 0.34, 0.02, L) // apron
-  cylX(1.02, 0.88, 0.08, 0.76, 0.8, L) // apron wheel
-  cylX(0.93, 1.0, 0.03, 0.76, 0.86, L) // feed levers
-  cylX(1.1, 1.0, 0.03, 0.76, 0.86, L)
+  const G = aL.go
+  box(0.12, 0.87 + G, 0.6, 0.3, 0.96, 0.08, L) // saddle
+  box(0.22, 0.93 + G, 0.36, 0.18, 1.04, 0.06, L) // cross slide
+  box(0.3, 0.95 + G, 0.14, 0.14, 1.1, 0.1, L) // tool post
+  box(0.36, 1.03 + G, 0.03, 0.12, 1.14, 0.015, L) // tool
+  cbox(0.62, 0.84 + G, 0.14, 0.36, 0.7, 0.34, 0.02, L) // apron
+  cylX(1.02 + G, 0.88, 0.08, 0.76, 0.8, L) // apron wheel
+  cylX(0.93 + G, 1.0, 0.03, 0.76, 0.86, L) // feed levers
+  cylX(1.1 + G, 1.0, 0.03, 0.76, 0.86, L)
+  {
+    const k = wheelKnob(aL)
+    cylX(k[1], k[2], 0.014, 0.8, 0.87, L)
+  }
   cylY(0.38, 1.08, 0.03, 1.25, 1.41, L) // the part
   cylY(0.38, 1.08, 0.15, 1.41, 1.53, L) // chuck
-  for (const a of [0, 2.1, 4.2]) box(0.38 + 0.11 * Math.cos(a) - 0.02, 1.4, 0.04, 0.02, 1.08 + 0.11 * Math.sin(a) - 0.02, 0.04, M2) // jaws
+  for (const a0 of [0, 2.1, 4.2]) {
+    const a = a0 + aL.spin
+    box(0.38 + 0.125 * Math.cos(a) - 0.025, 1.38, 0.05, 0.03, 1.08 + 0.125 * Math.sin(a) - 0.025, 0.05, M2)
+  }
   cbox(0.1, 1.53, 0.6, 0.5, 0.84, 0.46, 0.03, L) // headstock
   cbox(0.14, 1.59, 0.52, 0.4, 1.3, 0.12, 0.03, L) // belt cover
   for (const kx of [0.2, 0.3, 0.56]) cylY(kx, 1.0, 0.025, 2.03, 2.06, L) // speed knobs
@@ -278,7 +322,13 @@ function build(): Room {
   }
   const levels = [0.32, 0.66, 1.0, 1.34, 1.68]
   levels.forEach((z, li) => {
-    for (const uy of uprights) prismX(8.42, 8.88, [[uy, z], [uy + 0.08, z], [uy + 0.08, z + 0.05], [uy, z + 0.07]]) // arms, sloping up
+    for (const uy of uprights)
+      prismX(8.42, 8.88, [
+        [uy, z],
+        [uy + 0.08, z],
+        [uy + 0.08, z + 0.05],
+        [uy, z + 0.07],
+      ]) // arms, sloping up
     // bars lying on the arms: tubes, profiles and flat bar of different lengths
     for (let i = 0; i < 6; i++) {
       const x = 8.45 + i * 0.07
@@ -416,4 +466,4 @@ function build(): Room {
   })
 }
 
-export const ROOM: Room = build()
+export const ROOM: Room = { ...build(), build }

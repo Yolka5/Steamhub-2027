@@ -203,6 +203,20 @@ To check:
 - [x] Kept clean, by Yoni's call: no robots, carts, boxes or bags.
 - [x] The panel's width ratio is now 820:430, so both rooms stay at the same scale.
 
+### Phase 7: the people (built 2026-12-28)
+A solid red person works at every running machine. Yoni picked the look (Fern-style, "our thing is white/black, the person will be red") and kept running machines green ("still green").
+- [x] Just started: a workshop part's person walks from the workshop PC to the machine with the stock; a CNC part's person comes in through the door. It plays on a map that opens within 2 minutes of Start, once per device.
+- [x] The machine moves while it runs, and the hands follow the same numbers (`people/motion.js`).
+- [x] The CNC cuts the real part's lines from its DXF (attached, else made from the STEP), pockets and holes first, outline last. One round takes about 45 s and starts over: it isn't the real progress. Small parts are drawn bigger. No DXF: a plain rectangle.
+- [x] Tap a person (or the machine): the tag shows the DXF, or the 3D picture when there's none, the part, who and how long. A tap on the picture opens it in 3D.
+- [x] Done: they turn and walk out with the part. Forgot Done?: the machine stops and the person stands there faded.
+- [x] The Gerong has the machine colours now. It was drawn as scenery, so it never turned green.
+- [x] Home's card shows them standing still; so does reduced motion. No WebGL: the map without people.
+- [ ] Models of real people, from photos Yoni sends.
+- Dropped: replaying the whole day ("no need").
+
+How it works: `src/lib/people/stage.ts` moves the room's polygons (each room can `build()` itself again with its machines moved) and paints the people on a canvas over the SVG. `moves.js` has the walk (joint angles from published gait-lab averages) and the working poses, `rig.js` the skeleton, `draw.js` the WebGL. The model, `worker.json`, is made from MakeHuman's bundled assets, which their makers released as CC0.
+
 ## Not in this plan
 - Sensors, cameras or anything that detects a machine running on its own.
 - States for the sander or grinder (scenery only, by decision). The saw has them now, as the Gerong.

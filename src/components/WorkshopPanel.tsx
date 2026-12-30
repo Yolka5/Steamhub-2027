@@ -5,7 +5,7 @@ import { partName, type Machine, type Part } from '../lib/mfg'
 import { countedMs, firstName, lastUsedBy, loadRuns, machineView, MAP_MACHINES, span, startedAt, STATE_WORD, weekStart, type Run } from '../lib/workshopMap'
 import { CNC_ROOM } from '../lib/cncRoom'
 import { ROOM } from '../lib/workshopRoom'
-import { mapName } from '../lib/people/who'
+import { hasCrew, mapName, withCrew } from '../lib/people/who'
 import { WorkshopMap } from './WorkshopMap'
 import { Indicator } from './Indicator'
 import { isRtl, ltr, tr } from '../lib/i18n'
@@ -24,7 +24,10 @@ interface Props {
   onShow: (p: Part) => void
 }
 
-export function WorkshopPanel({ open, onClose, parts, onDone, onShow }: Props) {
+export function WorkshopPanel({ open, onClose, parts: real, onDone: finish, onShow }: Props) {
+  // A made-up crew walks in each time it opens, and has no Done
+  const parts = useMemo(() => (hasCrew && open ? withCrew(real, new Date().toISOString()) : real), [real, open])
+  const onDone = hasCrew ? undefined : finish
   const [tab, setTab] = useState<'now' | 'history'>('now')
   const [entering, setEntering] = useState(false)
   const [now, setNow] = useState(Date.now())

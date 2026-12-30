@@ -7,7 +7,8 @@ import { barFor, barProp } from './stock'
 import { MOVE, REST, type Bar, type Job, type Motions, type Prop, type Worked } from './motion.js'
 import { clumsy, ENTER, leaving, person, ready, waiting, working, type Figure } from './moves.js'
 import { Roamer, type Made, type WorkshopSpot } from './roam.js'
-import { CLUMSY, LEAD, modelOf } from './who'
+import { CLUMSY, CREW, hasCrew, LEAD, modelOf } from './who'
+import { silly } from './silly.js'
 
 // The people on the workshop map, and the machines moving under their hands. React draws the room;
 // this moves its polygons and paints the people on a canvas over it, a frame at a time.
@@ -52,6 +53,8 @@ interface Actor {
   /** The workshop lead: comes from around the room, and stays around after Done (roam.js). */
   lead: boolean
   clumsy: boolean
+  /** Their place in a made-up crew, or -1. */
+  crew: number
   /** Their body, once it's loaded. */
   pt: Painter | null
 }
@@ -205,6 +208,7 @@ export class Stage {
         props: {},
         lead,
         clumsy: CLUMSY.has(modelOf(cur.maker_id, cur.maker_name)),
+        crew: hasCrew && !cur.maker_id ? CREW.indexOf(cur.maker_name ?? '') : -1,
         pt: null,
       }
       this.actors.push(a)
@@ -260,6 +264,8 @@ export class Stage {
     if (a.stale) return waiting(a.spot, this.still ? 1 : t)
     if (this.still) return working(a.spot, 1, a.job)
     const f = a.done === null || a.lead ? person(a.spot, Math.max(0, t - a.start), a.job) : a.done < a.start ? null : leaving(a.spot, t - a.done, this.worked(a, a.done), a.job)
+    const fun = f && a.crew >= 0 && a.done === null ? silly(f, t - a.start, a.crew) : null
+    if (fun) return fun
     return f && a.clumsy ? clumsy(f, t - (a.done ?? a.start)) : f
   }
 

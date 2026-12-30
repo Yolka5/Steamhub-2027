@@ -204,11 +204,11 @@ export class Stage {
         bar: null,
         props: {},
         lead,
-        clumsy: CLUMSY.has(modelOf(cur.maker_id)),
+        clumsy: CLUMSY.has(modelOf(cur.maker_id, cur.maker_name)),
         pt: null,
       }
       this.actors.push(a)
-      getPainter(modelOf(cur.maker_id)).then((p) => {
+      getPainter(modelOf(cur.maker_id, cur.maker_name)).then((p) => {
         a.pt = p
         // A walk waits for the model, or its first seconds would go by unseen.
         if (walk && !walked.has(key)) a.start = Math.max(a.start, performance.now() / 1000)

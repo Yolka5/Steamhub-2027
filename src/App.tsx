@@ -99,13 +99,20 @@ const handbook = { home: () => import('./handbook/Home'), article: () => import(
 const HandbookHome = lazy(handbook.home)
 const HandbookArticle = lazy(handbook.article)
 setTimeout(() => Promise.all([handbook.home(), handbook.article()]).catch(() => {}), 1500)
+/**
+ * BeaverBoard (BEAVERBOARD.md), live since 2026-12-30. Its code and styles load when it's opened.
+ * BEAVER_ON = false hides it everywhere again: the menu, Ctrl K and its pages.
+ */
+const BeaverPage = lazy(() => import('./beaver/Beaver'))
+const BEAVER: NavItem = { to: '/beaverboard', label: 'BeaverBoard', icon: 'board' }
+const BEAVER_ON: boolean = true
 const HANDBOOK: NavItem = { to: '/handbook', label: 'Handbook', icon: 'book' }
 /** The team's dashboard at competitions (PIT.md). */
 const PIT: NavItem = { to: '/pit', label: 'Pit', icon: 'stopwatch' }
 /** Mentors, leads and admins only (STEAMLAB.md). */
 const STEAMLAB: NavItem = { to: '/steamlab', label: 'SteamLab', icon: 'chart' }
 
-const NAV: NavItem[] = [HOME, STOCK, MFG, CNC, CATALOG, PROTO, CAL, PIT, TOOLS, HANDBOOK]
+const NAV: NavItem[] = [HOME, STOCK, MFG, CNC, CATALOG, PROTO, ...(BEAVER_ON ? [BEAVER] : []), CAL, PIT, TOOLS, HANDBOOK]
 /** Manufacturing opens where you'd want it: the board, your list or the workshop list (MfgStart). */
 const linkTo = (n: NavItem) => (n === MFG ? '/manufacturing/start' : n.to)
 /**
@@ -119,7 +126,7 @@ const TABS_RIGHT: { item: NavItem; label: string }[] = [
 ]
 const PEOPLE: NavItem = { to: '/people', label: 'People', icon: 'people' }
 /** Behind More on phones. SteamLab and People join for those who can open them. */
-const MORE: NavItem[] = [PIT, CNC, CATALOG, PROTO, TOOLS, HANDBOOK]
+const MORE: NavItem[] = [PIT, CNC, CATALOG, PROTO, ...(BEAVER_ON ? [BEAVER] : []), TOOLS, HANDBOOK]
 /**
  * The portrait TV in the CAD room: every section in the bottom bar, Calculator on its own because
  * it's one of the three pages used there most. Add moves up to the top bar.
@@ -268,7 +275,7 @@ export default function App() {
     setPaletteAnim(true)
     setPaletteOpen(true)
   }, [])
-  const { session, ready, banned, userId, room, seesAll } = useAuth()
+  const { session, ready, banned, userId, name, room, seesAll } = useAuth()
   const [moreOpen, setMoreOpen] = useState(false)
   const closeMore = useCallback(() => setMoreOpen(false), [])
   // The CNC room's PC: Home is the CNC Home, so it says so.
@@ -280,6 +287,9 @@ export default function App() {
   const nav = (steamlab ? [...NAV, STEAMLAB] : NAV).filter(notCncRoom)
   const tvTabs = (steamlab ? [...TV_TABS, { item: STEAMLAB, label: 'SteamLab' }] : TV_TABS).filter((t) => notCncRoom(t.item))
   const location = useLocation()
+  // A board gets the whole window: the sidebar folds to its icons, and on phones the bars go.
+  const onBoard = BEAVER_ON && location.pathname.startsWith(`${BEAVER.to}/`)
+  const small = railSmall || onBoard
 
   // How often each section is opened, so two weeks after kickoff the unused ones can go.
   // One counter per section per day, no names (count_view in the database).
@@ -349,13 +359,13 @@ export default function App() {
   return (
     <PaletteContext.Provider value={openPalette}>
     <ToastProvider>
-      <div className={railSmall ? 'app app--rail-small' : 'app'}>
+      <div className={`app${small ? ' app--rail-small' : ''}${onBoard ? ' app--board' : ''}`}>
         <aside className="rail" aria-label="Main">
           <NavLink to="/" className="brand">
             <span className="logo" style={{ width: 36, height: 36 }} aria-hidden="true" />
             <span className="brand__name">Steamhub</span>
           </NavLink>
-          <button type="button" className="rail__search" onClick={() => openPalette()} aria-label={railSmall ? 'Search' : undefined}>
+          <button type="button" className="rail__search" onClick={() => openPalette()} aria-label={small ? 'Search' : undefined}>
             <Icon name="search" size={18} />
             <span className="rail__label">Search</span>
             <kbd>{SEARCH_KEY}</kbd>
@@ -363,7 +373,7 @@ export default function App() {
           <nav className="picks picks--stack">
             <Indicator selector='[aria-current="page"]' />
             {nav.map((n) => (
-              <Link key={n.to} to={linkTo(n)} className="pick" aria-current={isActive(n, location.pathname) ? 'page' : undefined} title={railSmall ? navLabel(n) : undefined}>
+              <Link key={n.to} to={linkTo(n)} className="pick" aria-current={isActive(n, location.pathname) ? 'page' : undefined} title={small ? navLabel(n) : undefined}>
                 <Icon name={n.icon} />
                 <span className="rail__label">{navLabel(n)}</span>
               </Link>
@@ -378,10 +388,12 @@ export default function App() {
               <span className="rail__label">{theme === 'dark' ? 'Light mode' : 'Dark mode'}</span>
             </button>
             <LanguageSwitch look="rail" />
-            <button type="button" className="pick" onClick={toggleRail} aria-expanded={!railSmall} title={railSmall ? 'Open the sidebar' : undefined}>
-              <Icon name="sidebar" />
-              <span className="rail__label">Collapse sidebar</span>
-            </button>
+            {!onBoard && (
+              <button type="button" className="pick" onClick={toggleRail} aria-expanded={!railSmall} title={railSmall ? 'Open the sidebar' : undefined}>
+                <Icon name="sidebar" />
+                <span className="rail__label">Collapse sidebar</span>
+              </button>
+            )}
             <AccountMenu placement="up" />
           </div>
         </aside>
@@ -413,7 +425,7 @@ export default function App() {
         </header>
 
         <main className="main">
-          <BackButton />
+          {!onBoard && <BackButton />}
           <Crash at={location.pathname}>
           <Routes>
             <Route path="/" element={<Home key={homeReload} />} />
@@ -473,6 +485,7 @@ export default function App() {
             <Route path="/changes/:id" element={<ChangesLink />} />
             <Route path="/cad" element={<Navigate replace to="/?changes=1" />} />
             <Route path="/steamlab" element={<SteamLab />} />
+            {BEAVER_ON && <Route path="/beaverboard/:id?" element={<Suspense fallback={null}><BeaverPage name={name ?? 'Me'} /></Suspense>} />}
             <Route path="/pit" element={<Pit />} />
             <Route path="/pit/:view" element={<Pit />} />
             <Route path="*" element={<NotFound />} />
@@ -518,7 +531,7 @@ export default function App() {
       </div>
       <SolidSheet />
       <PitAlarm />
-      <Palette open={paletteOpen} animated={paletteAnim} initial={paletteText} steamlab={!!steamlab} onClose={() => setPaletteOpen(false)} />
+      <Palette open={paletteOpen} animated={paletteAnim} initial={paletteText} steamlab={!!steamlab} beaver={BEAVER_ON} onClose={() => setPaletteOpen(false)} />
     </ToastProvider>
     </PaletteContext.Provider>
   )

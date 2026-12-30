@@ -2679,3 +2679,13 @@ dialog {
   white-space: normal;
 }
 
+
+/* A board (BeaverBoard) takes the whole window beside the folded sidebar. */
+.app--board .main {
+  padding: 0;
+  overflow: clip;
+}
+.app--board .topbar,
+.app--board .tabbar {
+  display: none;
+}

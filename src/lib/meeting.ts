@@ -50,9 +50,11 @@ export async function readDocx(data: ArrayBuffer): Promise<string> {
 // Needs three public values from the Google Cloud project that Google sign-in uses (CHANGES.md,
 // "Setting up Drive"): an OAuth client id, an API key with the Picker API, and the project number.
 
-const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined
-const API_KEY = import.meta.env.VITE_GOOGLE_API_KEY as string | undefined
-const APP_ID = import.meta.env.VITE_GOOGLE_APP_ID as string | undefined
+// scripts/beaver stands in for Google while developing
+const pretend = import.meta.env.DEV ? (window as unknown as { googleTest?: string }).googleTest : undefined
+const CLIENT_ID = (import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined) || pretend
+const API_KEY = (import.meta.env.VITE_GOOGLE_API_KEY as string | undefined) || pretend
+const APP_ID = (import.meta.env.VITE_GOOGLE_APP_ID as string | undefined) || pretend
 
 export const driveReady = () => !!(CLIENT_ID && API_KEY && APP_ID)
 
@@ -65,7 +67,7 @@ interface TokenResponse {
   expires_in?: number
   error?: string
 }
-interface PickedDoc {
+export interface PickedDoc {
   id: string
   name: string
   mimeType: string
@@ -82,7 +84,8 @@ interface GoogleApi {
     ViewId: { DOCS: string }
     DocsViewMode: { LIST: string }
     Action: { PICKED: string; CANCEL: string }
-    DocsView: new (id: string) => { setMimeTypes(m: string): unknown; setMode(m: string): unknown; setFileIds(id: string): unknown; setIncludeFolders(b: boolean): unknown }
+    Feature: { MULTISELECT_ENABLED: string }
+    DocsView: new (id: string) => { setMimeTypes(m: string): unknown; setMode(m: string): unknown; setFileIds(id: string): unknown; setIncludeFolders(b: boolean): unknown; setSelectFolderEnabled(b: boolean): unknown }
     PickerBuilder: new () => PickerBuilder
   }
 }
@@ -92,6 +95,7 @@ interface PickerBuilder {
   setDeveloperKey(k: string): PickerBuilder
   setAppId(id: string): PickerBuilder
   setTitle(t: string): PickerBuilder
+  enableFeature(f: string): PickerBuilder
   setCallback(cb: (d: { action: string; docs?: PickedDoc[] }) => void): PickerBuilder
   build(): { setVisible(v: boolean): void }
 }
@@ -119,7 +123,10 @@ function script(src: string) {
 
 let token: { value: string; until: number } | null = null
 
-async function driveToken(): Promise<string> {
+/** Whether Google already let this page in, so nothing would pop up. */
+export const hasToken = () => !!token && token.until > Date.now() + 60_000
+
+export async function driveToken(): Promise<string> {
   if (token && token.until > Date.now() + 60_000) return token.value
   await script('https://accounts.google.com/gsi/client')
   return new Promise((resolve, reject) => {
@@ -138,36 +145,43 @@ async function driveToken(): Promise<string> {
   })
 }
 
-/**
- * Opens Google's picker (on one file when `fileId` is given, as from a private link) and returns
- * the doc's text, or null when the person closes it.
- */
-export async function pickFromDrive(fileId?: string): Promise<{ id: string; name: string; text: string } | null> {
+/** Google's own window for choosing files, on one file when `fileId` is given. Nothing chosen gives []. */
+export async function openPicker({ title, mimes, fileId, many, folders }: { title: string; mimes?: string; fileId?: string; many?: boolean; folders?: boolean }): Promise<PickedDoc[]> {
   if (!driveReady()) throw new Error("Google Drive isn't connected to Steamhub yet.")
   const tok = await driveToken()
   await script('https://apis.google.com/js/api.js')
   await new Promise<void>((r) => win.gapi!.load('picker', r))
   const g = win.google!.picker
   const view = new g.DocsView(g.ViewId.DOCS)
-  view.setMimeTypes(`${DOC},${DOCX}`)
+  if (mimes) view.setMimeTypes(mimes)
   view.setMode(g.DocsViewMode.LIST)
   view.setIncludeFolders(true)
+  if (folders) view.setSelectFolderEnabled(true)
   if (fileId) view.setFileIds(fileId)
-  const doc = await new Promise<PickedDoc | null>((resolve) => {
-    new g.PickerBuilder()
+  return new Promise((resolve) => {
+    const b = new g.PickerBuilder()
       .addView(view)
       .setOAuthToken(tok)
       .setDeveloperKey(API_KEY!)
       .setAppId(APP_ID!)
-      .setTitle('Pick the meeting summary')
+      .setTitle(title)
       .setCallback((d) => {
-        if (d.action === g.Action.PICKED) resolve(d.docs?.[0] ?? null)
-        else if (d.action === g.Action.CANCEL) resolve(null)
+        if (d.action === g.Action.PICKED) resolve(d.docs ?? [])
+        else if (d.action === g.Action.CANCEL) resolve([])
       })
-      .build()
-      .setVisible(true)
+    if (many) b.enableFeature(g.Feature.MULTISELECT_ENABLED)
+    b.build().setVisible(true)
   })
+}
+
+/**
+ * Opens Google's picker (on one file when `fileId` is given, as from a private link) and returns
+ * the doc's text, or null when the person closes it.
+ */
+export async function pickFromDrive(fileId?: string): Promise<{ id: string; name: string; text: string } | null> {
+  const [doc] = await openPicker({ title: 'Pick the meeting summary', mimes: `${DOC},${DOCX}`, fileId })
   if (!doc) return null
+  const tok = await driveToken()
   const base = `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(doc.id)}`
   const head = { Authorization: `Bearer ${tok}` }
   if (doc.mimeType === DOC) {

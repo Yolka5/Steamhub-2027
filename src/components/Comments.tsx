@@ -393,7 +393,7 @@ export function CommentThread({ cal, people, target, autoFocus, compact }: { cal
 }
 
 /** "@Noa" stands out; the rest as typed. */
-function NoteText({ text }: { text: string }) {
+export function NoteText({ text }: { text: string }) {
   const parts = text.split(/(@[\p{L}][\p{L}\d_-]*)/u)
   return (
     <p className="cal-note__text" dir="auto">
@@ -430,7 +430,7 @@ function Photos({ paths }: { paths: string[] }) {
 }
 
 /** A text box that suggests people after @, and can take photos. */
-function Writer({
+export function Writer({
   targetId,
   people,
   placeholder,

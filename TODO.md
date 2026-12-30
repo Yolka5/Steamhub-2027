@@ -99,7 +99,7 @@ The one list of everything open, gathered on 2026-12-22 from all the earlier ses
 
 Lets people pick the meeting doc straight from Drive, private docs too. In the Google Cloud project your Google sign-in uses (console.cloud.google.com):
 
-1. [ ] **APIs & Services → Library**: enable **Google Picker API** and **Google Drive API**.
+1. [ ] **APIs & Services → Library**: enable **Google Picker API** and **Google Drive API**. For a Sheet's cells on a BeaverBoard board, also **Google Sheets API**.
 2. [ ] **APIs & Services → Credentials → Create credentials → API key**. On the key: Application restrictions → **Websites**: `https://steamhub1577.com/*` and `http://localhost:5173/*`. API restrictions → **Google Picker API** only. Copy the key.
 3. [ ] **Credentials** → the **OAuth 2.0 Client ID** Supabase uses for Google sign-in (the same Client ID as Supabase → Authentication → Providers → Google). **Authorized JavaScript origins**: add `https://steamhub1577.com` and `http://localhost:5173`. Save, copy the **Client ID**.
 4. [ ] **Google Auth Platform** (OAuth consent screen) → **Data access** → **Add or remove scopes**: add `https://www.googleapis.com/auth/drive.file`. Non-sensitive, so Google doesn't review it.

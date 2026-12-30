@@ -174,6 +174,8 @@ async function context(s) {
     if (res.raw) return route.fulfill({ status: res.status, headers: h, body: res.raw })
     return route.fulfill({ status: res.status, headers: { ...h, 'content-type': 'application/json' }, body: res.json == null ? '' : JSON.stringify(res.json) })
   })
+  // More of the backend, for a section with its own (scripts/beaver)
+  await s.more?.(ctx, who)
   return { ctx, ids, db }
 }
 

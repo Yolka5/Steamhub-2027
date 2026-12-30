@@ -83,7 +83,11 @@ const PAGES: Item[] = [
 /** Only for the people SteamLab is open to. */
 const STEAMLAB_PAGE: Item = { key: 'p-steamlab', label: 'SteamLab', to: '/steamlab', keywords: 'rooms schedule recap timeline' }
 
-export function Palette({ open, animated, initial = '', steamlab, onClose }: { open: boolean; animated: boolean; initial?: string; steamlab?: boolean; onClose: () => void }) {
+const BEAVER_PAGES: Item[] = [
+  { key: 'p-beaver', label: 'BeaverBoard: projects and boards', to: '/beaverboard', keywords: 'notes brainstorm milanote ideas' },
+]
+
+export function Palette({ open, animated, initial = '', steamlab, beaver, onClose }: { open: boolean; animated: boolean; initial?: string; steamlab?: boolean; beaver?: boolean; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null)
   const input = useRef<HTMLInputElement>(null)
   const list = useRef<HTMLDivElement>(null)
@@ -111,6 +115,33 @@ export function Palette({ open, animated, initial = '', steamlab, onClose }: { o
     const t = setTimeout(() => searchCots(q, { lim: 5 }).then(({ items }) => setCots({ q, items })), 220)
     return () => clearTimeout(t)
   }, [text, open])
+  // BeaverBoard: boards by name, and from 3 letters the cards on them
+  const [boards, setBoards] = useState<Item[]>([])
+  const [cards, setCards] = useState<{ q: string; items: Item[] }>({ q: '', items: [] })
+  useEffect(() => {
+    if (!open || !beaver) return
+    supabase
+      .from('bb_boards')
+      .select('id, f')
+      .then(({ data }) => {
+        const all = new Map(((data ?? []) as { id: string; f: Record<string, unknown> }[]).map((b) => [b.id, b.f]))
+        const off = (id: unknown): boolean => {
+          const f = all.get(String(id))
+          return !!f && (f.gone === true || f.out === true || f.tpl === true || (f.parent !== id && off(f.parent)))
+        }
+        setBoards([...all].filter(([id]) => !off(id)).map(([id, f]) => ({ key: `bb-${id}`, label: String(f.title || 'New board'), hint: all.has(String(f.parent)) ? `Board, ${all.get(String(f.parent))!.title || 'New board'}` : 'Project', to: `/beaverboard/${id}` })))
+      })
+  }, [open, beaver])
+  useEffect(() => {
+    const q = text.trim()
+    if (!open || !beaver || q.length < 3) return
+    const t = setTimeout(async () => {
+      const { data } = await supabase.rpc('bb_find', { q })
+      const name = (id: string) => boards.find((b) => b.key === `bb-${id}`)?.label
+      setCards({ q, items: ((data ?? []) as { board: string; id: string; text: string }[]).filter((c) => name(c.board)).slice(0, 6).map((c) => ({ key: `bc-${c.board}${c.id}`, label: c.text.replace(/<[^>]*>/g, ' ').trim() || q, hint: `BeaverBoard, ${name(c.board)}`, to: `/beaverboard/${c.board}?card=${c.id}` })) })
+    }, 220)
+    return () => clearTimeout(t)
+  }, [text, open, beaver, boards])
   useEffect(() => {
     if (!open) return
     loadHandbookSearch().catch(() => {})
@@ -185,7 +216,7 @@ export function Palette({ open, animated, initial = '', steamlab, onClose }: { o
   const items = useMemo<Item[]>(() => {
     const t = text.trim().toLowerCase()
     const hit = (i: Item) => i.label.toLowerCase().includes(t) || !!i.keywords?.toLowerCase().includes(t)
-    const pages = (steamlab ? [...PAGES, STEAMLAB_PAGE] : PAGES).filter((p) => !t || hit(p))
+    const pages = [...PAGES, ...(steamlab ? [STEAMLAB_PAGE] : []), ...(beaver ? BEAVER_PAGES : [])].filter((p) => !t || hit(p))
     if (!t) return pages
     const seen = new Set(pages.map((p) => p.to))
     const tools: Item[] = [...OUR_TOOLS, ...OUTSIDE_TOOLS]
@@ -300,10 +331,11 @@ export function Palette({ open, animated, initial = '', steamlab, onClose }: { o
             { key: 'c-all', label: `Search the catalog: ${text.trim()}`, to: `/catalog?q=${encodeURIComponent(text.trim())}` },
           ]
         : []
+    const onBoards = t.length < 2 ? [] : [...boards.filter(hit).slice(0, 5), ...(cards.q === text.trim() ? cards.items : [])]
     // A typed number is far more likely a part than a stock length, so parts go first then.
-    if (isNo) return [...found, ...threads, ...stock, ...bearingHits, ...plateHits, ...prototypes, ...calItems, ...eventHits, ...pages, ...tools, ...chapters]
-    return [...threads, ...plateHits, ...stock, ...bearingHits, ...found, ...calItems, ...eventHits, ...prototypes, ...catalog, ...pages, ...tools, ...chapters]
-  }, [text, pieces, protos, parts, tasks, calGroups, cots, changes, plates, bearings, events, steamlab])
+    if (isNo) return [...found, ...threads, ...stock, ...bearingHits, ...plateHits, ...prototypes, ...calItems, ...eventHits, ...onBoards, ...pages, ...tools, ...chapters]
+    return [...threads, ...plateHits, ...stock, ...bearingHits, ...found, ...calItems, ...eventHits, ...onBoards, ...prototypes, ...catalog, ...pages, ...tools, ...chapters]
+  }, [text, pieces, protos, parts, tasks, calGroups, cots, changes, plates, bearings, events, steamlab, beaver, boards, cards])
 
   const go = (item?: Item) => {
     if (!item) return

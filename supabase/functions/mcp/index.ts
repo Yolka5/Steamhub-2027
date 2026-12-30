@@ -12,6 +12,7 @@
 // Deployed with verify_jwt off: discovery and the 401 that starts sign-in come before any token.
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4'
+import { BeaverSay, beaverTools } from './beaver.ts'
 import { CadSay, cadTools } from './cad.ts'
 import { JobSay, jobTools } from './drawjobs.ts'
 import { workTools } from './work.ts'
@@ -1734,7 +1735,7 @@ const TOOLS: Record<string, Tool> = {
 }
 
 // Claude in Onshape, through the extension in the open tab (cad.ts).
-Object.assign(TOOLS, cadTools, jobTools, workTools)
+Object.assign(TOOLS, cadTools, jobTools, workTools, beaverTools)
 
 // ---------- MCP ----------
 
@@ -1775,11 +1776,12 @@ async function callTool(me: Me, name: string, args: Any) {
     out = await t.run(me, args ?? {})
   } catch (e) {
     ok = false
-    err = e instanceof Say || e instanceof DrawSay || e instanceof CadSay || e instanceof JobSay ? e.message : 'Steamhub had a problem with that. Try again, or tell Yoni.'
-    if (!(e instanceof Say || e instanceof DrawSay || e instanceof CadSay || e instanceof JobSay)) console.error(name, e)
+    err = e instanceof Say || e instanceof DrawSay || e instanceof CadSay || e instanceof JobSay || e instanceof BeaverSay ? e.message : 'Steamhub had a problem with that. Try again, or tell Yoni.'
+    if (!(e instanceof Say || e instanceof DrawSay || e instanceof CadSay || e instanceof JobSay || e instanceof BeaverSay)) console.error(name, e)
   }
   // Article text is kept in knowledge_versions already, so the log gets its start only.
-  const logged = name === 'save_knowledge' && args?.body ? { ...args, body: clip(String(args.body), 200) } : args
+  // What's on a board stays on the board: a private one is private from admins too.
+  const logged = name in beaverTools ? null : name === 'save_knowledge' && args?.body ? { ...args, body: clip(String(args.body), 200) } : args
   await me.db.from('mcp_calls').insert({ user_id: me.id, tool: name, args: logged ?? null, ok, error: err, client_id: me.clientId })
   if (!ok) return { content: [{ type: 'text', text: err }], isError: true }
   if (out && typeof out === 'object' && '__content' in out) return { content: (out as Any).__content }

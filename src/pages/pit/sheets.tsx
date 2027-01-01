@@ -12,6 +12,8 @@ import { DebriefText } from './views'
 import { useCalSeason } from '../../components/cal'
 import { useAuth, useWho } from '../../lib/auth'
 import { useCadPeople, usePitPeople } from '../../lib/cad'
+import { addDays, longDay } from '../../lib/cal'
+import { nextEvent, pitCallsOpen, useTeamEvents } from '../../lib/teamEvents'
 import { supabase } from '../../lib/supabase'
 import { splitLines } from '../../lib/changes'
 import { fixesOf, fixGroups, sendFixes, sentTo } from '../../lib/pit/fixes'
@@ -785,8 +787,33 @@ const REASONS = ['Repair needed', 'Queue now', 'Drive team', 'Judges are here', 
 export function CallSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
     <Sheet open={open} onClose={onClose} title="Call to pit">
-      {open && <CallForm onDone={onClose} />}
+      {open && <CallWhen onDone={onClose} />}
     </Sheet>
+  )
+}
+
+/** Calls ring real phones, so the form is only there around our competitions. The database refuses the rest. */
+function CallWhen({ onDone }: { onDone: () => void }) {
+  const { now } = useView()
+  const events = useTeamEvents()
+  if (events === undefined) return <p className="soft">Loading</p>
+  // Couldn't read them (the hall's internet): let the server decide.
+  if (events === null || pitCallsOpen(events, now)) return <CallForm onDone={onDone} />
+  const next = nextEvent(events, now)
+  return (
+    <div className="pit-form">
+      <div>
+        <p>People can be called to the pit from the day before a competition until the day after it.</p>
+        {next && (
+          <p>
+            Opens on {longDay(addDays(next.starts_on, -1))}, for <bdi>{next.name}</bdi>.
+          </p>
+        )}
+      </div>
+      <button type="button" className="q-btn q-btn--wide" onClick={onDone}>
+        Got it
+      </button>
+    </div>
   )
 }
 

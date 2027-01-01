@@ -54,6 +54,8 @@ A call is a `pit_calls` row and one `notifications` row per person (kind `pit-ca
 
 What a website can't do: ring through silent mode or Do Not Disturb, or use the flash of a locked phone. The phone's own setting does the flash (iPhone: LED Flash for Alerts, Android: Flash notifications); Notifications has the steps and Try the alarm.
 
+**Only around a competition** (Yoni, 1 Jan 2027: "people are playing and messing around with people"). Calls work from the day before one of our events until the day after it, by Israel's date. Outside that the sheet says when they open, and the database refuses the insert (trigger `pit_calls_window`), so an old open page can't get around it. The dates are in `team_events`, filled from The Blue Alliance by `pit-data` whenever somebody's app finds them older than 12 hours (`src/lib/teamEvents.ts`). Events that aren't on The Blue Alliance don't open calls.
+
 ## Sidebar
 
 Not Pit-only: on screens 900px and wider the main sidebar can now collapse to icons with "Collapse sidebar" at the bottom. The choice is saved per device in `steamhub.rail`.

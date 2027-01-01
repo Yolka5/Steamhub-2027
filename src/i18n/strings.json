@@ -866,9 +866,10 @@
  "components/Season.tsx": [
   "{0} days, {1} hours to kickoff",
   "{0} days, {1} hours to {2}",
-  "{0} is today",
-  "The next competition.",
-  "Today."
+  "{0} is on",
+  "Day {0} of {1}",
+  "Today",
+  "{0} to {1}"
  ],
  "components/SeasonCard.tsx": [
   "Set up {0} V{1}",
@@ -1346,6 +1347,7 @@
   "Electronics",
   "Programming",
   "Strategy",
+  "Orange",
   "Blue",
   "Teal",
   "Purple",
@@ -2854,7 +2856,8 @@
   "{0}: its groups, bars and filter use it, unless a group has its own.",
   "{0}: its own colour, instead of its section's.",
   "{0} deleted",
-  "{0} lead"
+  "{0} lead",
+  "Meetings, competitions and everything else that’s for the whole team."
  ],
  "pages/cal/Summary.tsx": [
   "Steamhub updates, {0}",

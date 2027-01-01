@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
-import { ensureSeason, setSections, type CalComment, type CalEvent, type CalGroup, type CalList, type Follow, type Owner, type Phase, type Section, type Task, type Update, type Wait } from './cal'
+import { ensureSeason, setSections, TEAM_COLOR, TEAM_COLOR_KEY, type CalComment, type CalEvent, type CalGroup, type CalList, type Follow, type Owner, type Phase, type Section, type Task, type Update, type Wait } from './cal'
 import type { Change, ChangeReview } from './changes'
 import { selectAll, supabase } from './supabase'
 import { useReloadOnReturn } from './useReturn'
@@ -29,12 +29,14 @@ export interface CalData {
 }
 
 interface State extends CalData {
+  /** The colour of everything that's for the whole team. */
+  teamColor: string
   season: number | null
   loading: boolean
   error: string | null
 }
 
-const empty: State = { season: null, sections: [], groups: [], lists: [], phases: [], tasks: [], owners: [], waits: [], updates: [], events: [], comments: [], follows: [], changes: [], reviews: [], loading: true, error: null }
+const empty: State = { season: null, teamColor: TEAM_COLOR, sections: [], groups: [], lists: [], phases: [], tasks: [], owners: [], waits: [], updates: [], events: [], comments: [], follows: [], changes: [], reviews: [], loading: true, error: null }
 
 let state: State = empty
 const listeners = new Set<() => void>()
@@ -62,7 +64,7 @@ function load(season: number): Promise<void> {
 async function read(season: number) {
   loadingSeason = season
   await ensureSeason(season)
-  const [g, sec] = await Promise.all([supabase.from('cal_groups').select('*').eq('season', season), supabase.from('cal_sections').select('*').order('sort')])
+  const [g, sec, tc] = await Promise.all([supabase.from('cal_groups').select('*').eq('season', season), supabase.from('cal_sections').select('*').order('sort'), supabase.from('settings').select('value').eq('key', TEAM_COLOR_KEY).maybeSingle()])
   if (g.error) {
     if (loadingSeason === season) set({ loading: false, error: g.error.message })
     return
@@ -90,6 +92,7 @@ async function read(season: number) {
   if (err && !state.groups.length) return set({ loading: false, error: err.message })
   set({
     season,
+    teamColor: tc.error ? state.teamColor : typeof tc.data?.value === 'string' ? tc.data.value : TEAM_COLOR,
     sections: (sec.data as Section[] | null) ?? state.sections,
     groups: g.data as CalGroup[],
     lists: (l.data as CalList[] | null) ?? [],
@@ -149,6 +152,9 @@ export function applyRow(table: keyof typeof KEYS, kind: 'upsert' | 'delete', ro
 
 /** Several saved rows at once, as a save returns them. */
 export const putRows = (table: keyof typeof KEYS, rows: object[]) => rows.forEach((r) => applyRow(table, 'upsert', r))
+
+/** Shown at once, before the save comes back. */
+export const putTeamColor = (teamColor: string) => set({ teamColor })
 
 let channel: ReturnType<typeof supabase.channel> | null = null
 let users = 0

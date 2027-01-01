@@ -4,7 +4,8 @@
 //
 //   { event, team }    everything for one event: matches, rankings, alliances, EPA, Nexus queue
 //   { history, year }  one team's season and awards, for its scouting card
-//   { events, year }   our team's events this season, for the Pit's settings
+//   { events, year }   our team's events this season, for the Pit's settings. Our own are also kept in
+//                      team_events, which Home counts down to and calls to the pit check
 //
 // Deployed with verify_jwt on: only signed-in team members can call it. Answers are kept for 20
 // seconds per instance, so a pit full of phones refreshing doesn't hammer the APIs.
@@ -260,9 +261,27 @@ async function teamHistory(team: number, year: number) {
 
 async function teamEvents(team: number, year: number) {
   const list = (await tba(`/team/frc${team}/events/${year}/simple`, 3600_000)) as Any[]
-  return (list ?? [])
+  const events = (list ?? [])
     .sort((a, b) => (a.start_date ?? '').localeCompare(b.start_date ?? ''))
-    .map((e) => ({ key: e.key, name: e.name, start: e.start_date }))
+    .map((e) => ({ key: e.key, name: e.name, start: e.start_date, end: e.end_date }))
+  if (team === OURS) await keepEvents(events, year).catch((e) => console.error('team_events', (e as Error).message))
+  return events
+}
+
+const OURS = 1577
+
+/** Our events of a year as The Blue Alliance has them now; one it no longer lists goes. */
+async function keepEvents(events: { key: string; name: string; start: string; end: string }[], year: number) {
+  const rows = events.filter((e) => e.start && e.end).map((e) => ({ key: e.key, name: e.name, starts_on: e.start, ends_on: e.end, checked_at: new Date().toISOString() }))
+  // An empty answer is more likely a hiccup than a cancelled season
+  if (!rows.length) return
+  const url = `${Deno.env.get('SUPABASE_URL')}/rest/v1/team_events`
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  const headers = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' }
+  const put = await fetch(url, { method: 'POST', headers: { ...headers, prefer: 'resolution=merge-duplicates' }, body: JSON.stringify(rows) })
+  if (!put.ok) throw new Error(await put.text())
+  const gone = await fetch(`${url}?key=like.${year}*&key=not.in.(${rows.map((r) => r.key).join(',')})`, { method: 'DELETE', headers })
+  if (!gone.ok) throw new Error(await gone.text())
 }
 
 Deno.serve(async (req) => {

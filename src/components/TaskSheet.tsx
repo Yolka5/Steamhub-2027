@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { PartThumb } from './PartThumb'
 import { Icon } from './Icon'
 import { Select } from './Select'
+import { ColorField } from './ColorField'
 import { HighTag, StatusIcon, useOpenTask } from './cal'
 import { DateRange } from './DateRange'
 import { CommentThread } from './Comments'
@@ -18,6 +19,7 @@ import {
   deleteTask,
   dayLabel,
   firstName,
+  groupColor,
   groupOrder,
   rangeLabel,
   moveTasks,
@@ -269,7 +271,7 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
   const duplicate = () =>
     run(async () => {
       if (!who) return
-      const again = { priority: task.priority, notes: task.notes, starts_on: task.starts_on, due_on: task.due_on, prototype_id: task.prototype_id, part_id: task.part_id }
+      const again = { priority: task.priority, notes: task.notes, starts_on: task.starts_on, due_on: task.due_on, prototype_id: task.prototype_id, part_id: task.part_id, ...(task.color && { color: task.color }) }
       const res = await createTask({ group_id: task.group_id, phase_id: task.phase_id, parent_id: task.parent_id, list_id: task.list_id, title: `${task.title} (copy)`, ...again }, owners, who)
       if (res.error) return toast(res.error)
       const copy = res.data!
@@ -403,6 +405,10 @@ function TaskBody({ task, cal }: { task: Task; cal: Cal }) {
         ) : (
           <DateRange start={task.starts_on} end={task.due_on} onChange={setDates} endWord="Due" />
         )}
+
+        {/* Subtasks aren't on the calendar. */}
+        {!task.parent_id && <span className="tsheet__label">Colour</span>}
+        {!task.parent_id && <ColorField value={task.color ?? null} inherited={groupColor(group)} from={group?.name ?? ''} onChange={(color) => save({ color })} />}
 
         <span className="tsheet__label">Owners</span>
         <div className="tsheet__owners">

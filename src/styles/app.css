@@ -1423,6 +1423,11 @@ dialog {
   gap: 0.5rem clamp(0.75rem, 2.75vw, 2.25rem);
 }
 
+/* Three numbers instead of four: the same width, so each is bigger. */
+.countdown__units--three .roll {
+  font-size: clamp(3rem, 9.5cqi, 7rem);
+}
+
 .countdown__unit {
   display: grid;
   gap: 0.35rem;
@@ -1664,8 +1669,14 @@ dialog {
   margin-top: 1.5rem;
 }
 
-.home > .countdown {
+.home > .countdown,
+.home > .home__season {
   grid-area: count;
+}
+
+/* After kickoff: the next competition, then the season card */
+.home__season > .countdown + .countdown {
+  margin-top: 0;
 }
 
 .home > .quick {
@@ -1713,7 +1724,7 @@ dialog {
   }
 
   :root:not(.tall) .home .countdown .roll {
-    font-size: 2rem;
+    font-size: 2.25rem;
   }
 
   :root:not(.tall) .home .countdown__info p,
@@ -2373,7 +2384,8 @@ dialog {
 }
 
 .mhome__block > .section:first-child,
-.mhome__block > .countdown {
+.mhome__block > .countdown,
+.mhome__block > .home__season > .countdown:first-child {
   margin-top: 0;
 }
 

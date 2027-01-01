@@ -289,6 +289,17 @@ node --experimental-strip-types scripts/beaver/link.test.mjs        # link previ
 
 ## Log
 
+### 2027-01-01, Steamhub: colours, countdown, calls to the pit
+
+Asked for by Yoni, for Steamhub rather than BeaverBoard, and built here because this branch was open.
+
+- **Calendar colours** (CALENDAR.md, "Colours"): the whole team's events are orange, and an event or task can have its own colour.
+- **Countdown on Home**: no seconds. After kickoff it counts down to our next event from The Blue Alliance, says "Day 2 of 3" during it, and moves on the day after. The season card stays under it.
+- **Calls to the pit** only work from the day before a competition until the day after it (PIT.md, "Call to pit").
+- Both read a new table, `team_events`, which the `pit-data` function fills from The Blue Alliance.
+- Checks: `node scripts/check/season.mjs desk|phone` and `colours.mjs desk|ddark|phone|dark`. In `days`, the same three old failures as before (a video path with a space, the meeting summary).
+- **Next:** French, the whole site.
+
 ### 2026-12-30, live
 
 - Yoni approved the plan and said yes to all of it. BeaverBoard is on the team's site for everyone, in the menu and in Ctrl K. To hide it again: `BEAVER_ON = false` in `App.tsx`, and push.

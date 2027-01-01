@@ -419,6 +419,12 @@ export function seed() {
     { id: uuid(), title: 'הכשרות תוכנה', kind: 'other', group_id: null, source: 'google', starts_at: '2026-11-01T00:00:00Z', ends_at: '2026-12-20T21:59:00Z', all_day: true, repeat_days: null, repeat_until: null, skip_days: [], reminders: [], notes: '', created_by: null, created_at: ago(6000), updated_at: ago(6000) },
     { id: uuid(), title: 'Kickoff', kind: 'competition', group_id: null, starts_at: '2027-01-09T17:00:00Z', ends_at: null, all_day: true, repeat_days: null, repeat_until: null, skip_days: [], reminders: [], notes: '', created_by: ME.id, created_at: ago(6000), updated_at: ago(6000) },
   ]
+  // Our competitions from The Blue Alliance: one on now, so calls to the pit are open, and the season's
+  db.team_events = [
+    { key: '2026isdemo', name: 'ISR Demo Event', starts_on: '2026-11-11', ends_on: '2026-11-13', checked_at: '2027-12-31T00:00:00Z' },
+    { key: '2027isde1', name: 'ISR District Event #1', starts_on: '2027-02-28', ends_on: '2027-03-02', checked_at: '2027-12-31T00:00:00Z' },
+    { key: '2027isde5', name: 'ISR District Event #5', starts_on: '2027-03-16', ends_on: '2027-03-18', checked_at: '2027-12-31T00:00:00Z' },
+  ]
   db.push_subscriptions = []
   db.reminders_sent = []
 

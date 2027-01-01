@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Icon } from './Icon'
 import { Select } from './Select'
+import { ColorField } from './ColorField'
 import { Sheet, useBusy, useToast } from './ui'
 import { CommentThread } from './Comments'
 import { useWho } from '../lib/auth'
@@ -16,6 +17,7 @@ import {
   STATUS_WORD,
   statusTone,
   type TaskStatus,
+  groupColor,
   groupOrder,
   isoDay,
   longDay,
@@ -35,6 +37,7 @@ import {
 import { deleteLater } from '../lib/later'
 import { applyRow, putRows, type Cal } from '../lib/useCal'
 import { Indicator } from './Indicator'
+import { tr } from '../lib/i18n'
 
 // Meetings, competitions, deadlines. ?event=new&on=2026-11-14 adds one; ?event=<id>&on=<day>
 // opens one (the day says which time a repeating event was tapped, for "Skip this day").
@@ -170,6 +173,17 @@ function ForPicker({ value, onChange, cal, title }: { value: string; onChange: (
   )
 }
 
+/** Its own colour, or the one that comes with who it's for. */
+function EventColor({ value, group, cal, onChange }: { value: string | null; group: string; cal: Cal; onChange: (c: string | null) => void }) {
+  const g = cal.groups.find((x) => x.id === group)
+  return (
+    <div className="ctl">
+      <span className="ctl__name">Colour</span>
+      <ColorField value={value} inherited={g ? groupColor(g) : cal.teamColor} from={g?.name ?? tr('The whole team')} onChange={onChange} />
+    </div>
+  )
+}
+
 function Reminders({ value, onChange, group }: { value: number[]; onChange: (v: number[]) => void; group: string }) {
   const toggle = (v: number) => (value.includes(v) ? value.filter((x) => x !== v) : [...value, v])
   return (
@@ -229,6 +243,7 @@ function GoogleEvent({ ev, cal }: { ev: CalEvent; cal: Cal }) {
         </p>
       </div>
       <ForPicker value={ev.group_id ?? ''} onChange={(v) => save({ group_id: v || null })} cal={cal} title={ev.title} />
+      <EventColor value={ev.color ?? null} group={ev.group_id ?? ''} cal={cal} onChange={(color) => save({ color })} />
       <div className="ctl">
         <span className="ctl__name">Kind</span>
         <div className="picks picks--seg cal-event__kinds" role="radiogroup" aria-label="Kind">
@@ -280,6 +295,7 @@ function EventForm({ ev, like, on, cal, onDone, onDuplicate }: { ev?: CalEvent; 
   const [until, setUntil] = useState(was?.repeat_until ?? '')
   const [reminders, setReminders] = useState<number[]>(was?.reminders ?? [])
   const [notes, setNotes] = useState(was?.notes ?? '')
+  const [color, setColor] = useState<string | null>(was?.color ?? null)
 
   const save = () =>
     run(async () => {
@@ -301,6 +317,7 @@ function EventForm({ ev, like, on, cal, onDone, onDuplicate }: { ev?: CalEvent; 
           skip_days: ev?.skip_days ?? [],
           reminders: [...reminders].sort((a, b) => a - b),
           notes: notes.trim(),
+          ...(color !== (ev?.color ?? null) && { color }),
         },
         who,
         ev?.id,
@@ -432,6 +449,7 @@ function EventForm({ ev, like, on, cal, onDone, onDuplicate }: { ev?: CalEvent; 
       )}
 
       <ForPicker value={group} onChange={setGroup} cal={cal} title={title} />
+      <EventColor value={color} group={group} cal={cal} onChange={setColor} />
 
       <Reminders value={reminders} onChange={setReminders} group={group} />
 

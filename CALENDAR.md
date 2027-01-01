@@ -317,3 +317,11 @@ The first Monday import (board "Pre Season 2026-2027") put every group whose nam
 - The month grid and the phone agenda colour an event by its status like the pills (grey, yellow, red once its start passed, green). An event with no status is an outlined bar, so it never reads as Not started.
 - הכשרות תוכנה לשכבת י' follows Programming's הכשרות (In progress). The rest are left for the team to set.
 
+## Colours (built 2027-01-01)
+
+Yoni: people asked for their own colours, and for what belongs to the whole team to be orange.
+
+- Events for the whole team are filled orange. The colour can be changed under Edit sections, for everyone (`settings`, key `calendar_team_color`).
+- An event or a task can have its own colour, from the palette or any other (`events.color`, `tasks.color`, a palette name or `#rrggbb`). Empty means the group's colour.
+- The team's colour and own colours are filled, groups' colours stay tinted. Done is struck through, never another colour. Board rows and the Gantt keep their status colours.
+- `src/components/ColorField.tsx`, `src/lib/cal.ts`. Check: `scripts/check/colours.mjs`.

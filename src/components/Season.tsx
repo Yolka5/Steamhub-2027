@@ -6,6 +6,7 @@ import { GearTrain } from '../lab/GearTrain'
 import { SeasonCard } from './SeasonCard'
 import { useAuth } from '../lib/auth'
 import { supabase } from '../lib/supabase'
+import { nextEvent, startOf, useTeamEvents } from '../lib/teamEvents'
 
 // 2027 kickoff: FIRST CANOPY season, BIOCORE game reveal, 12:00 ET on 9 January 2027.
 export const KICKOFF = new Date('2027-01-09T17:00:00Z')
@@ -43,19 +44,11 @@ export function Season() {
   const when = KICKOFF.toLocaleString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 
   if (left > 0) {
-    const days = Math.floor(left / DAY)
-    const hours = Math.floor((left % DAY) / 3_600_000)
-    const minutes = Math.floor((left % 3_600_000) / 60_000)
-    const seconds = Math.floor((left % 60_000) / 1000)
+    const { days, hours, units } = timeLeft(left)
     return (
       <section className="countdown" aria-label={`${days} days, ${hours} hours to kickoff`}>
         <GearTrain />
-        <div className="countdown__units">
-          <Unit value={days} label="Days" digits={days > 99 ? 3 : 2} />
-          <Unit value={hours} label="Hours" />
-          <Unit value={minutes} label="Minutes" />
-          <Unit value={seconds} label="Seconds" />
-        </div>
+        {units}
         <div className="countdown__info">
           <h2 className="countdown__title">Kickoff</h2>
           <p className="soft">
@@ -88,82 +81,130 @@ export function Season() {
     )
 
   // Nobody sets up robots from the shared workshop PCs: they count down to the next competition.
-  if (shared) return <CompetitionCountdown now={now} />
+  if (shared) return <CompetitionCountdown now={now} alone />
 
-  // After kickoff the countdown's place is the season card: set up V1, then follow it, then V2.
-  return <SeasonCard since={daysSince(now)} season={KICKOFF.getUTCFullYear()} />
+  // After kickoff: the countdown to our next competition, and the season card under it (set up V1,
+  // then follow it, then V2).
+  return (
+    <div className="home__season">
+      <CompetitionCountdown now={now} />
+      <SeasonCard since={daysSince(now)} season={KICKOFF.getUTCFullYear()} />
+    </div>
+  )
 }
 
 interface Competition {
-  id: string
   title: string
-  starts_at: string
-  all_day: boolean
+  /** When it starts, and when it's over. */
+  from: number
+  to: number
+  /** Dates to show: "Sunday 28 February to Tuesday 2 March". */
+  when: string
+  day?: { n: number; of: number }
 }
 
-/** The next competition in the Calendar (an event of kind Competition), fresh each time Home opens. */
-function useNextCompetition(now: number) {
-  const [list, setList] = useState<Competition[] | undefined>(undefined)
+const DATE = { weekday: 'long', day: 'numeric', month: 'long' } as const
+
+/**
+ * What to count down to: our next event on The Blue Alliance, moving on by itself the day after one
+ * ends. When it has none, the next competition in the Calendar (a pre-season or off-season one).
+ */
+function useNextCompetition(now: number): Competition | null | undefined {
+  const events = useTeamEvents()
+  const [cal, setCal] = useState<{ title: string; starts_at: string; ends_at: string | null; all_day: boolean }[] | undefined>(undefined)
+  const ours = events ? nextEvent(events, now) : null
+  const ask = events !== undefined && !ours
   useEffect(() => {
-    // From the start of today, so a competition stays up on its own day.
+    if (!ask) return
     const today = new Date()
     today.setHours(0, 0, 0, 0)
     supabase
       .from('events')
-      .select('id, title, starts_at, all_day')
+      .select('title, starts_at, ends_at, all_day')
       .eq('kind', 'competition')
       .gte('starts_at', today.toISOString())
       .order('starts_at')
       .limit(20)
-      .then(({ data }) => setList((data as Competition[] | null) ?? []))
-  }, [])
-  if (!list) return undefined
+      .then(({ data }) => setCal(data ?? []))
+  }, [ask])
+  if (ours) {
+    const from = startOf(ours.starts_on)
+    const last = startOf(ours.ends_on)
+    const of = Math.round((last - from) / DAY) + 1
+    const show = (t: number) => new Date(t).toLocaleDateString('en-GB', DATE)
+    return { title: ours.name, from, to: last + DAY, when: of > 1 ? `${show(from)} to ${show(last)}` : show(from), day: { n: Math.min(of, Math.floor((now - from) / DAY) + 1), of } }
+  }
+  if (events === undefined || !cal) return undefined
   // Against the same clock as the countdown, so it moves on the day after a competition.
-  const from = new Date(now)
-  from.setHours(0, 0, 0, 0)
-  return list.find((c) => new Date(c.starts_at).getTime() >= from.getTime()) ?? null
+  const midnight = new Date(now).setHours(0, 0, 0, 0)
+  const next = cal.find((c) => new Date(c.starts_at).getTime() >= midnight)
+  if (!next) return null
+  const from = new Date(next.starts_at).getTime()
+  return { title: next.title, from, to: new Date(from).setHours(24, 0, 0, 0), when: new Date(from).toLocaleString('en-GB', next.all_day ? DATE : { ...DATE, hour: '2-digit', minute: '2-digit' }) }
 }
 
-function CompetitionCountdown({ now }: { now: number }) {
+/** `alone`: nothing else stands in this place, so it also says when there's nothing ahead. */
+function CompetitionCountdown({ now, alone = false }: { now: number; alone?: boolean }) {
   const next = useNextCompetition(now)
-  if (next === undefined) return <section className="countdown" aria-busy="true" />
+  if (next === undefined) return alone ? <section className="countdown" aria-busy="true" /> : null
   if (!next)
-    return (
+    return alone ? (
       <section className="countdown">
         <div className="countdown__info">
-          <h2 className="countdown__title">No competition in the Calendar yet</h2>
-          <p className="soft">Add one as an event of kind Competition and the countdown shows here.</p>
-          <Link className="q-btn" to="/calendar?view=calendar">
-            Open the Calendar
+          <h2 className="countdown__title">No competition ahead</h2>
+          <p className="soft">The next one shows here once The Blue Alliance or the Calendar has it.</p>
+        </div>
+      </section>
+    ) : null
+  const left = next.from - now
+
+  if (left <= 0)
+    return (
+      <section className="countdown countdown--live" aria-label={`${next.title} is on`}>
+        <GearTrain />
+        <p className="countdown__live">{next.day && next.day.of > 1 ? `Day ${next.day.n} of ${next.day.of}` : 'Today'}</p>
+        <div className="countdown__info">
+          <h2 className="countdown__title" dir="auto">
+            {next.title}
+          </h2>
+          <p className="soft">{next.when}.</p>
+          <Link className="q-btn q-btn--main" to="/pit">
+            Open the Pit
           </Link>
         </div>
       </section>
     )
-  const at = new Date(next.starts_at).getTime()
-  const left = Math.max(0, at - now)
-  const days = Math.floor(left / DAY)
-  const hours = Math.floor((left % DAY) / 3_600_000)
-  const minutes = Math.floor((left % 3_600_000) / 60_000)
-  const seconds = Math.floor((left % 60_000) / 1000)
-  const when = new Date(at).toLocaleString('en-GB', next.all_day ? { weekday: 'long', day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+
+  const { days, hours, units } = timeLeft(left)
   return (
-    <section className="countdown" aria-label={left ? `${days} days, ${hours} hours to ${next.title}` : `${next.title} is today`}>
-      <div className="countdown__units">
-        <Unit value={days} label="Days" digits={days > 99 ? 3 : 2} />
-        <Unit value={hours} label="Hours" />
-        <Unit value={minutes} label="Minutes" />
-        <Unit value={seconds} label="Seconds" />
-      </div>
+    <section className="countdown" aria-label={`${days} days, ${hours} hours to ${next.title}`}>
+      <GearTrain />
+      {units}
       <div className="countdown__info">
         <h2 className="countdown__title" dir="auto">
           {next.title}
         </h2>
         <p className="soft">
-          {left ? 'The next competition.' : 'Today.'}
+          Our next competition.
           <br />
-          {when}.
+          {next.when}.
         </p>
       </div>
     </section>
   )
+}
+
+/** Days, hours and minutes. No seconds: they kept the page restless and said nothing. */
+function timeLeft(left: number) {
+  const days = Math.floor(left / DAY)
+  const hours = Math.floor((left % DAY) / 3_600_000)
+  const minutes = Math.floor((left % 3_600_000) / 60_000)
+  const units = (
+    <div className="countdown__units countdown__units--three">
+      <Unit value={days} label="Days" digits={days > 99 ? 3 : 2} />
+      <Unit value={hours} label="Hours" />
+      <Unit value={minutes} label="Minutes" />
+    </div>
+  )
+  return { days, hours, units }
 }

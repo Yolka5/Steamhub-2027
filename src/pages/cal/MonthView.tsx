@@ -18,8 +18,9 @@ import { arrow, isRtl, tr } from '../../lib/i18n'
 // blocks don't bury the days. Phones: a small month like a phone calendar app, with short coloured
 // bars on each day; tap a day to list it underneath, swipe for the next month. Or the agenda list,
 // today first, only the days with something on them.
-// Every item is filled with the colour of who it's for (its group, else its section); whole-team
-// items stay grey. Status doesn't colour bars: done strikes through.
+// Every item has the colour of who it's for: its group's, else its section's, as a tint. What's for
+// the whole team (orange) and what was given its own colour are filled with it. Status doesn't
+// colour bars: done strikes through.
 
 interface Item {
   key: string
@@ -34,8 +35,10 @@ interface Item {
   tone?: StatusTone
   open: () => void
   href?: string
-  /** Its group's colour (or the section's); null for the whole team. */
-  color: string | null
+  /** Its own colour, else its group's (or the section's), else the whole team's. */
+  color: string
+  /** Filled, not tinted: for the whole team, or its own colour. */
+  solid: boolean
 }
 
 const LANES = 5
@@ -53,7 +56,10 @@ function useItems(cal: Cal, filter: BoardFilter, from: string, to: string, phase
     const groups = new Map<string, CalGroup>(cal.groups.map((g) => [g.id, g]))
     // Whole-team things show under every filter.
     const inTeam = (gid: string | null) => !gid || inSections(filter, groups.get(gid)?.team)
-    const colorOf = (gid: string | null) => (gid && groups.get(gid) ? groupColor(groups.get(gid)) : null)
+    const colorOf = (gid: string | null, own?: string | null) => {
+      const g = gid ? groups.get(gid) : undefined
+      return { color: own ?? (g ? groupColor(g) : cal.teamColor), solid: !!own || !g }
+    }
     const mine = new Set(cal.owners.filter((o) => o.user_id === (filter.person ?? who?.userId)).map((o) => o.task_id))
     const items: Item[] = []
     for (const t of cal.tasks) {
@@ -71,7 +77,7 @@ function useItems(cal: Cal, filter: BoardFilter, from: string, to: string, phase
         note: groups.get(t.group_id)?.name,
         state: isClosed(t.status) ? 'done' : t.status === 'delayed' ? 'late' : t.due_on && t.due_on < today ? 'late' : t.priority === 'high' ? 'high' : undefined,
         open: () => open(t.id),
-        color: colorOf(t.group_id),
+        ...colorOf(t.group_id, t.color),
       })
     }
     if (phases && !filter.mine)
@@ -81,11 +87,11 @@ function useItems(cal: Cal, filter: BoardFilter, from: string, to: string, phase
         const end = p.ends_on ?? p.starts_on
         if (!start || !end || end < from || start > to) continue
         const g = groups.get(p.group_id)
-        items.push({ key: `p${p.id}`, kind: 'phase', title: `${g?.name}: ${tr(p.name)}`, start, end, state: isClosed(p.status) ? 'done' : undefined, tone: statusTone(p.status, p.starts_on), open: () => {}, href: `/calendar/g/${p.group_id}`, color: colorOf(p.group_id) })
+        items.push({ key: `p${p.id}`, kind: 'phase', title: `${g?.name}: ${tr(p.name)}`, start, end, state: isClosed(p.status) ? 'done' : undefined, tone: statusTone(p.status, p.starts_on), open: () => {}, href: `/calendar/g/${p.group_id}`, ...colorOf(p.group_id) })
       }
     for (const e of cal.events) {
       if (!inTeam(e.group_id)) continue
-      // An event with a status (its own, or its task's) takes the status colours; one without stays plain.
+      // Its status (its own, or its task's): a pill in the day's list, struck through when done.
       const status = eventStatus(e, cal.tasks)
       const evStart = isoDay(new Date(e.starts_at))
       const evEnd = e.ends_at ? isoDay(new Date(e.ends_at)) : null
@@ -99,7 +105,7 @@ function useItems(cal: Cal, filter: BoardFilter, from: string, to: string, phase
           end: e.repeat_days?.length ? o.day : isoDay(o.end),
           tone,
           note: e.all_day ? undefined : timeLabel(o.start),
-          color: colorOf(e.group_id),
+          ...colorOf(e.group_id, e.color),
           open: () => {
             const next = new URLSearchParams(params)
             next.set('event', e.id)
@@ -295,8 +301,8 @@ function PhoneMonth({ cal, filter, picker }: { cal: Cal; filter: BoardFilter; pi
                 <span
                   key={item.key}
                   aria-hidden="true"
-                  className={`cal-pm__bar-item cal-bar-item cal-bar-item--${item.kind}${period ? ' cal-pm__bar-item--period' : ''}${item.color ? ' sec' : ''}`}
-                  style={{ gridColumn: `${c0 + 1} / ${c1 + 2}`, gridRow: row, ...(item.color ? secStyle(item.color) : {}) }}
+                  className={`cal-pm__bar-item cal-bar-item cal-bar-item--${item.kind}${period ? ' cal-pm__bar-item--period' : ''}${item.solid ? ' cal-bar-item--solid' : ''} sec`}
+                  style={{ gridColumn: `${c0 + 1} / ${c1 + 2}`, gridRow: row, ...secStyle(item.color) }}
                   data-state={item.state}
                   data-tone={item.tone}
                   data-cont={item.start < ws || undefined}
@@ -477,8 +483,8 @@ export function Month({ cal, filter, wall = false }: { cal: Cal; filter: BoardFi
               )
             })}
             {placed.map(({ item, row, c0, c1, period }) => {
-              const style = { gridColumn: `${c0 + 1} / ${c1 + 2}`, gridRow: row, ...(item.color ? secStyle(item.color) : {}) }
-              const cls = `cal-bar-item cal-bar-item--${item.kind}${period ? ' cal-bar-item--period' : ''}${item.color ? ' sec' : ''}`
+              const style = { gridColumn: `${c0 + 1} / ${c1 + 2}`, gridRow: row, ...secStyle(item.color) }
+              const cls = `cal-bar-item cal-bar-item--${item.kind}${period ? ' cal-bar-item--period' : ''}${item.solid ? ' cal-bar-item--solid' : ''} sec`
               // Bars that started before this week say so with an arrow.
               const label = (
                 <>
@@ -519,7 +525,7 @@ function DayList({ items, onPick }: { items: Item[]; onPick?: () => void }) {
       {items.map((i) => {
         const body = (
           <>
-            <span className={`cal-dot cal-dot--${i.kind}${i.color ? ' sec' : ''}`} style={i.color ? secStyle(i.color) : undefined} data-state={i.state} data-tone={i.tone} aria-hidden="true" />
+            <span className={`cal-dot cal-dot--${i.kind} sec`} style={secStyle(i.color)} data-state={i.state} data-tone={i.tone} aria-hidden="true" />
             <span className="row__main">
               <span className="cal-agenda__title" data-state={i.state}>
                 <bdi dir="auto">{i.title}</bdi>

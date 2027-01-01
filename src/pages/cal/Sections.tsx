@@ -3,10 +3,9 @@ import { CalTabs, useCalSeason } from '../../components/cal'
 import { CommentChip, CommentsHost } from '../../components/Comments'
 import { Icon } from '../../components/Icon'
 import { Select } from '../../components/Select'
+import { ColorGrid } from '../../components/ColorField'
 import { LoadError, Sheet, useBusy, useToast } from '../../components/ui'
 import {
-  colorPair,
-  colorWarning,
   createGroup,
   createSection,
   deleteGroup,
@@ -14,6 +13,7 @@ import {
   FIXED_SECTIONS,
   groupColor,
   PALETTE,
+  saveTeamColor,
   sectionColor,
   secStyle,
   updateGroup,
@@ -21,7 +21,7 @@ import {
   type CalGroup,
   type Section,
 } from '../../lib/cal'
-import { applyRow, putRows, useCal, type Cal } from '../../lib/useCal'
+import { applyRow, putRows, putTeamColor, useCal, type Cal } from '../../lib/useCal'
 import { usePeople } from '../../lib/useMfg'
 import { usePhone } from '../../lib/usePhone'
 
@@ -38,7 +38,7 @@ export default function SectionsPage() {
   const toast = useToast()
   const [name, setName] = useState('')
   const [busy, run] = useBusy()
-  const [colorFor, setColorFor] = useState<{ kind: 'section'; key: string } | { kind: 'group'; id: string } | null>(null)
+  const [colorFor, setColorFor] = useState<{ kind: 'section'; key: string } | { kind: 'group'; id: string } | { kind: 'team' } | null>(null)
 
   if (cal.error && !cal.groups.length) return <LoadError onRetry={cal.reload} />
 
@@ -68,12 +68,20 @@ export default function SectionsPage() {
       </div>
       {phone && <CalTabs />}
       <p className="soft cal-sections-page__lede">
-        Each section has its own colour, everywhere in the Calendar, and a lead who gets its daily update reminder. Groups you add sit inside a section.
+        Each section has its own colour, everywhere in the Calendar, and a lead who gets its daily update reminder. Groups you add sit inside a section. An event or a task can also have its own colour: open it to pick one.
       </p>
 
       {cal.loading ? (
         <p className="soft">Loading</p>
       ) : (
+        <>
+        <div className="cal-sec cal-sec-team sec" style={secStyle(cal.teamColor)}>
+          <button type="button" className="cal-swatch" aria-label="Colour of the whole team. Change it" onClick={() => setColorFor({ kind: 'team' })} />
+          <div className="cal-sec-team__text">
+            <span className="strong">The whole team</span>
+            <span className="soft small">Events that aren’t for one group</span>
+          </div>
+        </div>
         <ol className="cal-sec-list">
           {sections.map((s, i) => (
             <SectionRow
@@ -89,6 +97,7 @@ export default function SectionsPage() {
             />
           ))}
         </ol>
+        </>
       )}
 
       <form
@@ -371,14 +380,13 @@ function OwnGroup({ g, cal, onColor, github }: { g: CalGroup; cal: Cal; onColor:
   )
 }
 
-/** Twelve colours that work in light and dark, or your own with a warning when it's hard to see. */
-function ColorPicker({ target, cal, onDone }: { target: { kind: 'section'; key: string } | { kind: 'group'; id: string }; cal: Cal; onDone: () => void }) {
+/** The colour of a section, a group, or everything that's for the whole team. */
+function ColorPicker({ target, cal, onDone }: { target: { kind: 'section'; key: string } | { kind: 'group'; id: string } | { kind: 'team' }; cal: Cal; onDone: () => void }) {
   const toast = useToast()
   const section = target.kind === 'section' ? cal.sections.find((s) => s.key === target.key) : undefined
   const group = target.kind === 'group' ? cal.groups.find((g) => g.id === target.id) : undefined
-  const current = section?.color ?? group?.color ?? null
-  const [custom, setCustom] = useState(current?.startsWith('#') ? current : colorPair(group ? groupColor(group) : current).light)
-  const warning = colorWarning(custom)
+  const team = target.kind === 'team'
+  const current = team ? cal.teamColor : (section?.color ?? group?.color ?? null)
   const usedBy = (key: string) =>
     cal.sections
       .filter((s) => s.color === key && s.key !== section?.key)
@@ -386,7 +394,15 @@ function ColorPicker({ target, cal, onDone }: { target: { kind: 'section'; key: 
       .join(', ')
 
   const pick = async (color: string | null) => {
-    if (section) {
+    if (team && color) {
+      const before = cal.teamColor
+      putTeamColor(color)
+      const res = await saveTeamColor(color)
+      if (res.error) {
+        putTeamColor(before)
+        return toast(res.error)
+      }
+    } else if (section) {
       putRows('cal_sections', [{ ...section, color: color ?? 'slate' }])
       const res = await updateSection(section.key, { color: color ?? 'slate' })
       if (res.error) {
@@ -407,33 +423,9 @@ function ColorPicker({ target, cal, onDone }: { target: { kind: 'section'; key: 
   return (
     <div className="cal-colors">
       <p className="soft small">
-        {section ? `${section.name}: its groups, bars and filter use it, unless a group has its own.` : group ? `${group.name}: its own colour, instead of its section's.` : ''}
+        {section ? `${section.name}: its groups, bars and filter use it, unless a group has its own.` : group ? `${group.name}: its own colour, instead of its section's.` : 'Meetings, competitions and everything else that’s for the whole team.'}
       </p>
-      <div className="cal-colors__grid" role="radiogroup" aria-label="Colour">
-        {PALETTE.map((p) => {
-          const by = usedBy(p.key)
-          return (
-            <button key={p.key} type="button" role="radio" aria-checked={current === p.key} className="cal-colors__one sec" style={secStyle(p.key)} onClick={() => pick(p.key)}>
-              <span className="cal-swatch" aria-hidden="true" />
-              <span className="small">{p.name}</span>
-              {by && <span className="soft small cal-colors__by">{by}</span>}
-            </button>
-          )
-        })}
-      </div>
-      <details className="finder__more cal-colors__more" open={!!current?.startsWith('#')}>
-        <summary>Your own colour</summary>
-        <div className="cal-colors__custom sec" style={secStyle(custom)}>
-          <input type="color" value={custom} onChange={(e) => setCustom(e.target.value)} aria-label="Pick a colour" />
-          <span className="cal-colors__preview">
-            <span className="cal-bar-item cal-bar-item--event sec">How a bar looks</span>
-          </span>
-          <button type="button" className="q-btn q-btn--small" onClick={() => pick(custom)}>
-            Use it
-          </button>
-        </div>
-        {warning && <p className="small cal-colors__warn">{warning}</p>}
-      </details>
+      <ColorGrid value={current} start={group ? groupColor(group) : (current ?? 'slate')} usedBy={usedBy} onPick={pick} />
       {group?.color && (
         <button type="button" className="q-btn q-btn--small" onClick={() => pick(null)}>
           Use the section's colour

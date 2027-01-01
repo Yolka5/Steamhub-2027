@@ -3495,10 +3495,12 @@ button.cal-line__title {
    interface stays grey: colour sits on stripes, dots and swatches only. */
 .sec {
   --sec: var(--sec-l, var(--surface-3));
+  --sec-ink: var(--sec-ink-l, var(--ink));
 }
 
 :root[data-theme='dark'] .sec {
   --sec: var(--sec-d, var(--surface-3));
+  --sec-ink: var(--sec-ink-d, var(--ink));
 }
 
 .sec .cal-dot,
@@ -3567,7 +3569,7 @@ button.cal-line__title {
 }
 
 /* A bar's fill is who it's for (its group's or section's colour), never its status. Done only
-   strikes through; whole-team bars stay grey. */
+   strikes through. Whole-team bars are filled, see below. */
 .cal-bar-item.sec,
 .cal-bar-item.sec[data-tone],
 .cal-bar-item.sec[data-state],
@@ -3596,6 +3598,18 @@ button.cal-line__title {
   color: var(--ink-soft);
   text-decoration: line-through;
   background: color-mix(in srgb, var(--sec) 10%, var(--surface-0));
+}
+
+/* For the whole team, or given its own colour: filled with it, so the team's orange is orange in
+   dark mode too (a tint of it on black is brown). */
+:root .cal-bar-item.sec.cal-bar-item--solid:not([data-tone='done']):not([data-state='done']) {
+  color: var(--sec-ink);
+  background: var(--sec);
+  box-shadow: none;
+}
+
+.cal-bar-item.sec.cal-bar-item--solid:not([data-tone='done']):not([data-state='done'])::before {
+  display: none;
 }
 
 .gantt__row--group.sec .gantt__label {
@@ -3920,6 +3934,97 @@ button.cal-line__title {
 .cal-colors__preview .cal-bar-item {
   display: inline-block;
   min-width: 9rem;
+}
+
+/* Only the circles, in a form. */
+.cal-colors__grid--small {
+  grid-template-columns: repeat(auto-fill, minmax(2.75rem, 1fr));
+  gap: 0.15rem;
+}
+
+.cal-colors__grid--small .cal-colors__one {
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0;
+}
+
+.cal-colors__grid--small .cal-colors__one[aria-checked='true'] {
+  background: none;
+}
+
+.cal-colors__grid--small .cal-colors__one[aria-checked='true'] .cal-swatch {
+  box-shadow: 0 0 0 2px var(--surface-0), 0 0 0 4px var(--ink);
+}
+
+.cal-colorfield__btn {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  width: 100%;
+  text-align: start;
+  cursor: pointer;
+}
+
+.cal-colorfield__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cal-colorfield__pop {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  justify-items: start;
+  padding-top: 0.6rem;
+}
+
+.cal-colorfield__pop > * {
+  width: 100%;
+}
+
+.cal-colorfield__pop > .cal-colorfield__back {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+  width: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cal-colorfield__pop {
+    animation: cal-colorfield 220ms var(--ease-out);
+  }
+
+  .cal-colors__grid--small .cal-swatch {
+    transition: transform 160ms var(--ease-spring), box-shadow 160ms var(--ease-out);
+  }
+
+  .cal-colors__grid--small .cal-colors__one:active .cal-swatch {
+    transform: scale(0.88);
+  }
+}
+
+@keyframes cal-colorfield {
+  from {
+    opacity: 0;
+    transform: translateY(-0.4rem);
+  }
+}
+
+/* The whole team's row, above the sections. */
+.cal-sec-team {
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.cal-sec-team__text {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
 }
 
 .cal-colors__warn {

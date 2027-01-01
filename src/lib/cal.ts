@@ -51,8 +51,9 @@ const sectionRank = (key: string) => {
   return i === -1 ? 999 : i
 }
 
-/** Twelve colours, each checked for readable text on light and dark, none close to a status colour. */
+/** Colours checked for readable text on light and dark, none close to a status colour. Orange is the team's own. */
 export const PALETTE: { key: string; name: string; light: string; dark: string }[] = [
+  { key: 'orange', name: 'Orange', light: '#fe6a00', dark: '#fe6a00' },
   { key: 'blue', name: 'Blue', light: '#2f6fdb', dark: '#6fa0f0' },
   { key: 'teal', name: 'Teal', light: '#138a7e', dark: '#4cc3b5' },
   { key: 'purple', name: 'Purple', light: '#7a4fd6', dark: '#a98af0' },
@@ -75,14 +76,18 @@ const hexRgb = (h: string) => {
 }
 const rgbHex = (r: number, g: number, b: number) => `#${[r, g, b].map((x) => Math.round(Math.max(0, Math.min(255, x))).toString(16).padStart(2, '0')).join('')}`
 
-/** Light and dark values of a colour: a palette key, or a custom hex (its dark one is lifted). */
+const SLATE = PALETTE.find((p) => p.key === 'slate')!
+
+/** Light and dark values of a colour: a palette key, or a custom hex (a dim one is lifted for dark mode). */
 export function colorPair(color: string | null | undefined): { light: string; dark: string } {
   const p = PALETTE.find((x) => x.key === color)
   if (p) return { light: p.light, dark: p.dark }
   const rgb = color ? hexRgb(color) : null
-  if (!rgb) return { light: PALETTE[7].light, dark: PALETTE[7].dark }
+  if (!rgb) return { light: SLATE.light, dark: SLATE.dark }
   const [r, g, b] = rgb
-  return { light: rgbHex(r, g, b), dark: rgbHex(r + (255 - r) * 0.35, g + (255 - g) * 0.35, b + (255 - b) * 0.35) }
+  const light = rgbHex(r, g, b)
+  if (contrast(light, '#0c0c0c') >= 4.5) return { light, dark: light }
+  return { light, dark: rgbHex(r + (255 - r) * 0.35, g + (255 - g) * 0.35, b + (255 - b) * 0.35) }
 }
 
 const lum = (h: string) => {
@@ -117,19 +122,27 @@ export const sectionColor = (key: string | null | undefined) => SECTIONS.find((x
 /** A group's own colour, else its section's. */
 export const groupColor = (g: Pick<CalGroup, 'team' | 'color'> | null | undefined) => (g ? (g.color ?? sectionColor(g.team)) : 'slate')
 
+/** Where the whole team's colour is kept: one row in settings, orange until someone changes it. */
+export const TEAM_COLOR_KEY = 'calendar_team_color'
+export const TEAM_COLOR = 'orange'
+
+/** Black or white text, whichever reads better on a bar filled with this colour. */
+const inkOn = (fill: string) => (contrast(fill, '#141413') >= contrast(fill, '#ffffff') ? '#141413' : '#ffffff')
+
 /**
  * Style for anything that carries a colour: give the element the class "sec" and this style, and
  * CSS reads var(--sec), which follows light and dark mode by itself.
  */
 export function secStyle(color: string | null | undefined): Record<string, string> {
   const { light, dark } = colorPair(color)
-  return { '--sec-l': light, '--sec-d': dark }
+  return { '--sec-l': light, '--sec-d': dark, '--sec-ink-l': inkOn(light), '--sec-ink-d': inkOn(dark) }
 }
 
-/** The next palette colour nobody uses, for a new section. */
+/** The next palette colour nobody uses, for a new section. Never the team's orange. */
 export function freeColor() {
   const used = new Set(SECTIONS.map((x) => x.color))
-  return PALETTE.find((p) => !used.has(p.key))?.key ?? PALETTE[SECTIONS.length % PALETTE.length].key
+  const free = PALETTE.filter((p) => p.key !== TEAM_COLOR)
+  return free.find((p) => !used.has(p.key))?.key ?? free[SECTIONS.length % free.length].key
 }
 
 /** Guess a section from an event's title (Google blocks come with none). One tap confirms. */
@@ -256,6 +269,8 @@ export interface Task {
   gh_dated?: boolean
   prototype_id: string | null
   part_id: string | null
+  /** Own colour; null uses its group's. */
+  color?: string | null
   sort: number
   done_at: string | null
   created_by: string | null
@@ -311,6 +326,8 @@ export interface CalEvent {
   task_id?: string | null
   /** The kind was set by hand, so the Google sync keeps it. */
   kind_by_hand?: boolean
+  /** Own colour; null uses its group's, or the whole team's. Never sent to Google. */
+  color?: string | null
   created_by: string | null
   created_at: string
   updated_at: string
@@ -717,7 +734,7 @@ export async function ensureSeason(season: number) {
 }
 
 export async function createTask(
-  input: Pick<Task, 'group_id' | 'title'> & Partial<Pick<Task, 'phase_id' | 'parent_id' | 'list_id' | 'starts_on' | 'due_on' | 'priority' | 'sort' | 'prototype_id' | 'part_id' | 'notes'>>,
+  input: Pick<Task, 'group_id' | 'title'> & Partial<Pick<Task, 'phase_id' | 'parent_id' | 'list_id' | 'starts_on' | 'due_on' | 'priority' | 'sort' | 'prototype_id' | 'part_id' | 'notes' | 'color'>>,
   owners: string[],
   who: Who,
 ): Promise<Res<Task>> {
@@ -978,6 +995,12 @@ export async function updateSection(key: string, patch: Partial<Pick<Section, 'n
 }
 
 /** Only an empty section goes: its own groups are deleted with it, if they hold nothing. */
+/** The colour of everything that's for the whole team. */
+export async function saveTeamColor(color: string): Promise<{ error?: string }> {
+  const { error } = await supabase.from('settings').upsert({ key: TEAM_COLOR_KEY, value: color, updated_at: new Date().toISOString() })
+  return { error: error?.message }
+}
+
 export async function deleteSection(key: string) {
   if (FIXED_SECTIONS.includes(key)) return { error: 'Mechanics, Electronics and Programming stay: automatic groups land in them.' }
   const { data: groups } = await supabase.from('cal_groups').select('id, kind').eq('team', key)
@@ -1044,7 +1067,7 @@ export function eventStatus(e: Pick<CalEvent, 'status' | 'task_id'>, tasks: Pick
  * Steamhub's own fields on an event, saved on their own: status, the task it follows, who it's for,
  * reminders, and the kind. They work on Google events too, which the sync doesn't undo.
  */
-export async function setEventStatus(id: string, patch: Partial<Pick<CalEvent, 'status' | 'task_id' | 'group_id' | 'reminders' | 'kind' | 'kind_by_hand'>>): Promise<Res<CalEvent>> {
+export async function setEventStatus(id: string, patch: Partial<Pick<CalEvent, 'status' | 'task_id' | 'group_id' | 'reminders' | 'kind' | 'kind_by_hand' | 'color'>>): Promise<Res<CalEvent>> {
   const { data, error } = await supabase.from('events').update(patch).eq('id', id).select().maybeSingle()
   if (error) return { error: error.message.includes('status') || error.message.includes('task_id') ? 'The event status migration has not run on the database yet.' : error.message }
   if (!data) return { error: 'This event was deleted.' }

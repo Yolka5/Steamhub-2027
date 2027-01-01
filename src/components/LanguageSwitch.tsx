@@ -11,9 +11,10 @@ import { Indicator } from './Indicator'
 // dotted globe that turns to where each language is spoken, and a choice wipes the page over to the
 // new language in the direction it reads: Hebrew comes in from the right, the others from the left.
 
-/** London, Oslo, Moscow and Haifa. Same order as LANGS. */
+/** London, Paris, Oslo, Moscow and Haifa. Same order as LANGS. */
 const PLACES: Place[] = [
   { lat: 51.5, lon: -0.1 },
+  { lat: 48.9, lon: 2.4 },
   { lat: 59.9, lon: 10.7 },
   { lat: 55.7, lon: 37.6 },
   { lat: 32.8, lon: 35 },

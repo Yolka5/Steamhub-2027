@@ -289,6 +289,14 @@ node --experimental-strip-types scripts/beaver/link.test.mjs        # link previ
 
 ## Log
 
+### 2027-01-01, French
+
+- Yoni asked for French and for it to go live. All 5,200 texts are written, with "tu". Nobody who speaks French has read them yet. BeaverBoard itself stays in English.
+- The heading font had no accents, so the French capitals were made from the open font the other languages already borrow (see TRANSLATIONS.md).
+- Checked in French on phone and desk, all 63 pages each: nothing runs off the screen. The language menu fits five languages on the smallest phone.
+- Fixed on the way: "2 parts" on the CNC dashboard was in English in every language.
+- **Next:** someone who speaks French reads it. Kickoff is 9 January, and nothing goes to `main` that week.
+
 ### 2027-01-01, Steamhub: colours, countdown, calls to the pit
 
 Asked for by Yoni, for Steamhub rather than BeaverBoard, and built here because this branch was open.

@@ -8,7 +8,7 @@ import { isEnglish, readJson, ROOT, sources } from './files.mjs'
 import plugin from './plugin.mjs'
 
 const babel = createRequire(import.meta.url)('@babel/core')
-const LANGS = { nb: 2, ru: 3, he: 2 }
+const LANGS = { fr: 2, nb: 2, ru: 3, he: 2 }
 const strings = readJson('src/i18n/strings.json', {})
 const found = []
 for (const file of sources()) {

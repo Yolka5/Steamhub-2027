@@ -3,7 +3,7 @@
 // The language is picked per device and kept in localStorage. How to add texts: TRANSLATIONS.md.
 import { createElement, Fragment, type ReactNode } from 'react'
 
-export type Lang = 'en' | 'nb' | 'ru' | 'he'
+export type Lang = 'en' | 'fr' | 'nb' | 'ru' | 'he'
 type Dict = Record<string, string>
 
 export interface Language {
@@ -18,12 +18,14 @@ export interface Language {
 
 export const LANGS: Language[] = [
   { code: 'en', name: 'English', english: 'English', dir: 'ltr', locale: 'en-GB' },
+  { code: 'fr', name: 'Français', english: 'French', dir: 'ltr', locale: 'fr-FR' },
   { code: 'nb', name: 'Norsk', english: 'Norwegian', dir: 'ltr', locale: 'nb-NO' },
   { code: 'ru', name: 'Русский', english: 'Russian', dir: 'ltr', locale: 'ru-RU' },
   { code: 'he', name: 'עברית', english: 'Hebrew', dir: 'rtl', locale: 'he-IL' },
 ]
 
 const LOAD: Record<Exclude<Lang, 'en'>, () => Promise<{ default: Dict }>> = {
+  fr: () => import('../i18n/fr.json'),
   nb: () => import('../i18n/nb.json'),
   ru: () => import('../i18n/ru.json'),
   he: () => import('../i18n/he.json'),

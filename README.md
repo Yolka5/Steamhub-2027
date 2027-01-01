@@ -19,7 +19,7 @@ Opens on http://localhost:5173. Data lives in the `steamhub-2027` Supabase proje
 
 ## Languages
 
-Pages are written in English and shown in English, Norwegian, Russian or Hebrew. After changing any wording, run `npm run i18n` to see what needs translating. [TRANSLATIONS.md](TRANSLATIONS.md) says how it works.
+Pages are written in English and shown in English, French, Norwegian, Russian or Hebrew. After changing any wording, run `npm run i18n` to see what needs translating. [TRANSLATIONS.md](TRANSLATIONS.md) says how it works.
 
 ## Database migrations
 

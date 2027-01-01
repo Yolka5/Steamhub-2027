@@ -22,7 +22,7 @@
       try {
         if (localStorage.getItem('theme') === 'dark') document.documentElement.dataset.theme = 'dark'
         var lang = localStorage.getItem('lang')
-        if (/^(nb|ru|he)$/.test(lang)) document.documentElement.lang = lang
+        if (/^(fr|nb|ru|he)$/.test(lang)) document.documentElement.lang = lang
         if (lang === 'he') document.documentElement.dir = 'rtl'
       } catch (e) {}
     </script>

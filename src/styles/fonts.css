@@ -117,7 +117,8 @@
 
 /* ---------- Letters our three fonts don't have ----------
    Instrument Sans, Newsreader and Night Machine are Latin only, so Russian and Hebrew take the
-   closest match, and Night Machine borrows Æ Ø Å for Norwegian. One family per role, right after ours
+   closest match, and Night Machine borrows Æ Ø Å for Norwegian
+   and É È À Ç for French (Unbounded's own letters, with the accents drawn on). One family per role, right after ours
    in tokens.css. All from Google Fonts (OFL). Every font of a family states the same weights: Chrome
    only combines the ones that match, and skipped Literata when they differed. */
 
@@ -160,6 +161,13 @@
   size-adjust: 88%;
   src: url(/fonts/unbounded-display-nordic.woff2) format('woff2');
   unicode-range: U+00C5-00C6, U+00D8, U+00E5-00E6, U+00F8;
+}
+@font-face {
+  font-family: 'Steamhub Display';
+  font-display: swap;
+  size-adjust: 88%;
+  src: url(/fonts/unbounded-display-french.woff2) format('woff2');
+  unicode-range: U+00C0, U+00C2, U+00C7-00CB, U+00CE-00CF, U+00D4, U+00D9, U+00DB-00DC, U+00E0, U+00E2, U+00E7-00EB, U+00EE-00EF, U+00F4, U+00F9, U+00FB-00FC, U+0152-0153;
 }
 @font-face {
   font-family: 'Steamhub Display';

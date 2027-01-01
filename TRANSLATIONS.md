@@ -1,14 +1,14 @@
 # Translations
 
-Steamhub in English, Norwegian (Bokmål), Russian and Hebrew. English stays the language the code is written in, and the other three come from dictionaries.
+Steamhub in English, French, Norwegian (Bokmål), Russian and Hebrew. English stays the language the code is written in, and the other four come from dictionaries.
 
-Asked for by Yoni, 26 Dec 2026: "I need the website in Russian, Norwegian, and Hebrew for now", with a "fancy" language changer, "quality with good animations for changing the language, with a cool icon."
+Asked for by Yoni, 26 Dec 2026: "I need the website in Russian, Norwegian, and Hebrew for now", with a "fancy" language changer, "quality with good animations for changing the language, with a cool icon." French on 1 Jan 2027: "also add french".
 
 ## Status
 
 - Every page is translated, about 5,100 texts per language.
-- The translations are Claude's. **Nobody who speaks Russian or Norwegian has read them yet**, and Hebrew hasn't been proofread either.
-- `npm run i18n` checks that every text has its three translations.
+- The translations are Claude's. **Nobody who speaks French, Russian or Norwegian has read them yet**, and Hebrew hasn't been proofread either.
+- `npm run i18n` checks that every text has its four translations.
 
 ## The language changer
 
@@ -24,7 +24,7 @@ You write a page in plain English, and the build does the rest:
 
 1. `scripts/i18n/plugin.mjs` (Babel) finds the wording while the app is built and turns it into calls to `src/lib/i18n.ts`. Text between tags, `title`, `aria-label`, `placeholder`, `alt` and `count(n, 'part', 'parts')` are always found.
 2. Other strings (`toast('Saved')`, option labels) are only wording if `src/i18n/strings.json` lists them for that file. That keeps `'done'` in the database from turning into Hebrew.
-3. `src/i18n/nb.json`, `ru.json` and `he.json` hold the translations, keyed by the English. `{0}`, `{1}` are the values, in any order. Plurals are split by `^`: one^many in Norwegian and Hebrew, one^few^many in Russian.
+3. `src/i18n/fr.json`, `nb.json`, `ru.json` and `he.json` hold the translations, keyed by the English. `{0}`, `{1}` are the values, in any order. Plurals are split by `^`: one^many in French, Norwegian and Hebrew, one^few^many in Russian.
 4. A text with no translation shows in English.
 
 Each language is its own file, downloaded when picked and kept for working with no signal.
@@ -33,7 +33,7 @@ Each language is its own file, downloaded when picked and kept for working with 
 
 1. Write it in English in the page.
 2. Run `npm run i18n`. It lists what's missing.
-3. Add the line to the three files. If it's a plain string in code, also list it in `strings.json`.
+3. Add the line to the four files. If it's a plain string in code, also list it in `strings.json`.
 
 `npm run i18n -- --strings` shows plain strings that aren't listed, to spot forgotten ones.
 
@@ -57,11 +57,14 @@ Add it to `LANGS` and `LOAD` in `src/lib/i18n.ts`, to `LANGS` in `scripts/i18n/c
 
 Our three fonts have no Russian or Hebrew, so each has a partner: Unbounded and Rubik next to Night Machine, Literata and Frank Ruhl Libre next to Newsreader, Onest and Heebo next to Instrument Sans. All are under the OFL.
 
+Night Machine has no accents either, so É, È, À, Ç and the rest of the French capitals come from `unbounded-display-french.woff2`. `scripts/i18n/french-capitals.py` makes it from Unbounded's letters.
+
 ## Decisions
 
 26 Dec 2026, made by Claude overnight because Yoni asked not to be asked. All open to change:
 
 - Norwegian is Bokmål, not Nynorsk.
+- French says "tu", like a team talks (1 Jan 2027). A space before : ; ? ! and % is always a non-breaking one. "Start" on a part is "Lancer", because "Commencer" squeezed the part's name on the board.
 - What people typed stays as they typed it: tasks, notes, names of parts, subsystems and prototypes.
 - Notifications, Excel and CSV exports, and the workshop drawings stay in English, because one text goes to people with different languages.
 - Names of materials, match labels ("Qual 12") and units in formulas stay in English.

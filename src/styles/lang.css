@@ -132,6 +132,9 @@
 .lang-menu__item:nth-child(5) {
   animation-delay: 90ms;
 }
+.lang-menu__item:nth-child(6) {
+  animation-delay: 120ms;
+}
 
 @keyframes lang-item-in {
   from {

@@ -13,6 +13,13 @@ const DRAWN: Record<Lang, React.ReactNode> = {
       <path stroke="#c8102e" strokeWidth="4.4" d="M12 0v24M0 12h24" />
     </>
   ),
+  fr: (
+    <>
+      <path fill="#fff" d="M0 0h24v24H0z" />
+      <path fill="#000091" d="M0 0h8v24H0z" />
+      <path fill="#e1000f" d="M16 0h8v24h-8z" />
+    </>
+  ),
   nb: (
     <>
       <path fill="#ba0c2f" d="M0 0h24v24H0z" />

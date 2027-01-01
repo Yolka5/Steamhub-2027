@@ -7,6 +7,7 @@ import { CncRoomNow } from '../components/WorkshopNow'
 import { LoadError, useToast } from '../components/ui'
 import { canDxf, saveDxfAs } from '../lib/drawing'
 import { doneRecently, fmtMm, plateThickness, type Part } from '../lib/mfg'
+import { count } from '../lib/words'
 import { platesFor, usePlates, type Plate } from '../lib/plates'
 import { subLabel, useTaskActions, useTaskRules, useTasks } from '../lib/useTasks'
 
@@ -217,7 +218,7 @@ export default function CncHome({ title = 'CNC' }: { title?: string }) {
                           <h2 className="section__title num">{g.title}</h2>
                         )}
                         <span className="soft small num">
-                          {g.parts.length} {g.parts.length === 1 ? 'part' : 'parts'}
+                          {count(g.parts.length, 'part')}
                           {stock && stock.length > 0 && (
                             <>
                               {' · '}

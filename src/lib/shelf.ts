@@ -257,6 +257,25 @@ export async function addCotsToShelf(c: CotsItem & { norm?: string | null }, qty
   return { id }
 }
 
+/** Every counted catalog item on our shelf. Read whole: the shelf is short, the catalog's list isn't. */
+export function useShelfByCots(): Map<string, number> {
+  const [map, setMap] = useState<Map<string, number>>(new Map())
+  useEffect(() => {
+    let live = true
+    supabase
+      .from('shelf_items')
+      .select('cots_key, qty')
+      .not('cots_key', 'is', null)
+      .then(({ data }) => {
+        if (live) setMap(new Map(((data ?? []) as { cots_key: string; qty: number }[]).map((r) => [r.cots_key, r.qty])))
+      })
+    return () => {
+      live = false
+    }
+  }, [])
+  return map
+}
+
 /** Shelf counts for catalog keys, for "Have 12 on the shelf". */
 export function useShelfCounts(keys: (string | null | undefined)[]): Map<string, number> {
   const want = [...new Set(keys.filter((k): k is string => !!k))].sort().join('|')

@@ -10,8 +10,9 @@
 //  - pg_cron calls `catalog_kick()` weekly, which calls this once per vendor; `{ "fx": true }` reads
 //    the rate on weekdays. Nobody signs in: it only reads public pages and writes the catalog.
 //  - Hidden on the way in: FTC, FLL, field and game elements, merch, gift cards, the "Ships from
-//    Sydney" copies. A hand choice (hidden_by a person) is never undone by the sync.
+//    Sydney" copies, electronics the wiring planner doesn't have (electronics.ts). A hand choice (hidden_by a person) is never undone by the sync.
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
+import { sortElectronics } from './electronics.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -353,6 +354,12 @@ async function save(db: any, vendor: string, rows: Row[]) {
     if (!had || (had.hidden && !r.hidden)) byKey.set(r.key, r)
   }
   const all = [...byKey.values()]
+  // Electronics keeps only what the team's wiring planner has; cables, mounts and tools go to their own section.
+  for (const r of all) {
+    const e = sortElectronics(r.title, r.variant, r.category)
+    r.category = e.category
+    r.hidden ??= e.hidden
+  }
   // Someone hid or showed these by hand: keep their choice.
   const { data: hand } = await db.from('cots_items').select('key').eq('vendor', vendor).not('hidden_by', 'is', null).neq('hidden_by', 'sync')
   const keep = new Set((hand ?? []).map((x: { key: string }) => x.key))

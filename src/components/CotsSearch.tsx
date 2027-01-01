@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { COTS_CATEGORIES, catLabel, cotsImage, cotsName, priceText, searchCots, useUsdRate, type CotsItem } from '../lib/cots'
+import { useShelfByCots } from '../lib/shelf'
 import { Indicator } from './Indicator'
 
 // Search the vendors' catalog: one box, category chips, and rows with picture, vendor, SKU and price
@@ -30,6 +31,7 @@ export function CotsSearch({
   const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
   const [more, setMore] = useState(false)
   const [paging, setPaging] = useState(false)
+  const shelf = useShelfByCots()
   const asked = useRef(0)
   const end = useRef<HTMLDivElement>(null)
 
@@ -107,7 +109,7 @@ export function CotsSearch({
           <ul className="rows cots__list" aria-busy={state === 'loading'}>
             {items.map((c) => (
               <li key={c.key}>
-                <CotsRow item={c} onClick={() => onPick(c)} />
+                <CotsRow item={c} onClick={() => onPick(c)} ours={shelf.get(c.key)} />
               </li>
             ))}
           </ul>
@@ -127,7 +129,26 @@ export function CotsThumb({ item, size = 56 }: { item: Pick<CotsItem, 'image'>; 
   return <span className="cots-thumb" style={{ width: size, height: size }}>{src && <img src={src} alt="" loading="lazy" decoding="async" />}</span>
 }
 
-export function CotsRow({ item, onClick, end }: { item: CotsItem; onClick?: () => void; end?: React.ReactNode }) {
+/** In or out of stock at the store (as of the weekly read), and how many we have when it's counted on our shelf. */
+export function StockTags({ item, ours }: { item: CotsItem; ours?: number }) {
+  return (
+    <>
+      {item.gone_at ? (
+        <span className="tag tag--gone">Not sold anymore</span>
+      ) : item.available ? (
+        <span className="tag tag--ok">In stock</span>
+      ) : item.available === false ? (
+        <span className="tag tag--bad">Out of stock</span>
+      ) : (
+        <span className="tag">Stock not listed</span>
+      )}
+      {item.discontinued && <span className="tag tag--gone">Discontinued</span>}
+      {ours !== undefined && <span className="tag">On our shelf: {ours}</span>}
+    </>
+  )
+}
+
+export function CotsRow({ item, onClick, end, ours }: { item: CotsItem; onClick?: () => void; end?: React.ReactNode; ours?: number }) {
   const { rate } = useUsdRate()
   const body = (
     <>
@@ -136,9 +157,7 @@ export function CotsRow({ item, onClick, end }: { item: CotsItem; onClick?: () =
         <span className="strong cots-row__name">{cotsName(item)}</span>
         <span className="soft small num">
           {[item.vendor, item.sku, priceText(item.price_usd, rate, item.price_from)].filter(Boolean).join(' · ')}
-          {item.discontinued && <span className="tag tag--gone">Discontinued</span>}
-          {!item.discontinued && item.available === false && <span className="tag">Sold out</span>}
-          {item.gone_at && <span className="tag tag--gone">Not sold anymore</span>}
+          <StockTags item={item} ours={ours} />
         </span>
       </span>
       {end && <span className="row__end">{end}</span>}

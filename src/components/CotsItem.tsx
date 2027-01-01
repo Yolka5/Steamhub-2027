@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { StockTags } from './CotsSearch'
 import { Icon } from './Icon'
 import { Select } from './Select'
 import { Sheet, useBusy, useToast } from './ui'
@@ -65,10 +66,13 @@ function CotsItemBody({ item, onDone, onChanged }: { item: CotsItem; onDone: () 
       )}
       <p className="soft small">
         {[item.vendor, item.sku, catLabel(item.category)].filter(Boolean).join(' · ')}
-        {item.discontinued && <span className="tag tag--gone">Discontinued</span>}
-        {!item.discontinued && item.available === false && <span className="tag">Sold out at {item.vendor}</span>}
-        {item.gone_at && <span className="tag tag--gone">Not sold anymore</span>}
+        <StockTags item={item} />
       </p>
+      {!item.gone_at && item.available !== null && (
+        <p className="soft small">
+          Stock at {item.vendor}, read {new Date(item.seen_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+        </p>
+      )}
       {item.url && (
         <p>
           <a className="q-btn" href={item.url} target="_blank" rel="noopener noreferrer">

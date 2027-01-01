@@ -20,9 +20,11 @@ export interface CotsItem {
   discontinued: boolean
   hidden: string | null
   gone_at: string | null
+  /** When the store was last read: `available` is as of then. */
+  seen_at: string
 }
 
-export const COTS_COLS = 'key, vendor, sku, title, variant, category, price_usd, price_from, image, url, available, discontinued, hidden, gone_at'
+export const COTS_COLS = 'key, vendor, sku, title, variant, category, price_usd, price_from, image, url, available, discontinued, hidden, gone_at, seen_at'
 
 /** The categories in the order the catalog page lists them, with the words people use. */
 export const COTS_CATEGORIES: { key: string; label: string }[] = [

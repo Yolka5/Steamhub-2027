@@ -10,7 +10,7 @@ import { MfgTabs } from '../../components/mfg'
 import { Select } from '../../components/Select'
 import { LoadError, Sheet, useBusy, useToast } from '../../components/ui'
 import { useWho } from '../../lib/auth'
-import { cotsImage, getCots, ils, usd, useUsdRate, type CotsItem } from '../../lib/cots'
+import { COTS_COLS, cotsImage, getCots, ils, usd, useUsdRate, type CotsItem } from '../../lib/cots'
 import { ago, logPart, saveFile } from '../../lib/mfg'
 import { addCotsToShelf, kindOfCots, shelfChange } from '../../lib/shelf'
 import { deleteLater, staying, useLeaving } from '../../lib/later'
@@ -885,7 +885,7 @@ function AddAllMissing({ subs, subName, onDone }: { subs: { id: string }[]; subN
       const keys = [...new Set(ps.map((p) => p.cots_key).filter((k): k is string => !!k))]
       const [{ data: shelf }, { data: items }] = await Promise.all([
         keys.length ? supabase.from('shelf_items').select('cots_key, qty').in('cots_key', keys) : Promise.resolve({ data: [] }),
-        keys.length ? supabase.from('cots_items').select('key, vendor, sku, title, variant, category, price_usd, price_from, image, url, available, discontinued, hidden, gone_at').in('key', keys) : Promise.resolve({ data: [] }),
+        keys.length ? supabase.from('cots_items').select(COTS_COLS).in('key', keys) : Promise.resolve({ data: [] }),
       ])
       const have = new Map(((shelf ?? []) as { cots_key: string; qty: number }[]).map((s) => [s.cots_key, s.qty]))
       const byKey = new Map(((items ?? []) as CotsItem[]).map((c) => [c.key, c]))

@@ -114,6 +114,8 @@ A living plan for this batch of work (asked 2026-12-04). It covers five things Y
 | 2026-12-04 | Drawings: a script can't handle every new shape; "that's where AI comes in". Worst today: dimensions on top of each other, drawings for 3D prints that don't need one, and a pile of widths (around a fillet it shows the outer width and the width after the fillet). **Start Claude drawings now on Yoni's API key**; switch to the team account when it lands. |
 | 2026-12-04 | 3D printed parts get no drawing. (Yoni: drawings for 3D prints "when you don't need to".) |
 | 2026-12-04 | Materials: anyone adds, saved straight away; admin can rename, merge or hide. A new material is a name plus an optional thickness. Clear messy values on live are cleaned up automatically. One "Wood" (no plywood/MDF split). |
+| 2027-01-02 | Electronics keeps only what the team's wiring planner has: "keep only what the zip file code has in its stock, only that is relevant". The list is `supabase/functions/catalog-sync/electronics.ts`; a new device in the planner needs a line there. Cables, mounts, shafts and tools that sat in Electronics because of a word in their name move to their own section, other devices are hidden. This narrows the 2026-12-04 row above. Sensors, Vision, Wiring and Pneumatics are not trimmed. |
+| 2027-01-02 | Every catalog row says In stock or Out of stock ("make it say if a part is in or out of stock"). That is the store's stock as of the weekly read, and the item's page says the day. Our own count shows beside it ("On our shelf: 3") once an item is counted; the shelf was empty that day. A store that takes pre-orders can still read as in stock. |
 
 ---
 

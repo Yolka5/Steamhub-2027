@@ -68,6 +68,7 @@ Intake · Changes                         [ Import meeting ]
 
 - **New review** asks for a title (it starts as "Review · 2 Dec") and puts the cursor in the first line.
 - **Enter** saves the line and opens the next one, so typing live never needs a tap. Empty Enter closes it.
+- **Slow internet (2026-12-28):** lines save one after another in the order they were typed, each on its own. Before, a line typed while the last one was still saving could be glued to the next. A line that doesn't save waits under the box with Try again.
 - **Pasting** several lines splits them into one change each, with numbers, dashes and bullets stripped (no AI needed for this).
 - Titles and changes get `dir="auto"`, so Hebrew and English both read right.
 

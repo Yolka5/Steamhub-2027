@@ -4738,6 +4738,16 @@ button.chg__main {
 .chg-new__pic {
   cursor: pointer;
 }
+.chg-new__failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.3rem 0.3rem 0.75rem;
+}
+.chg-new__failed .chg__text {
+  flex: 1 1 10rem;
+}
 
 /* Rows stand out from the card, and the text is what you read first. */
 .chg-panel .chg-review {

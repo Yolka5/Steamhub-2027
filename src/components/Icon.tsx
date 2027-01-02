@@ -50,6 +50,7 @@ const PATHS = {
   stopwatch: 'M10 2h4M12 2v3M12 22a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 14V10M18.5 7.5l1.5-1.5',
   tv: 'M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 21h8M12 17v4',
   sidebar: 'M4 4h16a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM9 4v16',
+  bolt: 'M13 2L4.5 13.5H11L10 22l8.5-11.5H12z',
 } as const
 
 export type IconName = keyof typeof PATHS

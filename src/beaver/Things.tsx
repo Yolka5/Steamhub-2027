@@ -3,6 +3,7 @@ import { Face } from './cards'
 import { Ic } from './icons'
 import { lines, newId, type Fields, type Kind } from './model'
 import { Field, useThing, useVisit } from './parts'
+import { Rich } from './rich'
 import type { Store } from './store'
 import { RealInfo, RealMaker, RealName, tickReal, useReal } from './tasks'
 import { useAuth } from '../lib/auth'
@@ -132,7 +133,7 @@ function BoardFace({ store, id, editing }: { store: Store; id: string; editing: 
 
 function Words({ kind, text }: { kind: string; text: string }) {
   if (kind === 'heading') return <h2 dir="auto">{text || 'Heading'}</h2>
-  return <p dir="auto" className={text ? undefined : 'bb-empty'}>{text || 'Write something'}</p>
+  return text ? <Rich text={text} /> : <p className="bb-empty">Write something</p>
 }
 
 function Tick({ store, id, line, done, text, k }: { store: Store; id: string; line: string; done: boolean; text: string; k: string | null }) {

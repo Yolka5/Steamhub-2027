@@ -122,11 +122,15 @@ And the other way: a part, prototype or subsystem page lists the boards that men
 
 ### Claude (Steamhub's connector)
 
-Four new tools, working as the person who asks, so private projects stay private and undo works on what Claude did:
+Six tools, working as the person who asks, so private projects stay private and undo works on what Claude did:
 
-- `list_boards`, `read_board`: a board as plain text, including its arrows and what's inside its boards.
-- `add_to_board`: notes, to-dos, boards, Steamhub cards and arrows. Claude says what belongs together and Steamhub finds free space, so nothing lands on top of anything.
-- `change_board`: edit, move, tick and remove, one undo step each time.
+- `list_boards`, `read_board`: a board as plain text, with each card's place and size, its arrows, and which cards lie on top of each other.
+- `add_to_board`: every kind of card. A picture comes from a web address, from a drawing Claude makes (svg) or from a file it sent up, and is kept on the board like any other. Claude says which cards go in which row; Steamhub works out the sizes, so edges line up and nothing lands on anything. Something that can't be had is left out and said.
+- `change_board`: edit, resize, move, tick and remove, or lay the board out again. A card that grows pushes what's under it down.
+- `see_board`: a picture of the board, so Claude can look at what it made and fix it.
+- `board_upload`: an address to send a file from a disk to.
+
+**Limits:** Claude can't pass on a picture someone pasted into a chat; it needs a web address, or a shell that reaches Supabase for `board_upload`. Web pictures are kept as they are, 6 MB at most. WebP and big pictures are grey in `see_board`, people do see them.
 
 The `bb_` tables it needs exist since 2026-12-30.
 
@@ -237,7 +241,9 @@ Everything on the list is built and tested on this computer. **Nothing new is li
 - Added later: `tasks.tsx` (to-do lines that are real tasks or changes: `k:<line>` is a task's id or `change:<id>`), `changes.tsx` (the Changes card), `who.tsx` (pictures), `arrange.ts` (align, move, copy, delete boards), `react.tsx`, `history.tsx`, `overview.tsx`, `templates.tsx`, `importing.ts`, `export.ts`, `present.tsx`, `google.tsx`, `preview.ts`, `tidy.ts` (once a day, files whose card was deleted over 30 days ago).
 - `motion.ts`: how things come and go. `pop.tsx`: menus, under a button (`Pop`) or at the mouse (`MenuAt`).
 - `clip.ts`: copy and paste. The cards travel inside the clipboard's HTML and are checked before use, because any page can write there.
-- Claude's tools: `supabase/functions/mcp/beaver.ts`. They write through `bb_apply` as the person, and what they're given isn't kept in `mcp_calls`, so private boards stay private from admins.
+- Claude's tools: `supabase/functions/mcp/beaver.ts`. They write through `bb_apply` as the person, and what they're given isn't kept in `mcp_calls`, so private boards stay private from admins. Beside it: `pictures.ts` (what a file really is, what a drawing may hold), `layout.ts` (sizes, rows, overlaps), `boardpic.ts` and `png.ts` (the picture for `see_board`), and `../link/fetch.ts` (reading a web address safely, shared with link previews).
+- **Card sizes live twice:** in `beaver.css` and in `layout.ts`. Change one, change the other, then run job `claude`, which measures them against each other.
+- `rich.tsx`: a note shows `# `, `- `, `1. ` and `**bold**` as a title, lists and bold. `layout.ts` has the same rules.
 - Link previews: `supabase/functions/link`. Members only, public pages only, addresses inside a network refused, with size and time limits.
 - A to-do's `k:` fields are task ids, a table's `k:` fields are its columns.
 
@@ -249,6 +255,7 @@ BASE=http://localhost:5188 node scripts/beaver/board.mjs [job]      # needs play
 node --experimental-strip-types scripts/beaver/model.test.mjs       # merging, message budget, table sums
 node --experimental-strip-types scripts/beaver/db.test.mjs          # who may do what, on the real migrations
 node --experimental-strip-types scripts/beaver/mcp.test.mjs         # Claude's tools
+node --experimental-strip-types scripts/beaver/looks.test.mjs       # pictures, rows, and see_board (needs @resvg/resvg-wasm too)
 node --experimental-strip-types scripts/beaver/link.test.mjs        # link previews
 ```
 
@@ -288,6 +295,13 @@ node --experimental-strip-types scripts/beaver/link.test.mjs        # link previ
 3. Two private "Start here" projects: one has 13 cards and a board inside, the other 37 cards. Keep one, or both.
 
 ## Log
+
+### 2027-01-02, better boards from Claude
+
+- Yoni: "claude cant attach real images, and what it makes doesnt look very good". Claude could only add links, guessed card sizes, and never saw the result.
+- Built: real pictures, rows with straight edges, `see_board`, `board_upload`, every kind of card, and titles, lists and bold inside notes.
+- New cards go under what's on the board now, not to the right of it.
+- Yoni said yes the same day to merging it and deploying the `mcp` function. No database change, and `link` doesn't need a deploy.
 
 ### 2027-01-01, French
 

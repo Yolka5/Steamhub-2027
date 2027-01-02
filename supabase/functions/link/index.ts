@@ -7,7 +7,8 @@
 // board keeps the picture with its own files.
 
 import { createClient } from 'npm:@supabase/supabase-js@2.49.4'
-import { allowed, charset, inside, readPage } from './read.ts'
+import { read } from './fetch.ts'
+import { charset, readPage } from './read.ts'
 
 const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
@@ -25,47 +26,6 @@ async function member(req: Request) {
   return !!p && !p.banned
 }
 
-/** Whether a name leads to the internet. A name that can't be looked up is refused. */
-async function open(u: URL) {
-  const got = await Promise.allSettled([Deno.resolveDns(u.hostname, 'A'), Deno.resolveDns(u.hostname, 'AAAA')])
-  const all = got.flatMap((g) => (g.status === 'fulfilled' ? g.value : []))
-  return all.length > 0 && !all.some(inside)
-}
-
-async function read(address: string, accept: string, most: number, signal: AbortSignal) {
-  let u = allowed(address)
-  for (let hop = 0; u && hop < 5; hop++) {
-    if (!(await open(u))) return null
-    const r = await fetch(u, { redirect: 'manual', signal, headers: { Accept: accept, 'Accept-Language': 'en', 'User-Agent': 'Mozilla/5.0 (compatible; LinkPreview/1.0)' } })
-    if (r.status >= 300 && r.status < 400) {
-      await r.body?.cancel()
-      u = allowed(r.headers.get('location') ?? '', u.href)
-      continue
-    }
-    if (!r.ok || !r.body) {
-      await r.body?.cancel()
-      return null
-    }
-    const parts: Uint8Array[] = []
-    let size = 0
-    const reader = r.body.getReader()
-    while (size <= most) {
-      const { done, value } = await reader.read()
-      if (done) break
-      parts.push(value)
-      size += value.length
-    }
-    if (size > most) await reader.cancel()
-    const bytes = new Uint8Array(size)
-    let at = 0
-    for (const p of parts) {
-      bytes.set(p, at)
-      at += p.length
-    }
-    return { bytes, over: size > most, type: (r.headers.get('content-type') ?? '').toLowerCase(), url: u.href }
-  }
-  return null
-}
 const data = (type: string, b: Uint8Array) => {
   let s = ''
   for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode(...b.subarray(i, i + 8192))

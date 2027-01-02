@@ -1,7 +1,7 @@
 // BeaverBoard in a real browser, with demo data (nothing real is touched).
 //
 //   npm run dev -- --port 5188 --strictPort &
-//   BASE=http://localhost:5188 node scripts/beaver/board.mjs [desk|arrows|boards|cards|media|doc|talk|size|tools|tasks|changes|look|give|import|google|crowd|tidy|faces|views|clip|grow|feel|forget|record|move|phone|phone2|two|share|speed]     (PICS=dir keeps pictures)
+//   BASE=http://localhost:5188 node scripts/beaver/board.mjs [desk|arrows|boards|cards|media|doc|talk|size|tools|tasks|changes|look|give|import|google|crowd|tidy|faces|views|clip|grow|feel|forget|record|move|phone|phone2|two|share|speed|claude]     (PICS=dir keeps pictures)
 // Needs playwright and @electric-sql/pglite on NODE_PATH: the database is the real migration, in memory (cloud.mjs).
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { crc32, deflateRawSync } from 'node:zlib'
@@ -2217,6 +2217,80 @@ const jobs = {
       console.log(`      ${name}, ms per frame:  moving the board ${JSON.stringify(pan)}  a card ${JSON.stringify(carry)}  zooming ${JSON.stringify(zoom)}`)
       await s.ctx.close()
     }
+  },
+  // What Claude puts on a board through the connector: real pictures, straight rows, and sizes worked out without a browser
+  async claude() {
+    const { claudeOn } = await import('./tools.mjs')
+    const s = await start({ viewport: { width: 1480, height: 1000 } })
+    const p = s.page
+    const file = (f) => readFileSync(new URL(`../../public/${f}`, import.meta.url))
+    const web = {
+      'https://a.com/logo.png': { type: 'image/png', bytes: file('logo.png') },
+      'https://a.com/board.webp': { type: 'image/webp', bytes: file('guide/cal-board.webp') },
+      'https://a.com/page': { type: 'text/html', bytes: Buffer.from('<title>Team page</title><meta name="description" content="How they built the climber, and what broke"><meta property="og:image" content="https://a.com/logo.png">') },
+    }
+    const call = claudeOn(s.cloud, s.me.id, web)
+    const words = 'Two hooks on a telescoping arm. It has to lift 60 kg in under 3 seconds and hold with the power off.'
+    const svg = '<svg viewBox="0 0 700 320"><rect width="700" height="320" fill="#f3f3ef"/><g fill="#8fc0ff"><rect x="90" y="120" width="120" height="150"/><rect x="290" y="70" width="120" height="200"/></g><rect x="490" y="180" width="120" height="90" fill="#fe6a00"/><g font-family="sans-serif" font-size="20" fill="#141413" text-anchor="middle"><text x="150" y="300">9:1</text><text x="350" y="300">16:1</text><text x="550" y="300">12:1</text></g></svg>'
+    const made = await call('add_to_board', {
+      board: START,
+      cards: [
+        { kind: 'heading', key: 'top', text: 'Climber: which way up?' },
+        { kind: 'image', key: 'svg', text: 'Time to the top, by gear ratio', svg },
+        { kind: 'note', key: 'pick', color: 'orange', text: `# Our pick\n${words}\n\n- **12:1** gearbox, one motor\n- Spring to pull the arm back down when nobody is holding it\n- Ratchet, so it stays up` },
+        { kind: 'image', key: 'p1', url: 'https://a.com/board.webp', text: 'The board we planned it on' },
+        { kind: 'image', key: 'p2', url: 'https://a.com/logo.png' },
+        { kind: 'image', key: 'p3', url: 'https://a.com/page', text: 'From their page' },
+        { kind: 'image', key: 'no', url: 'https://a.com/gone.jpg' },
+        { kind: 'note', key: 'n1', text: `# What breaks\n${words} ${words}` },
+        { kind: 'note', key: 'n2', text: `${words}\n1. Cut the plate\n2. Try it with a bag of sand` },
+        { kind: 'todo', key: 't', title: 'Before Sunday', items: [{ text: 'Order the constant force spring, and a spare one' }, { text: 'Cut two hooks', done: true }] },
+        { kind: 'table', key: 'w', title: 'Options', rows: [['Way', 'Weight', 'Time', 'Risk'], ['Telescope', '4.2 kg', '2.6 s', 'The rope comes off the spool when the arm bounces back'], ['Arm', '6.1 kg', '1.9 s', 'Tips the robot']] },
+        { kind: 'column', key: 'c', title: 'Sources', color: 'blue' },
+        { kind: 'link', in: 'c', url: 'https://a.com/one', title: 'How team 254 did it in 2026, with drawings' },
+        { kind: 'link', in: 'c', url: 'https://a.com/page', preview: true },
+        { kind: 'note', in: 'c', color: 'blue', text: 'Ask the mentors' },
+        { kind: 'doc', key: 'd', title: 'Rules', text: `# Limits\n${words}\n- one\n- two` },
+        { kind: 'color', key: 'hex', hex: '#fe6a00', title: 'Hooks' },
+        { kind: 'board', key: 'b', title: 'Hooks', icon: 'wrench', color: 'orange' },
+        { kind: 'arrow', from: 'pick', to: 'n1', label: 'so' },
+      ],
+      layout: [['top'], ['svg', 'pick'], ['p1', 'p2', 'p3'], ['n1', 'n2', 't'], ['w', 'c'], ['d', 'hex', 'b']],
+    })
+    ok('a picture that can’t be had is left out and said', made.left_out?.length === 1 && made.left_out[0].key === 'no', JSON.stringify(made.left_out))
+    await wait(1500)
+    const id = Object.fromEntries(made.added.map((x) => [x.key, x.card]))
+    const loaded = await p.locator('.bb-card--image img').evaluateAll((l) => l.filter((i) => i.naturalWidth > 0).length)
+    ok('real pictures on the board', loaded === 4, `${loaded} of 4`)
+    ok('a note with a title, a list and bold', (await p.locator(`[data-card="${id.pick}"] .bb-rich h3`).innerText()) === 'Our pick' && (await p.locator(`[data-card="${id.pick}"] .bb-item`).count()) === 3)
+    /** What Claude is told each card measures, and what it really measures. */
+    const sizes = async () => {
+      const real = await p.locator('.bb-card').evaluateAll((l) => l.filter((e) => !e.closest('.bb-ghost')).map((e) => ({ id: e.dataset.card, kind: e.className, h: e.offsetHeight, w: e.offsetWidth, at: getComputedStyle(e).translate.split(' ').map(parseFloat) })))
+      const got = await call('read_board', { board: START })
+      const top = real.filter((r) => !/in-col/.test(r.kind))
+      const hit = top.flatMap((x, i) => top.slice(i + 1).filter((y) => x.at[0] < y.at[0] + y.w && y.at[0] < x.at[0] + x.w && (x.at[1] ?? 0) < (y.at[1] ?? 0) + y.h && (y.at[1] ?? 0) < (x.at[1] ?? 0) + x.h).map((y) => `${x.kind} on ${y.kind}`))
+      return { hit, off: got.cards.filter((k) => k.h).map((k) => ({ kind: k.kind, said: k.h, is: real.find((r) => r.id === k.card)?.h })) }
+    }
+    const a = await sizes()
+    const wrong = a.off.filter((x) => !(x.said - x.is > -12 && x.said - x.is < 30))
+    console.log(`      said and real heights: ${a.off.map((x) => `${x.kind} ${x.said}/${x.is}`).join(', ')}`)
+    ok('sizes worked out right, without a browser', a.off.length > 10 && !wrong.length, JSON.stringify(wrong))
+    ok('nothing on top of anything', !a.hit.length, a.hit.join())
+    await p.locator('.me[aria-label="Show the whole board"]').click()
+    await wait(600)
+    await shot(p, 'claude')
+    // A note that grows pushes what's under it down
+    const more = await call('change_board', { board: START, changes: [{ card: id.n1, append: `${words}\n${words}\n${words}\n${words}` }, { card: id.p2, text: 'Our logo' }] })
+    await wait(900)
+    const b = await sizes()
+    ok('a card that grows makes its own room', more.moved_down_to_make_room?.includes(id.w) && !b.hit.length, `${JSON.stringify(more)} ${b.hit}`)
+    const again = await call('change_board', { board: START, layout: [[id.top], [id.w], [id.pick, id.n1], [id.svg, id.p1], [id.p2, id.p3], [id.n2, id.t], [id.c, id.d, id.hex, id.b]] })
+    await wait(900)
+    const d = await sizes()
+    ok('laid out again', again.laid_out === 14 && !d.hit.length, d.hit.join())
+    await shot(p, 'claude-again')
+    errors(s, 'claude')
+    await s.ctx.close()
   },
 }
 for (const [name, job] of Object.entries(jobs)) {

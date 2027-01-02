@@ -60,6 +60,9 @@
 .bb-card--heading h2, .bb-card--heading textarea { margin: 0; font: 500 2rem/1.15 var(--font-voice); letter-spacing: -0.02em; white-space: pre-wrap; overflow-wrap: anywhere; }
 .bb-card--heading.editing { width: 420px; }
 .bb-empty { color: var(--ink-soft); }
+/* A note with a title, lists or bold in it (rich.tsx). Sizes are also in supabase/functions/mcp/layout.ts */
+.bb-rich h3:not(:first-child) { margin-top: 8px; } .bb-rich .bb-gap { height: 10px; } .bb-rich b { font-weight: 600; }
+.bb-rich .bb-item { position: relative; padding-inline-start: 20px; margin-bottom: 3px; } .bb-item > span { position: absolute; inset-inline-start: 0; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .bb .bb-card textarea { display: block; width: 100%; margin: 0; padding: 0; border: 0; outline: none; resize: none; overflow: hidden; background: none; color: inherit; font: inherit; letter-spacing: inherit; border-radius: 0; box-shadow: none; min-height: 0; }
 .bb-card textarea::placeholder { color: var(--ink-soft); opacity: 1; }
 .bb-card ul { list-style: none; margin: 0; padding: 0; }

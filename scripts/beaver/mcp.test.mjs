@@ -1,4 +1,4 @@
-// Claude's four board tools on a throwaway Postgres in memory: what they read, write and refuse.
+// Claude's board tools on a throwaway Postgres in memory: what they read, write and refuse.
 // node --experimental-strip-types --no-warnings scripts/beaver/mcp.test.mjs
 import { createRequire } from 'node:module'
 import { beaverTools } from '../../supabase/functions/mcp/beaver.ts'
@@ -61,10 +61,10 @@ ok('nothing in a document can run', !/<script/.test(raw) && /&lt;script/.test(ra
 ok('arrows and comments', r.arrows?.[0]?.label === '«then»' && r.comments?.[0]?.by === 'Dana' && r.comments[0].on === id.n, r.comments)
 const at = r.cards.filter((x) => x.x !== undefined)
 ok('laid out apart', new Set(at.map((x) => `${x.x},${x.y}`)).size === at.length && at.every((x) => Number.isFinite(x.x) && Number.isFinite(x.y)), at)
-const right = Math.max(...at.map((x) => x.x))
+const low = Math.max(...at.map((x) => x.y + x.h))
 const more = await call('add_to_board', { board: p.board, cards: [{ kind: 'note', text: 'Later' }, { kind: 'note', text: 'In it', in: id.c }] })
 r = await call('read_board', { board: p.board })
-ok('added next to what’s there, not on it', find(more.added[0].card).x > right && find(more.added[1].card).in === id.c)
+ok('added under what’s there, not on it', find(more.added[0].card).y > low && find(more.added[1].card).in === id.c)
 const line = find(id.t).items[0].item
 const c = await call('change_board', { board: 'Climber', changes: [
   { card: id.n, append: 'and a winch', color: 'none' },

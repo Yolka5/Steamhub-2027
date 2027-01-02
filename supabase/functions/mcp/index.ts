@@ -12,10 +12,12 @@
 // Deployed with verify_jwt off: discovery and the 401 that starts sign-in come before any token.
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.49.4'
-import { BeaverSay, beaverTools } from './beaver.ts'
+import { read } from '../link/fetch.ts'
+import { BeaverSay, beaverTools, outside } from './beaver.ts'
 import { CadSay, cadTools } from './cad.ts'
 import { JobSay, jobTools } from './drawjobs.ts'
 import { workTools } from './work.ts'
+import { boardPng } from './png.ts'
 import { DrawSay, drawPart, getDrawing, resetDrawing, undoDrawing } from './drawings.ts'
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!
@@ -1736,6 +1738,7 @@ const TOOLS: Record<string, Tool> = {
 
 // Claude in Onshape, through the extension in the open tab (cad.ts).
 Object.assign(TOOLS, cadTools, jobTools, workTools, beaverTools)
+Object.assign(outside, { read, png: boardPng })
 
 // ---------- MCP ----------
 

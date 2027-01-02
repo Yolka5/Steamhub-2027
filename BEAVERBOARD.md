@@ -301,7 +301,7 @@ node --experimental-strip-types scripts/beaver/link.test.mjs        # link previ
 - Yoni: "claude cant attach real images, and what it makes doesnt look very good". Claude could only add links, guessed card sizes, and never saw the result.
 - Built: real pictures, rows with straight edges, `see_board`, `board_upload`, every kind of card, and titles, lists and bold inside notes.
 - New cards go under what's on the board now, not to the right of it.
-- **Not live:** the notes need a merge to `main`, the tools need the `mcp` function deployed. Both wait for Yoni's yes. No database change, and `link` doesn't need a deploy.
+- Yoni said yes the same day to merging it and deploying the `mcp` function. No database change, and `link` doesn't need a deploy.
 
 ### 2027-01-01, French
 

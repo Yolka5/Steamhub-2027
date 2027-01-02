@@ -104,15 +104,18 @@ setTimeout(() => Promise.all([handbook.home(), handbook.article()]).catch(() => 
  * BEAVER_ON = false hides it everywhere again: the menu, Ctrl K and its pages.
  */
 const BeaverPage = lazy(() => import('./beaver/Beaver'))
+const Electronics = lazy(() => import('./pages/electronics/Electronics'))
 const BEAVER: NavItem = { to: '/beaverboard', label: 'BeaverBoard', icon: 'board' }
 const BEAVER_ON: boolean = true
 const HANDBOOK: NavItem = { to: '/handbook', label: 'Handbook', icon: 'book' }
+/** The robot's wiring: the planner, the cut list, finding faults and lessons (ELECTRONICS.md). */
+const ELEC: NavItem = { to: '/electronics', label: 'Electronics', icon: 'bolt' }
 /** The team's dashboard at competitions (PIT.md). */
 const PIT: NavItem = { to: '/pit', label: 'Pit', icon: 'stopwatch' }
 /** Mentors, leads and admins only (STEAMLAB.md). */
 const STEAMLAB: NavItem = { to: '/steamlab', label: 'SteamLab', icon: 'chart' }
 
-const NAV: NavItem[] = [HOME, STOCK, MFG, CNC, CATALOG, PROTO, ...(BEAVER_ON ? [BEAVER] : []), CAL, PIT, TOOLS, HANDBOOK]
+const NAV: NavItem[] = [HOME, STOCK, MFG, CNC, ELEC, CATALOG, PROTO, ...(BEAVER_ON ? [BEAVER] : []), CAL, PIT, TOOLS, HANDBOOK]
 /** Manufacturing opens where you'd want it: the board, your list or the workshop list (MfgStart). */
 const linkTo = (n: NavItem) => (n === MFG ? '/manufacturing/start' : n.to)
 /**
@@ -126,7 +129,7 @@ const TABS_RIGHT: { item: NavItem; label: string }[] = [
 ]
 const PEOPLE: NavItem = { to: '/people', label: 'People', icon: 'people' }
 /** Behind More on phones. SteamLab and People join for those who can open them. */
-const MORE: NavItem[] = [PIT, CNC, CATALOG, PROTO, ...(BEAVER_ON ? [BEAVER] : []), TOOLS, HANDBOOK]
+const MORE: NavItem[] = [PIT, CNC, ELEC, CATALOG, PROTO, ...(BEAVER_ON ? [BEAVER] : []), TOOLS, HANDBOOK]
 /**
  * The portrait TV in the CAD room: every section in the bottom bar, Calculator on its own because
  * it's one of the three pages used there most. Add moves up to the top bar.
@@ -487,6 +490,7 @@ export default function App() {
             <Route path="/steamlab" element={<SteamLab />} />
             {BEAVER_ON && <Route path="/beaverboard/:id?" element={<Suspense fallback={null}><BeaverPage name={name ?? 'Me'} /></Suspense>} />}
             <Route path="/pit" element={<Pit />} />
+            <Route path="/electronics/:view?" element={<Suspense fallback={null}><Electronics /></Suspense>} />
             <Route path="/pit/:view" element={<Pit />} />
             <Route path="*" element={<NotFound />} />
           </Routes>

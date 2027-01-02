@@ -50,6 +50,15 @@
           "value": "public, max-age=2592000"
         }
       ]
+    },
+    {
+      "source": "/planner/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-cache"
+        }
+      ]
     }
   ]
 }

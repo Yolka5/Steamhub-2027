@@ -15,6 +15,7 @@ const PRECACHE = __PRECACHE__
 const SHELL = `shell-${VERSION}`
 const RUNTIME = 'runtime-v1'
 const DATA = 'data-v1'
+const PLANNER = 'planner-v1'
 const DATA_TIMEOUT = 4000
 /** Big downloads (STEP files, videos) aren't kept offline. */
 const MAX_DATA_BYTES = 2 * 1024 * 1024
@@ -49,6 +50,11 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin === self.location.origin) {
     // Every page is the same app, so any navigation gets the saved index.html.
+    // The wiring planner's own files (public/planner) have no version in their names: fresh when online, else the saved copy.
+    if (url.pathname.startsWith('/planner/')) {
+      event.respondWith(planner(req))
+      return
+    }
     if (req.mode === 'navigate') {
       event.respondWith(caches.match('/index.html', { cacheName: SHELL, ignoreVary: true }).then((hit) => hit || fetch(req)))
       return
@@ -84,6 +90,25 @@ async function trim(cache) {
   putsSinceTrim = 0
   const keys = await cache.keys()
   for (const k of keys.slice(0, Math.max(0, keys.length - MAX_DATA_ENTRIES))) await cache.delete(k)
+}
+
+/** The browser asks the server whether a planner file changed (an empty answer when it didn't), and keeps a copy for no signal. */
+async function planner(req) {
+  const cache = await caches.open(PLANNER)
+  const path = new URL(req.url).pathname
+  try {
+    const res = await fetch(path, { cache: 'no-cache' })
+    if (res.ok) {
+      const copy = res.clone()
+      cache.put(path, copy).catch(() => {})
+      return res
+    }
+    return (await cache.match(path)) || res
+  } catch (e) {
+    const hit = await cache.match(path)
+    if (hit) return hit
+    throw e
+  }
 }
 
 async function cacheFirst(req) {
